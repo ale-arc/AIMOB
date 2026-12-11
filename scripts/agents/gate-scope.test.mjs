@@ -1,6 +1,6 @@
 import { test } from 'bun:test';
 import assert from 'node:assert/strict';
-import { JS, lanesFor, RUST, scopeOf } from './gate-scope.mjs';
+import { ciScopeOf, JS, lanesFor, RUST, scopeOf } from './gate-scope.mjs';
 
 const BOTH = [JS, RUST];
 
@@ -41,4 +41,11 @@ test('o escopo registra, para cada trilha, o primeiro arquivo que a pediu', () =
   const reasons = scopeOf(['README.md', 'apps/web/src/a.ts', 'crates/aimob-core/src/b.rs', 'apps/web/src/c.ts']);
   assert.deepEqual([...reasons], [[JS, 'apps/web/src/a.ts'], [RUST, 'crates/aimob-core/src/b.rs']]);
   assert.equal(scopeOf(['docs/x.md']).size, 0);
+});
+
+test('a CI segue o escopo local, mas um workflow mudado ou um diff desconhecido rodam as duas trilhas', () => {
+  assert.deepEqual([...ciScopeOf(['README.md', 'apps/web/src/a.ts'])], [[JS, 'apps/web/src/a.ts']]);
+  assert.equal(ciScopeOf(['.github/pull_request_template.md']).size, 0);
+  assert.deepEqual([...ciScopeOf(['.github/workflows/ci.yml']).keys()], BOTH);
+  assert.deepEqual([...ciScopeOf(null).keys()], BOTH);
 });

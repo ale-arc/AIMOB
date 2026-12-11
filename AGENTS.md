@@ -28,7 +28,7 @@ Para validar antes da publicação, verificar a instalação de skills ou recupe
 
 ### CI e GitHub Actions
 
-O workflow `.github/workflows/ci.yml` roda as trilhas JS e Rust do gate em todo PR e em todo push na `main`, em Windows. Ele não substitui a validação local:
+O workflow `.github/workflows/ci.yml` roda as trilhas JS e Rust do gate em todo PR e em todo push na `main`, em Windows. No PR, roda só as trilhas que o diff pede, pela mesma regra do gate local (`scripts/agents/gate-scope.mjs`); mudar um workflow roda tudo. Ele não substitui a validação local:
 - Antes do push, rode `bun run verify:local`. Ele cobre testes, tipagem, linting e build, com as trilhas JS e Rust em paralelo, e é o que o hook `pre-push` executa. Ele só roda as trilhas que o diff contra `origin/main` pede; `--full` força as duas. O build de release fica de fora; acrescente `--release` quando a mudança mexer em perfil, `cfg` ou build, e antes de gerar uma versão.
 
 ### Armadilhas
