@@ -7,11 +7,16 @@ use std::{
     fs,
     io::Write,
     path::{Path, PathBuf},
+    time::{Duration, SystemTime},
 };
 use tempfile::NamedTempFile;
 
 const ALLOWED_EXTENSIONS: &[&str] = &["pdf", "png", "jpg", "docx"];
 const MAX_ARTIFACT_BYTES: usize = 100 * 1024 * 1024;
+
+/// A temporary untouched for this long was left by a crash mid-write: no write of another
+/// AIMOB process open at the same time lasts that long.
+pub const ABANDONED_TEMPORARY_AGE: Duration = Duration::from_secs(24 * 60 * 60);
 
 /// Computes lowercase hexadecimal SHA-256 for arbitrary bytes.
 pub fn sha256_hex(bytes: &[u8]) -> String {
@@ -35,6 +40,45 @@ impl LocalFsBlobStore {
     /// Returns the filesystem root directory of this blob store.
     pub fn root(&self) -> &Path {
         &self.root
+    }
+
+    /// Removes the temporaries a crash left in the blob directory and returns how many went.
+    /// Call it when the application opens, before any `put`: a temporary is any file whose
+    /// name is not a blob's, and only one older than [`ABANDONED_TEMPORARY_AGE`] goes, so a
+    /// write in progress in another open AIMOB stays. One failed removal does not stop the
+    /// others; the first error is returned after all were tried.
+    pub fn collect_abandoned_temporaries(&self) -> Result<usize> {
+        self.collect_temporaries_with(SystemTime::now(), |path| fs::remove_file(path))
+    }
+
+    fn collect_temporaries_with(
+        &self,
+        now: SystemTime,
+        remove: impl Fn(&Path) -> std::io::Result<()>,
+    ) -> Result<usize> {
+        let mut removed = 0;
+        let mut first_error = None;
+        for entry in fs::read_dir(self.root.join("sha256"))? {
+            let entry = entry?;
+            let metadata = entry.metadata()?;
+            let is_blob = entry.file_name().to_str().and_then(parse_blob_file_name).is_some();
+            if !metadata.is_file() || is_blob {
+                continue;
+            }
+            // A modification time in the future reads as recent and stays.
+            let age = now.duration_since(metadata.modified()?).unwrap_or_default();
+            if age <= ABANDONED_TEMPORARY_AGE {
+                continue;
+            }
+            match remove(&entry.path()) {
+                Ok(()) => removed += 1,
+                Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
+                Err(err) => {
+                    first_error.get_or_insert(err);
+                }
+            }
+        }
+        first_error.map_or(Ok(removed), |err| Err(err.into()))
     }
 }
 
@@ -197,5 +241,70 @@ mod tests {
         store.remove(&keys[0]).expect("remove");
         assert!(store.list().expect("list").is_empty());
         assert!(dir.path().join("sha256").join(".tmpEmCurso").exists());
+    }
+
+    fn age(path: &Path, age: Duration) {
+        let file = fs::File::options().write(true).open(path).expect("open");
+        file.set_modified(SystemTime::now() - age).expect("set mtime");
+    }
+
+    fn write_aged(path: &Path, by: Duration) {
+        fs::write(path, b"x").expect("write");
+        age(path, by);
+    }
+
+    #[test]
+    fn opening_collects_old_temporaries_and_keeps_recent_ones_and_every_blob() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let store = LocalFsBlobStore::new(dir.path()).expect("store");
+        let sha_dir = dir.path().join("sha256");
+        let old_blob = store.put("pdf", "application/pdf", b"%PDF-1.7").expect("put");
+        age(&dir.path().join(&old_blob.path), Duration::from_secs(30 * 24 * 3600));
+        write_aged(&sha_dir.join(".tmpAbandonado"), Duration::from_secs(25 * 3600));
+        write_aged(&sha_dir.join(format!("{DIGEST}.pdf.part")), Duration::from_secs(25 * 3600));
+        write_aged(&sha_dir.join(".tmpEmCurso"), Duration::from_secs(3600));
+
+        assert_eq!(store.collect_abandoned_temporaries().expect("collect"), 2);
+
+        assert!(!sha_dir.join(".tmpAbandonado").exists());
+        assert!(!sha_dir.join(format!("{DIGEST}.pdf.part")).exists());
+        assert!(sha_dir.join(".tmpEmCurso").exists());
+        assert_eq!(store.get(&old_blob).expect("blob intact"), b"%PDF-1.7");
+    }
+
+    #[test]
+    fn collection_never_removes_a_blob_name_nor_a_directory() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let store = LocalFsBlobStore::new(dir.path()).expect("store");
+        let sha_dir = dir.path().join("sha256");
+        // A blob name is never a temporary, even with content that no longer matches it.
+        write_aged(&sha_dir.join(format!("{DIGEST}.png")), Duration::from_secs(90 * 24 * 3600));
+        fs::create_dir(sha_dir.join(".tmpPasta")).expect("dir");
+
+        assert_eq!(store.collect_abandoned_temporaries().expect("collect"), 0);
+
+        assert!(sha_dir.join(format!("{DIGEST}.png")).exists());
+        assert!(sha_dir.join(".tmpPasta").is_dir());
+    }
+
+    #[test]
+    fn a_failed_removal_does_not_stop_the_others_and_is_reported() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let store = LocalFsBlobStore::new(dir.path()).expect("store");
+        let sha_dir = dir.path().join("sha256");
+        write_aged(&sha_dir.join(".tmpA"), Duration::from_secs(25 * 3600));
+        write_aged(&sha_dir.join(".tmpB"), Duration::from_secs(25 * 3600));
+
+        let result = store.collect_temporaries_with(SystemTime::now(), |path| {
+            if path.ends_with(".tmpA") {
+                Err(std::io::Error::other("em uso"))
+            } else {
+                fs::remove_file(path)
+            }
+        });
+
+        assert!(result.is_err());
+        assert!(sha_dir.join(".tmpA").exists());
+        assert!(!sha_dir.join(".tmpB").exists());
     }
 }

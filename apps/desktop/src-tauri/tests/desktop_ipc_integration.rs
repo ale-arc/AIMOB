@@ -165,6 +165,32 @@ fn open_in_dir_removes_files_no_record_references() {
 }
 
 #[test]
+fn open_in_dir_collects_temporaries_a_crash_left_and_keeps_recent_ones() {
+    let dir = tempdir().expect("tempdir");
+    let state = DesktopState::open_in_dir(dir.path()).expect("first open");
+    let sha_dir = state.blobs_dir().join("sha256");
+    drop(state);
+    let abandoned = sha_dir.join(".tmpQueda");
+    let in_progress = sha_dir.join(".tmpOutroProcesso");
+    fs::write(&abandoned, b"meia gravacao").expect("temporary left by a crash");
+    fs::write(&in_progress, b"gravando").expect("temporary of another open AIMOB");
+    fs::File::options()
+        .write(true)
+        .open(&abandoned)
+        .and_then(|file| {
+            file.set_modified(
+                std::time::SystemTime::now() - std::time::Duration::from_secs(25 * 3600),
+            )
+        })
+        .expect("age the abandoned temporary");
+
+    DesktopState::open_in_dir(dir.path()).expect("reopen");
+
+    assert!(!abandoned.exists(), "a abertura deveria remover o temporário abandonado");
+    assert!(in_progress.exists(), "um temporário recente pode estar em uso e fica");
+}
+
+#[test]
 fn open_in_dir_initializes_wal_database_and_blob_store_on_clean_directory() {
     let dir = tempdir().expect("tempdir");
     let app_dir = dir.path().join("aimob-data");
