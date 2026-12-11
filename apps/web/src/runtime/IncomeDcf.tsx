@@ -79,44 +79,54 @@ function SaleFields({
         evidence={evidence}
         onChange={saleSource => onChange({ ...residual, saleSource })}
       />
+      <ExitExpensesFields
+        expenses={expenses}
+        evidence={evidence}
+        onChange={exitExpenses => onChange({ ...residual, exitExpenses })}
+      />
+    </>
+  );
+}
+
+/** Despesas de saída discriminadas da venda residual; comum ao DCF e ao involutivo. */
+export function ExitExpensesFields({
+  expenses,
+  evidence,
+  onChange,
+}: {
+  expenses: IncomeExitExpense[];
+  evidence: readonly Evidence[];
+  onChange: (expenses: IncomeExitExpense[]) => void;
+}) {
+  return (
+    <>
       {expenses.map((expense, index) => (
         <ExitExpenseFields
           key={expense.id}
           expense={expense}
           evidence={evidence}
-          onChange={next =>
-            onChange({
-              ...residual,
-              exitExpenses: expenses.map((item, at) => (at === index ? next : item)),
-            })
-          }
-          onRemove={() =>
-            onChange({ ...residual, exitExpenses: expenses.filter((_, at) => at !== index) })
-          }
+          onChange={next => onChange(expenses.map((item, at) => (at === index ? next : item)))}
+          onRemove={() => onChange(expenses.filter((_, at) => at !== index))}
         />
       ))}
-      <button
-        type="button"
-        onClick={() =>
-          onChange({ ...residual, exitExpenses: [...expenses, newExitExpense(expenses)] })
-        }
-      >
+      <button type="button" onClick={() => onChange([...expenses, newExitExpense(expenses)])}>
         Acrescentar despesa de saída
       </button>
     </>
   );
 }
 
-function CapitalizationFields({
+/** Renda dos 12 meses posteriores a H, estabilização e taxa de saída; comum ao DCF e ao involutivo. */
+export function CapitalizationFields<Residual extends Capitalization>({
   residual,
   horizon,
   evidence,
   onChange,
 }: {
-  residual: Capitalization;
+  residual: Residual;
   horizon: number;
   evidence: readonly Evidence[];
-  onChange: (residual: Capitalization) => void;
+  onChange: (residual: Residual) => void;
 }) {
   const [incomeText, setIncomeText] = useState(residual.monthlyNetIncome.join('\n'));
   const count = incomeText.split('\n').filter(line => line.trim()).length;

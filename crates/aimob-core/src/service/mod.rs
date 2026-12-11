@@ -42,17 +42,22 @@ mod sources;
 
 /// Offline application service orchestrating domain validation, hashes, persistence, and blobs.
 pub struct AppraisalService<S, B> {
-    pub(crate) store: S,
-    pub(crate) blobs: B,
-    /// Shared while a blob is stored and its reference committed; exclusive while orphans are
-    /// swept, so a sweep never sees a stored file before the row that references it.
-    pub(crate) blob_gate: std::sync::RwLock<()>,
+    /// Shared with the background orphan sweep, like `blobs`, `blob_gate` and `sweeps`.
+    pub(crate) store: std::sync::Arc<S>,
+    pub(crate) blobs: std::sync::Arc<B>,
+    pub(crate) blob_gate: crate::blob_sweep::BlobGate,
+    pub(crate) sweeps: std::sync::Arc<crate::blob_sweep::SweepSchedule>,
 }
 
 impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
     /// Creates a new application service backed by the given persistence and blob stores.
     pub fn new(store: S, blobs: B) -> Self {
-        Self { store, blobs, blob_gate: std::sync::RwLock::new(()) }
+        Self {
+            store: store.into(),
+            blobs: blobs.into(),
+            blob_gate: std::sync::Arc::default(),
+            sweeps: std::sync::Arc::default(),
+        }
     }
 
     /// Returns read-only access to the underlying appraisal store.

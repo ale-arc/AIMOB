@@ -179,6 +179,46 @@ impl Interval {
             exact: self.exact,
         })
     }
+
+    /// Produto por um intervalo não negativo. Com o fator não negativo, cada limite sai do sinal
+    /// do limite correspondente, sem comparar candidatos: a comparação de racionais longos
+    /// dobraria os bits do intermediário.
+    pub fn mul_nonnegative(&self, right: &Self) -> Result<Self> {
+        if right.lower.is_negative() {
+            return Err(invalid("O fator do produto deveria ser não negativo."));
+        }
+        let lower = if self.lower.is_negative() { &right.upper } else { &right.lower };
+        let upper = if self.upper.is_negative() { &right.lower } else { &right.upper };
+        Ok(Self {
+            point: self.point.mul(&right.point)?,
+            lower: self.lower.mul(lower)?,
+            upper: self.upper.mul(upper)?,
+            exact: self.exact && right.exact,
+        })
+    }
+
+    /// Quociente por um intervalo cujo limite inferior é certificadamente positivo: só então a
+    /// equação tem solução única. Recusa em vez de dividir por um denominador sem sinal sustentado.
+    pub fn div_positive(&self, right: &Self) -> Result<Self> {
+        if right.lower.is_negative() || right.lower.is_zero() {
+            return Err(invalid(
+                "O denominador não é certificadamente positivo: a equação não tem solução única.",
+            ));
+        }
+        let lower = if self.lower.is_negative() { &right.lower } else { &right.upper };
+        let upper = if self.upper.is_negative() { &right.upper } else { &right.lower };
+        Ok(Self {
+            point: self.point.div(&right.point)?,
+            lower: self.lower.div(lower)?,
+            upper: self.upper.div(upper)?,
+            exact: self.exact && right.exact,
+        })
+    }
+
+    /// Igualdade exata dos pontos, sem arredondamento.
+    pub fn same_point(&self, right: &Self) -> Result<bool> {
+        Ok(self.point.compare(&right.point)? == Ordering::Equal)
+    }
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]

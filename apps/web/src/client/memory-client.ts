@@ -10,6 +10,7 @@ import type {
   IncomeScheduleProjection,
   IncomeCapitalizationValuation,
   IncomeDcfValuation,
+  InvolutiveValuation,
   CostImportPreview,
   CostImportRequest,
   CostReproduction,
@@ -774,6 +775,14 @@ export class MemoryAimobClient implements AimobClient {
     if (this.overrides.incomeDcf) return this.overrides.incomeDcf(appraisalId, revision);
     throw new AimobClientError(
       'Fluxo de caixa descontado indisponível sem motor conectado no cliente em memória.',
+      'unavailable',
+    );
+  }
+
+  async involutive(appraisalId: string, revision: number): Promise<InvolutiveValuation> {
+    if (this.overrides.involutive) return this.overrides.involutive(appraisalId, revision);
+    throw new AimobClientError(
+      'Método involutivo indisponível sem motor conectado no cliente em memória.',
       'unavailable',
     );
   }
