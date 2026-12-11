@@ -22,7 +22,7 @@ function shown(value: Json, reason: string | undefined): string {
 }
 
 /** Flattened `[path, shown value]` leaves of an open JSON value. */
-export function publishedLeaves(value: Json, path = '', reason?: string): [string, string][] {
+function publishedLeaves(value: Json, path = '', reason?: string): [string, string][] {
   if (Array.isArray(value))
     return value.length
       ? value.flatMap((item, index) => publishedLeaves(item, join(path, String(index))))
