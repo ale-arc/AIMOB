@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import type { StepProps } from './shared/step-props';
+import { PublishedFields } from '../PublishedFields';
 
 /** Etapa Histórico: revisões confirmadas e preparo de restauração como nova revisão. */
 export function HistoryStep({
@@ -22,7 +23,10 @@ export function HistoryStep({
           <summary>
             Revisão {String(revision.revision)} · {revision.justification}
           </summary>
-          <pre className="runtime-json">{JSON.stringify(revision.document, null, 2)}</pre>
+          <PublishedFields
+            caption={`Documento da revisão ${String(revision.revision)}`}
+            value={revision.document}
+          />
           <button
             disabled={!canEdit}
             onClick={() => {

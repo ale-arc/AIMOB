@@ -113,3 +113,24 @@ it('não exibe nada para execução sem o contrato de diagnósticos', () => {
   );
   expect(container.textContent).toBe('');
 });
+
+it('leitura ausente mostra o motivo publicado e todo cabeçalho tem scope', () => {
+  const { container } = render(
+    <InferenceDiagnosticsPanel
+      result={serialResult({
+        statistic: null,
+        candidate_p_value: null,
+        execution_status: 'skipped',
+        inferential_unavailable_reason: 'Sequência serial não declarada.',
+      })}
+    />,
+  );
+  const row = screen.getByRole('rowheader', { name: 'Breusch-Godfrey (ordem 1)' }).closest('tr')!;
+  const cells = row.querySelectorAll('td');
+  expect(cells[0]).toHaveTextContent('Indisponível: Sequência serial não declarada.');
+  expect(cells[1]).toHaveTextContent('Indisponível: Sequência serial não declarada.');
+  const white = screen.getByRole('rowheader', { name: /White/ }).closest('tr')!;
+  expect(white.querySelector('td')).toHaveTextContent('Indisponível: leitura não publicada pelo motor');
+  expect(container.textContent).not.toContain('—');
+  for (const header of container.querySelectorAll('th')) expect(header).toHaveAttribute('scope');
+});

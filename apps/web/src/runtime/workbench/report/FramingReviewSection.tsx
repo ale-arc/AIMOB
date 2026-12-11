@@ -8,6 +8,25 @@ import type {
 import { FramingPanel } from '../../FramingPanel';
 import { reviewOutcomeLabels } from '../shared/labels';
 import type { ReportSelection } from '../useReportSelection';
+import { PublishedFields } from '../../PublishedFields';
+
+/** Julgamentos já registrados, cada um com todos os campos que selou, em tabela rotulada. */
+export function FramingReviewHistory({ reviews }: { reviews: readonly FramingReview[] }) {
+  return (
+    <details>
+      <summary>Histórico dos julgamentos</summary>
+      {reviews.map(review => (
+        <details key={review.id}>
+          <summary>
+            {review.document.recordedAt} · avaliando {review.document.subjectId} · execução{' '}
+            {review.document.executionId} · {review.document.professionalName}
+          </summary>
+          <PublishedFields caption={`Julgamento ${review.id}`} value={review} />
+        </details>
+      ))}
+    </details>
+  );
+}
 
 /** Enquadramento da execução de regressão e escolha do julgamento que acompanha a decisão. */
 export function FramingReviewSection({
@@ -81,19 +100,7 @@ export function FramingReviewSection({
           ))}
         </select>
       </label>
-      <details>
-        <summary>Histórico dos julgamentos</summary>
-        {reviews?.map(review => (
-          <details key={review.id}>
-            <summary>
-              {review.document.recordedAt} · avaliando {review.document.subjectId} ·
-              execução {review.document.executionId} ·{' '}
-              {review.document.professionalName}
-            </summary>
-            <pre className="runtime-json">{JSON.stringify(review, null, 2)}</pre>
-          </details>
-        ))}
-      </details>
+      <FramingReviewHistory reviews={reviews ?? []} />
       {error && (
         <p role="alert" className="runtime-error">
           {error.message}
