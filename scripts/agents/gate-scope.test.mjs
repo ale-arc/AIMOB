@@ -18,7 +18,9 @@ test('cada caminho cai na trilha de quem o lê', () => {
     ['test/fixtures/amostra-referencia-30.json', BOTH],
     ['crates/aimob-core/src/lib.rs', [RUST]],
     ['apps/desktop/src-tauri/tauri.conf.json', [RUST]],
-    ['assurance/manifest.json', [RUST]],
+    // A árvore de assurance é recalculada nos dois runtimes.
+    ['assurance/manifest.json', BOTH],
+    ['assurance/golden/direct_comparative_linear/1.1.0.json', BOTH],
     ['normative/profiles/NBR14653-2-2011.v5.json', [RUST]],
     ['Cargo.lock', [RUST]],
     ['apps/web/src/App.tsx', [JS]],

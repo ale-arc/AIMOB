@@ -3,6 +3,7 @@
 //! CPU do `rust:test`. O nextest continua rodando cada teste num processo próprio. Um arquivo novo
 //! entra como `mod` aqui; o teste no fim reprova se faltar algum.
 
+mod assurance_manifest;
 mod boundary_tie_contract;
 mod complementary_diagnostics;
 mod complementary_diagnostics_contract;
