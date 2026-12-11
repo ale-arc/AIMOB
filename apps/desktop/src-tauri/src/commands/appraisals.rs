@@ -3,7 +3,9 @@
 use super::{parse_uuid, validate_revision};
 use crate::{diagnostics::traced, error::DesktopResult, state::DesktopState};
 use aimob_core::income_schedule::Projection as IncomeSchedule;
-use aimob_core::{Appraisal, AppraisalDeletionImpact, AppraisalRevision, domain::Document};
+use aimob_core::{
+    Appraisal, AppraisalDeletionImpact, AppraisalListItem, AppraisalRevision, domain::Document,
+};
 use tauri::State;
 
 /// Appraisal operations underlying the thin `#[tauri::command]` boundary.
@@ -11,7 +13,7 @@ pub mod ops {
     use super::*;
 
     /// Lists appraisals saved in the local SQLite database.
-    pub async fn list_appraisals(state: &DesktopState) -> DesktopResult<Vec<Appraisal>> {
+    pub async fn list_appraisals(state: &DesktopState) -> DesktopResult<Vec<AppraisalListItem>> {
         state.run_blocking(|service| service.list_appraisals()).await
     }
 
@@ -85,7 +87,9 @@ pub mod ops {
 }
 
 #[tauri::command]
-pub async fn list_appraisals(state: State<'_, DesktopState>) -> DesktopResult<Vec<Appraisal>> {
+pub async fn list_appraisals(
+    state: State<'_, DesktopState>,
+) -> DesktopResult<Vec<AppraisalListItem>> {
     traced("list_appraisals", None, async { ops::list_appraisals(&state).await }).await
 }
 

@@ -108,4 +108,14 @@ export const runtimeExecutionSchema=Schema.Union([
 ]);
 export type RuntimeDocument=typeof runtimeDocumentSchema.Type;
 export type RuntimeAppraisal=typeof runtimeAppraisalSchema.Type;
+/**
+ * Item da listagem de avaliações: a avaliação conferida contra o selo, ou o incidente de
+ * integridade da que diverge dele. O incidente leva só a identidade e o motivo; o conteúdo lido
+ * nunca sai do núcleo (ADR 0049).
+ */
+export const runtimeAppraisalListItemSchema = Schema.Union([
+  Schema.Struct({ kind: Schema.Literal('verified'), appraisal: runtimeAppraisalSchema }),
+  Schema.Struct({ kind: Schema.Literal('integrityIncident'), appraisalId: uuid, reason: Schema.String }),
+]);
+export type RuntimeAppraisalListItem=typeof runtimeAppraisalListItemSchema.Type;
 export type RuntimeExecution=typeof runtimeExecutionSchema.Type;

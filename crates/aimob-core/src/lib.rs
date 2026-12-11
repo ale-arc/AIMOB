@@ -63,9 +63,9 @@ pub use decisions::DecisionInput;
 pub use error::{CoreError, Result};
 pub use framing::ReviewInput as FramingReviewInput;
 pub use models::{
-    Appraisal, AppraisalDeletionImpact, AppraisalRevision, Artifact, AttachEvidenceInput, Decision,
-    Execution, FramingReview, FrozenCalculation, LocalProfile, LocalProfileInput,
-    NewExecutionRecord, Report,
+    Appraisal, AppraisalDeletionImpact, AppraisalListItem, AppraisalRevision, Artifact,
+    AttachEvidenceInput, Decision, Execution, FramingReview, FrozenCalculation, LocalProfile,
+    LocalProfileInput, NewExecutionRecord, Report,
 };
 pub use ports::{
     AppraisalCaseRepo, AppraisalStore, BlobKey, BlobReferenceIndex, BlobStore, DecisionRepo,

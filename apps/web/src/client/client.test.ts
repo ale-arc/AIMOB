@@ -30,12 +30,15 @@ describe('TauriClient', () => {
         case 'list_appraisals':
           return [
             {
-              id: appraisalId,
-              document: doc,
-              revision: 1,
-              documentHash: 'doc-hash-1',
-              createdAt: '2026-11-21T10:00:00Z',
-              updatedAt: '2026-11-21T10:00:00Z',
+              kind: 'verified',
+              appraisal: {
+                id: appraisalId,
+                document: doc,
+                revision: 1,
+                documentHash: 'doc-hash-1',
+                createdAt: '2026-11-21T10:00:00Z',
+                updatedAt: '2026-11-21T10:00:00Z',
+              },
             },
           ];
         case 'generate_report_docx':
@@ -268,7 +271,10 @@ describe('TauriClient', () => {
 
     const appraisals = await client.listAppraisals();
     expect(appraisals).toHaveLength(1);
-    expect(appraisals[0]?.document.title).toBe('Avaliação demonstrativa');
+    const [listed] = appraisals;
+    expect(listed?.kind === 'verified' && listed.appraisal.document.title).toBe(
+      'Avaliação demonstrativa',
+    );
 
     const readiness = await client.reportReadiness(appraisalId, decisionId, 'full');
     expect(readiness.canGenerate).toBe(false);

@@ -1656,220 +1656,223 @@
     },
     "appraisals": [
       {
-        "createdAt": "2026-01-01T00:00:00+00:00",
-        "document": {
-          "baseDate": "2026-11-21",
-          "confidenceLevel": 0.8,
-          "dependent": {
-            "key": "unit_price",
-            "label": "Valor unitário",
-            "representation": "quantitative",
-            "unit": "R$/m²"
-          },
-          "dependentTransformation": "identity",
-          "factors": null,
-          "independentVariables": [
-            "area"
-          ],
-          "marketDiagnosis": {
-            "recordedAt": "2026-01-01T00:01:00+00:00",
-            "subjectIds": [
-              "00000000-0000-4000-8000-000000000002"
-            ],
-            "text": "Mercado residencial com liquidez regular e demanda estável na Asa Norte."
-          },
-          "objective": "Avaliação judicial de imóvel urbano",
-          "purpose": "Determinação de valor de mercado",
-          "requester": {
-            "contact": "pericias@example.com",
-            "identification": "Processo 0000000-00.2026.0.00.0000",
-            "name": "Vara Cível de Exemplo"
-          },
-          "sample": [
-            {
-              "collectedAt": "2026-11-15",
-              "dataNature": "offer",
-              "excluded": false,
-              "id": "E-1",
-              "justification": "",
-              "source": "Imobiliária Modelo 1",
-              "values": {
-                "area": 60.0,
-                "unit_price": 6808.0
-              }
-            },
-            {
-              "collectedAt": "2026-11-15",
-              "dataNature": "offer",
-              "excluded": false,
-              "id": "E-2",
-              "justification": "",
-              "source": "Imobiliária Modelo 2",
-              "values": {
-                "area": 65.0,
-                "unit_price": 6942.0
-              }
-            },
-            {
-              "collectedAt": "2026-11-15",
-              "dataNature": "offer",
-              "excluded": false,
-              "id": "E-3",
-              "justification": "",
-              "source": "Imobiliária Modelo 3",
-              "values": {
-                "area": 70.0,
-                "unit_price": 7108.0
-              }
-            },
-            {
-              "collectedAt": "2026-11-15",
-              "dataNature": "offer",
-              "excluded": false,
-              "id": "E-4",
-              "justification": "",
-              "source": "Imobiliária Modelo 4",
-              "values": {
-                "area": 75.0,
-                "unit_price": 7242.0
-              }
-            },
-            {
-              "collectedAt": "2026-11-15",
-              "dataNature": "offer",
-              "excluded": false,
-              "id": "E-5",
-              "justification": "",
-              "source": "Imobiliária Modelo 5",
-              "values": {
-                "area": 80.0,
-                "unit_price": 7408.0
-              }
-            },
-            {
-              "collectedAt": "2026-11-15",
-              "dataNature": "offer",
-              "excluded": false,
-              "id": "E-6",
-              "justification": "",
-              "source": "Imobiliária Modelo 6",
-              "values": {
-                "area": 85.0,
-                "unit_price": 7542.0
-              }
-            },
-            {
-              "collectedAt": "2026-11-15",
-              "dataNature": "offer",
-              "excluded": false,
-              "id": "E-7",
-              "justification": "",
-              "source": "Imobiliária Modelo 7",
-              "values": {
-                "area": 90.0,
-                "unit_price": 7708.0
-              }
-            },
-            {
-              "collectedAt": "2026-11-15",
-              "dataNature": "offer",
-              "excluded": false,
-              "id": "E-8",
-              "justification": "",
-              "source": "Imobiliária Modelo 8",
-              "values": {
-                "area": 95.0,
-                "unit_price": 7842.0
-              }
-            },
-            {
-              "collectedAt": "2026-11-15",
-              "dataNature": "offer",
-              "excluded": false,
-              "id": "E-9",
-              "justification": "",
-              "source": "Imobiliária Modelo 9",
-              "values": {
-                "area": 100.0,
-                "unit_price": 8008.0
-              }
-            },
-            {
-              "collectedAt": "2026-11-15",
-              "dataNature": "offer",
-              "excluded": false,
-              "id": "E-10",
-              "justification": "",
-              "source": "Imobiliária Modelo 10",
-              "values": {
-                "area": 105.0,
-                "unit_price": 8142.0
-              }
-            },
-            {
-              "collectedAt": "2026-11-15",
-              "dataNature": "offer",
-              "excluded": false,
-              "id": "E-11",
-              "justification": "",
-              "source": "Imobiliária Modelo 11",
-              "values": {
-                "area": 110.0,
-                "unit_price": 8308.0
-              }
-            },
-            {
-              "collectedAt": "2026-11-15",
-              "dataNature": "offer",
-              "excluded": false,
-              "id": "E-12",
-              "justification": "",
-              "source": "Imobiliária Modelo 12",
-              "values": {
-                "area": 115.0,
-                "unit_price": 8442.0
-              }
-            }
-          ],
-          "subjects": [
-            {
-              "designation": "Apartamento 302",
-              "dossier": {
-                "assumptions": "Presume-se regularidade dominial da matrícula.",
-                "characterization": {
-                  "address": "SQN 210 Bloco A Ap 302, Brasília/DF",
-                  "documentaryDescription": "Apartamento residencial de 87,50 m² privativos.",
-                  "occupation": "Ocupado pelo proprietário",
-                  "physicalDescription": "Três quartos, sala, cozinha, dois banheiros e vaga.",
-                  "registration": "Matrícula 12.345 — 2º Ofício"
-                },
-                "limitations": "Vistoria visual sem ensaios destrutivos.",
-                "recordedAt": "2026-01-01T00:01:00+00:00"
-              },
-              "id": "00000000-0000-4000-8000-000000000002",
-              "values": {
-                "area": 87.5
-              }
-            }
-          ],
-          "title": "Apartamento SQN 210 Asa Norte",
-          "transformations": {
-            "area": "identity"
-          },
-          "variables": [
-            {
-              "key": "area",
-              "label": "Área privativa",
+        "appraisal": {
+          "createdAt": "2026-01-01T00:00:00+00:00",
+          "document": {
+            "baseDate": "2026-11-21",
+            "confidenceLevel": 0.8,
+            "dependent": {
+              "key": "unit_price",
+              "label": "Valor unitário",
               "representation": "quantitative",
-              "unit": "m²"
-            }
-          ]
+              "unit": "R$/m²"
+            },
+            "dependentTransformation": "identity",
+            "factors": null,
+            "independentVariables": [
+              "area"
+            ],
+            "marketDiagnosis": {
+              "recordedAt": "2026-01-01T00:01:00+00:00",
+              "subjectIds": [
+                "00000000-0000-4000-8000-000000000002"
+              ],
+              "text": "Mercado residencial com liquidez regular e demanda estável na Asa Norte."
+            },
+            "objective": "Avaliação judicial de imóvel urbano",
+            "purpose": "Determinação de valor de mercado",
+            "requester": {
+              "contact": "pericias@example.com",
+              "identification": "Processo 0000000-00.2026.0.00.0000",
+              "name": "Vara Cível de Exemplo"
+            },
+            "sample": [
+              {
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-1",
+                "justification": "",
+                "source": "Imobiliária Modelo 1",
+                "values": {
+                  "area": 60.0,
+                  "unit_price": 6808.0
+                }
+              },
+              {
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-2",
+                "justification": "",
+                "source": "Imobiliária Modelo 2",
+                "values": {
+                  "area": 65.0,
+                  "unit_price": 6942.0
+                }
+              },
+              {
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-3",
+                "justification": "",
+                "source": "Imobiliária Modelo 3",
+                "values": {
+                  "area": 70.0,
+                  "unit_price": 7108.0
+                }
+              },
+              {
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-4",
+                "justification": "",
+                "source": "Imobiliária Modelo 4",
+                "values": {
+                  "area": 75.0,
+                  "unit_price": 7242.0
+                }
+              },
+              {
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-5",
+                "justification": "",
+                "source": "Imobiliária Modelo 5",
+                "values": {
+                  "area": 80.0,
+                  "unit_price": 7408.0
+                }
+              },
+              {
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-6",
+                "justification": "",
+                "source": "Imobiliária Modelo 6",
+                "values": {
+                  "area": 85.0,
+                  "unit_price": 7542.0
+                }
+              },
+              {
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-7",
+                "justification": "",
+                "source": "Imobiliária Modelo 7",
+                "values": {
+                  "area": 90.0,
+                  "unit_price": 7708.0
+                }
+              },
+              {
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-8",
+                "justification": "",
+                "source": "Imobiliária Modelo 8",
+                "values": {
+                  "area": 95.0,
+                  "unit_price": 7842.0
+                }
+              },
+              {
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-9",
+                "justification": "",
+                "source": "Imobiliária Modelo 9",
+                "values": {
+                  "area": 100.0,
+                  "unit_price": 8008.0
+                }
+              },
+              {
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-10",
+                "justification": "",
+                "source": "Imobiliária Modelo 10",
+                "values": {
+                  "area": 105.0,
+                  "unit_price": 8142.0
+                }
+              },
+              {
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-11",
+                "justification": "",
+                "source": "Imobiliária Modelo 11",
+                "values": {
+                  "area": 110.0,
+                  "unit_price": 8308.0
+                }
+              },
+              {
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-12",
+                "justification": "",
+                "source": "Imobiliária Modelo 12",
+                "values": {
+                  "area": 115.0,
+                  "unit_price": 8442.0
+                }
+              }
+            ],
+            "subjects": [
+              {
+                "designation": "Apartamento 302",
+                "dossier": {
+                  "assumptions": "Presume-se regularidade dominial da matrícula.",
+                  "characterization": {
+                    "address": "SQN 210 Bloco A Ap 302, Brasília/DF",
+                    "documentaryDescription": "Apartamento residencial de 87,50 m² privativos.",
+                    "occupation": "Ocupado pelo proprietário",
+                    "physicalDescription": "Três quartos, sala, cozinha, dois banheiros e vaga.",
+                    "registration": "Matrícula 12.345 — 2º Ofício"
+                  },
+                  "limitations": "Vistoria visual sem ensaios destrutivos.",
+                  "recordedAt": "2026-01-01T00:01:00+00:00"
+                },
+                "id": "00000000-0000-4000-8000-000000000002",
+                "values": {
+                  "area": 87.5
+                }
+              }
+            ],
+            "title": "Apartamento SQN 210 Asa Norte",
+            "transformations": {
+              "area": "identity"
+            },
+            "variables": [
+              {
+                "key": "area",
+                "label": "Área privativa",
+                "representation": "quantitative",
+                "unit": "m²"
+              }
+            ]
+          },
+          "documentHash": "0000000000000000000000000000000000000000000000000000000000000001",
+          "id": "00000000-0000-4000-8000-000000000003",
+          "revision": 1,
+          "sampleHash": "0000000000000000000000000000000000000000000000000000000000000002",
+          "updatedAt": "2026-01-01T00:00:00+00:00"
         },
-        "documentHash": "0000000000000000000000000000000000000000000000000000000000000001",
-        "id": "00000000-0000-4000-8000-000000000003",
-        "revision": 1,
-        "sampleHash": "0000000000000000000000000000000000000000000000000000000000000002",
-        "updatedAt": "2026-01-01T00:00:00+00:00"
+        "kind": "verified"
       }
     ],
     "cancelled": false,
@@ -18742,410 +18745,642 @@
     "appraisals": [
       [
         {
-          "createdAt": "2026-01-01T00:00:00+00:00",
-          "document": {
-            "baseDate": "2026-11-21",
-            "confidenceLevel": 0.8,
-            "dependent": {
-              "key": "unit_price",
-              "label": "Valor unitário",
-              "representation": "quantitative",
-              "unit": "R$/m²"
-            },
-            "dependentTransformation": "identity",
-            "factors": null,
-            "independentVariables": [
-              "area"
-            ],
-            "marketDiagnosis": {
-              "subjectIds": [
-                "00000000-0000-4000-8000-000000000002"
-              ],
-              "text": "Mercado residencial com liquidez regular e demanda estável na Asa Norte."
-            },
-            "objective": "Avaliação judicial de imóvel urbano",
-            "purpose": "Determinação de valor de mercado",
-            "sample": [
-              {
-                "excluded": false,
-                "id": "E-1",
-                "justification": "",
-                "source": "Imobiliária Modelo 1",
-                "values": {
-                  "area": 60.0,
-                  "unit_price": 6808.0
-                }
-              },
-              {
-                "collectedAt": "2026-11-15",
-                "dataNature": "offer",
-                "excluded": false,
-                "id": "E-2",
-                "justification": "",
-                "source": "Imobiliária Modelo 2",
-                "values": {
-                  "area": 65.0,
-                  "unit_price": 6942.0
-                }
-              },
-              {
-                "collectedAt": "2026-11-15",
-                "dataNature": "offer",
-                "excluded": false,
-                "id": "E-3",
-                "justification": "",
-                "source": "Imobiliária Modelo 3",
-                "values": {
-                  "area": 70.0,
-                  "unit_price": 7108.0
-                }
-              },
-              {
-                "collectedAt": "2026-11-15",
-                "dataNature": "offer",
-                "excluded": false,
-                "id": "E-4",
-                "justification": "",
-                "source": "Imobiliária Modelo 4",
-                "values": {
-                  "area": 75.0,
-                  "unit_price": 7242.0
-                }
-              },
-              {
-                "collectedAt": "2026-11-15",
-                "dataNature": "offer",
-                "excluded": false,
-                "id": "E-5",
-                "justification": "",
-                "source": "Imobiliária Modelo 5",
-                "values": {
-                  "area": 80.0,
-                  "unit_price": 7408.0
-                }
-              },
-              {
-                "collectedAt": "2026-11-15",
-                "dataNature": "offer",
-                "excluded": false,
-                "id": "E-6",
-                "justification": "",
-                "source": "Imobiliária Modelo 6",
-                "values": {
-                  "area": 85.0,
-                  "unit_price": 7542.0
-                }
-              },
-              {
-                "collectedAt": "2026-11-15",
-                "dataNature": "offer",
-                "excluded": false,
-                "id": "E-7",
-                "justification": "",
-                "source": "Imobiliária Modelo 7",
-                "values": {
-                  "area": 90.0,
-                  "unit_price": 7708.0
-                }
-              },
-              {
-                "collectedAt": "2026-11-15",
-                "dataNature": "offer",
-                "excluded": false,
-                "id": "E-8",
-                "justification": "",
-                "source": "Imobiliária Modelo 8",
-                "values": {
-                  "area": 95.0,
-                  "unit_price": 7842.0
-                }
-              },
-              {
-                "collectedAt": "2026-11-15",
-                "dataNature": "offer",
-                "excluded": false,
-                "id": "E-9",
-                "justification": "",
-                "source": "Imobiliária Modelo 9",
-                "values": {
-                  "area": 100.0,
-                  "unit_price": 8008.0
-                }
-              },
-              {
-                "collectedAt": "2026-11-15",
-                "dataNature": "offer",
-                "excluded": false,
-                "id": "E-10",
-                "justification": "",
-                "source": "Imobiliária Modelo 10",
-                "values": {
-                  "area": 105.0,
-                  "unit_price": 8142.0
-                }
-              },
-              {
-                "collectedAt": "2026-11-15",
-                "dataNature": "offer",
-                "excluded": false,
-                "id": "E-11",
-                "justification": "",
-                "source": "Imobiliária Modelo 11",
-                "values": {
-                  "area": 110.0,
-                  "unit_price": 8308.0
-                }
-              },
-              {
-                "collectedAt": "2026-11-15",
-                "dataNature": "offer",
-                "excluded": false,
-                "id": "E-12",
-                "justification": "",
-                "source": "Imobiliária Modelo 12",
-                "values": {
-                  "area": 115.0,
-                  "unit_price": 8442.0
-                }
-              }
-            ],
-            "subjects": [
-              {
-                "designation": "Apartamento 302",
-                "dossier": {
-                  "assumptions": "Presume-se regularidade dominial da matrícula.",
-                  "characterization": {
-                    "address": "SQN 210 Bloco A Ap 302, Brasília/DF",
-                    "documentaryDescription": "Apartamento residencial de 87,50 m² privativos.",
-                    "occupation": "Ocupado pelo proprietário",
-                    "physicalDescription": "Três quartos, sala, cozinha, dois banheiros e vaga.",
-                    "registration": "Matrícula 12.345 — 2º Ofício"
-                  },
-                  "limitations": "Vistoria visual sem ensaios destrutivos."
-                },
-                "id": "00000000-0000-4000-8000-000000000002",
-                "values": {
-                  "area": 87.5
-                }
-              }
-            ],
-            "title": "Apartamento SQN 210 Asa Norte",
-            "transformations": {
-              "area": "identity"
-            },
-            "variables": [
-              {
-                "key": "area",
-                "label": "Área privativa",
+          "appraisal": {
+            "createdAt": "2026-01-01T00:00:00+00:00",
+            "document": {
+              "baseDate": "2026-11-21",
+              "confidenceLevel": 0.8,
+              "dependent": {
+                "key": "unit_price",
+                "label": "Valor unitário",
                 "representation": "quantitative",
-                "unit": "m²"
-              }
-            ]
+                "unit": "R$/m²"
+              },
+              "dependentTransformation": "identity",
+              "factors": null,
+              "independentVariables": [
+                "area"
+              ],
+              "marketDiagnosis": {
+                "subjectIds": [
+                  "00000000-0000-4000-8000-000000000002"
+                ],
+                "text": "Mercado residencial com liquidez regular e demanda estável na Asa Norte."
+              },
+              "objective": "Avaliação judicial de imóvel urbano",
+              "purpose": "Determinação de valor de mercado",
+              "sample": [
+                {
+                  "excluded": false,
+                  "id": "E-1",
+                  "justification": "",
+                  "source": "Imobiliária Modelo 1",
+                  "values": {
+                    "area": 60.0,
+                    "unit_price": 6808.0
+                  }
+                },
+                {
+                  "collectedAt": "2026-11-15",
+                  "dataNature": "offer",
+                  "excluded": false,
+                  "id": "E-2",
+                  "justification": "",
+                  "source": "Imobiliária Modelo 2",
+                  "values": {
+                    "area": 65.0,
+                    "unit_price": 6942.0
+                  }
+                },
+                {
+                  "collectedAt": "2026-11-15",
+                  "dataNature": "offer",
+                  "excluded": false,
+                  "id": "E-3",
+                  "justification": "",
+                  "source": "Imobiliária Modelo 3",
+                  "values": {
+                    "area": 70.0,
+                    "unit_price": 7108.0
+                  }
+                },
+                {
+                  "collectedAt": "2026-11-15",
+                  "dataNature": "offer",
+                  "excluded": false,
+                  "id": "E-4",
+                  "justification": "",
+                  "source": "Imobiliária Modelo 4",
+                  "values": {
+                    "area": 75.0,
+                    "unit_price": 7242.0
+                  }
+                },
+                {
+                  "collectedAt": "2026-11-15",
+                  "dataNature": "offer",
+                  "excluded": false,
+                  "id": "E-5",
+                  "justification": "",
+                  "source": "Imobiliária Modelo 5",
+                  "values": {
+                    "area": 80.0,
+                    "unit_price": 7408.0
+                  }
+                },
+                {
+                  "collectedAt": "2026-11-15",
+                  "dataNature": "offer",
+                  "excluded": false,
+                  "id": "E-6",
+                  "justification": "",
+                  "source": "Imobiliária Modelo 6",
+                  "values": {
+                    "area": 85.0,
+                    "unit_price": 7542.0
+                  }
+                },
+                {
+                  "collectedAt": "2026-11-15",
+                  "dataNature": "offer",
+                  "excluded": false,
+                  "id": "E-7",
+                  "justification": "",
+                  "source": "Imobiliária Modelo 7",
+                  "values": {
+                    "area": 90.0,
+                    "unit_price": 7708.0
+                  }
+                },
+                {
+                  "collectedAt": "2026-11-15",
+                  "dataNature": "offer",
+                  "excluded": false,
+                  "id": "E-8",
+                  "justification": "",
+                  "source": "Imobiliária Modelo 8",
+                  "values": {
+                    "area": 95.0,
+                    "unit_price": 7842.0
+                  }
+                },
+                {
+                  "collectedAt": "2026-11-15",
+                  "dataNature": "offer",
+                  "excluded": false,
+                  "id": "E-9",
+                  "justification": "",
+                  "source": "Imobiliária Modelo 9",
+                  "values": {
+                    "area": 100.0,
+                    "unit_price": 8008.0
+                  }
+                },
+                {
+                  "collectedAt": "2026-11-15",
+                  "dataNature": "offer",
+                  "excluded": false,
+                  "id": "E-10",
+                  "justification": "",
+                  "source": "Imobiliária Modelo 10",
+                  "values": {
+                    "area": 105.0,
+                    "unit_price": 8142.0
+                  }
+                },
+                {
+                  "collectedAt": "2026-11-15",
+                  "dataNature": "offer",
+                  "excluded": false,
+                  "id": "E-11",
+                  "justification": "",
+                  "source": "Imobiliária Modelo 11",
+                  "values": {
+                    "area": 110.0,
+                    "unit_price": 8308.0
+                  }
+                },
+                {
+                  "collectedAt": "2026-11-15",
+                  "dataNature": "offer",
+                  "excluded": false,
+                  "id": "E-12",
+                  "justification": "",
+                  "source": "Imobiliária Modelo 12",
+                  "values": {
+                    "area": 115.0,
+                    "unit_price": 8442.0
+                  }
+                }
+              ],
+              "subjects": [
+                {
+                  "designation": "Apartamento 302",
+                  "dossier": {
+                    "assumptions": "Presume-se regularidade dominial da matrícula.",
+                    "characterization": {
+                      "address": "SQN 210 Bloco A Ap 302, Brasília/DF",
+                      "documentaryDescription": "Apartamento residencial de 87,50 m² privativos.",
+                      "occupation": "Ocupado pelo proprietário",
+                      "physicalDescription": "Três quartos, sala, cozinha, dois banheiros e vaga.",
+                      "registration": "Matrícula 12.345 — 2º Ofício"
+                    },
+                    "limitations": "Vistoria visual sem ensaios destrutivos."
+                  },
+                  "id": "00000000-0000-4000-8000-000000000002",
+                  "values": {
+                    "area": 87.5
+                  }
+                }
+              ],
+              "title": "Apartamento SQN 210 Asa Norte",
+              "transformations": {
+                "area": "identity"
+              },
+              "variables": [
+                {
+                  "key": "area",
+                  "label": "Área privativa",
+                  "representation": "quantitative",
+                  "unit": "m²"
+                }
+              ]
+            },
+            "documentHash": "0000000000000000000000000000000000000000000000000000000000000001",
+            "id": "00000000-0000-4000-8000-000000000003",
+            "revision": 1,
+            "sampleHash": "0000000000000000000000000000000000000000000000000000000000000002",
+            "updatedAt": "2026-01-01T00:00:00+00:00"
           },
-          "documentHash": "0000000000000000000000000000000000000000000000000000000000000001",
-          "id": "00000000-0000-4000-8000-000000000003",
-          "revision": 1,
-          "sampleHash": "0000000000000000000000000000000000000000000000000000000000000002",
-          "updatedAt": "2026-01-01T00:00:00+00:00"
+          "kind": "verified"
         }
       ],
       [
         {
-          "createdAt": "2026-01-01T00:00:00+00:00",
-          "document": {
-            "baseDate": "2026-11-21",
-            "confidenceLevel": 0.8,
-            "dependent": {
-              "key": "unit_price",
-              "label": "Valor unitário",
-              "representation": "quantitative",
-              "unit": "R$/m²"
-            },
-            "dependentTransformation": "identity",
-            "factors": null,
-            "independentVariables": [
-              "area"
-            ],
-            "objective": "Avaliação judicial de imóvel urbano",
-            "purpose": "Determinação de valor de mercado",
-            "requester": {
-              "contact": "pericias@example.com",
-              "identification": "Processo 0000000-00.2026.0.00.0000",
-              "name": "Vara Cível de Exemplo"
-            },
-            "sample": [
-              {
-                "collectedAt": "2026-11-15",
-                "dataNature": "offer",
-                "excluded": false,
-                "id": "E-1",
-                "justification": "",
-                "source": "Imobiliária Modelo 1",
-                "values": {
-                  "area": 60.0,
-                  "unit_price": 6808.0
-                }
-              },
-              {
-                "collectedAt": "2026-11-15",
-                "dataNature": "offer",
-                "excluded": false,
-                "id": "E-2",
-                "justification": "",
-                "source": "Imobiliária Modelo 2",
-                "values": {
-                  "area": 65.0,
-                  "unit_price": 6942.0
-                }
-              },
-              {
-                "collectedAt": "2026-11-15",
-                "dataNature": "offer",
-                "excluded": false,
-                "id": "E-3",
-                "justification": "",
-                "source": "Imobiliária Modelo 3",
-                "values": {
-                  "area": 70.0,
-                  "unit_price": 7108.0
-                }
-              },
-              {
-                "collectedAt": "2026-11-15",
-                "dataNature": "offer",
-                "excluded": false,
-                "id": "E-4",
-                "justification": "",
-                "source": "Imobiliária Modelo 4",
-                "values": {
-                  "area": 75.0,
-                  "unit_price": 7242.0
-                }
-              },
-              {
-                "collectedAt": "2026-11-15",
-                "dataNature": "offer",
-                "excluded": false,
-                "id": "E-5",
-                "justification": "",
-                "source": "Imobiliária Modelo 5",
-                "values": {
-                  "area": 80.0,
-                  "unit_price": 7408.0
-                }
-              },
-              {
-                "collectedAt": "2026-11-15",
-                "dataNature": "offer",
-                "excluded": false,
-                "id": "E-6",
-                "justification": "",
-                "source": "Imobiliária Modelo 6",
-                "values": {
-                  "area": 85.0,
-                  "unit_price": 7542.0
-                }
-              },
-              {
-                "collectedAt": "2026-11-15",
-                "dataNature": "offer",
-                "excluded": false,
-                "id": "E-7",
-                "justification": "",
-                "source": "Imobiliária Modelo 7",
-                "values": {
-                  "area": 90.0,
-                  "unit_price": 7708.0
-                }
-              },
-              {
-                "collectedAt": "2026-11-15",
-                "dataNature": "offer",
-                "excluded": false,
-                "id": "E-8",
-                "justification": "",
-                "source": "Imobiliária Modelo 8",
-                "values": {
-                  "area": 95.0,
-                  "unit_price": 7842.0
-                }
-              },
-              {
-                "collectedAt": "2026-11-15",
-                "dataNature": "offer",
-                "excluded": false,
-                "id": "E-9",
-                "justification": "",
-                "source": "Imobiliária Modelo 9",
-                "values": {
-                  "area": 100.0,
-                  "unit_price": 8008.0
-                }
-              },
-              {
-                "collectedAt": "2026-11-15",
-                "dataNature": "offer",
-                "excluded": false,
-                "id": "E-10",
-                "justification": "",
-                "source": "Imobiliária Modelo 10",
-                "values": {
-                  "area": 105.0,
-                  "unit_price": 8142.0
-                }
-              },
-              {
-                "collectedAt": "2026-11-15",
-                "dataNature": "offer",
-                "excluded": false,
-                "id": "E-11",
-                "justification": "",
-                "source": "Imobiliária Modelo 11",
-                "values": {
-                  "area": 110.0,
-                  "unit_price": 8308.0
-                }
-              },
-              {
-                "collectedAt": "2026-11-15",
-                "dataNature": "offer",
-                "excluded": false,
-                "id": "E-12",
-                "justification": "",
-                "source": "Imobiliária Modelo 12",
-                "values": {
-                  "area": 115.0,
-                  "unit_price": 8442.0
-                }
-              }
-            ],
-            "subjects": [
-              {
-                "designation": "Apartamento 302",
-                "id": "00000000-0000-4000-8000-000000000002",
-                "values": {
-                  "area": 87.5
-                }
-              }
-            ],
-            "title": "Apartamento SQN 210 Asa Norte",
-            "transformations": {
-              "area": "identity"
-            },
-            "variables": [
-              {
-                "key": "area",
-                "label": "Área privativa",
+          "appraisal": {
+            "createdAt": "2026-01-01T00:00:00+00:00",
+            "document": {
+              "baseDate": "2026-11-21",
+              "confidenceLevel": 0.8,
+              "dependent": {
+                "key": "unit_price",
+                "label": "Valor unitário",
                 "representation": "quantitative",
-                "unit": "m²"
-              }
-            ]
+                "unit": "R$/m²"
+              },
+              "dependentTransformation": "identity",
+              "factors": null,
+              "independentVariables": [
+                "area"
+              ],
+              "objective": "Avaliação judicial de imóvel urbano",
+              "purpose": "Determinação de valor de mercado",
+              "requester": {
+                "contact": "pericias@example.com",
+                "identification": "Processo 0000000-00.2026.0.00.0000",
+                "name": "Vara Cível de Exemplo"
+              },
+              "sample": [
+                {
+                  "collectedAt": "2026-11-15",
+                  "dataNature": "offer",
+                  "excluded": false,
+                  "id": "E-1",
+                  "justification": "",
+                  "source": "Imobiliária Modelo 1",
+                  "values": {
+                    "area": 60.0,
+                    "unit_price": 6808.0
+                  }
+                },
+                {
+                  "collectedAt": "2026-11-15",
+                  "dataNature": "offer",
+                  "excluded": false,
+                  "id": "E-2",
+                  "justification": "",
+                  "source": "Imobiliária Modelo 2",
+                  "values": {
+                    "area": 65.0,
+                    "unit_price": 6942.0
+                  }
+                },
+                {
+                  "collectedAt": "2026-11-15",
+                  "dataNature": "offer",
+                  "excluded": false,
+                  "id": "E-3",
+                  "justification": "",
+                  "source": "Imobiliária Modelo 3",
+                  "values": {
+                    "area": 70.0,
+                    "unit_price": 7108.0
+                  }
+                },
+                {
+                  "collectedAt": "2026-11-15",
+                  "dataNature": "offer",
+                  "excluded": false,
+                  "id": "E-4",
+                  "justification": "",
+                  "source": "Imobiliária Modelo 4",
+                  "values": {
+                    "area": 75.0,
+                    "unit_price": 7242.0
+                  }
+                },
+                {
+                  "collectedAt": "2026-11-15",
+                  "dataNature": "offer",
+                  "excluded": false,
+                  "id": "E-5",
+                  "justification": "",
+                  "source": "Imobiliária Modelo 5",
+                  "values": {
+                    "area": 80.0,
+                    "unit_price": 7408.0
+                  }
+                },
+                {
+                  "collectedAt": "2026-11-15",
+                  "dataNature": "offer",
+                  "excluded": false,
+                  "id": "E-6",
+                  "justification": "",
+                  "source": "Imobiliária Modelo 6",
+                  "values": {
+                    "area": 85.0,
+                    "unit_price": 7542.0
+                  }
+                },
+                {
+                  "collectedAt": "2026-11-15",
+                  "dataNature": "offer",
+                  "excluded": false,
+                  "id": "E-7",
+                  "justification": "",
+                  "source": "Imobiliária Modelo 7",
+                  "values": {
+                    "area": 90.0,
+                    "unit_price": 7708.0
+                  }
+                },
+                {
+                  "collectedAt": "2026-11-15",
+                  "dataNature": "offer",
+                  "excluded": false,
+                  "id": "E-8",
+                  "justification": "",
+                  "source": "Imobiliária Modelo 8",
+                  "values": {
+                    "area": 95.0,
+                    "unit_price": 7842.0
+                  }
+                },
+                {
+                  "collectedAt": "2026-11-15",
+                  "dataNature": "offer",
+                  "excluded": false,
+                  "id": "E-9",
+                  "justification": "",
+                  "source": "Imobiliária Modelo 9",
+                  "values": {
+                    "area": 100.0,
+                    "unit_price": 8008.0
+                  }
+                },
+                {
+                  "collectedAt": "2026-11-15",
+                  "dataNature": "offer",
+                  "excluded": false,
+                  "id": "E-10",
+                  "justification": "",
+                  "source": "Imobiliária Modelo 10",
+                  "values": {
+                    "area": 105.0,
+                    "unit_price": 8142.0
+                  }
+                },
+                {
+                  "collectedAt": "2026-11-15",
+                  "dataNature": "offer",
+                  "excluded": false,
+                  "id": "E-11",
+                  "justification": "",
+                  "source": "Imobiliária Modelo 11",
+                  "values": {
+                    "area": 110.0,
+                    "unit_price": 8308.0
+                  }
+                },
+                {
+                  "collectedAt": "2026-11-15",
+                  "dataNature": "offer",
+                  "excluded": false,
+                  "id": "E-12",
+                  "justification": "",
+                  "source": "Imobiliária Modelo 12",
+                  "values": {
+                    "area": 115.0,
+                    "unit_price": 8442.0
+                  }
+                }
+              ],
+              "subjects": [
+                {
+                  "designation": "Apartamento 302",
+                  "id": "00000000-0000-4000-8000-000000000002",
+                  "values": {
+                    "area": 87.5
+                  }
+                }
+              ],
+              "title": "Apartamento SQN 210 Asa Norte",
+              "transformations": {
+                "area": "identity"
+              },
+              "variables": [
+                {
+                  "key": "area",
+                  "label": "Área privativa",
+                  "representation": "quantitative",
+                  "unit": "m²"
+                }
+              ]
+            },
+            "documentHash": "0000000000000000000000000000000000000000000000000000000000000001",
+            "id": "00000000-0000-4000-8000-000000000003",
+            "revision": 1,
+            "sampleHash": "0000000000000000000000000000000000000000000000000000000000000002",
+            "updatedAt": "2026-01-01T00:00:00+00:00"
           },
-          "documentHash": "0000000000000000000000000000000000000000000000000000000000000001",
-          "id": "00000000-0000-4000-8000-000000000003",
-          "revision": 1,
-          "sampleHash": "0000000000000000000000000000000000000000000000000000000000000002",
-          "updatedAt": "2026-01-01T00:00:00+00:00"
+          "kind": "verified"
+        }
+      ],
+      [
+        {
+          "appraisalId": "00000000-0000-4000-8000-000000000003",
+          "kind": "integrityIncident",
+          "reason": "Integridade da avaliação divergente do selo."
+        },
+        {
+          "appraisal": {
+            "createdAt": "2026-01-01T00:00:00+00:00",
+            "document": {
+              "baseDate": "2026-11-21",
+              "confidenceLevel": 0.8,
+              "dependent": {
+                "key": "unit_price",
+                "label": "Valor unitário",
+                "representation": "quantitative",
+                "unit": "R$/m²"
+              },
+              "dependentTransformation": "identity",
+              "factors": null,
+              "independentVariables": [
+                "area"
+              ],
+              "marketDiagnosis": {
+                "recordedAt": "2026-01-01T00:01:00+00:00",
+                "subjectIds": [
+                  "00000000-0000-4000-8000-000000000002"
+                ],
+                "text": "Mercado residencial com liquidez regular e demanda estável na Asa Norte."
+              },
+              "objective": "Avaliação judicial de imóvel urbano",
+              "purpose": "Determinação de valor de mercado",
+              "requester": {
+                "contact": "pericias@example.com",
+                "identification": "Processo 0000000-00.2026.0.00.0000",
+                "name": "Vara Cível de Exemplo"
+              },
+              "sample": [
+                {
+                  "collectedAt": "2026-11-15",
+                  "dataNature": "offer",
+                  "excluded": false,
+                  "id": "E-1",
+                  "justification": "",
+                  "source": "Imobiliária Modelo 1",
+                  "values": {
+                    "area": 60.0,
+                    "unit_price": 6808.0
+                  }
+                },
+                {
+                  "collectedAt": "2026-11-15",
+                  "dataNature": "offer",
+                  "excluded": false,
+                  "id": "E-2",
+                  "justification": "",
+                  "source": "Imobiliária Modelo 2",
+                  "values": {
+                    "area": 65.0,
+                    "unit_price": 6942.0
+                  }
+                },
+                {
+                  "collectedAt": "2026-11-15",
+                  "dataNature": "offer",
+                  "excluded": false,
+                  "id": "E-3",
+                  "justification": "",
+                  "source": "Imobiliária Modelo 3",
+                  "values": {
+                    "area": 70.0,
+                    "unit_price": 7108.0
+                  }
+                },
+                {
+                  "collectedAt": "2026-11-15",
+                  "dataNature": "offer",
+                  "excluded": false,
+                  "id": "E-4",
+                  "justification": "",
+                  "source": "Imobiliária Modelo 4",
+                  "values": {
+                    "area": 75.0,
+                    "unit_price": 7242.0
+                  }
+                },
+                {
+                  "collectedAt": "2026-11-15",
+                  "dataNature": "offer",
+                  "excluded": false,
+                  "id": "E-5",
+                  "justification": "",
+                  "source": "Imobiliária Modelo 5",
+                  "values": {
+                    "area": 80.0,
+                    "unit_price": 7408.0
+                  }
+                },
+                {
+                  "collectedAt": "2026-11-15",
+                  "dataNature": "offer",
+                  "excluded": false,
+                  "id": "E-6",
+                  "justification": "",
+                  "source": "Imobiliária Modelo 6",
+                  "values": {
+                    "area": 85.0,
+                    "unit_price": 7542.0
+                  }
+                },
+                {
+                  "collectedAt": "2026-11-15",
+                  "dataNature": "offer",
+                  "excluded": false,
+                  "id": "E-7",
+                  "justification": "",
+                  "source": "Imobiliária Modelo 7",
+                  "values": {
+                    "area": 90.0,
+                    "unit_price": 7708.0
+                  }
+                },
+                {
+                  "collectedAt": "2026-11-15",
+                  "dataNature": "offer",
+                  "excluded": false,
+                  "id": "E-8",
+                  "justification": "",
+                  "source": "Imobiliária Modelo 8",
+                  "values": {
+                    "area": 95.0,
+                    "unit_price": 7842.0
+                  }
+                },
+                {
+                  "collectedAt": "2026-11-15",
+                  "dataNature": "offer",
+                  "excluded": false,
+                  "id": "E-9",
+                  "justification": "",
+                  "source": "Imobiliária Modelo 9",
+                  "values": {
+                    "area": 100.0,
+                    "unit_price": 8008.0
+                  }
+                },
+                {
+                  "collectedAt": "2026-11-15",
+                  "dataNature": "offer",
+                  "excluded": false,
+                  "id": "E-10",
+                  "justification": "",
+                  "source": "Imobiliária Modelo 10",
+                  "values": {
+                    "area": 105.0,
+                    "unit_price": 8142.0
+                  }
+                },
+                {
+                  "collectedAt": "2026-11-15",
+                  "dataNature": "offer",
+                  "excluded": false,
+                  "id": "E-11",
+                  "justification": "",
+                  "source": "Imobiliária Modelo 11",
+                  "values": {
+                    "area": 110.0,
+                    "unit_price": 8308.0
+                  }
+                },
+                {
+                  "collectedAt": "2026-11-15",
+                  "dataNature": "offer",
+                  "excluded": false,
+                  "id": "E-12",
+                  "justification": "",
+                  "source": "Imobiliária Modelo 12",
+                  "values": {
+                    "area": 115.0,
+                    "unit_price": 8442.0
+                  }
+                }
+              ],
+              "subjects": [
+                {
+                  "designation": "Apartamento 302",
+                  "dossier": {
+                    "assumptions": "Presume-se regularidade dominial da matrícula.",
+                    "characterization": {
+                      "address": "SQN 210 Bloco A Ap 302, Brasília/DF",
+                      "documentaryDescription": "Apartamento residencial de 87,50 m² privativos.",
+                      "occupation": "Ocupado pelo proprietário",
+                      "physicalDescription": "Três quartos, sala, cozinha, dois banheiros e vaga.",
+                      "registration": "Matrícula 12.345 — 2º Ofício"
+                    },
+                    "limitations": "Vistoria visual sem ensaios destrutivos.",
+                    "recordedAt": "2026-01-01T00:01:00+00:00"
+                  },
+                  "id": "00000000-0000-4000-8000-000000000002",
+                  "values": {
+                    "area": 87.5
+                  }
+                }
+              ],
+              "title": "Apartamento SQN 210 Asa Norte",
+              "transformations": {
+                "area": "identity"
+              },
+              "variables": [
+                {
+                  "key": "area",
+                  "label": "Área privativa",
+                  "representation": "quantitative",
+                  "unit": "m²"
+                }
+              ]
+            },
+            "documentHash": "0000000000000000000000000000000000000000000000000000000000000001",
+            "id": "00000000-0000-4000-8000-000000000003",
+            "revision": 1,
+            "sampleHash": "0000000000000000000000000000000000000000000000000000000000000002",
+            "updatedAt": "2026-01-01T00:00:00+00:00"
+          },
+          "kind": "verified"
         }
       ]
     ],

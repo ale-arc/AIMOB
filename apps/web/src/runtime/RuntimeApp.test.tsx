@@ -31,6 +31,41 @@ describe('RuntimeApp offline', () => {
     expect(await screen.findByText('Nenhuma avaliação cadastrada.')).toBeInTheDocument();
   });
 
+  it('marca a avaliação divergente do selo como incidente e deixa abrir as outras', async () => {
+    const intact = {
+      id: 'c66b1bb0-e69c-40c1-974f-af4c116ae59d',
+      revision: 2,
+      documentHash: 'hash-integro',
+      updatedAt: '2026-11-21T10:00:00Z',
+      document: { ...newDocument(true), title: 'Apartamento Asa Sul' },
+    };
+    const divergent = {
+      id: '5b0c3f7e-2d1a-4c8b-9e6f-0a1b2c3d4e5f',
+      revision: 1,
+      documentHash: 'hash-divergente',
+      updatedAt: '2026-11-22T10:00:00Z',
+      document: { ...newDocument(true), title: 'Casa Adulterada' },
+    };
+    const client = createMemoryClient({
+      appraisals: [intact, divergent],
+      integrityIncidents: [divergent.id],
+    });
+
+    render(<RuntimeApp client={client} />);
+
+    const incident = await screen.findByRole('note', {
+      name: `Incidente de integridade da avaliação ${divergent.id}`,
+    });
+    expect(incident).toHaveTextContent('Integridade da avaliação divergente do selo.');
+    // Nada do conteúdo lido aparece, e o incidente não abre.
+    expect(screen.queryByText('Casa Adulterada')).toBeNull();
+    expect(within(incident).queryByRole('button')).toBeNull();
+    await expect(client.getAppraisal(divergent.id)).rejects.toMatchObject({ code: 'integrity' });
+
+    fireEvent.click(screen.getByRole('button', { name: /Apartamento Asa Sul/ }));
+    expect(await screen.findByRole('heading', { name: 'Apartamento Asa Sul' })).toBeInTheDocument();
+  });
+
   it('exige confirmação explícita listando o que a exclusão apaga e cancela sem apagar', async () => {
     const existing = {
       id: 'c66b1bb0-e69c-40c1-974f-af4c116ae59d',
@@ -146,7 +181,8 @@ describe('RuntimeApp offline', () => {
     expect(
       await screen.findByRole('heading', { name: 'Exemplo — terreno urbano' }),
     ).toBeInTheDocument();
-    const [saved] = await client.listAppraisals();
+    const [listed] = await client.listAppraisals();
+    const saved = listed?.kind === 'verified' ? listed.appraisal : undefined;
     expect(saved?.document.sample).toHaveLength(34);
     expect(saved?.document.dependentTransformation).toBe('sqrt');
     expect(saved?.document.transformations).toEqual({
@@ -210,7 +246,7 @@ describe('RuntimeApp offline', () => {
     const listAppraisals = vi
       .fn()
       .mockResolvedValueOnce([])
-      .mockResolvedValue([restoredAppraisal]);
+      .mockResolvedValue([{ kind: 'verified', appraisal: restoredAppraisal }]);
     const getLocalProfile = vi
       .fn()
       .mockResolvedValueOnce({

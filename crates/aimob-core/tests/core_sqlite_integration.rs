@@ -165,7 +165,7 @@ fn appraisal_lifecycle_revisions_optimistic_concurrency_and_cascade_delete() {
 
     let listed = service.list_appraisals().expect("list");
     assert_eq!(listed.len(), 1);
-    assert_eq!(listed[0].id, created.id);
+    assert_eq!(listed[0].appraisal_id(), created.id);
 
     let mut updated_doc = created.document.clone();
     updated_doc.title = "Apartamento Asa Norte — Revisado".into();

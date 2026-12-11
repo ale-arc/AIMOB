@@ -17,6 +17,7 @@ import type {
   FramingReview,
   ResponseCurve,
   RuntimeAppraisal,
+  RuntimeAppraisalListItem,
   RuntimeDocument,
   RuntimeEvidence,
   RuntimeExecution,
@@ -133,7 +134,7 @@ export class TauriClient implements AimobClient {
     return this.call('save_local_profile', { input });
   }
 
-  listAppraisals(): Promise<RuntimeAppraisal[]> {
+  listAppraisals(): Promise<RuntimeAppraisalListItem[]> {
     return this.call('list_appraisals');
   }
 

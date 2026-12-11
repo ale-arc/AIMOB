@@ -5,9 +5,10 @@ use crate::sealed_read::{self, RawAppraisal, RawAppraisalRevision};
 
 impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
     /// Lists appraisals stored locally ordered from newest update to oldest.
-    /// A list with one appraisal diverging from its seal is refused whole (ADR 0049).
-    pub fn list_appraisals(&self) -> Result<Vec<Appraisal>> {
-        self.store.list_appraisals()?.into_iter().map(RawAppraisal::verify).collect()
+    /// Each appraisal is verified on its own: one diverging from its seal is listed as an
+    /// integrity incident and the others stay usable (#23). Opening it still refuses.
+    pub fn list_appraisals(&self) -> Result<Vec<AppraisalListItem>> {
+        self.store.list_appraisals()?.into_iter().map(RawAppraisal::verify_listed).collect()
     }
 
     /// Loads an appraisal through the sealed read of its current document.
