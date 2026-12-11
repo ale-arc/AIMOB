@@ -9,6 +9,7 @@ import {
 } from '@aimob/contracts';
 import { useState } from 'react';
 import type { AimobClient } from './api';
+import { formatExact, newIncomeSchedule, nonpositive, pendingSource } from './income-schedule';
 
 type Regime = IncomeSchedule['monetaryBasis']['regime'];
 type DiscountRate = NonNullable<IncomeSchedule['discountRate']>;
@@ -18,27 +19,7 @@ type Evidence = NonNullable<RuntimeDocument['evidence']>[number];
 const regimeLabels: Record<Regime, string> = { real: 'Real', nominal: 'Nominal' };
 const periodLabels = { monthly: 'Mensal', annual: 'Anual' } as const;
 
-/** Decimal exato em texto para a leitura em pt-BR, sem passar por ponto flutuante. */
-export function formatExact(text: string): string {
-  const negative = text.startsWith('-');
-  const [whole = '0', fraction] = (negative ? text.slice(1) : text).split('.');
-  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  return `${negative ? '-' : ''}${grouped}${fraction ? `,${fraction}` : ''}`;
-}
-
-const pending = (statement: string): IncomeSource => ({ state: 'pending', statement });
-const nonpositive = (value: string) => /^-/.test(value) || /^0(\.0+)?$/.test(value);
-
-/** Premissas iniciais: tudo pendente, na data-base do caso, sem taxa declarada. */
-export function newIncomeSchedule(baseDate: string): IncomeSchedule {
-  return {
-    monetaryBasis: { currency: 'BRL', baseDate, regime: 'real' },
-    horizonMonths: 12,
-    initialFlow: '0',
-    monthlyFlows: Array.from({ length: 12 }, () => '0'),
-    flowsSource: pending('Fluxos ainda sem fonte declarada.'),
-  };
-}
+const pending = pendingSource;
 
 function SourceFields({
   legend,
@@ -225,12 +206,15 @@ export function IncomeScheduleEditor({ value, document, disabled, onChange, onRe
   return (
     <fieldset disabled={disabled} aria-label="Premissas de renda">
       <legend>Premissas de renda e cronograma</legend>
-      <p>
-        Moeda: BRL. Data-base: {value.monetaryBasis.baseDate}
-        {value.monetaryBasis.baseDate !== document.baseDate &&
-          ` (o caso está em ${document.baseDate}; qualquer alteração adota a data-base do caso)`}
-        .
-      </p>
+      <p>Moeda: BRL. Data-base: {value.monetaryBasis.baseDate}.</p>
+      {value.monetaryBasis.baseDate !== document.baseDate && (
+        <p role="alert">
+          O caso está em {document.baseDate}; o cronograma precisa da mesma data-base.{' '}
+          <button type="button" onClick={() => update({})}>
+            Adotar a data-base do caso
+          </button>
+        </p>
+      )}
       <label>
         Regime dos valores e das taxas
         <select value={value.monetaryBasis.regime} onChange={e => setRegime(e.target.value as Regime)}>

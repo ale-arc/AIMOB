@@ -15,9 +15,8 @@ import {
   IncomeScheduleEditor,
   IncomeScheduleProjectionView,
   IncomeScheduleRead,
-  formatExact,
-  newIncomeSchedule,
 } from './IncomeSchedule';
+import { formatExact, newIncomeSchedule } from './income-schedule';
 
 const projection = Schema.decodeUnknownSync(incomeScheduleProjectionSchema)(
   fixtures.responses.incomeSchedule,
@@ -98,6 +97,24 @@ it('declara premissas na data-base do caso e mantém as taxas no regime dos valo
   expect(screen.getByRole('status')).toHaveTextContent('2 fluxo(s) para 12 mês(es)');
   fireEvent.blur(screen.getByRole('textbox', { name: /Fluxos do fim de cada mês/ }));
   expect(value?.monthlyFlows).toEqual(['100.50', '200']);
+});
+
+it('avisa quando a data-base do caso mudou e a adota a pedido', () => {
+  const document = { ...newDocument(true), baseDate: '2026-12-31' };
+  let value: IncomeSchedule | undefined = newIncomeSchedule('2026-11-21');
+  render(
+    <IncomeScheduleEditor
+      value={value}
+      document={document}
+      disabled={false}
+      onChange={next => (value = next)}
+      onRemove={() => (value = undefined)}
+    />,
+  );
+  expect(screen.getByRole('alert')).toHaveTextContent('O caso está em 2026-12-31');
+  fireEvent.click(screen.getByRole('button', { name: 'Adotar a data-base do caso' }));
+  expect(value?.monetaryBasis.baseDate).toBe('2026-12-31');
+  expect(value?.monthlyFlows).toHaveLength(12);
 });
 
 it('consulta o cronograma da revisão confirmada só quando pedido', async () => {

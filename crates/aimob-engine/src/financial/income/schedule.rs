@@ -238,13 +238,13 @@ impl Schedule {
                 discount_exponent_months: month,
                 amount: Amount::of(value)?,
             });
-            if month % 12 == 0 || month == self.horizon_months {
+            if month.is_multiple_of(12) || month == self.horizon_months {
                 let year = month.div_ceil(12);
                 years.push(Year {
                     year,
                     first_month: (year - 1) * 12 + 1,
                     last_month: month,
-                    complete: month % 12 == 0,
+                    complete: month.is_multiple_of(12),
                     total: Amount::of(year_total)?,
                 });
                 year_total = Decimal::ZERO;
