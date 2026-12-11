@@ -237,7 +237,7 @@ pub(super) fn factor_document(
         idempotency_key: key.into(),
         command_hash: digest(key),
         assembly: json!({"key": key}),
-        assembly_hash: digest(&format!("montagem-{key}")),
+        assembly_hash: canonical_hash(&json!({"key": key})).expect("montagem"),
         artifact: artifact("docx", key),
         created_at: at(created),
     }

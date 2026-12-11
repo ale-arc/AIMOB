@@ -107,8 +107,20 @@ fn uuid(value: &str) -> Result<Uuid> {
     Uuid::parse_str(value).map_err(|_| CoreError::invalid("Identificador inválido no ato."))
 }
 
+/// Seals a receipt or act over its document with the seal the sealed read confers.
 fn sealed(id: Uuid, document: Value) -> Result<Fact> {
-    Ok(Fact { id, hash: hash(&document)?, document })
+    Ok(Fact { id, hash: crate::sealed_read::seal(&document)?, document })
+}
+
+/// Binding of a conferred receipt or act to the case it was read from: the sealed document names
+/// its own identity and case, and both must be the ones of the stored row.
+fn bound_to_case(appraisal_id: Uuid, fact: Fact) -> Result<Fact> {
+    if fact.document["id"] != fact.id.to_string()
+        || fact.document["appraisalId"] != appraisal_id.to_string()
+    {
+        return Err(CoreError::integrity("Ato de fatores divergente do selo registrado."));
+    }
+    Ok(fact)
 }
 
 fn observation_in_revision<'a>(document: &'a Value, element_id: &str) -> Result<&'a Value> {
@@ -134,11 +146,16 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
     /// Lists the sealed F4 acts of the case, refusing any tampered record.
     pub fn list_factor_sample_acts(&self, appraisal_id: Uuid) -> Result<Vec<Fact>> {
         self.get_appraisal(appraisal_id)?;
-        let acts = self.store.factor_sample_facts(appraisal_id, false)?;
-        for act in &acts {
-            self.verify_fact(appraisal_id, act)?;
-        }
-        Ok(acts)
+        self.case_facts(appraisal_id, false)
+    }
+
+    /// The receipts or the acts of the case through the sealed read, each bound to the case.
+    fn case_facts(&self, appraisal_id: Uuid, receipt: bool) -> Result<Vec<Fact>> {
+        self.store
+            .factor_sample_facts(appraisal_id, receipt)?
+            .into_iter()
+            .map(|raw| bound_to_case(appraisal_id, raw.verify()?))
+            .collect()
     }
 
     /// Every sealed F4 act and receipt of the case, verified, in recording order.
@@ -146,14 +163,10 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
         &self,
         appraisal_id: Uuid,
     ) -> Result<crate::factor_mean_interval::SealedFacts> {
-        let sealed = crate::factor_mean_interval::SealedFacts {
-            acts: self.store.factor_sample_facts(appraisal_id, false)?,
-            receipts: self.store.factor_sample_facts(appraisal_id, true)?,
-        };
-        for fact in sealed.acts.iter().chain(&sealed.receipts) {
-            self.verify_fact(appraisal_id, fact)?;
-        }
-        Ok(sealed)
+        Ok(crate::factor_mean_interval::SealedFacts {
+            acts: self.case_facts(appraisal_id, false)?,
+            receipts: self.case_facts(appraisal_id, true)?,
+        })
     }
 
     /// Confirms an F4 command: a consecutive prefix of exclusions, the retention of the next
@@ -323,22 +336,11 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
     }
 
     fn load_fact(&self, appraisal_id: Uuid, id: Uuid, receipt: bool) -> Result<Fact> {
-        let fact = self
+        let raw = self
             .store
             .factor_sample_fact(appraisal_id, id, receipt)?
             .ok_or_else(|| CoreError::invalid("Recibo ou ato de fatores inexistente no caso."))?;
-        self.verify_fact(appraisal_id, &fact)?;
-        Ok(fact)
-    }
-
-    fn verify_fact(&self, appraisal_id: Uuid, fact: &Fact) -> Result<()> {
-        if hash(&fact.document)? != fact.hash
-            || fact.document["id"] != fact.id.to_string()
-            || fact.document["appraisalId"] != appraisal_id.to_string()
-        {
-            return Err(CoreError::integrity("Ato de fatores divergente do selo registrado."));
-        }
-        Ok(())
+        bound_to_case(appraisal_id, raw.verify()?)
     }
 
     fn causal_exclusion(

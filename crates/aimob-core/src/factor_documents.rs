@@ -116,7 +116,8 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
         let frozen = self.frozen_calculation(command.execution_id)?;
         let appraisal_id = frozen.execution.appraisal_id;
         let command_hash = hashed(&serde_json::to_value(&command)?)?;
-        if let Some(stored) = self.store.factor_document_by_key(appraisal_id, key)? {
+        if let Some(raw) = self.store.factor_document_by_key(appraisal_id, key)? {
+            let stored = raw.verify()?;
             if stored.command_hash != command_hash {
                 return Err(CoreError::conflict(
                     "Chave da memória já utilizada com outro comando.",
@@ -166,7 +167,7 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
         });
         let bytes = factor_document::render(&assembly).map_err(domain)?;
         validate_docx_invariants(&bytes).map_err(CoreError::integrity)?;
-        let assembly_hash = hashed(&assembly)?;
+        let assembly_hash = crate::sealed_read::seal(&assembly)?;
         self.store_blob_then(DOCX_EXTENSION, DOCX_MEDIA_TYPE, &bytes, |artifact| {
             let document = FactorDocument {
                 id,
@@ -190,27 +191,32 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
         self.store
             .list_factor_documents(appraisal_id)?
             .into_iter()
-            .map(|document| self.verify_factor_document(document))
+            .map(|raw| self.verify_factor_document(raw.verify()?))
             .collect()
     }
 
     /// The DOCX bytes of a memory after re-verifying the assembly, the execution and the blob.
     pub fn read_factor_document_docx(&self, id: Uuid) -> Result<(FactorDocument, Vec<u8>)> {
-        let document = self.verify_factor_document(self.store.get_factor_document(id)?)?;
+        let document = self.sealed_factor_document(id)?;
         let bytes = self.blobs.get(&document.artifact)?;
         validate_docx_invariants(&bytes).map_err(CoreError::integrity)?;
         Ok((document, bytes))
     }
 
-    /// The memory is only what its seals say: same assembly, same sealed execution, same bytes.
+    /// One memory through its sealed read, bound to its execution and artifact.
+    fn sealed_factor_document(&self, id: Uuid) -> Result<FactorDocument> {
+        self.verify_factor_document(self.store.get_factor_document(id)?.verify()?)
+    }
+
+    /// Binding of a memory whose assembly the sealed read already conferred: the assembly names
+    /// the stored identity, case, subject and sealed execution, and renders the stored bytes.
     fn verify_factor_document(&self, document: FactorDocument) -> Result<FactorDocument> {
         let frozen = self.frozen_calculation(document.execution_id)?;
         let assembly = &document.assembly;
         let rendered = factor_document::render(assembly).map_err(|_| {
             CoreError::integrity("Montagem da memória de fatores diverge dos selos registrados.")
         })?;
-        if hashed(assembly)? != document.assembly_hash
-            || assembly["id"] != document.id.to_string()
+        if assembly["id"] != document.id.to_string()
             || assembly["appraisalId"] != document.appraisal_id.to_string()
             || assembly["subjectId"] != document.subject_id.to_string()
             || assembly["sourceExecutionId"] != document.execution_id.to_string()
@@ -229,7 +235,7 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
     /// What the memory still lacks to become a concluded report. Always blocked: the engine
     /// cannot qualify the family, and responsibility, review and signatures are not proved.
     pub fn factor_document_readiness(&self, id: Uuid) -> Result<Value> {
-        let document = self.verify_factor_document(self.store.get_factor_document(id)?)?;
+        let document = self.sealed_factor_document(id)?;
         let frozen = self.frozen_calculation(document.execution_id)?;
         let evidence = evidence(&frozen, document.subject_id)?;
         let current = self.get_appraisal(document.appraisal_id)?;

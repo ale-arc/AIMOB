@@ -135,6 +135,6 @@ pub fn delete_removes_exactly_the_announced_impact<S: AppraisalStore>(make: &imp
     let untouched = store.appraisal_deletion_impact(kept.appraisal).expect("impacto do outro caso");
     assert_eq!((untouched.revisions, untouched.executions, untouched.framing_reviews), (3, 1, 1));
     assert_eq!((untouched.decisions, untouched.reports, untouched.report_pdfs), (1, 1, 2));
-    store.get_factor_document(kept.memory).expect("memória do outro caso");
+    store.get_factor_document(kept.memory).expect("memória do outro caso").verify().expect("selo");
     assert_eq!(store.factor_sample_facts(kept.appraisal, false).expect("atos").len(), 2);
 }

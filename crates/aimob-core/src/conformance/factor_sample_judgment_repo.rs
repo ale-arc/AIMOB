@@ -32,10 +32,15 @@ pub fn factor_sample_commit_is_atomic<S: AppraisalStore>(make: &impl Fn() -> S) 
     let receipt = store
         .factor_sample_fact(created.id, judgment.receipt.id, true)
         .expect("recibo")
-        .expect("recibo gravado");
+        .expect("recibo gravado")
+        .verify()
+        .expect("o adapter devolve o que gravou");
     assert_eq!(receipt.hash, judgment.receipt.hash);
     let acts = store.factor_sample_facts(created.id, false).expect("atos");
-    let ids: Vec<Uuid> = acts.iter().map(|act| act.id).collect();
+    let ids: Vec<Uuid> = acts
+        .into_iter()
+        .map(|raw| raw.verify().expect("o adapter devolve o que gravou").id)
+        .collect();
     assert_eq!(ids, judgment.acts.iter().map(|act| act.id).collect::<Vec<_>>(), "ordem dos atos");
     assert!(
         store.factor_sample_fact(created.id, judgment.acts[0].id, true).expect("ato").is_none(),

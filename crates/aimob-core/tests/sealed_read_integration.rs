@@ -16,9 +16,12 @@ use aimob_core::{
     sealed_read::seal,
 };
 use aimob_engine::factors::source_contract::{Scope, SourceDocument};
-use serde_json::json;
+use aimob_engine::factors::{mean_interval, sample_judgments, sanitation_preview};
+use serde_json::{Value, json};
 use tempfile::{TempDir, tempdir};
 use uuid::Uuid;
+
+mod factor_case;
 
 type Service = AppraisalService<SqliteStore, LocalFsBlobStore>;
 
@@ -713,5 +716,221 @@ fn every_read_of_a_tampered_factor_source_body_is_refused() {
                 row.field,
             );
         }
+    }
+}
+
+// Juízos da amostra (F4) e memória de fatores (F5), fatia 5 da #851.
+
+const REASON: &str = "Revisão individual da observação contra o anúncio original arquivado.";
+
+/// Caso de fatores com um comando F4 confirmado (um recibo e um ato) e o comando gravado.
+struct JudgedCase {
+    _dir: TempDir,
+    service: Service,
+    appraisal: Appraisal,
+    command: Value,
+}
+
+fn judged_case() -> JudgedCase {
+    let (dir, service, case, _) = factor_case::library_case_with(|document| {
+        factor_case::grow(document, 6, "FA-OUT");
+        for element in &mut document.sample {
+            element.values.insert("price".into(), 100.0);
+        }
+        document.sample[5].values.insert("price".into(), 200.0);
+    });
+    service
+        .save_local_profile(aimob_core::LocalProfileInput {
+            evaluator_name: "Avaliadora DEMO".into(),
+            professional_registration: "CREA-DEMO 123".into(),
+            office_name: "Escritório DEMO".into(),
+            city: "Cidade DEMO".into(),
+        })
+        .expect("perfil");
+    let selection = serde_json::from_value(json!({
+        "contract": sanitation_preview::contract(), "criterion": sanitation_preview::criterion_ref()
+    }))
+    .expect("seleção da prévia");
+    let execution =
+        service.run_factor_sanitation_preview(case.id, case.revision, selection).expect("prévia");
+    let preview = service.frozen_calculation(execution.id).expect("prévia").recognized.into_wire();
+    let round = &preview["preview"]["rounds"][0];
+    let professional = service.factor_professional_declaration().expect("declaração");
+    let evidence = &case.document.evidence[0];
+    let command = json!({
+        "contract": sample_judgments::contract(), "idempotencyKey": Uuid::new_v4(),
+        "subjectId": case.document.subjects[0].id,
+        "expectedHead": {"revision": case.revision, "documentHash": case.document_hash},
+        "professional": {"credentialId": professional.credential_id,
+            "credentialHash": professional.credential_hash},
+        "kind": "apply_prefix",
+        "cursor": {"preview": {
+            "executionId": execution.id, "inputHash": execution.input_hash,
+            "snapshotHash": execution.snapshot_hash, "resultHash": execution.result_hash,
+            "sanitationPreviewContract": preview["sanitation_preview_contract"],
+            "criterionRef": preview["criterion_ref"],
+            "initialStateHash": preview["preview"]["initialStateHash"]},
+            "continuedFrom": null, "confirmedPrefixCount": 0},
+        "decisions": [{"roundIndex": round["index"], "elementId": round["candidate"]["elementId"],
+            "inputStateHash": round["inputStateHash"], "outputStateHash": round["outputStateHash"],
+            "basis": {"kind": "observation_review", "evidenceRefs": [
+                {"evidenceId": evidence.id, "sha256": evidence.artifact.sha256}]},
+            "justification": REASON}],
+    });
+    let outcome =
+        service.confirm_factor_sample_judgments(case.id, command.clone()).expect("comando F4");
+    JudgedCase { _dir: dir, service, appraisal: outcome.appraisal, command }
+}
+
+fn mean_selection() -> aimob_core::factor_mean_interval::Selection {
+    serde_json::from_value(
+        json!({"contract": mean_interval::contract(), "familyRef": mean_interval::family_ref()}),
+    )
+    .expect("seleção do IC80")
+}
+
+/// Uma leitura pública sobre o caso julgado.
+struct JudgedRead {
+    name: &'static str,
+    run: fn(&JudgedCase) -> Result<()>,
+}
+
+const REPLAY: JudgedRead = JudgedRead {
+    name: "confirm_factor_sample_judgments repetindo a chave",
+    run: |case| {
+        let id = case.appraisal.id;
+        case.service.confirm_factor_sample_judgments(id, case.command.clone()).map(drop)
+    },
+};
+const LIST_ACTS: JudgedRead = JudgedRead {
+    name: "list_factor_sample_acts",
+    run: |case| case.service.list_factor_sample_acts(case.appraisal.id).map(drop),
+};
+/// O IC80 lê todos os recibos e atos do caso antes de preparar o cálculo.
+const MEAN_INTERVAL: JudgedRead = JudgedRead {
+    name: "run_factor_mean_interval",
+    run: |case| {
+        let (id, revision) = (case.appraisal.id, case.appraisal.revision);
+        case.service.run_factor_mean_interval(id, revision, mean_selection()).map(drop)
+    },
+};
+
+struct JudgedRow {
+    table: &'static str,
+    refused_by: &'static [JudgedRead],
+}
+
+const JUDGED_ROWS: &[JudgedRow] = &[
+    JudgedRow { table: "factor_sample_receipts", refused_by: &[REPLAY, MEAN_INTERVAL] },
+    JudgedRow { table: "factor_sample_acts", refused_by: &[REPLAY, LIST_ACTS, MEAN_INTERVAL] },
+];
+
+/// Altera o documento selado de todo recibo ou ato do caso sem tocar no selo. As tabelas são
+/// imutáveis por gatilho; a adulteração de fora do aplicativo o remove antes.
+fn tamper_judgment(case: &JudgedCase, table: &str) {
+    let conn = case.service.store().connection().expect("conexão");
+    conn.execute_batch(&format!("DROP TRIGGER protect_{table}_update"))
+        .expect("derruba a trigger de imutabilidade");
+    let sql = format!(
+        "UPDATE {table} SET document = json_set(document, '$.adulterado', 1)
+         WHERE appraisal_id = ?1"
+    );
+    let changed = conn.execute(&sql, [case.appraisal.id.to_string()]).expect("adultera");
+    assert!(changed > 0, "nada adulterado em {table}");
+}
+
+#[test]
+fn every_read_of_a_tampered_sample_judgment_is_refused() {
+    for row in JUDGED_ROWS {
+        for read in row.refused_by {
+            // O caso íntegro não acusa adulteração; pode recusar por outra regra do domínio.
+            let intact = judged_case();
+            let outcome = (read.run)(&intact);
+            assert!(
+                !matches!(outcome, Err(CoreError::Integrity(_))),
+                "{} acusou adulteração no caso íntegro: {outcome:?}",
+                read.name,
+            );
+            let tampered = judged_case();
+            tamper_judgment(&tampered, row.table);
+            let outcome = (read.run)(&tampered);
+            assert!(
+                matches!(outcome, Err(CoreError::Integrity(_))),
+                "{} deveria recusar {} adulterado, veio {outcome:?}",
+                read.name,
+                row.table,
+            );
+        }
+    }
+}
+
+/// Caso de fatores com uma memória F5 produzida e o comando que a produziu.
+struct MemoryCase {
+    _dir: TempDir,
+    service: Service,
+    appraisal: Appraisal,
+    command: aimob_core::factor_documents::Command,
+    memory: Uuid,
+}
+
+fn memory_case() -> MemoryCase {
+    let (dir, service, case, _) = factor_case::library_case_with(|document| {
+        factor_case::grow(document, 6, "FA-DOC");
+        for (index, element) in document.sample.iter_mut().enumerate() {
+            element.values.insert("price".into(), 100.0 + 7.0 * index as f64);
+        }
+    });
+    let execution =
+        service.run_factor_mean_interval(case.id, case.revision, mean_selection()).expect("IC80");
+    let command = aimob_core::factor_documents::Command {
+        execution_id: execution.id,
+        subject_id: case.document.subjects[0].id,
+        idempotency_key: "memória".into(),
+    };
+    let memory = service.generate_factor_document(command.clone()).expect("memória").id;
+    MemoryCase { _dir: dir, service, appraisal: case, command, memory }
+}
+
+/// Uma leitura pública da memória, com o nome que aparece na falha.
+type MemoryRead = (&'static str, fn(&MemoryCase) -> Result<()>);
+
+const MEMORY_READS: &[MemoryRead] = &[
+    ("list_factor_documents", |case| {
+        case.service.list_factor_documents(case.appraisal.id).map(drop)
+    }),
+    ("read_factor_document_docx", |case| {
+        case.service.read_factor_document_docx(case.memory).map(drop)
+    }),
+    ("factor_document_readiness", |case| {
+        case.service.factor_document_readiness(case.memory).map(drop)
+    }),
+    ("generate_factor_document repetindo a chave", |case| {
+        case.service.generate_factor_document(case.command.clone()).map(drop)
+    }),
+];
+
+#[test]
+fn every_read_of_a_tampered_factor_memory_is_refused() {
+    for (name, read) in MEMORY_READS {
+        let intact = memory_case();
+        read(&intact).unwrap_or_else(|error| panic!("{name} lê a memória íntegra: {error:?}"));
+        let tampered = memory_case();
+        let conn = tampered.service.store().connection().expect("conexão");
+        conn.execute_batch("DROP TRIGGER protect_factor_documents_update")
+            .expect("derruba a trigger de imutabilidade");
+        let changed = conn
+            .execute(
+                "UPDATE factor_documents SET assembly = json_set(assembly, '$.adulterado', 1)
+                 WHERE id = ?1",
+                [tampered.memory.to_string()],
+            )
+            .expect("adultera");
+        assert_eq!(changed, 1);
+        drop(conn);
+        let outcome = read(&tampered);
+        assert!(
+            matches!(outcome, Err(CoreError::Integrity(_))),
+            "{name} deveria recusar a memória adulterada, veio {outcome:?}",
+        );
     }
 }

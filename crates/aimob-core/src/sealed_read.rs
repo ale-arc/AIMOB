@@ -18,7 +18,9 @@ use aimob_engine::{canonical::canonical_hash, factors::source_contract::SourceVe
 use serde_json::Value;
 use uuid::Uuid;
 
+mod factors;
 mod judgments;
+pub use factors::{RawFact, RawFactorDocument};
 pub use judgments::{RawDecision, RawFramingReview};
 
 /// Selo de um corpo: o hash canônico do conteúdo, independente da ordem das chaves. É a única

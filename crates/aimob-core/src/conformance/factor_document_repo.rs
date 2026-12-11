@@ -14,8 +14,12 @@ pub fn factor_document_is_idempotent_by_key<S: AppraisalStore>(make: &impl Fn() 
 
     assert!(store.factor_document_by_key(created.id, "memória").expect("chave").is_none());
     store.insert_factor_document(&document).expect("memória");
-    let found =
-        store.factor_document_by_key(created.id, "memória").expect("chave").expect("achada");
+    let found = store
+        .factor_document_by_key(created.id, "memória")
+        .expect("chave")
+        .expect("achada")
+        .verify()
+        .expect("o adapter devolve o que gravou");
     assert_eq!(found.id, document.id);
     assert_eq!(found.command_hash, document.command_hash);
     assert_eq!(found.assembly, document.assembly);
@@ -36,7 +40,11 @@ pub fn factor_documents_are_listed_newest_first<S: AppraisalStore>(make: &impl F
     for memory in &memories {
         store.insert_factor_document(memory).expect("memória");
     }
-    let listed: Vec<Uuid> =
-        store.list_factor_documents(created.id).expect("memórias").iter().map(|m| m.id).collect();
+    let listed: Vec<Uuid> = store
+        .list_factor_documents(created.id)
+        .expect("memórias")
+        .into_iter()
+        .map(|raw| raw.verify().expect("o adapter devolve o que gravou").id)
+        .collect();
     assert_eq!(listed, [memories[1].id, memories[0].id]);
 }

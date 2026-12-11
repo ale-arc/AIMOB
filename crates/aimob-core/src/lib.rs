@@ -71,8 +71,8 @@ pub use ports::{
     FramingReviewRepo, ImportMappingRepo, LocalProfileRepo, ReportRepo,
 };
 pub use sealed_read::{
-    RawAppraisal, RawAppraisalRevision, RawDecision, RawExecution, RawExecutionPayload,
-    RawFactorSource, RawFramingReview,
+    RawAppraisal, RawAppraisalRevision, RawDecision, RawExecution, RawExecutionPayload, RawFact,
+    RawFactorDocument, RawFactorSource, RawFramingReview,
 };
 pub use service::AppraisalService;
 pub use sqlite::SqliteStore;

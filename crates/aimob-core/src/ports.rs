@@ -2,7 +2,7 @@ use crate::{
     Result,
     dossier::EvidenceReference,
     factor_documents::FactorDocument,
-    factor_sample_judgments::{Commit, Fact},
+    factor_sample_judgments::Commit,
     factor_sources::{SourceRecord, Withdrawal},
     import_mappings::MappingProfile,
     models::{
@@ -12,7 +12,7 @@ use crate::{
     report_pdf::ReportPdf,
     sealed_read::{
         RawAppraisal, RawAppraisalRevision, RawDecision, RawExecution, RawExecutionPayload,
-        RawFactorSource, RawFramingReview,
+        RawFact, RawFactorDocument, RawFactorSource, RawFramingReview,
     },
 };
 use serde_json::Value;
@@ -139,16 +139,16 @@ pub trait FactorSampleJudgmentRepo: Send + Sync {
         idempotency_key: &str,
     ) -> Result<Option<(Uuid, String)>>;
 
-    /// One F4 receipt (`receipt = true`) or act of the case, as stored.
+    /// One F4 receipt (`receipt = true`) or act of the case, as stored, unchecked.
     fn factor_sample_fact(
         &self,
         appraisal_id: Uuid,
         id: Uuid,
         receipt: bool,
-    ) -> Result<Option<Fact>>;
+    ) -> Result<Option<RawFact>>;
 
-    /// All F4 receipts or acts of the case, in recording order.
-    fn factor_sample_facts(&self, appraisal_id: Uuid, receipt: bool) -> Result<Vec<Fact>>;
+    /// All F4 receipts or acts of the case, in recording order, unchecked.
+    fn factor_sample_facts(&self, appraisal_id: Uuid, receipt: bool) -> Result<Vec<RawFact>>;
 }
 
 /// Owner repository of the factor evidence memories (F5), idempotent by key.
@@ -156,18 +156,18 @@ pub trait FactorDocumentRepo: Send + Sync {
     /// Records an immutable factor evidence memory (F5).
     fn insert_factor_document(&self, document: &FactorDocument) -> Result<()>;
 
-    /// Loads one factor evidence memory by ID.
-    fn get_factor_document(&self, id: Uuid) -> Result<FactorDocument>;
+    /// Loads one factor evidence memory by ID, unchecked.
+    fn get_factor_document(&self, id: Uuid) -> Result<RawFactorDocument>;
 
     /// Finds the memory an idempotency key already produced in the case.
     fn factor_document_by_key(
         &self,
         appraisal_id: Uuid,
         key: &str,
-    ) -> Result<Option<FactorDocument>>;
+    ) -> Result<Option<RawFactorDocument>>;
 
-    /// Lists the factor evidence memories of a case, newest first.
-    fn list_factor_documents(&self, appraisal_id: Uuid) -> Result<Vec<FactorDocument>>;
+    /// Lists the factor evidence memories of a case, newest first, unchecked.
+    fn list_factor_documents(&self, appraisal_id: Uuid) -> Result<Vec<RawFactorDocument>>;
 }
 
 /// Owner repository of the appraisal case: its lifecycle (creation, revisions under optimistic

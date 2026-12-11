@@ -28,7 +28,7 @@ use crate::{
     Result,
     dossier::EvidenceReference,
     factor_documents::FactorDocument,
-    factor_sample_judgments::{Commit, Fact},
+    factor_sample_judgments::Commit,
     factor_sources::{SourceRecord, Withdrawal},
     import_mappings::MappingProfile,
     models::{
@@ -43,7 +43,7 @@ use crate::{
     report_pdf::ReportPdf,
     sealed_read::{
         RawAppraisal, RawAppraisalRevision, RawDecision, RawExecution, RawExecutionPayload,
-        RawFactorSource, RawFramingReview,
+        RawFact, RawFactorDocument, RawFactorSource, RawFramingReview,
     },
 };
 use aimob_engine::factors::source_contract::SourceVersion;
@@ -161,12 +161,14 @@ impl FactorSampleJudgmentRepo for SqliteStore {
         appraisal_id: Uuid,
         id: Uuid,
         receipt: bool,
-    ) -> Result<Option<Fact>> {
-        factor_sample_judgments::fact(&*self.connection()?, appraisal_id, id, receipt)
+    ) -> Result<Option<RawFact>> {
+        let fact = factor_sample_judgments::fact(&*self.connection()?, appraisal_id, id, receipt)?;
+        Ok(fact.map(RawFact::new))
     }
 
-    fn factor_sample_facts(&self, appraisal_id: Uuid, receipt: bool) -> Result<Vec<Fact>> {
-        factor_sample_judgments::facts(&*self.connection()?, appraisal_id, receipt)
+    fn factor_sample_facts(&self, appraisal_id: Uuid, receipt: bool) -> Result<Vec<RawFact>> {
+        let facts = factor_sample_judgments::facts(&*self.connection()?, appraisal_id, receipt)?;
+        Ok(facts.into_iter().map(RawFact::new).collect())
     }
 }
 
@@ -175,20 +177,22 @@ impl FactorDocumentRepo for SqliteStore {
         factor_documents::insert(&*self.connection()?, document)
     }
 
-    fn get_factor_document(&self, id: Uuid) -> Result<FactorDocument> {
-        factor_documents::get(&*self.connection()?, id)
+    fn get_factor_document(&self, id: Uuid) -> Result<RawFactorDocument> {
+        factor_documents::get(&*self.connection()?, id).map(RawFactorDocument::new)
     }
 
     fn factor_document_by_key(
         &self,
         appraisal_id: Uuid,
         key: &str,
-    ) -> Result<Option<FactorDocument>> {
-        factor_documents::by_key(&*self.connection()?, appraisal_id, key)
+    ) -> Result<Option<RawFactorDocument>> {
+        let document = factor_documents::by_key(&*self.connection()?, appraisal_id, key)?;
+        Ok(document.map(RawFactorDocument::new))
     }
 
-    fn list_factor_documents(&self, appraisal_id: Uuid) -> Result<Vec<FactorDocument>> {
-        factor_documents::list(&*self.connection()?, appraisal_id)
+    fn list_factor_documents(&self, appraisal_id: Uuid) -> Result<Vec<RawFactorDocument>> {
+        let documents = factor_documents::list(&*self.connection()?, appraisal_id)?;
+        Ok(documents.into_iter().map(RawFactorDocument::new).collect())
     }
 }
 
