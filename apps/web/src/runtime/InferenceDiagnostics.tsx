@@ -50,10 +50,40 @@ function Reading({
   );
 }
 
+const decisionLabel: Record<string, string> = {
+  rejected: 'rejeita a ausência de autocorrelação de primeira ordem',
+  not_rejected: 'não rejeita a ausência de autocorrelação de primeira ordem',
+};
+
 /**
- * Complementary diagnostics of a frozen regression (DW descriptive, BG candidate, Koenker BP,
- * White and the robust Wald F). Every reading is conditional mathematics: the panel never
- * presents them as qualified inference, and an absent reading is never shown as agreement.
+ * Breusch-Godfrey LM(1) qualified by the reference campaign (diagnostics contract 1.1.0). It
+ * carries a p-value only in the admitted serial scope; elsewhere it shows the frozen reason.
+ */
+function QualifiedBreuschGodfrey({ test }: { test: Json }) {
+  const decision = text(field(test, 'conditional_hypothesis_result'));
+  return (
+    <section aria-label="Teste inferencial de autocorrelação">
+      <h4>Breusch-Godfrey LM(1) — teste inferencial qualificado</h4>
+      {field(test, 'execution_status') === 'completed' ? (
+        <p>
+          Estatística {number(field(test, 'statistic'))}; valor-p {number(field(test, 'p_value'))}{' '}
+          (qui-quadrado, 1 grau de liberdade); alpha serial{' '}
+          {number(field(test, 'significance_level'))}: o teste{' '}
+          {(decision && decisionLabel[decision]) ?? decision}. Não rejeição não comprova
+          independência.
+        </p>
+      ) : (
+        <p>Sem valor-p: {text(field(test, 'unavailable_reason')) ?? 'escopo serial não admitido.'}</p>
+      )}
+    </section>
+  );
+}
+
+/**
+ * Complementary diagnostics of a frozen regression (DW descriptive, BG, Koenker BP, White and
+ * the robust Wald F). Every reading but the qualified BG LM(1) is conditional mathematics: the
+ * panel never presents them as qualified inference, and an absent reading is never shown as
+ * agreement.
  */
 export function InferenceDiagnosticsPanel({ result }: { result: RegressionMethodResult }) {
   if (!result.diagnostics_contract) return null;
@@ -64,6 +94,8 @@ export function InferenceDiagnosticsPanel({ result }: { result: RegressionMethod
   const comparison = field(result.compliance, 'robust_comparison');
   const modelStatus = text(field(comparison, 'model_status'));
   const dw = field(serial, 'durbin_watson');
+  const bg = field(serial, 'breusch_godfrey');
+  const qualified = field(bg, 'qualification') === 'established_by_reference_campaign';
   return (
     <section aria-label="Diagnósticos complementares">
       <h3>Diagnósticos complementares</h3>
@@ -85,15 +117,14 @@ export function InferenceDiagnosticsPanel({ result }: { result: RegressionMethod
           <tbody>
             <Reading title="Breusch-Pagan (Koenker, studentizado)" test={field(variance, 'breusch_pagan')} />
             <Reading title="White (auxiliar quadrática completa)" test={field(variance, 'white')} />
-            <Reading
-              title="Breusch-Godfrey (ordem 1)"
-              test={field(serial, 'breusch_godfrey')}
-              pKey="candidate_p_value"
-            />
+            {!qualified && (
+              <Reading title="Breusch-Godfrey (ordem 1)" test={bg} pKey="candidate_p_value" />
+            )}
             <Reading title={`F de Wald robusto (${estimator})`} test={joint} pKey="pValue" />
           </tbody>
         </table>
       </div>
+      {qualified && <QualifiedBreuschGodfrey test={bg} />}
       <p>
         Durbin-Watson descritivo: {number(field(dw, 'statistic'))}
         {text(field(dw, 'inferential_unavailable_reason')) &&

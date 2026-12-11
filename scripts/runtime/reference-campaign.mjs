@@ -39,6 +39,7 @@ try {
     manifest.fixtureSha256 = corpus.fixtureHash;
     manifest.independentOracleSha256 = corpus.policy.independentOracleSha256;
     manifest.diagnosticOracleSha256 = corpus.diagnosticOracleHash;
+    manifest.serialOracleSha256 = corpus.serialOracleHash;
     manifest.corpusSha256 = sha256(JSON.stringify(corpus.cases));
     const sourcePaths = spawnSync('git', ['ls-files', 'crates', 'packages/contracts', 'normative', 'Cargo.toml', 'Cargo.lock'], { encoding: 'utf8' });
     if (sourcePaths.status !== 0) {
@@ -86,7 +87,7 @@ try {
         return verified;
     });
     manifest.engineVersions = [...new Set(records.flatMap(record => (record.result ? [record.result.engine_version] : [])))];
-    manifest.relations = verifyRelations(corpus.relations, records);
+    manifest.relations = verifyRelations(corpus.relations, records, corpus.policy.tolerances);
     if (!manifest.cases.every(item => item.status === 'passed') || !manifest.relations.every(item => item.passed)) {
         throw new Error('A comparação local encontrou divergência.');
     }

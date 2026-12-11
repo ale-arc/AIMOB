@@ -85,6 +85,33 @@ test('campanha recusa um diagnóstico perturbado além da tolerância', () => {
     const failed = evidence.cases.find(item => item.id === 'reference-original').checks.filter(check => !check.passed).map(check => check.path);
     assert.deepEqual(failed, ['result.diagnostics.homoscedasticity.details.tests.white.statistic']);
 }, 120000);
+test('oráculo serial qualifica o BG LM(1) na ordem declarada e preserva a leitura sob permutação', () => {
+    const output = mkdtempSync(join(tmpdir(), 'aimob-reference-serial-'));
+    const evidence = runCampaign(output);
+    assert.match(evidence.serialOracleSha256, /^[0-9a-f]{64}$/);
+    for (const id of ['worked-serial', 'worked-serial-permuted', 'worked-serial-diagnostics'])
+        assert.equal(evidence.cases.find(item => item.id === id)?.status, 'passed', id);
+    const decisions = ['worked-serial', 'worked-serial-diagnostics'].map(id => evidence.cases.find(item => item.id === id).result.diagnostics.autocorrelation.details.tests.breusch_godfrey.conditional_hypothesis_result);
+    assert.deepEqual(decisions, ['not_rejected', 'rejected']);
+    const permutation = evidence.relations.filter(check => check.right === 'worked-serial-permuted');
+    assert.equal(permutation.filter(check => check.comparison === 'equal').length, 5);
+    assert.ok(permutation.every(check => check.passed));
+}, 120000);
+test('campanha recusa um valor-p BG perturbado além da tolerância', () => {
+    const output = mkdtempSync(join(tmpdir(), 'aimob-reference-serial-negative-'));
+    const policy = JSON.parse(readFileSync('test/reference/linear-policy.v1.json', 'utf8'));
+    const oracle = JSON.parse(readFileSync(policy.serialOracle, 'utf8'));
+    oracle['worked-serial-diagnostics'].expected.diagnostics.autocorrelation.details.tests.breusch_godfrey.p_value += 1e-6;
+    const bytes = JSON.stringify(oracle);
+    policy.serialOracle = join(output, 'serial.json');
+    policy.serialOracleSha256 = createHash('sha256').update(bytes).digest('hex');
+    writeFileSync(policy.serialOracle, bytes);
+    const policyPath = join(output, 'policy.json');
+    writeFileSync(policyPath, JSON.stringify(policy));
+    const evidence = runCampaign(output, { args: ['--local-only', '--policy', policyPath], expectedExit: 1 });
+    const failed = evidence.cases.find(item => item.id === 'worked-serial-diagnostics').checks.filter(check => !check.passed).map(check => check.path);
+    assert.deepEqual(failed, ['result.diagnostics.autocorrelation.details.tests.breusch_godfrey.p_value']);
+}, 120000);
 test('campanha distingue degeneração, falhas de domínio e identidade exata', () => {
     const output = mkdtempSync(join(tmpdir(), 'aimob-reference-domain-'));
     const evidence = runCampaign(output);

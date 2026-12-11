@@ -145,6 +145,42 @@ fn documentary_composition_preserves_the_recorded_verdict_and_pending_precision(
 }
 
 #[test]
+fn documentary_composition_transcribes_only_the_qualified_breusch_godfrey() {
+    let render = |bg: serde_json::Value| {
+        let payload = json!({"report_id":"report-36","framing_review":{"id":"review-36","hash":"review-seal","document":{
+            "professionalName":"Profissional de referência","professionalRegistration":"REG-36","actorId":"actor","recordedAt":"2026-12-11",
+            "resultHash":"result","snapshotHash":"snapshot","profileHash":"profile",
+            "profile":{"label":"ABNT NBR 14653-2:2011","profileVersion":"2011.v5"},
+            "justification":"Conclusão sustentada.",
+            "framing":{"final_grade":"II","points":15,"items":[],"precision":{"grade":null,"state":"unavailable","reason":"Sem grau."}},
+            "diagnosticReviews":[{"key":"autocorrelation","procedure":"manual","conclusion":"accepted","justification":"Série conferida.","references":["NBR2-A.2.1.4"]}],
+            "diagnosticEvidence":{"autocorrelation":{"execution_status":"skipped","statistic":1.4,"p_value":null,"details":{"tests":{"breusch_godfrey":bg}}}},
+            "marketDataEvidence":[]
+        }}});
+        let assembly = aimob_engine::parse_report_assembly(&payload).unwrap();
+        String::from_utf8_lossy(&aimob_engine::render_docx(&assembly)).into_owned()
+    };
+    let qualified = render(
+        json!({"qualification":"established_by_reference_campaign","execution_status":"completed",
+        "statistic":6.439766,"p_value":0.011159,"significance_level":0.05,"conditional_hypothesis_result":"rejected"}),
+    );
+    assert!(qualified.contains("Breusch-Godfrey LM(1), teste inferencial qualificado"));
+    assert!(qualified.contains("o teste rejeita a ausência de autocorrelação de primeira ordem"));
+    let outside = render(
+        json!({"qualification":"established_by_reference_campaign","execution_status":"skipped",
+        "statistic":null,"p_value":null,"unavailable_reason":"A sequência serial possui empate na ordenação."}),
+    );
+    assert!(outside.contains(
+        "Breusch-Godfrey LM(1) sem valor-p: A sequência serial possui empate na ordenação."
+    ));
+    let candidate = render(
+        json!({"qualification":"not_established_by_declaration","execution_status":"completed",
+        "statistic":6.439766,"candidate_p_value":0.011159,"p_value":null}),
+    );
+    assert!(!candidate.contains("Breusch-Godfrey"));
+}
+
+#[test]
 fn custom_thresholds_drive_the_decision_and_profile_tampering_is_refused() {
     let mut input = request();
     let mut profile = input.profile_document.take().unwrap();

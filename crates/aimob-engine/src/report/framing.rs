@@ -66,6 +66,32 @@ fn statement(body: &mut String, value: &Value) {
         );
     }
 }
+/// The Breusch-Godfrey LM(1) as a qualified inferential test, transcribed from the frozen
+/// result; a candidate from a result sealed before the qualification is never transcribed.
+fn qualified_breusch_godfrey(evidence: &Value) -> Option<String> {
+    let bg = &evidence["details"]["tests"]["breusch_godfrey"];
+    if bg["qualification"] != "established_by_reference_campaign" {
+        return None;
+    }
+    Some(if bg["execution_status"] == "completed" {
+        let decision = match bg["conditional_hypothesis_result"].as_str() {
+            Some("rejected") => "rejeita",
+            _ => "não rejeita",
+        };
+        format!(
+            "Breusch-Godfrey LM(1), teste inferencial qualificado pela campanha de referência na ordem serial declarada: estatística {}; valor-p {} (qui-quadrado com 1 grau de liberdade); ao alpha serial {}, o teste {} a ausência de autocorrelação de primeira ordem.",
+            number(&bg["statistic"]),
+            number(&bg["p_value"]),
+            number(&bg["significance_level"]),
+            decision
+        )
+    } else {
+        format!(
+            "Breusch-Godfrey LM(1) sem valor-p: {}",
+            bg["unavailable_reason"].as_str().unwrap_or("escopo serial não admitido.")
+        )
+    })
+}
 pub fn render(body: &mut String, payload: &Value) {
     paragraph(body, "Enquadramento, precisão e julgamento profissional");
     let review = &payload["framing_review"];
@@ -232,6 +258,9 @@ pub fn render(body: &mut String, payload: &Value) {
                     evidence["unavailable_reason"].as_str().or_else(|| evidence["message"].as_str())
                 {
                     paragraph(body, reason);
+                }
+                if let Some(line) = qualified_breusch_godfrey(evidence) {
+                    paragraph(body, &line);
                 }
                 if let Some(order) = evidence["details"]["ordered_residuals"].as_array() {
                     for row in order {

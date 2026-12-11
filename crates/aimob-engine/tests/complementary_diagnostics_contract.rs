@@ -28,8 +28,89 @@ fn close(actual: &Value, expected: f64) {
 fn the_diagnostics_contract_identity_matches_the_published_contracts() {
     // Pinned in packages/contracts/src/runtime-diagnostics.ts; both must move together.
     let contract = aimob_engine::linear::diagnostics::contract();
-    assert_eq!(contract.version, "1.0.0");
-    assert_eq!(contract.sha256, "cbc7b635a69b6c6c7aa6c8d391e9e776017316e7f6fbfb26286b4c1eaeae43cb");
+    assert_eq!(contract.version, "1.1.0");
+    assert_eq!(contract.sha256, "494ca230e2bfb4b0b2b3afdec1490fc5e3087351744371dfa11e0c76cb8138ab");
+    let historical = aimob_engine::linear::diagnostics::historical_contract();
+    assert_eq!(historical.version, "1.0.0");
+    assert_eq!(
+        historical.sha256,
+        "cbc7b635a69b6c6c7aa6c8d391e9e776017316e7f6fbfb26286b4c1eaeae43cb"
+    );
+}
+
+fn historical() -> Value {
+    let mut wire = current();
+    wire["diagnostics_contract"] = json!(aimob_engine::linear::diagnostics::historical_contract());
+    wire
+}
+
+#[test]
+fn the_qualification_names_the_serial_oracle_sealed_by_the_reference_campaign() {
+    let protocol: Value = serde_json::from_str(include_str!(
+        "../../../protocols/urban-linear-diagnostics/1.1.0.json"
+    ))
+    .unwrap();
+    let policy: Value =
+        serde_json::from_str(include_str!("../../../test/reference/linear-policy.v1.json"))
+            .unwrap();
+    let qualification = &protocol["breuschGodfreyQualification"];
+    assert_eq!(qualification["campaignPolicyVersion"], policy["version"]);
+    assert_eq!(qualification["serialOracle"], policy["serialOracle"]);
+    assert_eq!(qualification["serialOracleSha256"], policy["serialOracleSha256"]);
+}
+
+#[test]
+fn bg_lag_one_zero_fill_is_a_qualified_test_in_the_admitted_serial_scope() {
+    let wire = execute(current());
+    let auto = &wire["diagnostics"]["autocorrelation"];
+    let bg = &auto["details"]["tests"]["breusch_godfrey"];
+    // Independent rational auxiliary: beta=[5/16,-3/16,-15/16], SSE=17/8, R²=15/32.
+    close(&bg["statistic"], 2.8125);
+    close(&bg["p_value"], 0.09353251268909311);
+    assert!(bg.get("candidate_p_value").is_none());
+    assert_eq!(bg["lag"], 1);
+    assert_eq!(bg["initial_fill"], 0);
+    assert_eq!(bg["auxiliary_rank"], 3);
+    assert_eq!(bg["degrees_of_freedom"], 1);
+    assert_eq!(bg["classification"], "inferential");
+    assert_eq!(bg["qualification"], "established_by_reference_campaign");
+    assert_eq!(bg["inferential_execution_status"], "completed");
+    assert_eq!(bg["comparison"], "p_value < alpha");
+    close(&bg["significance_level"], 0.05);
+    assert_eq!(bg["conditional_hypothesis_result"], "not_rejected");
+    // The family stays under professional review and the DW stays descriptive.
+    assert!(auto["p_value"].is_null());
+    assert_eq!(auto["execution_status"], "skipped");
+    assert_eq!(auto["status"], "manual");
+    let dw = &auto["details"]["tests"]["durbin_watson"];
+    assert!(dw["p_value"].is_null());
+    assert_eq!(dw["classification"], "descriptive");
+    assert_eq!(dw["screening_minimum"], 1.5);
+    assert_eq!(dw["screening_maximum"], 2.5);
+    assert!(RecognizedResult::decode(Method::Regression, wire).is_ok());
+}
+
+#[test]
+fn a_historical_contract_replays_the_bg_candidate_unchanged() {
+    let wire = execute(historical());
+    assert_eq!(wire["diagnostics_contract"]["version"], "1.0.0");
+    let auto = &wire["diagnostics"]["autocorrelation"];
+    let bg = &auto["details"]["tests"]["breusch_godfrey"];
+    close(&bg["statistic"], 2.8125);
+    close(&bg["candidate_p_value"], 0.09353251268909311);
+    assert_eq!(bg["auxiliary_observations"], 6);
+    assert_eq!(bg["auxiliary_residual_df"], 3);
+    assert_eq!(bg["classification"], "conditional_mathematical");
+    assert_eq!(bg["qualification"], "not_established_by_declaration");
+    assert_eq!(bg["inferential_execution_status"], "skipped");
+    assert!(bg["p_value"].is_null());
+    assert!(bg.get("inferential_execution_status").is_some());
+    assert!(RecognizedResult::decode(Method::Regression, wire.clone()).is_ok());
+    // A historical result can never borrow the current qualification.
+    let mut promoted = wire;
+    promoted["diagnostics"]["autocorrelation"]["details"]["tests"]["breusch_godfrey"]["p_value"] =
+        json!(0.09353251268909311);
+    assert!(RecognizedResult::decode(Method::Regression, promoted).is_err());
 }
 
 #[test]
@@ -54,27 +135,6 @@ fn declared_serial_order_has_descriptive_dw_without_a_qualified_p_or_completed_t
     assert_eq!(auto["status"], "manual");
     assert!(auto["p_value"].is_null());
     assert!(dw["inferential_unavailable_reason"].as_str().unwrap().contains("qualificado"));
-}
-
-#[test]
-fn bg_lag_one_zero_fill_is_a_conditional_candidate_not_qualified_inference() {
-    let wire = execute(current());
-    let auto = &wire["diagnostics"]["autocorrelation"];
-    let bg = &auto["details"]["tests"]["breusch_godfrey"];
-    // Independent rational auxiliary: beta=[5/16,-3/16,-15/16], SSE=17/8, R²=15/32.
-    close(&bg["statistic"], 2.8125);
-    close(&bg["candidate_p_value"], 0.09353251268909311);
-    assert_eq!(bg["lag"], 1);
-    assert_eq!(bg["initial_fill"], 0);
-    assert_eq!(bg["auxiliary_observations"], 6);
-    assert_eq!(bg["auxiliary_rank"], 3);
-    assert_eq!(bg["auxiliary_residual_df"], 3);
-    assert_eq!(bg["degrees_of_freedom"], 1);
-    assert_eq!(bg["classification"], "conditional_mathematical");
-    assert_eq!(bg["qualification"], "not_established_by_declaration");
-    assert!(bg["p_value"].is_null());
-    assert!(auto["p_value"].is_null());
-    assert_eq!(auto["execution_status"], "skipped");
 }
 
 #[test]
@@ -164,10 +224,27 @@ fn frozen_diagnostics_cannot_lose_the_leaf_or_promote_a_candidate_to_qualified_i
     let mut forged = baseline.clone();
     forged["diagnostics_contract"]["sha256"] = json!("a".repeat(64));
     assert!(RecognizedResult::decode(Method::Regression, forged).is_err());
-    let mut promoted = baseline;
+    let mut promoted = baseline.clone();
     promoted["diagnostics"]["autocorrelation"]["execution_status"] = json!("completed");
     promoted["diagnostics"]["autocorrelation"]["p_value"] = json!(0.09353251268909311);
     assert!(RecognizedResult::decode(Method::Regression, promoted).is_err());
+    let bg = "/diagnostics/autocorrelation/details/tests/breusch_godfrey";
+    let tamper = |field: &str, value: Value| {
+        let mut forged = baseline.clone();
+        *forged.pointer_mut(bg).unwrap().get_mut(field).unwrap() = value;
+        RecognizedResult::decode(Method::Regression, forged).is_err()
+    };
+    assert!(tamper("conditional_hypothesis_result", json!("rejected")), "decision vs alpha");
+    assert!(tamper("p_value", json!(1.5)), "p outside [0, 1]");
+    assert!(tamper("qualification", json!("not_established_by_declaration")));
+    let mut dw = baseline.clone();
+    dw["diagnostics"]["autocorrelation"]["details"]["tests"]["durbin_watson"]["p_value"] =
+        json!(0.2);
+    assert!(RecognizedResult::decode(Method::Regression, dw).is_err(), "DW stays descriptive");
+    let mut out = baseline;
+    out["diagnostics"]["autocorrelation"]["details"]["serial_scope"]["status"] =
+        json!("out_of_scope");
+    assert!(RecognizedResult::decode(Method::Regression, out).is_err(), "p only when admitted");
 }
 
 #[test]
@@ -198,12 +275,25 @@ fn residual_graphs_publish_the_regressor_scale_and_preserve_ids_under_joint_perm
 }
 
 #[test]
-fn inadmissible_serial_scopes_never_receive_a_bg_candidate_or_inferential_p() {
-    for case in ["undeclared", "tie", "irregular", "lagged", "unsupported"] {
+fn inadmissible_serial_scopes_never_receive_a_bg_statistic_or_p_value() {
+    for case in ["undeclared", "tie", "irregular", "lagged", "unsupported", "few", "perfect"] {
         let mut input = current();
         match case {
             "undeclared" => {
                 input.as_object_mut().unwrap().remove("serial_scope");
+            }
+            // n = 4 leaves the auxiliary [1, x, z, lag e] without residual degrees of freedom.
+            "few" => {
+                input["independent_variables"] = json!(["x", "z"]);
+                input["rows"] = json!([{"x":0,"z":1,"y":2},{"x":1,"z":0,"y":3},{"x":2,"z":2,"y":7},{"x":3,"z":1,"y":6}]);
+                input["element_ids"] = json!(["a", "b", "c", "d"]);
+                input["serial_scope"]["positions"] = json!({"a":0,"b":1,"c":2,"d":3});
+            }
+            // Zero residual variance: nothing to test, never a p-value of zero.
+            "perfect" => {
+                for (i, row) in input["rows"].as_array_mut().unwrap().iter_mut().enumerate() {
+                    row["y"] = json!(1 + 2 * i);
+                }
             }
             "tie" => input["serial_scope"]["positions"]["b"] = json!(0),
             "irregular" => input["serial_scope"]["positions"]["d"] = json!(3.25),
@@ -215,7 +305,10 @@ fn inadmissible_serial_scopes_never_receive_a_bg_candidate_or_inferential_p() {
         let wire = execute(input);
         let auto = &wire["diagnostics"]["autocorrelation"];
         let bg = &auto["details"]["tests"]["breusch_godfrey"];
-        assert!(bg["candidate_p_value"].is_null(), "{case}");
+        assert!(bg["p_value"].is_null(), "{case}");
+        assert_eq!(bg["inferential_execution_status"], "skipped", "{case}");
+        assert!(bg["conditional_hypothesis_result"].is_null(), "{case}");
+        assert!(RecognizedResult::decode(Method::Regression, wire.clone()).is_ok(), "{case}");
         assert!(bg["statistic"].is_null(), "{case}");
         assert!(
             bg["unavailable_reason"].as_str().is_some_and(|reason| !reason.is_empty()),
@@ -252,7 +345,7 @@ fn zero_sse_and_constant_squared_residuals_keep_unavailable_diagnostics_distinct
 }
 
 #[test]
-fn sealed_policy_changes_candidate_alpha_screening_and_robust_reference_without_qualifying_them() {
+fn sealed_policy_changes_serial_alpha_screening_and_robust_reference() {
     let input = current();
     let baseline = execute(input.clone());
     let mut policy = aimob_engine::linear::policy::reference_document();
@@ -270,7 +363,7 @@ fn sealed_policy_changes_candidate_alpha_screening_and_robust_reference_without_
     revised["policy_document"] = policy.clone();
     let revised = execute(revised);
     let tests = &revised["diagnostics"]["autocorrelation"]["details"]["tests"];
-    close(&tests["breusch_godfrey"]["candidate_p_value"], 0.09353251268909311);
+    close(&tests["breusch_godfrey"]["p_value"], 0.09353251268909311);
     assert_eq!(tests["breusch_godfrey"]["conditional_hypothesis_result"], "rejected");
     assert_eq!(tests["durbin_watson"]["screening_status"], "alert");
     assert_eq!(
@@ -359,7 +452,7 @@ fn a_lag_in_the_model_span_does_not_silently_reduce_the_bg_hypothesis() {
     assert_eq!(bg["degrees_of_freedom"], 1);
     assert_eq!(bg["expected_auxiliary_rank"], 3);
     assert!(bg["statistic"].is_null());
-    assert!(bg["candidate_p_value"].is_null());
+    assert!(bg["p_value"].is_null());
     assert!(bg["unavailable_reason"].as_str().unwrap().contains("singular"));
 }
 
@@ -388,9 +481,9 @@ fn the_preregistered_reserved_case_matches_independent_auxiliaries_after_the_cod
     let serial = &wire["diagnostics"]["autocorrelation"]["details"]["tests"];
     close(&serial["durbin_watson"]["statistic"], 3.1666666666666665);
     close(&serial["breusch_godfrey"]["statistic"], 4.105383734249714);
-    close(&serial["breusch_godfrey"]["candidate_p_value"], 0.042746889870117856);
+    close(&serial["breusch_godfrey"]["p_value"], 0.042746889870117856);
     assert_eq!(serial["breusch_godfrey"]["conditional_hypothesis_result"], "rejected");
-    assert!(serial["breusch_godfrey"]["p_value"].is_null());
+    assert_eq!(serial["breusch_godfrey"]["classification"], "inferential");
     let white = &wire["diagnostics"]["homoscedasticity"]["details"]["tests"]["white"];
     close(&white["statistic"], 0.6772486772486772);
     close(&white["p_value"], 0.7127501515057321);

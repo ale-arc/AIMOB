@@ -25,6 +25,45 @@ fn a_current_result_cannot_lose_or_rewrite_its_frozen_requirements() {
 }
 
 #[test]
+fn the_qualified_bg_signal_is_qualified_only_with_its_p_value_and_history_keeps_the_candidate() {
+    let signal = |diagnostics: Value, serial: bool| {
+        let mut wire = request();
+        wire["review_contract"] = json!(aimob_engine::linear::review_requirements::contract());
+        wire["diagnostics_contract"] = diagnostics;
+        if serial {
+            wire["serial_scope"] = json!({"sequence":"Sequência sintética pré-especificada","orderingKey":"tempo","positions":{"a":0,"b":1,"c":2,"d":3,"e":4,"f":5},"containsLaggedDependent":false,
+              "assumptions":{"normalErrorJustification":"Hipótese normal condicionada no caso.","constantVarianceJustification":"Variância constante condicionada no caso.","independentErrorJustification":"Independência condicionada pelo desenho do caso."}});
+        }
+        let result =
+            Command::decode(Method::Regression, wire).unwrap().execute().unwrap().into_wire();
+        assert!(
+            aimob_engine::methods::RecognizedResult::decode(Method::Regression, result.clone())
+                .is_ok()
+        );
+        let family = &result["review_requirements"]["families"][3];
+        assert_eq!(family["key"], "autocorrelation");
+        assert_eq!(family["evidenceRefs"][0]["qualificationStatus"], "not_established");
+        family["signals"][1].clone()
+    };
+    let current = json!(aimob_engine::linear::diagnostics::contract());
+    let qualified = signal(current.clone(), true);
+    assert_eq!(qualified["key"], "breusch_godfrey_lm1");
+    assert_eq!(qualified["classification"], "conditional_hypothesis");
+    assert_eq!(qualified["status"], "not_rejected");
+    assert_eq!(qualified["evidenceRefs"][0]["inferentialStatus"], "qualified");
+    assert_eq!(qualified["evidenceRefs"][0]["qualificationStatus"], "qualified");
+    let outside = signal(current, false);
+    assert_eq!(outside["key"], "breusch_godfrey_lm1");
+    assert_eq!(outside["status"], "unavailable");
+    assert_eq!(outside["evidenceRefs"][0]["inferentialStatus"], "unqualified");
+    assert_eq!(outside["evidenceRefs"][0]["qualificationStatus"], "not_established");
+    let historical = signal(json!(aimob_engine::linear::diagnostics::historical_contract()), true);
+    assert_eq!(historical["key"], "breusch_godfrey_candidate");
+    assert_eq!(historical["classification"], "candidate_mathematical");
+    assert_eq!(historical["evidenceRefs"][0]["qualificationStatus"], "not_established");
+}
+
+#[test]
 fn complementary_signals_explain_white_absence_and_conditional_discordance_without_qualification() {
     let mut wire = request();
     wire["review_contract"] = json!(aimob_engine::linear::review_requirements::contract());

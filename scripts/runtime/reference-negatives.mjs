@@ -21,7 +21,7 @@ export function domainCases() {
         { path: 'result.diagnostics.numeric_availability', expected: { execution_status: 'completed', unavailable_reason: 'Variância residual nula ou abaixo da resolução numérica.', fields: ['f_statistic', 'model_p_value', 'p_values', 'studentized_residuals', 'confidence_intervals'] } },
         { path: 'result.coefficients.intercept', expected: 2, tolerance: 'coefficient' }, { path: 'result.coefficients.x', expected: 3, tolerance: 'coefficient' }];
     // This campaign compiles a current Document: its diagnostics leaf intentionally adds Wald evidence.
-    checks.push({ path: 'command.diagnostics_contract', expected: {version: '1.0.0', sha256: 'cbc7b635a69b6c6c7aa6c8d391e9e776017316e7f6fbfb26286b4c1eaeae43cb'} },
+    checks.push({ path: 'command.diagnostics_contract', expected: {version: '1.1.0', sha256: '494ca230e2bfb4b0b2b3afdec1490fc5e3087351744371dfa11e0c76cb8138ab'} },
         { path: 'result.engine_version', expected: '2.11.0' });
     for (const kind of ['HC0', 'HC1', 'HC2', 'HC3'])
         checks.push({ path: `result.robust_inference.estimators.${kind}`, expected: {

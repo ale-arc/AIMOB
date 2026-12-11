@@ -211,3 +211,68 @@ for power, key in [(2, 'reference-original'), (1, 'reference-native')]:
     names = ['area', 'topografia_inv2' if power == 2 else 'topografia', 'localizacao']
     diagnostic_out[key] = diagnostics(X, y, names, 'valor_total', [r['id'] for r in used], (np.array([r['valor_total'] for r in rows], float), fitted ** 2))
 Path('test/reference/diagnostics.v1.json').write_text(json.dumps(diagnostic_out, indent=2) + '\n', encoding='utf8', newline='\n')
+
+# --- Serial oracle (#36): Breusch-Godfrey LM(1) ---------------------------------------------
+# Fixed before any comparison with the engine: one lag, lagged residuals filled with zero (the
+# auxiliary keeps all n rows), LM = n·R² of the auxiliary, asymptotic chi-square with 1 df, and
+# the campaign tolerances 1e-7 (statistic and probability). Comparators:
+#   1. statsmodels 0.14.6 acorr_breusch_godfrey(res, nlags=1), whose padding is zero-fill;
+#   2. lmtest::bgtest(order = 1, type = "Chisq", fill = 0), recomputed here by its published
+#      algorithm (auxiliary of e on [X, lag(e) with 0], LM = n·Σŷ²/Σe²); derive-bgtest.R reruns
+#      the R package itself on the same inputs and its output, when present, must agree.
+# The order is the declared serial key, never the fitted values. Element IDs are listed out of
+# serial order, so the engine must rebuild the sequence from the key.
+from statsmodels.stats.diagnostic import acorr_breusch_godfrey
+SERIAL_ALPHA = policy['serialSignificanceLevel']['value']
+assert policy['serialSignificanceLevel']['appliesTo'] == ['durbin_watson_inferential', 'breusch_godfrey_lm_1']
+def breusch_godfrey(X, e):
+    """lmtest::bgtest(order=1, fill=0) by its published algorithm."""
+    lag = np.concatenate([[0.], e[:-1]])
+    auxiliary = np.column_stack([X, lag])
+    fitted = auxiliary @ np.linalg.lstsq(auxiliary, e, rcond=None)[0]
+    return len(e) * float(fitted @ fitted) / float(e @ e)
+def serial_case(prefix, listing, columns, y):
+    """columns exclude the intercept and are in serial order; listing is the sample order."""
+    n = len(y)
+    ids = [f'{prefix}-{i + 1:02d}' for i in range(n)]
+    X = np.column_stack([np.ones(n)] + [np.array(c, float) for c in columns.values()])
+    y = np.array(y, float)
+    fit = sm.OLS(y, X).fit()
+    e = np.asarray(fit.resid)
+    lm, p, _, _ = acorr_breusch_godfrey(fit, nlags=1)
+    close(lm, breusch_godfrey(X, e), 'Breusch-Godfrey LM(1): statsmodels x lmtest')
+    close(p, sps.chi2.sf(lm, 1), 'valor-p Breusch-Godfrey')
+    assert abs(p - SERIAL_ALPHA) > 1e-3, 'Valor-p BG próximo demais do alpha serial.'
+    k = X.shape[1]
+    dw = durbin_watson(e)
+    return {
+        'input': {'listing': [ids[i] for i in listing], 'positions': {ids[i]: i + 1 for i in range(n)},
+            'values': {ids[i]: {**{name: float(c[i]) for name, c in columns.items()}, 'y': float(y[i])} for i in range(n)}},
+        'expected': {'diagnostics': {'autocorrelation': {'statistic': float(dw), 'p_value': None, 'details': {'tests': {
+            'durbin_watson': {'statistic': float(dw), 'p_value': None, 'ordering': 'declared_serial_key', 'ordered_element_ids': ids},
+            'breusch_godfrey': {'execution_status': 'completed', 'statistic': float(lm), 'p_value': float(p), 'degrees_of_freedom': 1, 'lag': 1, 'initial_fill': 0,
+                'auxiliary_observations': n, 'auxiliary_rank': k + 1, 'auxiliary_residual_df': n - k - 1, 'significance_level': SERIAL_ALPHA,
+                'conditional_hypothesis_result': 'rejected' if p < SERIAL_ALPHA else 'not_rejected', 'ordered_element_ids': ids}}}}}},
+    }
+SERIAL_X = list(range(1, 13))
+SERIAL_Y = [5.1, 6.9, 9.6, 11.2, 11.0, 12.1, 14.9, 17.2, 17.8, 18.3, 21.5, 24.6]
+SERIAL_LISTING = [7, 2, 11, 0, 5, 9, 3, 10, 1, 6, 4, 8]
+serial_out = {
+    'provenance': 'statsmodels 0.14.6 acorr_breusch_godfrey(nlags=1) cross-checked against the lmtest::bgtest(order=1, fill=0) algorithm in NumPy; serial alpha from statistical-policy 1.2.0. No AIMOB output used.',
+    'protocol': {'lag': 1, 'initial_fill': 0, 'statistic': 'n_times_auxiliary_r_squared', 'distribution': 'chi_square', 'degrees_of_freedom': 1, 'approximation': 'asymptotic',
+        'comparators': {'statsmodels': '0.14.6 statsmodels.stats.diagnostic.acorr_breusch_godfrey(res, nlags=1)', 'lmtest': 'lmtest::bgtest(formula, order = 1, type = "Chisq", fill = 0) published algorithm recomputed in NumPy; derive-bgtest.R pins lmtest 0.9-40 for the R run'},
+        'tolerances': {'statistic': 1e-7, 'probability': 1e-7}, 'ordering': 'declared_serial_key'},
+    # One regressor, not rejected; the permuted case lists the same elements in another order.
+    'worked-serial': serial_case('SERIAL', SERIAL_LISTING, {'x': SERIAL_X}, SERIAL_Y),
+    'worked-serial-permuted': serial_case('SERIAL', SERIAL_LISTING[::-1], {'x': SERIAL_X}, SERIAL_Y),
+    # Two regressors (worked-diagnostics data in x order), rejected at the serial alpha.
+    'worked-serial-diagnostics': serial_case('SERIALD', [3, 0, 7, 1, 10, 5, 2, 11, 8, 4, 9, 6], {'x': DIAGNOSTIC_X, 'd': DIAGNOSTIC_D}, DIAGNOSTIC_Y),
+}
+lmtest_path = Path('test/reference/serial-lmtest.v1.json')
+if lmtest_path.exists():
+    lmtest = json.loads(lmtest_path.read_text(encoding='utf8'))
+    for case, values in lmtest['cases'].items():
+        bg_expected = serial_out[case]['expected']['diagnostics']['autocorrelation']['details']['tests']['breusch_godfrey']
+        close(values['statistic'], bg_expected['statistic'], f'lmtest::bgtest {case}', 1e-7)
+        close(values['p_value'], bg_expected['p_value'], f'lmtest::bgtest p {case}', 1e-7)
+Path('test/reference/serial.v1.json').write_text(json.dumps(serial_out, indent=2) + '\n', encoding='utf8', newline='\n')

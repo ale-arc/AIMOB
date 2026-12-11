@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { independentCases, numericChecks } from './reference-oracles.mjs';
+import { independentCases, numericChecks, serialCases } from './reference-oracles.mjs';
 import { domainCases } from './reference-negatives.mjs';
 export const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const subjectId = '61300000-0000-4000-8000-000000000001';
@@ -15,6 +15,9 @@ export function loadCorpus(policyPath = 'test/reference/linear-policy.v1.json') 
     const diagnosticBytes = readFileSync(policy.diagnosticOracle);
     if (sha256(diagnosticBytes) !== policy.diagnosticOracleSha256)
         throw new Error('O oráculo de diagnósticos não corresponde ao hash pré-registrado.');
+    const serialBytes = readFileSync(policy.serialOracle);
+    if (sha256(serialBytes) !== policy.serialOracleSha256)
+        throw new Error('O oráculo serial não corresponde ao hash pré-registrado.');
     const fixture = JSON.parse(fixtureBytes), reference = fixture.models[0].expected;
     const document = { title: 'Campanha de referência — modelo original', purpose: 'Validação computacional delimitada', objective: 'Reprodução do modelo original com coluna auxiliar explícita, sem laudo.', baseDate: '2026-10-03',
         dependent: { key: 'valor_total', label: 'Valor total', unit: 'R$', representation: 'quantitative' },
@@ -58,7 +61,12 @@ export function loadCorpus(policyPath = 'test/reference/linear-policy.v1.json') 
         { id: 'reference-renamed-ids', method: 'regression', document: changedIds, checks: [{ path: 'status', expected: 'completed' }, { path: 'command.element_ids', expected: reference.observations.map(row => `RENAMED-${row.id}`) }, ...reference.observations.map((row, index) => ({ path: `result.observations.${index}.element_id`, expected: `RENAMED-${row.id}` }))] }];
     const relations = variants.flatMap(variant => ['documentHash', 'inputHash', 'resultHash'].map(path => ({ left: 'reference-original', right: variant.id, path, comparison: 'different' })));
     relations.push({ left: 'reference-original', right: 'reference-all-rows', path: 'result.projections.0.point_estimate', comparison: 'different' });
-    const cases = [{ id: 'reference-original', method: 'regression', document, checks, adaptation: 'topografia_inv2=1/topografia²; código original preservado.' }, { id: 'reference-native', method: 'regression', document: nativeDocument, checks: nativeChecks }, ...independent.cases, ...domainCases(), ...variants];
+    // Joint permutation of rows and identifiers must not change the serial reading.
+    const serialTests = 'result.diagnostics.autocorrelation.details.tests';
+    const serialPaths = [['breusch_godfrey.statistic', 'statistic'], ['breusch_godfrey.p_value', 'probability'], ['breusch_godfrey.ordered_element_ids'], ['breusch_godfrey.conditional_hypothesis_result'], ['durbin_watson.statistic', 'statistic']];
+    relations.push(...serialPaths.map(([path, tolerance]) => ({ left: 'worked-serial', right: 'worked-serial-permuted', path: `${serialTests}.${path}`, comparison: 'equal', ...(tolerance ? { tolerance } : {}) })),
+        { left: 'worked-serial', right: 'worked-serial-permuted', path: 'command.element_ids', comparison: 'different' });
+    const cases = [{ id: 'reference-original', method: 'regression', document, checks, adaptation: 'topografia_inv2=1/topografia²; código original preservado.' }, { id: 'reference-native', method: 'regression', document: nativeDocument, checks: nativeChecks }, ...independent.cases, ...serialCases(JSON.parse(serialBytes)), ...domainCases(), ...variants];
     for (const testCase of cases) {
         if (testCase.checks.some(check => check.path === 'status' && check.expected === 'rejected'))
             continue;
@@ -70,5 +78,5 @@ export function loadCorpus(policyPath = 'test/reference/linear-policy.v1.json') 
         for (const [key, expected] of Object.entries(compilation))
             testCase.checks.push({ path: `command.${key}`, expected });
     }
-    return { policy, policyHash: sha256(policyBytes), fixtureHash: sha256(fixtureBytes), diagnosticOracleHash: sha256(diagnosticBytes), relations, cases };
+    return { policy, policyHash: sha256(policyBytes), fixtureHash: sha256(fixtureBytes), diagnosticOracleHash: sha256(diagnosticBytes), serialOracleHash: sha256(serialBytes), relations, cases };
 }

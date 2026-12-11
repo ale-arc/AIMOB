@@ -11,21 +11,37 @@ pub struct Contract {
     pub version: String,
     pub sha256: String,
 }
-pub fn contract() -> Contract {
+const HISTORICAL_PROTOCOL: &str =
+    include_str!("../../../../protocols/urban-linear-diagnostics/1.0.0.json");
+const CURRENT_PROTOCOL: &str =
+    include_str!("../../../../protocols/urban-linear-diagnostics/1.1.0.json");
+fn protocol() -> Value {
+    serde_json::from_str(CURRENT_PROTOCOL).expect("diagnostics protocol")
+}
+fn sealed(version: &str, text: &str) -> Contract {
     Contract {
-        version: "1.0.0".into(),
-        sha256: canonical_hash(
-            &serde_json::from_str::<Value>(include_str!(
-                "../../../../protocols/urban-linear-diagnostics/1.0.0.json"
-            ))
-            .expect("diagnostics protocol"),
-        )
-        .expect("canonical diagnostics protocol"),
+        version: version.into(),
+        sha256: canonical_hash(&serde_json::from_str::<Value>(text).expect("diagnostics protocol"))
+            .expect("canonical diagnostics protocol"),
     }
+}
+/// Current contract: the Breusch-Godfrey LM(1) is a qualified inferential test in an admitted
+/// serial scope, established by the reference campaign that the protocol names.
+pub fn contract() -> Contract {
+    sealed("1.1.0", CURRENT_PROTOCOL)
+}
+/// Contract of results sealed before the qualification; they keep the BG candidate only and are
+/// recognized and replayed as they were, never recomputed or renamed.
+pub fn historical_contract() -> Contract {
+    sealed("1.0.0", HISTORICAL_PROTOCOL)
+}
+/// Whether the sealed contract publishes the Breusch-Godfrey LM(1) as a qualified test.
+fn qualifies_serial(reference: Option<&Contract>) -> bool {
+    reference.is_some_and(|reference| *reference == contract())
 }
 pub fn validate(reference: Option<&Contract>, inference: bool) -> Result<(), String> {
     if let Some(reference) = reference {
-        if *reference != contract() {
+        if *reference != contract() && *reference != historical_contract() {
             return Err("Contrato de diagnósticos com versão ou hash divergente.".into());
         }
         if !inference {
@@ -141,12 +157,32 @@ pub fn autocorrelation(
       "screening_status":screening,"screening_minimum":minimum,"screening_maximum":maximum,"screening_operator":"minimum <= d <= maximum",
       "classification":"descriptive","qualification":"not_established_by_calculation","inferential_execution_status":"skipped","inferential_unavailable_reason":inferential_reason,
       "sources":["https://www.statsmodels.org/v0.14.6/generated/statsmodels.stats.stattools.durbin_watson.html"],"policy":policy.reference()});
-    let bg =
-        breusch_godfrey(&serial, serial_order.as_deref(), columns, &normalized, available, policy);
+    let qualified = qualifies_serial(request.diagnostics_contract.as_ref());
+    let bg = breusch_godfrey(
+        &serial,
+        serial_order.as_deref(),
+        columns,
+        &normalized,
+        Serial { available, qualified },
+        policy,
+    );
+    let message = if qualified {
+        "A evidência gráfica, a triagem descritiva e o julgamento profissional conservam identidades próprias; só o Breusch-Godfrey LM(1) em escopo serial admitido é teste inferencial qualificado."
+    } else {
+        "A evidência gráfica, a triagem descritiva e o julgamento profissional conservam identidades próprias; declaração não qualifica inferência."
+    };
     json!({"name":"Autocorrelação residual","statistic":statistic,"p_value":null,"status":"manual","execution_status":"skipped","unavailable_reason":inferential_reason,
-      "message":"A evidência gráfica, a triagem descritiva e o julgamento profissional conservam identidades próprias; declaração não qualifica inferência.",
+      "message":message,
       "details":{"reference_id":"NBR2-A.2.1.4","ordering":"fitted_values_ascending","declared_ordering":request.autocorrelation_ordering,
         "dependent_scale":request.dependent_transformation,"ordered_residuals":points(&fitted_order),"regressor_ordered_residuals":regressor_graphs,"serial_ordered_residuals":serial_order.as_ref().map(|order|points(order)),"serial_scope":serial,"tests":{"durbin_watson":dw,"breusch_godfrey":bg}}})
+}
+
+/// Facts of the fit and contract that decide what the Breusch-Godfrey publishes.
+struct Serial {
+    /// Residual variance is available.
+    available: bool,
+    /// The sealed contract qualifies the test (1.1.0); 1.0.0 keeps the candidate only.
+    qualified: bool,
 }
 
 fn breusch_godfrey(
@@ -154,7 +190,7 @@ fn breusch_godfrey(
     order: Option<&[usize]>,
     columns: &[Vec<f64>],
     residuals: &[f64],
-    available: bool,
+    Serial { available, qualified }: Serial,
     policy: &Policy,
 ) -> Value {
     let n = residuals.len();
@@ -184,7 +220,12 @@ fn breusch_godfrey(
         let statistic = lm_statistic(n, &fit)?;
         let p_value = super::math::chi2_pvalue(statistic, 1.);
         if !p_value.is_finite() || !(0. ..=1.).contains(&p_value) {
-            return Err("Valor-p candidato BG não computável.".into());
+            return Err(if qualified {
+                "Valor-p BG não computável."
+            } else {
+                "Valor-p candidato BG não computável."
+            }
+            .into());
         }
         Ok((statistic, p_value))
     };
@@ -192,6 +233,19 @@ fn breusch_godfrey(
     let (statistic, p_value) =
         outcome.as_ref().map(|(stat, pv)| (Some(*stat), Some(*pv))).unwrap_or((None, None));
     let alpha = policy.serial_alpha();
+    if qualified {
+        let completed = outcome.is_ok();
+        let reason = outcome.err();
+        return json!({"method":"breusch_godfrey_lm","lag":1,"initial_fill":0,"statistic":statistic,"p_value":p_value,
+          "execution_status":if completed{"completed"}else{"skipped"},"unavailable_reason":reason,
+          "auxiliary_observations":n,"expected_auxiliary_rank":expected_rank,"auxiliary_rank":statistic.map(|_|expected_rank),"auxiliary_residual_df":statistic.map(|_|n-expected_rank),
+          "degrees_of_freedom":1,"distribution":"chi_square","approximation":"asymptotic","classification":"inferential","qualification":"established_by_reference_campaign",
+          "inferential_execution_status":if completed{"completed"}else{"skipped"},"inferential_unavailable_reason":reason,
+          "significance_level":alpha,"policy_target":"breusch_godfrey_lm_1","comparison":"p_value < alpha","conditional_hypothesis_result":p_value.map(|pv|if pv<alpha{"rejected"}else{"not_rejected"}),
+          "hypothesis":"Ausência de autocorrelação serial de primeira ordem sob os pressupostos do modelo e erro declarados; não rejeição não comprova independência.",
+          "ordered_element_ids":serial.ordered_element_ids,"policy":policy.reference(),
+          "sources":["https://search.r-project.org/CRAN/refmans/lmtest/html/bgtest.html","https://www.statsmodels.org/v0.14.6/_modules/statsmodels/stats/diagnostic.html"]});
+    }
     json!({"method":"breusch_godfrey_lm","lag":1,"initial_fill":0,"statistic":statistic,"candidate_p_value":p_value,"p_value":null,
       "execution_status":if outcome.is_ok(){"completed"}else{"skipped"},"unavailable_reason":outcome.err(),
       "auxiliary_observations":n,"expected_auxiliary_rank":expected_rank,"auxiliary_rank":statistic.map(|_|expected_rank),"auxiliary_residual_df":statistic.map(|_|n-expected_rank),
@@ -276,10 +330,8 @@ pub fn white(
     let n = residuals.len();
     let k = columns.len() - 1;
     let terms_count = 1 + k + k * (k + 1) / 2;
-    let protocol: Value = serde_json::from_str(include_str!(
-        "../../../../protocols/urban-linear-diagnostics/1.0.0.json"
-    ))
-    .expect("diagnostics protocol");
+    // Both protocol versions declare the same computational guards.
+    let protocol = protocol();
     let maximum_terms = protocol["maximumWhiteTerms"].as_u64().expect("terms guard") as usize;
     let maximum_cells = protocol["maximumAuxiliaryCells"].as_u64().expect("cells guard") as usize;
     let mut assessed_rank = None;
@@ -416,6 +468,10 @@ pub(crate) fn verify_wire(wire: &Value) -> Result<(), String> {
     let auto = &wire["diagnostics"]["autocorrelation"];
     let dw = &auto["details"]["tests"]["durbin_watson"];
     let bg = &auto["details"]["tests"]["breusch_godfrey"];
+    let qualified = serde_json::from_value::<Contract>(wire["diagnostics_contract"].clone())
+        .is_ok_and(|reference| qualifies_serial(Some(&reference)));
+    let bg_protocol =
+        if qualified { verify_qualified_bg(wire, bg) } else { verify_candidate_bg(bg) };
     if auto["execution_status"] != "skipped"
         || auto["status"] != "manual"
         || !auto["p_value"].is_null()
@@ -426,9 +482,7 @@ pub(crate) fn verify_wire(wire: &Value) -> Result<(), String> {
         || bg["method"] != "breusch_godfrey_lm"
         || bg["lag"] != 1
         || bg["initial_fill"] != 0
-        || !bg["p_value"].is_null()
-        || bg["classification"] != "conditional_mathematical"
-        || bg["qualification"] != "not_established_by_declaration"
+        || !bg_protocol
     {
         return Err(
             "Diagnóstico serial promoveu matemática candidata ou perdeu seu protocolo congelado."
@@ -466,4 +520,36 @@ pub(crate) fn verify_wire(wire: &Value) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+/// Contract 1.0.0: the BG stays a conditional candidate without an inferential p-value.
+fn verify_candidate_bg(bg: &Value) -> bool {
+    bg["p_value"].is_null()
+        && bg["classification"] == "conditional_mathematical"
+        && bg["qualification"] == "not_established_by_declaration"
+}
+
+/// Contract 1.1.0: the qualified BG publishes its p-value only in the admitted serial scope,
+/// with the decision against the serial alpha; elsewhere it keeps the reason and no p-value.
+fn verify_qualified_bg(wire: &Value, bg: &Value) -> bool {
+    let protocol = bg["classification"] == "inferential"
+        && bg["qualification"] == "established_by_reference_campaign"
+        && bg.get("candidate_p_value").is_none();
+    if bg["execution_status"] != "completed" {
+        return protocol
+            && bg["p_value"].is_null()
+            && bg["conditional_hypothesis_result"].is_null()
+            && bg["inferential_execution_status"] == "skipped"
+            && bg["unavailable_reason"].as_str().is_some_and(|reason| !reason.is_empty());
+    }
+    let admitted = wire["diagnostics"]["autocorrelation"]["details"]["serial_scope"]["status"]
+        == "admitted_scope";
+    let decided = match (bg["p_value"].as_f64(), bg["significance_level"].as_f64()) {
+        (Some(p), Some(alpha)) if p.is_finite() && (0. ..=1.).contains(&p) => {
+            bg["conditional_hypothesis_result"]
+                == if p < alpha { "rejected" } else { "not_rejected" }
+        }
+        _ => false,
+    };
+    protocol && admitted && decided && bg["inferential_execution_status"] == "completed"
 }

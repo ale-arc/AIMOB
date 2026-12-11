@@ -1,0 +1,28 @@
+{
+  "method": "direct_comparative_linear",
+  "version": "1.1.0",
+  "scope": "urban_linear_complementary_diagnostics",
+  "qualification": "conditional_mathematics_not_professional_approval_except_breusch_godfrey_lm1_in_admitted_serial_scope",
+  "durbinWatson": "descriptive_only_inferential_p_unqualified",
+  "breuschGodfrey": "LM_lag1_fill0_chi_square1_inferential_p_only_in_admitted_serial_scope",
+  "breuschGodfreyQualification": {
+    "status": "established_by_reference_campaign",
+    "campaignPolicyVersion": "1.2.0",
+    "serialOracle": "test/reference/serial.v1.json",
+    "serialOracleSha256": "28eb9c89265d87e0e9c47bf8be9b4f498ba27d0dcb4eacdd6cb62fd8e995128e",
+    "comparators": [
+      "statsmodels 0.14.6 acorr_breusch_godfrey(nlags=1)",
+      "lmtest bgtest(order = 1, type = \"Chisq\", fill = 0) published algorithm recomputed in NumPy"
+    ],
+    "tolerances": { "statistic": 1e-7, "probability": 1e-7 }
+  },
+  "breuschPagan": "studentized_Koenker_nR2",
+  "white": "LM_nR2_intercept_regressors_squares_interactions_df_effective_rank_minus1",
+  "wald": "F_W_over_q_joint_explanatory_coefficients_F_q_n_minus_p_same_HC_covariance_no_pseudoinverse",
+  "diagnosticOperator": "reject_if_p_less_than_verified_diagnostic_alpha_equality_does_not_reject",
+  "serialOperator": "reject_if_p_less_than_verified_serial_alpha_equality_does_not_reject",
+  "screeningOperator": "verified_minimum_less_or_equal_DW_less_or_equal_verified_maximum_descriptive_only",
+  "maximumWhiteTerms": 256,
+  "maximumAuxiliaryCells": 1000000,
+  "history": "results_sealed_by_1.0.0_keep_the_bg_candidate_only_and_are_never_recomputed_or_renamed"
+}

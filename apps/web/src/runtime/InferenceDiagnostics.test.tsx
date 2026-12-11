@@ -60,6 +60,53 @@ it('mostra White, BG candidato e F robusto da referência sem afirmar qualifica�
   expect(screen.getByText(/Concordância/)).toBeTruthy();
 });
 
+function serialResult(breusch_godfrey: Record<string, unknown>) {
+  return {
+    diagnostics_contract: { version: '1.1.0', sha256: 'd'.repeat(64) },
+    diagnostics: {
+      homoscedasticity: { details: { tests: {} } },
+      autocorrelation: { details: { tests: { durbin_watson: { statistic: 1.4 }, breusch_godfrey } } },
+    },
+    robust_inference: { referenceEstimator: 'HC3', estimators: {} },
+    compliance: {},
+  } as unknown as RegressionMethodResult;
+}
+
+it('mostra o BG LM(1) qualificado com valor-p e decisão contra o alpha serial', () => {
+  render(
+    <InferenceDiagnosticsPanel
+      result={serialResult({
+        qualification: 'established_by_reference_campaign',
+        execution_status: 'completed',
+        statistic: 6.4397,
+        p_value: 0.01116,
+        significance_level: 0.05,
+        conditional_hypothesis_result: 'rejected',
+      })}
+    />,
+  );
+  expect(screen.getByText('Breusch-Godfrey LM(1) — teste inferencial qualificado')).toBeTruthy();
+  expect(screen.getByText(/valor-p 0,01116/)).toBeTruthy();
+  expect(screen.getByText(/rejeita a ausência de autocorrelação de primeira ordem/)).toBeTruthy();
+  expect(screen.queryByText('Breusch-Godfrey (ordem 1)')).toBeNull();
+});
+
+it('BG qualificado fora do escopo admitido mostra o motivo, sem valor-p', () => {
+  render(
+    <InferenceDiagnosticsPanel
+      result={serialResult({
+        qualification: 'established_by_reference_campaign',
+        execution_status: 'skipped',
+        statistic: null,
+        p_value: null,
+        unavailable_reason: 'A sequência serial tem espaçamento irregular.',
+      })}
+    />,
+  );
+  expect(screen.getByText(/Sem valor-p: A sequência serial tem espaçamento irregular\./)).toBeTruthy();
+  expect(screen.queryByText(/valor-p \d/)).toBeNull();
+});
+
 it('não exibe nada para execução sem o contrato de diagnósticos', () => {
   const { container } = render(
     <InferenceDiagnosticsPanel result={{} as RegressionMethodResult} />,

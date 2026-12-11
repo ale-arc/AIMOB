@@ -1,0 +1,205 @@
+{
+  "methodCode": "direct_comparative_linear",
+  "contractVersion": "1.2.0",
+  "title": "Contrato de assurance do método comparativo direto com inferência estatística linear",
+  "createdAt": "2026-12-11T00:00:00.000Z",
+  "policyRef": {
+    "policyId": "statistical-policy",
+    "policyVersion": "1.2.0",
+    "policyHash": "6c87ea11df1c81553374d0794a2b3e17c6cc063c01810c5a62ee9b1b1f665c29"
+  },
+  "domainOfValidity": {
+    "typologies": [
+      "urban_residential",
+      "urban_commercial",
+      "urban_land"
+    ],
+    "scenarios": [
+      "direct_comparison_market"
+    ],
+    "forbiddenExtrapolations": [
+      "Projeção de avaliando fora dos limites amostrais de cada regressora sem enquadramento de extrapolação admitido pelo perfil.",
+      "Uso do modelo para tipologia ou situação de mercado ausente do domínio declarado."
+    ]
+  },
+  "inputsOutputs": {
+    "inputUnits": {
+      "area": "m²",
+      "unit_price": "R$/m²"
+    },
+    "allowedTransforms": [
+      "identity",
+      "log",
+      "log10",
+      "inverse",
+      "square",
+      "sqrt"
+    ],
+    "outputUnits": {
+      "unitValue": "R$/m²",
+      "totalValue": "R$"
+    },
+    "roundingDecimals": 2
+  },
+  "preconditions": [
+    {
+      "id": "sample-has-degrees-of-freedom",
+      "statement": "A amostra ativa excede em ao menos um dado a soma das regressoras com o intercepto.",
+      "enforcedBy": "engine_request_validation"
+    },
+    {
+      "id": "regressors-are-distinct-and-exclude-the-dependent",
+      "statement": "As regressoras não se repetem e a variável dependente não figura entre elas.",
+      "enforcedBy": "engine_request_validation"
+    },
+    {
+      "id": "observed-values-are-finite-and-complete",
+      "statement": "Toda variável do modelo está presente e finita em cada elemento da amostra.",
+      "enforcedBy": "engine_request_validation"
+    },
+    {
+      "id": "declared-transformations-are-supported",
+      "statement": "As transformações declaradas pertencem à lista permitida e recaem sobre regressoras do modelo.",
+      "enforcedBy": "engine_request_validation"
+    },
+    {
+      "id": "element-identifiers-are-unique-and-aligned",
+      "statement": "Quando declarados, os identificadores de elementos cobrem a amostra inteira sem repetição.",
+      "enforcedBy": "engine_request_validation"
+    },
+    {
+      "id": "minimum-data-for-model-validity",
+      "statement": "A amostra alcança o mínimo de dados que o perfil normativo exige para a quantidade de regressoras.",
+      "enforcedBy": "normative_profile_rule",
+      "profileRuleId": "micronumerosity"
+    },
+    {
+      "id": "confidence-level-declared-by-the-profile",
+      "statement": "O intervalo que classifica a precisão é o nível de confiança que o perfil normativo declara.",
+      "enforcedBy": "normative_profile_rule",
+      "profileRuleId": "precision"
+    },
+    {
+      "id": "thresholds-come-from-the-verified-policy",
+      "statement": "Todo limiar que classifica, alerta ou sinaliza provém da política estatística verificada por hash.",
+      "enforcedBy": "statistical_policy"
+    }
+  ],
+  "requiredDiagnostics": [
+    "autocorrelation",
+    "homoscedasticity",
+    "influence",
+    "micronumerosity",
+    "multicollinearity",
+    "normality",
+    "outliers"
+  ],
+  "conditionalDiagnostics": [
+    "numeric_availability"
+  ],
+  "failureScenarios": [
+    {
+      "id": "insufficient-data-for-model-validity",
+      "statement": "A amostra não alcança o mínimo de dados exigido para a quantidade de regressoras.",
+      "detectedBy": "normative_check",
+      "checkId": "micronumerosity"
+    },
+    {
+      "id": "projection-extrapolates-beyond-the-sample-domain",
+      "statement": "O avaliando cai fora dos limites amostrais e a extrapolação não se enquadra em grau algum.",
+      "detectedBy": "normative_check",
+      "checkId": "table1-extrapolation"
+    },
+    {
+      "id": "model-is-not-significant",
+      "statement": "A significância do modelo não alcança nenhum dos graus da Tabela 1.",
+      "detectedBy": "normative_check",
+      "checkId": "table1-model-significance"
+    },
+    {
+      "id": "regressor-is-not-significant",
+      "statement": "A pior significância entre as regressoras não alcança nenhum dos graus da Tabela 1.",
+      "detectedBy": "normative_check",
+      "checkId": "table1-regressor-significance"
+    },
+    {
+      "id": "interval-too-wide-for-any-precision-grade",
+      "statement": "A amplitude relativa do intervalo de confiança excede o limite de todos os graus de precisão.",
+      "detectedBy": "normative_check",
+      "checkId": "precision"
+    },
+    {
+      "id": "effective-data-count-supports-no-grade",
+      "statement": "A quantidade efetiva de dados por regressora não sustenta nenhum grau da Tabela 1.",
+      "detectedBy": "normative_check",
+      "checkId": "table1-effective-data-count"
+    },
+    {
+      "id": "severe-multicollinearity",
+      "statement": "Uma regressora apresenta fator de inflação da variância acima do limite de revisão da política.",
+      "detectedBy": "engine_diagnostic",
+      "checkId": "multicollinearity"
+    },
+    {
+      "id": "heteroscedastic-residuals",
+      "statement": "Os testes de Breusch-Pagan e White rejeitam a homocedasticidade dos resíduos.",
+      "detectedBy": "engine_diagnostic",
+      "checkId": "homoscedasticity"
+    },
+    {
+      "id": "serially-correlated-residuals",
+      "statement": "No escopo serial admitido, o Breusch-Godfrey LM(1) rejeita a ausência de autocorrelação residual de primeira ordem ao alpha serial da política.",
+      "detectedBy": "engine_diagnostic",
+      "checkId": "autocorrelation"
+    }
+  ],
+  "goldenCasesRef": {
+    "ref": "golden/direct_comparative_linear/1.1.0.json",
+    "hash": "ad3b9b578badb93471e152aec9ed72b2c8f3c07e27eec09f6095c69941e26440",
+    "count": 5
+  },
+  "oracleOrInvariantsRef": {
+    "ref": "invariants/direct_comparative_linear/1.1.0.json",
+    "hash": "fdf3cb75e8264cb9621beb07393ca751943e7a4b6d3834a3929abeb512cec607",
+    "invariants": [
+      "total-value-is-unit-value-times-subject-area",
+      "r-squared-within-the-unit-interval",
+      "confidence-interval-bounds-are-ordered",
+      "confidence-interval-contains-the-point-estimate",
+      "admissible-interval-is-the-intersection-of-arbitration-and-confidence",
+      "projection-is-deterministic"
+    ]
+  },
+  "tolerances": {
+    "relativeTolerance": 1e-09,
+    "absoluteTolerance": 1e-08
+  },
+  "qualifiedInferentialTests": [
+    {
+      "id": "breusch_godfrey_lm_1",
+      "diagnostic": "autocorrelation",
+      "statement": "Breusch-Godfrey LM com uma defasagem, resíduos defasados preenchidos com zero e referência qui-quadrado com 1 grau de liberdade; valor-p só no escopo serial admitido, nunca na ordenação pelos ajustados nem em ordem inferida da importação.",
+      "scope": "admitted_serial_scope",
+      "significanceLevelRef": "serialSignificanceLevel",
+      "diagnosticsProtocol": {
+        "ref": "protocols/urban-linear-diagnostics/1.1.0.json",
+        "hash": "494ca230e2bfb4b0b2b3afdec1490fc5e3087351744371dfa11e0c76cb8138ab"
+      },
+      "referenceCampaign": {
+        "ref": "test/reference/linear-policy.v1.json",
+        "version": "1.2.0",
+        "serialOracleRef": "test/reference/serial.v1.json",
+        "serialOracleSha256": "28eb9c89265d87e0e9c47bf8be9b4f498ba27d0dcb4eacdd6cb62fd8e995128e",
+        "comparators": [
+          "statsmodels 0.14.6 acorr_breusch_godfrey(nlags=1)",
+          "lmtest bgtest(order = 1, type = \"Chisq\", fill = 0) published algorithm recomputed in NumPy"
+        ],
+        "tolerances": {
+          "statistic": 1e-07,
+          "probability": 1e-07
+        }
+      }
+    }
+  ],
+  "contractHash": "136b6e2009017e0899315fb5d656b1f292ce0012fca98f7f3faf884cf3e902db"
+}

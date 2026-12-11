@@ -79,6 +79,7 @@ pub enum SignalKey {
     KoenkerWhiteDiscordance,
     DurbinWatsonScreening,
     BreuschGodfreyCandidate,
+    BreuschGodfreyLm1,
 }
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -349,8 +350,12 @@ fn signal_reference(
         } else {
             ExecutionStatus::Unavailable
         },
+        qualification_status: if inferential_status == InferentialStatus::Qualified {
+            QualificationStatus::Qualified
+        } else {
+            QualificationStatus::NotEstablished
+        },
         inferential_status,
-        qualification_status: QualificationStatus::NotEstablished,
         allowed_procedures: vec![Procedure::Graphical, Procedure::Manual],
     })
 }
@@ -434,9 +439,36 @@ fn signals(wire: &Value, key: &str) -> Result<Vec<Signal>, String> {
             evidence_refs:vec![signal_reference(wire,dw_path,"durbin_watson_screening",InferentialStatus::Descriptive)?]});
         let bg_path = "/diagnostics/autocorrelation/details/tests/breusch_godfrey";
         let source = wire.pointer(bg_path).ok_or("BG candidato ausente.")?;
-        signals.push(Signal {key:SignalKey::BreuschGodfreyCandidate,classification:SignalClassification::CandidateMathematical,status:conditional_status(source),
-            reason:format!("BG: candidato matemático {} ; escopo admitido ou declaração textual não estabelecem qualificação inferencial.",source["conditional_hypothesis_result"].as_str().unwrap_or(source["unavailable_reason"].as_str().unwrap_or("indisponível"))),
-            evidence_refs:vec![signal_reference(wire,bg_path,"breusch_godfrey_candidate",InferentialStatus::Unqualified)?]});
+        // Results sealed before the qualification keep the candidate signal they had.
+        if source["qualification"] == "established_by_reference_campaign" {
+            let status = conditional_status(source);
+            let reason = match status {
+                SignalStatus::Rejected => "BG LM(1): teste qualificado rejeita a ausência de autocorrelação de primeira ordem ao alpha serial da política; revisar especificação e pressupostos.".to_string(),
+                SignalStatus::NotRejected => "BG LM(1): teste qualificado não rejeita a ausência de autocorrelação de primeira ordem; não rejeição não comprova independência.".to_string(),
+                _ => format!("BG LM(1): teste qualificado indisponível ({}); a evidência gráfica e o exame profissional permanecem.", source["unavailable_reason"].as_str().unwrap_or("indisponível")),
+            };
+            let inferential = if source["execution_status"] == "completed" {
+                InferentialStatus::Qualified
+            } else {
+                InferentialStatus::Unqualified
+            };
+            signals.push(Signal {
+                key: SignalKey::BreuschGodfreyLm1,
+                classification: SignalClassification::ConditionalHypothesis,
+                status,
+                reason,
+                evidence_refs: vec![signal_reference(
+                    wire,
+                    bg_path,
+                    "breusch_godfrey_lm_1",
+                    inferential,
+                )?],
+            });
+        } else {
+            signals.push(Signal {key:SignalKey::BreuschGodfreyCandidate,classification:SignalClassification::CandidateMathematical,status:conditional_status(source),
+                reason:format!("BG: candidato matemático {} ; escopo admitido ou declaração textual não estabelecem qualificação inferencial.",source["conditional_hypothesis_result"].as_str().unwrap_or(source["unavailable_reason"].as_str().unwrap_or("indisponível"))),
+                evidence_refs:vec![signal_reference(wire,bg_path,"breusch_godfrey_candidate",InferentialStatus::Unqualified)?]});
+        }
     }
     Ok(signals)
 }
