@@ -78,6 +78,20 @@ it('o domínio de adoção central qualificado mostra C e I, B e I∩B separados
   expect(screen.getByText(adoption.reasons[0]!)).toBeVisible();
 });
 
+it('limite de intervalo ausente mostra o motivo em vez de "—"', async () => {
+  const evaluation = adoption.evaluationInterval!;
+  const partial = {
+    ...adoption,
+    evaluationInterval: { ...evaluation, confidenceInterval: { state: 'computed', lower: null, upper: 2 } },
+  } as unknown as typeof adoption;
+  mount({ listFactorDocuments: async () => [], factorAdoptionDomain: async () => partial });
+  fireEvent.click(screen.getByRole('button', { name: 'Consultar domínio de adoção central' }));
+  const list = await screen.findByRole('list', { name: 'Avaliação intervalar' });
+  const interval = within(list).getByText(/IC80 da média \(I\)/);
+  expect(interval).toHaveTextContent('[Indisponível: limite não publicado pelo motor; 2]');
+  expect(list).not.toHaveTextContent('—');
+});
+
 it('o domínio de adoção fora do escopo fica bloqueado com motivos', async () => {
   const blocked = {
     ...adoption,

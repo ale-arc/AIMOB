@@ -6,6 +6,7 @@ import {
   type DecimalInterval,
   type DecisionRecord,
 } from './api';
+import { formatNumeric } from './numeric-format';
 import { readAgainstBasis, type Adoption, type Placement, type ValueReading } from './adoption';
 import { toPtBrInput } from './decimal';
 
@@ -13,7 +14,7 @@ const money = (canonical: string) =>
   Number(canonical).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const percent = (value: number) =>
-  `${value > 0 ? '+' : ''}${value.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%`;
+  `${value > 0 ? '+' : ''}${formatNumeric(value, 2)}%`;
 
 const previousResult = 'indisponível neste resultado, anterior a esta informação';
 

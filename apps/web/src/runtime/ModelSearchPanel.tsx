@@ -1,6 +1,7 @@
 import {usePanelDraft} from './panel-drafts';
 import type {ModelSearchMethodResult} from '@aimob/contracts';
 import {runtimeTransformLabel as label} from './transform-labels';
+import {formatNumeric} from './numeric-format';
 
 type Candidate=ModelSearchMethodResult['candidates'][number];
 type Props={result:ModelSearchMethodResult;revision:number;executionId:string;editable:boolean;onSelect:(candidate:Candidate,reason:string)=>void};
@@ -11,7 +12,7 @@ const rankingMetrics:Record<string,{label:string;order:string}|undefined>={
   adjusted_r_squared:{label:'R² ajustado',order:'do maior para o menor'},
   f_statistic:{label:'F',order:'do maior para o menor'},
 };
-const numeric=(value:number|null)=>value===null?'Indisponível':value.toLocaleString('pt-BR',{maximumFractionDigits:4});
+const numeric=(value:number|null)=>formatNumeric(value,4);
 /** Faixas de ΔAICc publicadas pelo motor; o rótulo descreve suporte relativo, não grau normativo. */
 const evidenceLabels:Record<string,string|undefined>={reference:'Referência',competitive:'Competitivo (ΔAICc ≤ 2)',limited:'Suporte limitado (ΔAICc ≤ 7)',weak:'Suporte fraco (ΔAICc > 7)'};
 const signLabels:Record<string,string>={positive:'positivo',negative:'negativo',zero:'nulo'};
@@ -23,7 +24,7 @@ function CandidateDetail({candidate}:{candidate:Candidate}) {
     <table><thead><tr><th>Termo</th><th>Coeficiente</th><th>Sinal na escala original</th></tr></thead><tbody>
       {Object.entries(candidate.coefficients).map(([key,value])=>{const reading=signs?.[key];return <tr key={key}>
         <td>{key}</td><td>{numeric(value)}</td>
-        <td>{reading?reading.sign?`${signLabels[reading.sign]}${reading.contrary_to_expected?' · contrário ao declarado':''}`:`indeterminado: ${reading.unavailable_reason}`:'—'}</td>
+        <td>{reading?reading.sign?`${signLabels[reading.sign]}${reading.contrary_to_expected?' · contrário ao declarado':''}`:`indeterminado: ${reading.unavailable_reason}`:'Sinal não publicado pelo motor para este termo'}</td>
       </tr>;})}
     </tbody></table>
     {projections.length>0&&<ul aria-label="Projeção por avaliando">{projections.map((projection,index)=><li key={projection.subject_property_id??index}>
