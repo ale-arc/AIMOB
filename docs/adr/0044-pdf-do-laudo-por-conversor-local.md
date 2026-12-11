@@ -1,6 +1,6 @@
 # ADR 0044: PDF do laudo derivado do DOCX por conversor local já instalado
 
-- Status: Accepted
+- Status: Accepted; itens 2 e 3 substituídos pela [ADR 0050](0050-pdf-do-laudo-renderizado-no-motor.md) quando ela for aceita
 - Data: 2026-12-10
 - Issue: [#746](https://github.com/ale-arc/aimob-privado/issues/746)
 
