@@ -100,13 +100,18 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
         self.store.appraisal_deletion_impact(id)
     }
 
-    /// Deletes a local appraisal case with its cascaded records, then removes the stored files
-    /// that no record references any longer (ADR 0046).
-    pub fn delete_appraisal(&self, id: Uuid) -> Result<()> {
+    /// Deletes a local appraisal case with its cascaded records and returns once that is
+    /// committed; the stored files no record references any longer go in the background
+    /// (ADR 0046, #72).
+    pub fn delete_appraisal(&self, id: Uuid) -> Result<()>
+    where
+        S: 'static,
+        B: 'static,
+    {
         self.store.delete_appraisal(id)?;
-        // The deletion is committed: a failed sweep leaves orphans for the next one (at start)
-        // and must not report the deletion itself as failed.
-        let _ = self.sweep_orphan_blobs();
+        // A failed sweep goes to the log and leaves orphans for the next one; the committed
+        // deletion is not reported as failed.
+        self.request_orphan_sweep();
         Ok(())
     }
 

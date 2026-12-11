@@ -870,12 +870,14 @@ fn deleting_an_appraisal_removes_its_files_but_keeps_content_another_case_cites(
     }
 
     service.delete_appraisal(appraisal_id).expect("delete");
+    service.wait_for_orphan_sweep();
 
     assert!(!blob_file(dir.path(), &pdf.artifact).exists(), "PDF derivado continua em disco");
     assert!(!blob_file(dir.path(), &docx).exists(), "DOCX do laudo continua em disco");
     assert!(blob_file(dir.path(), &shared.artifact).exists(), "o outro caso perdeu a evidência");
 
     service.delete_appraisal(other.id).expect("delete other");
+    service.wait_for_orphan_sweep();
 
     assert!(!blob_file(dir.path(), &shared.artifact).exists());
 }

@@ -13,6 +13,8 @@ import {
   incomeScheduleProjectionSchema,
   incomeCapitalizationValuationSchema,
   incomeDcfValuationSchema,
+  involutiveValuationSchema,
+  type InvolutiveValuation,
   type IncomeCapitalizationValuation,
   type IncomeDcfValuation,
   costImportPreviewSchema,
@@ -536,6 +538,7 @@ export const clientSchemas = {
   incomeSchedule: incomeScheduleProjectionSchema,
   incomeCapitalization: incomeCapitalizationValuationSchema,
   incomeDcf: incomeDcfValuationSchema,
+  involutive: involutiveValuationSchema,
   costReproduction: costReproductionSchema,
   costImportPreview: costImportPreviewSchema,
   factorDocument: factorDocumentSchema,
@@ -624,6 +627,8 @@ export interface AimobClient {
   ): Promise<IncomeCapitalizationValuation>;
   /** Fluxo de caixa descontado e residual de uma revisão selada (R3); nada é gravado. */
   incomeDcf(appraisalId: string, revision: number): Promise<IncomeDcfValuation>;
+  /** Valor do terreno pelo involutivo com aquisição linear de uma revisão selada (R4). */
+  involutive(appraisalId: string, revision: number): Promise<InvolutiveValuation>;
   /** Reprodução das benfeitorias composta de uma revisão selada (C1); nada é gravado. */
   costReproduction(appraisalId: string, revision: number): Promise<CostReproduction>;
   /** Prévia das linhas que a planilha mapeada poria numa fonte de custo; o caso não muda. */

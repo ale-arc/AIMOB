@@ -1,0 +1,63 @@
+{
+  "id": "urban-involutive",
+  "version": "1.0.0",
+  "classification": "limited_involutive_land_candidate",
+  "scope": "hypothetical_urban_development_for_the_land_or_property_appraisal_autonomous_enterprise_analysis_out_of_scope",
+  "project": {
+    "products": "1_to_1000_identified_products_unit_un_integer_stock_or_m2_exact_decimal_constant_declared_unit_price_with_source",
+    "budgets": "1_to_1000_own_project_budgets_kinds_construction_infrastructure_marketing_operation_tax_reinvestment_never_known_land_price_specific_financing_or_entrepreneur_profit",
+    "scopeKeys": "1_to_1000_per_budget_disjoint_across_budgets_no_service_counted_twice",
+    "payments": "identified_nonnegative_disbursements_in_months_0_to_H_reconciling_each_budget_exactly",
+    "sales": "identified_positive_quantities_in_months_0_to_H_unit_un_integer_cumulative_absorption_never_above_stock",
+    "limits": "1000_sales_and_1000_payments_per_month_20000_rows_in_total"
+  },
+  "schedule": {
+    "instants": "month_0_is_the_base_date_without_discount_month_k_ends_k_civil_months_after_as_urban-income-schedule@1.0.0",
+    "horizon": "1_to_1200_months",
+    "netCashFlow": "sales_at_declared_prices_minus_payments_sign_preserved"
+  },
+  "discountRate": {
+    "contract": "urban-income-dcf@1.0.0_monthly_rational_discount_and_annual_twelfth_root_bracket",
+    "regime": "must_equal_monetary_basis_regime_never_converted",
+    "remuneration": "entrepreneur_remuneration_is_in_the_rate_never_deducted_again_as_a_percentage_for_the_same_return_or_risk",
+    "nonpositive": "greater_than_minus_one_requires_specific_justification_and_refuses_adoption"
+  },
+  "residual": {
+    "alternatives": ["remaining_stock_sale", "post_horizon_capitalization", "none_justified"],
+    "exclusive": "exactly_one_declared_never_presumed",
+    "realization": "end_of_horizon_with_the_last_flow_discount_factor_as_a_separate_line",
+    "remainingStockSale": "remaining_stock_at_declared_prices_minus_identified_exit_expenses",
+    "postHorizonCapitalization": "12_declared_net_monthly_incomes_after_H_over_positive_annual_exit_capitalization_rate_on_exactly_the_retained_products_sold_stock_never_returns",
+    "noneJustified": "explicit_justification_with_source"
+  },
+  "acquisition": {
+    "unknown": "V0_land_value_at_the_base_date",
+    "charges": "identified_nonnegative_coefficients_alpha_t_in_months_0_to_H_each_charge_is_alpha_t_times_V0_never_an_installment_of_the_land_price",
+    "development": "P_present_value_of_net_flows_and_residual_without_known_land_price_and_without_proportional_charges",
+    "equation": "V0=P/(1+sum(alpha_t*DF_t))",
+    "uniqueness": "denominator_lower_bound_certified_positive_or_refused",
+    "reconciliation": "V0_plus_present_value_of_charges_equals_P_exactly",
+    "outOfScope": "installment_land_price_nonlinear_acquisition_specific_financing_additional_entrepreneur_margin"
+  },
+  "precision": {
+    "arithmetic": "financial-terminating-decimal@1.0.0_inputs_exact_quantities_never_rounded",
+    "rational": "income-monthly-rational-dcf@1.0.0",
+    "money": "exact_when_terminating_in_28_places_else_8_places_bracket_0.00000001",
+    "coefficientsAndFactors": "exact_when_terminating_in_28_places_else_24_places_bracket_0.00000000000000000001",
+    "display": "two_places_from_both_bracket_ends_must_agree_on_one_cent",
+    "unrepresentable": "refuse_without_rounding_to_zero_truncation_or_imputed_zero"
+  },
+  "result": {
+    "sign": ["positive", "zero", "negative"],
+    "nonpositive": "kept_visible_as_diagnostic_that_this_development_does_not_sustain_a_positive_land_value_and_refuses_adoption_never_turned_into_zero",
+    "refusals": [
+      "contract_not_qualified",
+      "pending_premises",
+      "nonpositive_discount_rate",
+      "stabilization_not_demonstrated",
+      "nonpositive_value"
+    ]
+  },
+  "outOfScope": "scenario_catalog_sensitivity_economic_nature_adoption_and_report_belong_to_r5",
+  "qualification": "involutive_contract_is_not_source_project_family_case_or_professional_qualification_and_never_enables_adoption"
+}
