@@ -25,6 +25,7 @@ cfb = "0.14"
 # Lock timing of the SQLite connection in the desktop diagnostic log (#814); already in the tree
 # through the desktop crate.
 tracing = "0.1"
+calamine = "0.40"
 
 [features]
 # Port conformance suites (`aimob_core::conformance`): every adapter of `AppraisalStore` or

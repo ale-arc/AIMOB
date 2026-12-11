@@ -1,14 +1,14 @@
 import {useMemo,useRef,useState} from 'react';
 import type {RuntimeDocument,RuntimeImportMappingProfile,RuntimeSampleImportInput,RuntimeSampleImportDecision,RuntimeSampleImportPreview,RuntimeWorkbook} from '@aimob/contracts';
 import {mappingColumns,suggestMapping,type MappingDraft} from './import-mapping';
-import {firstFilledRow,readXlsxWorkbook,sha256Hex,sheetTable,tableCsv} from './workbook';
+import {firstFilledRow,sha256Hex,sheetTable,tableCsv} from './workbook';
 import {ColumnMappingEditor,SheetPicker} from './WorkbookMapping';
 
 type Props={document:RuntimeDocument;editable:boolean;
   onPrepare:(input:RuntimeSampleImportInput,decisions:readonly RuntimeSampleImportDecision[],justification:string)=>Promise<RuntimeSampleImportPreview>;
   onConfirm:(input:RuntimeSampleImportInput,hash:string,decisions:readonly RuntimeSampleImportDecision[],justification:string)=>Promise<void>;
-  /** Leitura de `.xls` no núcleo; sem ela, só XLSX e CSV são aceitos. */
-  onReadXls?:(bytes:Uint8Array)=>Promise<RuntimeWorkbook>;
+  /** Leitura de XLSX e `.xls` no núcleo; sem ela, só CSV é aceito. */
+  onReadWorkbook?:(bytes:Uint8Array)=>Promise<RuntimeWorkbook>;
   onFindMapping?:(headers:readonly string[])=>Promise<RuntimeImportMappingProfile|null>;
   onForgetMapping?:(signature:string)=>Promise<void>};
 type RowDecision={choice:''|'local'|'incoming';duplicate:''|'keep'|'discard';justification:string};
@@ -16,7 +16,7 @@ type LoadedWorkbook={fileName:string;sha256:string;workbook:RuntimeWorkbook};
 const stateLabel=(state:boolean|null)=>state===null?'Estado desconhecido':state?'Excluído':'Ativo';
 const message=(error:unknown,fallback:string)=>error instanceof Error?error.message:fallback;
 
-export function SampleImport({document,editable,onPrepare,onConfirm,onReadXls,onFindMapping,onForgetMapping}:Props) {
+export function SampleImport({document,editable,onPrepare,onConfirm,onReadWorkbook,onFindMapping,onForgetMapping}:Props) {
   const [csv,setCsv]=useState('');
   const [mode,setMode]=useState<RuntimeSampleImportInput['mode']>('merge');
   const [idColumn,setIdColumn]=useState('id');const [stateColumn,setStateColumn]=useState('');const [reasonColumn,setReasonColumn]=useState('');
@@ -56,10 +56,9 @@ export function SampleImport({document,editable,onPrepare,onConfirm,onReadXls,on
     const profile=useProfile&&onFindMapping?await onFindMapping(headers).catch(()=>null):null;
     if(token===suggestion.current)setDraft(suggestMapping(headers,document,profile));
   }
-  async function readWorkbook(name:string,bytes:ArrayBuffer):Promise<RuntimeWorkbook> {
-    if(name.endsWith('.xlsx'))return readXlsxWorkbook(bytes);
-    if(!onReadXls)throw new Error('A leitura de .xls exige o aplicativo desktop.');
-    return onReadXls(new Uint8Array(bytes));
+  async function readWorkbook(bytes:ArrayBuffer):Promise<RuntimeWorkbook> {
+    if(!onReadWorkbook)throw new Error('A leitura de planilhas Excel exige o aplicativo desktop.');
+    return onReadWorkbook(new Uint8Array(bytes));
   }
   async function fileImport(file:File) {
     const attempt=++generation.current;setBusy(true);setError('');setPreview(undefined);setChoices({});setReviewed(false);
@@ -69,7 +68,7 @@ export function SampleImport({document,editable,onPrepare,onConfirm,onReadXls,on
       if(name.endsWith('.csv')||name.endsWith('.txt')){const text=await file.text();if(attempt===generation.current)setCsv(text);return;}
       if(!name.endsWith('.xlsx')&&!name.endsWith('.xls'))throw new Error('Formato não suportado: use CSV, XLSX ou .xls.');
       const bytes=await file.arrayBuffer();
-      const [workbook,sha256]=await Promise.all([readWorkbook(name,bytes),sha256Hex(bytes)]);
+      const [workbook,sha256]=await Promise.all([readWorkbook(bytes),sha256Hex(bytes)]);
       if(attempt!==generation.current)return;
       const next={fileName:file.name,sha256,workbook};setLoaded(next);
       const only=workbook.sheets.length===1?workbook.sheets[0]:undefined;
@@ -93,10 +92,10 @@ export function SampleImport({document,editable,onPrepare,onConfirm,onReadXls,on
     catch(e){setError(message(e,'Não foi possível confirmar a importação.'));setReviewed(false);}
     finally{setBusy(false);}
   }
-  const accept=onReadXls?'.csv,.xlsx,.xls':'.csv,.xlsx';
+  const accept=onReadWorkbook?'.csv,.xlsx,.xls':'.csv';
   return <details open={!document.sample.length||Boolean(preview)||Boolean(loaded)}><summary>Importar CSV ou Excel</summary>
     {!loaded&&<>
-      <p>Cabeçalho esperado: id;{[document.dependent,...document.variables].map(variable=>variable.key).join(';')}. CSV com ponto e vírgula aceita vírgula decimal. Metadados opcionais: source;collectedAt (AAAA-MM-DD);dataNature (offer, transaction, assessment, other). Planilhas Excel (XLSX{onReadXls?' e .xls':''}) passam pela escolha da aba e pelo mapeamento das colunas.</p>
+      <p>Cabeçalho esperado: id;{[document.dependent,...document.variables].map(variable=>variable.key).join(';')}. CSV com ponto e vírgula aceita vírgula decimal. Metadados opcionais: source;collectedAt (AAAA-MM-DD);dataNature (offer, transaction, assessment, other). {onReadWorkbook?'Planilhas Excel (XLSX e .xls) passam pela escolha da aba e pelo mapeamento das colunas.':'Planilhas Excel exigem o aplicativo desktop.'}</p>
       <p>Sem coluna de estado, IDs existentes conservam a decisão local e elementos novos entram ativos. Configure a coluna para reproduzir estados exportados.</p>
       <label>Conteúdo CSV<textarea className="runtime-csv" disabled={!editable||busy} value={csv} onChange={event=>{reset();setCsv(event.target.value);}} /></label>
       <div className="runtime-form-grid">

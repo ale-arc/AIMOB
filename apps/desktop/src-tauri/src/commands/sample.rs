@@ -69,7 +69,7 @@ pub mod ops {
 
     /// Reads every sheet of a binary `.xls` (BIFF8) for the import, without saving anything.
     pub async fn read_workbook(state: &DesktopState, bytes: Vec<u8>) -> DesktopResult<Workbook> {
-        state.run_blocking(move |_| workbook::read_xls(&bytes)).await
+        state.run_blocking(move |_| workbook::read_workbook(&bytes)).await
     }
 
     /// Finds the mapping memorized for the headers of the chosen sheet.
