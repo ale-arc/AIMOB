@@ -46,6 +46,11 @@ impl DesktopState {
         fs::create_dir_all(&data_dir)?;
         let store = SqliteStore::open(data_dir.join(DATABASE_FILENAME))?;
         let blobs = LocalFsBlobStore::new(data_dir.join(BLOBS_DIRNAME))?;
+        // Before any write: temporaries a crash left mid-write go; a failure must not keep the
+        // application from opening, and the next start tries again.
+        if let Err(err) = blobs.collect_abandoned_temporaries() {
+            tracing::warn!(error = %err, "falha ao remover temporários abandonados");
+        }
         let service = AppraisalService::new(store, blobs);
         // Files a deletion could not remove (a crash after the commit) go now; a failure here
         // must not keep the application from opening, and the next start tries again.
