@@ -397,7 +397,8 @@ mod tests {
             .then(move |_| Ok(exited(true, &format!("    JavaHome    REG_SZ    {home}\r\n"))));
         let missing = dir.path().join("nada").join(java_name());
 
-        let from_registry = find_java(&runner, &[missing.clone()], Some(Path::new("reg.exe")));
+        let from_registry =
+            find_java(&runner, std::slice::from_ref(&missing), Some(Path::new("reg.exe")));
 
         assert_eq!(from_registry, Some(java));
         let args: Vec<String> =

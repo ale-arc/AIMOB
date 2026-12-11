@@ -7,7 +7,8 @@ import {
   type ReportPdf,
   type ReportRecord,
 } from '../../../client';
-import { ReportPdfs, reportPdfLabel } from './ReportPdfs';
+import { ReportPdfs } from './ReportPdfs';
+import { reportPdfLabel } from './report-pdf-label';
 
 const appraisalId = 'c66b1bb0-e69c-40c1-974f-af4c116ae59d';
 const report: ReportRecord = {
