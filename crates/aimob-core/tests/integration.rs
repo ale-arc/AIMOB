@@ -17,6 +17,7 @@ mod factor_sample_judgments_integration;
 mod factor_sanitation_preview_integration;
 mod factor_sources_integration;
 mod factor_value_conversion_integration;
+mod income_dcf_integration;
 mod income_schedule_integration;
 mod inference_scope_integration;
 mod model_behavior_integration;
