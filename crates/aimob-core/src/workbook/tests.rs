@@ -412,6 +412,30 @@ fn refuses_a_package_that_declares_more_inflated_bytes_than_the_budget() {
     assert!(error.contains("limite de células"), "{error}");
 }
 
+/// The inflated-size check sums declared sizes; it holds only because the archive reader stops
+/// a part that inflates past its declared size. A part that lies is refused, not read.
+#[test]
+fn a_part_larger_than_its_declared_size_is_refused_not_read() {
+    let mut file = Book::new(vec![Page::new("Dados", &[&text("A1", &"x".repeat(4_096))])]).file();
+    let sheet = b"xl/worksheets/sheet1.xml";
+    let mut at = 0;
+    let entry = loop {
+        let entry = at + file[at..].windows(4).position(|w| w == b"PK\x01\x02").expect("entry");
+        let name_len = usize::from(u16::from_le_bytes([file[entry + 28], file[entry + 29]]));
+        if &file[entry + 46..entry + 46 + name_len] == sheet {
+            break entry;
+        }
+        at = entry + 4;
+    };
+    // Both headers declare 64 bytes, so they agree; the stored data is larger than that.
+    let local =
+        u32::from_le_bytes(file[entry + 42..entry + 46].try_into().expect("offset")) as usize;
+    file[entry + 24..entry + 28].copy_from_slice(&64u32.to_le_bytes());
+    file[local + 22..local + 26].copy_from_slice(&64u32.to_le_bytes());
+    let error = read_workbook(&file).expect_err("parte maior que a declarada").to_string();
+    assert!(error.contains("larger than its declared uncompressed size"), "{error}");
+}
+
 #[test]
 fn a_long_url_copied_into_many_linked_cells_spends_the_text_budget() {
     // 9,000 merged text cells under one 8,000-byte link would produce about 72 MB of text.
