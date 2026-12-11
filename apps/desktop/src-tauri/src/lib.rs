@@ -62,6 +62,7 @@ pub fn invoke_handler<R: tauri::Runtime>()
         commands::appraisals::income_capitalization,
         commands::appraisals::income_dcf,
         commands::cost::cost_reproduction,
+        commands::cost::cost_reedition,
         commands::cost::preview_cost_source_import,
         commands::sample::preview_sample_import,
         commands::sample::confirm_sample_import,

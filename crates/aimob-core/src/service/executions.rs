@@ -57,6 +57,17 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
         crate::cost_composition::reproduction(&document)
     }
 
+    /// Deducts the improvement depreciation declared in an exact sealed revision and composes the
+    /// reedition cost; nothing is stored.
+    pub fn cost_reedition(
+        &self,
+        id: Uuid,
+        revision: i32,
+    ) -> Result<crate::cost_depreciation::Reedition> {
+        let document = self.load_sealed_document(id, revision)?;
+        crate::cost_depreciation::reedition(&document)
+    }
+
     /// Compiles, executes directly against `aimob-engine`, and seals a local calculation run.
     pub fn run_method(
         &self,

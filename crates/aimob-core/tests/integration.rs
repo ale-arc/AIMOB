@@ -8,6 +8,7 @@ mod blob_sweep_measurement;
 mod conclusion_docx_integration;
 mod core_sqlite_integration;
 mod cost_composition_integration;
+mod cost_depreciation_integration;
 mod executions_integration;
 mod factor_case;
 mod factor_conclusion_integration;

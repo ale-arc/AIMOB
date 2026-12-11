@@ -5,6 +5,7 @@ import {
 } from '@aimob/contracts';
 import type { ExecutionMethod } from '../api';
 import { CostCompositionEditor, CostReproductionRead } from '../CostComposition';
+import { CostDepreciationEditor, CostReeditionRead } from '../CostDepreciation';
 import { FactorPreparationEditor } from '../FactorPreparation';
 import { FactorSourceLibrary } from '../FactorSources';
 import { IncomeCapitalizationEditor, IncomeCapitalizationRead } from '../IncomeCapitalization';
@@ -284,6 +285,15 @@ export function ModelsStep({
           onRemove={() => change({}, 'costComposition')}
         />
         <CostReproductionRead client={client} appraisal={appraisal} dirty={dirty} />
+        <CostDepreciationEditor
+          key={`depreciation:${appraisal.id}:${appraisal.revision}`}
+          value={document.costDepreciation}
+          document={document}
+          disabled={!canEdit}
+          onChange={costDepreciation => change({ costDepreciation })}
+          onRemove={() => change({}, 'costDepreciation')}
+        />
+        <CostReeditionRead client={client} appraisal={appraisal} dirty={dirty} />
       </section>
     </>
   );

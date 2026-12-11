@@ -17,6 +17,8 @@ import {
   type IncomeDcfValuation,
   costImportPreviewSchema,
   costReproductionSchema,
+  costReeditionSchema,
+  type CostReedition,
   type CostImportPreview,
   type CostImportRequest,
   type CostReproduction,
@@ -537,6 +539,7 @@ export const clientSchemas = {
   incomeCapitalization: incomeCapitalizationValuationSchema,
   incomeDcf: incomeDcfValuationSchema,
   costReproduction: costReproductionSchema,
+  costReedition: costReeditionSchema,
   costImportPreview: costImportPreviewSchema,
   factorDocument: factorDocumentSchema,
   factorDocuments: Schema.Array(factorDocumentSchema).pipe(Schema.mutable),
@@ -626,6 +629,8 @@ export interface AimobClient {
   incomeDcf(appraisalId: string, revision: number): Promise<IncomeDcfValuation>;
   /** Reprodução das benfeitorias composta de uma revisão selada (C1); nada é gravado. */
   costReproduction(appraisalId: string, revision: number): Promise<CostReproduction>;
+  /** Custo de reedição de uma revisão selada (C2): reprodução menos depreciação; nada é gravado. */
+  costReedition(appraisalId: string, revision: number): Promise<CostReedition>;
   /** Prévia das linhas que a planilha mapeada poria numa fonte de custo; o caso não muda. */
   previewCostSourceImport(request: CostImportRequest): Promise<CostImportPreview>;
 
