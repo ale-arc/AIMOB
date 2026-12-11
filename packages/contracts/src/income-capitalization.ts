@@ -64,6 +64,26 @@ export const incomeRefusalSchema = Schema.Literals([
   'nonpositive_value',
 ]);
 
+/** Taxa como declarada, sem conversão; comum à capitalização direta e à de saída (R3). */
+export const declaredRateSchema = Schema.Struct({
+  value: exactDecimal,
+  period: incomeRatePeriodSchema,
+  regime: incomeRegimeSchema,
+});
+/** Renda capitalizada por `ratio::divide`, com numerador e denominador originais. */
+export const capitalizedValueSchema = Schema.Struct({
+  amount: exactDecimal,
+  display2: exactDecimal,
+  sign: Schema.Literals(['positive', 'zero', 'negative']),
+  representation: Schema.Literals(['exact_terminating', 'rounded_decimal']),
+  absoluteErrorBound: exactDecimal,
+  ratio: Schema.Struct({
+    numerator: exactDecimal,
+    denominator: exactDecimal,
+    policy: Schema.String,
+  }),
+});
+
 /** Capitalização conferida pelo núcleo; o valor sai com todas as recusas que se aplicam. */
 export const incomeCapitalizationValuationSchema = Schema.Struct({
   contract: contractSchema,
@@ -105,26 +125,11 @@ export const incomeCapitalizationValuationSchema = Schema.Struct({
     statement: Schema.String,
   }),
   temporalBasis: Schema.Struct({
-    rate: Schema.Struct({
-      value: exactDecimal,
-      period: incomeRatePeriodSchema,
-      regime: incomeRegimeSchema,
-    }),
+    rate: declaredRateSchema,
     monthsCapitalized: Schema.Literals([1, 12]),
     capitalizedIncome: amountSchema,
   }),
-  value: Schema.Struct({
-    amount: exactDecimal,
-    display2: exactDecimal,
-    sign: Schema.Literals(['positive', 'zero', 'negative']),
-    representation: Schema.Literals(['exact_terminating', 'rounded_decimal']),
-    absoluteErrorBound: exactDecimal,
-    ratio: Schema.Struct({
-      numerator: exactDecimal,
-      denominator: exactDecimal,
-      policy: Schema.String,
-    }),
-  }),
+  value: capitalizedValueSchema,
   pendingPremises: Schema.Array(Schema.String),
   refusals: Schema.Array(incomeRefusalSchema),
   adoptionEligible: Schema.Literal(false),

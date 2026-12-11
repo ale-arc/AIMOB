@@ -5,6 +5,8 @@
 //! famílias de renda: a formação da renda e a capitalização (R2), o DCF (R3) e o involutivo (R4)
 //! partem destes tipos, sem redefinir moeda, data-base, regime ou taxa.
 pub mod capitalization;
+pub mod dcf;
+pub mod dcf_numeric;
 pub mod ratio;
 pub mod schedule;
 

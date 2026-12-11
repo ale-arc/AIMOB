@@ -176,6 +176,10 @@ pub struct Document {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub income_capitalization:
         Option<aimob_engine::financial::income::capitalization::Capitalization>,
+    /// Encerramento do fluxo de caixa descontado sobre o cronograma de renda (R3); ausente nos
+    /// casos sem DCF.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub income_dcf: Option<aimob_engine::financial::income::dcf::Dcf>,
 }
 
 fn identity() -> String {
@@ -257,6 +261,7 @@ impl Document {
             .ok_or_else(|| CoreError::invalid("Data-base inválida."))?;
         crate::income_schedule::validate(self)?;
         crate::income_capitalization::validate(self)?;
+        crate::income_dcf::validate(self)?;
         if self.variables.len() > 250 || self.subjects.len() > 100 || self.sample.len() > 20000 {
             return Err(CoreError::invalid(
                 "Documento excede os limites de variáveis, avaliandos ou amostra.",

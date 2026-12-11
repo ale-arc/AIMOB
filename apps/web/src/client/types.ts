@@ -12,7 +12,9 @@ import {
   factorValueConversionSchema,
   incomeScheduleProjectionSchema,
   incomeCapitalizationValuationSchema,
+  incomeDcfValuationSchema,
   type IncomeCapitalizationValuation,
+  type IncomeDcfValuation,
   type IncomeScheduleProjection,
   type FactorValueConversion,
   responseCurveSchema,
@@ -528,6 +530,7 @@ export const clientSchemas = {
   factorValueConversion: factorValueConversionSchema,
   incomeSchedule: incomeScheduleProjectionSchema,
   incomeCapitalization: incomeCapitalizationValuationSchema,
+  incomeDcf: incomeDcfValuationSchema,
   factorDocument: factorDocumentSchema,
   factorDocuments: Schema.Array(factorDocumentSchema).pipe(Schema.mutable),
   factorDocumentReadiness: factorDocumentReadinessSchema,
@@ -612,6 +615,8 @@ export interface AimobClient {
     appraisalId: string,
     revision: number,
   ): Promise<IncomeCapitalizationValuation>;
+  /** Fluxo de caixa descontado e residual de uma revisão selada (R3); nada é gravado. */
+  incomeDcf(appraisalId: string, revision: number): Promise<IncomeDcfValuation>;
 
   previewSampleImport(
     appraisalId: string,

@@ -6,8 +6,7 @@
 //! anual só soma meses para consulta: não é valor, não desconta e não converte taxas. Valores
 //! autoritativos são decimais exatos; a apresentação em duas casas é derivada e nunca os substitui.
 use super::{
-    CapitalizationRate, DiscountRate, MonetaryBasis, RatePeriod, Regime, Result, SourceEvidence,
-    SourceState, invalid,
+    DiscountRate, MonetaryBasis, RatePeriod, Regime, Result, SourceEvidence, SourceState, invalid,
 };
 use crate::financial::decimal::{self, Contract};
 use rust_decimal::Decimal;
@@ -44,10 +43,10 @@ pub struct Schedule {
     /// Fluxos do fim de cada mês `1..=horizonMonths`, na ordem.
     pub monthly_flows: Vec<String>,
     pub flows_source: SourceEvidence,
+    /// Taxa de desconto constante do cenário, usada pelo DCF (R3). A taxa de capitalização não
+    /// é premissa do cronograma: a da capitalização direta é da R2 e a de saída, do residual.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub discount_rate: Option<DiscountRate>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub capitalization_rate: Option<CapitalizationRate>,
 }
 
 /// Natureza do instante de um período.
@@ -116,7 +115,6 @@ pub struct CheckedRate {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Rates {
     pub discount: Option<CheckedRate>,
-    pub capitalization: Option<CheckedRate>,
 }
 
 /// Política de precisão e arredondamento aplicada, declarada no resultado.
@@ -215,16 +213,6 @@ impl Schedule {
             }
             None => None,
         };
-        let capitalization = match &self.capitalization_rate {
-            Some(rate) => {
-                let value = rate.validate(basis)?;
-                if rate.0.source.state == SourceState::Pending {
-                    pending.push("capitalizationRate".into());
-                }
-                Some(checked_rate(value, rate.0.period, rate.0.regime))
-            }
-            None => None,
-        };
 
         let initial = decimal::parse(&self.initial_flow)?;
         let mut periods = Vec::with_capacity(self.monthly_flows.len() + 1);
@@ -274,7 +262,7 @@ impl Schedule {
                 monthly: Amount::of(monthly_total)?,
                 undiscounted: Amount::of(decimal::add(initial, monthly_total)?)?,
             },
-            rates: Rates { discount, capitalization },
+            rates: Rates { discount },
             pending_premises: pending,
             adoption_eligible: false,
         })

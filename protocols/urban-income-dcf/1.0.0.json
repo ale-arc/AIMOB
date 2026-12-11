@@ -1,0 +1,56 @@
+{
+  "id": "urban-income-dcf",
+  "version": "1.0.0",
+  "classification": "monthly_income_discounted_cash_flow_candidate",
+  "schedule": {
+    "contract": "urban-income-schedule@1.0.0",
+    "flows": "initial_flow_and_end_of_month_net_flows_of_the_schedule_sign_preserved",
+    "instants": "never_recreated_each_flow_discounted_by_periods_k_discount_exponent_months",
+    "initialFlow": "exponent_zero_without_discount"
+  },
+  "discountRate": {
+    "source": "urban-income-schedule@1.0.0_discount_rate_required",
+    "constancy": "one_constant_effective_rate_per_scenario_no_curves",
+    "regime": "must_equal_monetary_basis_regime_real_flows_real_rate_nominal_flows_nominal_rate_never_converted",
+    "monthly": "growth_1_plus_i_exact_rational",
+    "annual": "monthly_growth_is_twelfth_root_of_1_plus_a_bracketed_on_an_integer_grid_of_80_places_by_exact_inequalities",
+    "equivalence": "(1+i_monthly)^12 = 1+i_annual_on_the_same_monthly_instants_never_lumping_months_at_year_end",
+    "nonpositive": "greater_than_minus_one_requires_specific_justification_and_refuses_adoption"
+  },
+  "residual": {
+    "alternatives": ["sale", "post_horizon_capitalization", "none_justified"],
+    "exclusive": "exactly_one_declared_never_presumed",
+    "realization": "end_of_horizon_with_the_last_flow_discount_factor_as_a_separate_line_never_added_to_the_last_flow",
+    "sale": "nonnegative_gross_sale_price_minus_identified_nonnegative_exit_expenses_net_sign_preserved_at_most_1000_expenses",
+    "postHorizonCapitalization": "sum_of_the_12_declared_net_monthly_incomes_after_horizon_over_positive_annual_exit_capitalization_rate_same_regime_division_by_income-rational-8@1.0.0",
+    "postHorizonIncome": "declared_apart_never_taken_from_flows_within_the_horizon",
+    "stabilization": "explicit_declaration_with_its_own_source_pending_refuses_adoption",
+    "noneJustified": "explicit_justification_with_source_value_zero_is_the_declared_absence_not_imputed"
+  },
+  "precision": {
+    "arithmetic": "financial-terminating-decimal@1.0.0_inputs",
+    "rational": "income-monthly-rational-dcf@1.0.0_arbitrary_precision_integer_rationals_no_binary_float",
+    "maxIntermediateBits": 4194304,
+    "total": "sum_of_the_original_rationals_never_of_rounded_lines",
+    "money": "exact_when_terminating_in_28_places_else_8_places_midpoint_away_from_zero_error_bound_0.000000005_bracket_0.00000001",
+    "discountFactor": "exact_when_terminating_in_28_places_else_24_places_bracket_0.00000000000000000001",
+    "rateConversion": "28_places_bracket_0.00000000000000000001",
+    "display": "two_places_from_both_bracket_ends_must_agree_on_one_cent",
+    "reconciliation": "sum_of_displayed_lines_and_display_rounding_adjustment_declared",
+    "unrepresentable": "refuse_without_rounding_to_zero_truncation_or_imputed_zero"
+  },
+  "result": {
+    "sign": ["positive", "zero", "negative"],
+    "nonpositive": "kept_visible_as_diagnostic_and_refuses_adoption_never_turned_into_zero",
+    "refusals": [
+      "contract_not_qualified",
+      "pending_premises",
+      "nonpositive_discount_rate",
+      "stabilization_not_demonstrated",
+      "nonpositive_value"
+    ],
+    "valueAndRefusals": "independent_value_is_reported_with_every_refusal_that_applies"
+  },
+  "outOfScope": "scenario_catalog_sensitivity_economic_nature_adoption_and_report_belong_to_r5_involutive_to_r4",
+  "qualification": "dcf_contract_is_not_source_family_case_or_professional_qualification_and_never_enables_adoption"
+}

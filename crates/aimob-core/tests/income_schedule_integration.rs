@@ -31,7 +31,7 @@ fn schedule(base_date: &str) -> Value {
         "initialFlow": "0",
         "monthlyFlows": ["1000", "1000", "1000.005"],
         "flowsSource": {"state": "pending", "statement": "Contrato a anexar."},
-        "capitalizationRate": {"value": "0.0075", "period": "monthly", "regime": "real",
+        "discountRate": {"value": "0.0075", "period": "monthly", "regime": "real",
             "source": {"state": "declared", "statement": "Pesquisa de taxas.", "ascertainedAt": "2026-12-01"}}
     })
 }
@@ -91,6 +91,6 @@ fn the_core_refuses_a_foreign_base_date_or_evidence() {
 
     let mut wire = document();
     wire["incomeSchedule"] = schedule("2026-12-10");
-    wire["incomeSchedule"]["capitalizationRate"]["regime"] = json!("nominal");
+    wire["incomeSchedule"]["discountRate"]["regime"] = json!("nominal");
     assert!(service.create_appraisal(parse(wire)).is_err(), "taxa fora do regime dos valores");
 }

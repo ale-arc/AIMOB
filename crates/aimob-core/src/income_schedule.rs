@@ -34,7 +34,8 @@ pub(crate) fn bind_to_case<'a>(
     Ok(())
 }
 
-fn sources(schedule: &Schedule) -> impl Iterator<Item = &SourceEvidence> {
+/// Fontes citadas pelo cronograma: fluxos, taxa de desconto e sua fundamentação de exceção.
+pub(crate) fn sources(schedule: &Schedule) -> impl Iterator<Item = &SourceEvidence> {
     std::iter::once(&schedule.flows_source)
         .chain(schedule.discount_rate.iter().map(|rate| &rate.source))
         .chain(
@@ -43,7 +44,6 @@ fn sources(schedule: &Schedule) -> impl Iterator<Item = &SourceEvidence> {
                 .iter()
                 .filter_map(|rate| rate.nonpositive_justification.as_ref()),
         )
-        .chain(schedule.capitalization_rate.iter().map(|rate| &rate.0.source))
 }
 
 /// Confere e projeta o cronograma declarado no documento.

@@ -40,8 +40,8 @@ export const incomeScheduleSchema = Schema.Struct({
   initialFlow: exactDecimal,
   monthlyFlows: Schema.Array(exactDecimal).pipe(Schema.mutable),
   flowsSource: incomeSourceSchema,
+  /** Taxa de desconto constante do cenário, usada pelo DCF (R3). */
   discountRate: Schema.optionalKey(discountRateSchema),
-  capitalizationRate: Schema.optionalKey(capitalizationRateSchema),
 });
 
 const contractSchema = Schema.Struct({ version: Schema.String, sha256 });
@@ -82,10 +82,7 @@ export const incomeScheduleProjectionSchema = Schema.Struct({
     }),
   ),
   totals: Schema.Struct({ initial: amountSchema, monthly: amountSchema, undiscounted: amountSchema }),
-  rates: Schema.Struct({
-    discount: Schema.NullOr(checkedRateSchema),
-    capitalization: Schema.NullOr(checkedRateSchema),
-  }),
+  rates: Schema.Struct({ discount: Schema.NullOr(checkedRateSchema) }),
   pendingPremises: Schema.Array(Schema.String),
   adoptionEligible: Schema.Literal(false),
 });

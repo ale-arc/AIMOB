@@ -14,7 +14,7 @@ Esta pasta guarda contratos versionados e vetores de teste do aplicativo offline
 Os demais diretórios guardam vetores numéricos e de regras dos métodos de cálculo, um diretório por assunto. Cada um é lido pelo módulo correspondente de `crates/aimob-engine` (fatores em `factors/`, regressão linear em `linear/`):
 
 - Regressão linear: `linear-numerics/`, `lognormal-mean-interval/`, `model-search-table/`, `urban-inference-review/`, `urban-linear-diagnostics/`, `urban-linear-inference/` e `y-retransformation/`.
-- Renda: `financial-decimal/` (aritmética decimal exata compartilhada pelos métodos financeiros), `urban-income-schedule/` (base monetária, taxas e cronograma mensal) e `urban-income-capitalization/` (formação da renda líquida e capitalização direta), lidos por `financial/`.
+- Renda: `financial-decimal/` (aritmética decimal exata compartilhada pelos métodos financeiros), `urban-income-schedule/` (base monetária, taxas e cronograma mensal) `urban-income-capitalization/` (formação da renda líquida e capitalização direta) e `urban-income-dcf/` (fluxo de caixa descontado mensal e residual), lidos por `financial/`.
 - Fatores: `urban-factor-documentary-framing/`, `urban-factor-homogenization/`, `urban-factor-mean-interval/`, `urban-factor-sample-judgments/`, `urban-factor-sanitation-preview/`, `urban-factor-sources/` e `urban-factor-value-conversion/`.
 
 ## Protocolos congelados

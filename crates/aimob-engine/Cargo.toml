@@ -13,6 +13,9 @@ serde_json.workspace = true
 sha2.workspace = true
 rust_decimal = "1"
 libm = "=0.2.16"
+num-bigint = "0.4.6"
+num-integer = "0.1"
+num-traits = "0.2"
 
 [lints]
 workspace = true

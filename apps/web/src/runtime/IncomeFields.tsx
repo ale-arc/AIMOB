@@ -1,6 +1,7 @@
 /** Campos comuns às premissas das famílias de renda: fonte, decimal exato e taxa tipada. */
 import {
   exactDecimalPattern,
+  type IncomeCapitalization,
   type IncomeSchedule,
   type IncomeSource,
   type RuntimeDocument,
@@ -8,7 +9,7 @@ import {
 import { periodLabels } from './income-schedule';
 
 type DiscountRate = NonNullable<IncomeSchedule['discountRate']>;
-type CapitalizationRate = NonNullable<IncomeSchedule['capitalizationRate']>;
+type CapitalizationRate = IncomeCapitalization['capitalizationRate'];
 export type Evidence = NonNullable<RuntimeDocument['evidence']>[number];
 
 export function SourceFields({

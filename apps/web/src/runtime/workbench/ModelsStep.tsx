@@ -7,6 +7,7 @@ import type { ExecutionMethod } from '../api';
 import { FactorPreparationEditor } from '../FactorPreparation';
 import { FactorSourceLibrary } from '../FactorSources';
 import { IncomeCapitalizationEditor, IncomeCapitalizationRead } from '../IncomeCapitalization';
+import { IncomeDcfEditor, IncomeDcfRead } from '../IncomeDcf';
 import { IncomeScheduleEditor, IncomeScheduleRead } from '../IncomeSchedule';
 import { InferenceScopeEditor } from '../InferenceScope';
 import { ModelSearchConfigEditor } from '../ModelSearchConfig';
@@ -260,6 +261,15 @@ export function ModelsStep({
           onRemove={() => change({}, 'incomeCapitalization')}
         />
         <IncomeCapitalizationRead client={client} appraisal={appraisal} dirty={dirty} />
+        <IncomeDcfEditor
+          key={`dcf:${appraisal.id}:${appraisal.revision}`}
+          value={document.incomeDcf}
+          document={document}
+          disabled={!canEdit}
+          onChange={incomeDcf => change({ incomeDcf })}
+          onRemove={() => change({}, 'incomeDcf')}
+        />
+        <IncomeDcfRead client={client} appraisal={appraisal} dirty={dirty} />
       </section>
     </>
   );

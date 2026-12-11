@@ -1099,12 +1099,24 @@ async fn full_offline_journey_through_backup_and_clean_directory_restore() {
             "flowsSource": {"state": "declared", "statement": "Contrato de locação vigente.",
                 "ascertainedAt": "2026-11-20", "evidenceIds": [evidence_id]},
             "discountRate": {"value": "0.009", "period": "monthly", "regime": "nominal",
-                "source": {"state": "pending", "statement": "Pesquisa de taxas em curso."}},
-            "capitalizationRate": {"value": "0.08", "period": "annual", "regime": "nominal",
-                "source": {"state": "declared", "statement": "Taxas de mercado da região.",
-                    "ascertainedAt": "2026-11-15"}}
+                "source": {"state": "pending", "statement": "Pesquisa de taxas em curso."}}
         }))
         .expect("income schedule"),
+    );
+    doc.income_dcf = Some(
+        serde_json::from_value(json!({
+            "residual": {
+                "kind": "post_horizon_capitalization",
+                "monthlyNetIncome": vec!["2839.995"; 12],
+                "incomeSource": {"state": "declared", "statement": "Contrato de locação vigente.",
+                    "ascertainedAt": "2026-11-20", "evidenceIds": [evidence_id]},
+                "stabilization": {"state": "pending", "statement": "Ocupação estável a demonstrar."},
+                "exitCapitalizationRate": {"value": "0.08", "period": "annual", "regime": "nominal",
+                    "source": {"state": "declared", "statement": "Taxas de mercado da região.",
+                        "ascertainedAt": "2026-11-15"}}
+            }
+        }))
+        .expect("income dcf"),
     );
     doc.income_capitalization = Some(
         serde_json::from_value(json!({
@@ -1176,6 +1188,19 @@ async fn full_offline_journey_through_backup_and_clean_directory_restore() {
     assert_eq!(capitalized.pending_premises, vec!["vacancy", "stabilization"]);
     wire.record_probed("incomeCapitalization", &capitalized);
     assert!(ops::income_capitalization(&state, &appraisal_id, 2).await.is_err());
+    wire.command("income_dcf", json!({ "appraisalId": appraisal_id, "revision": 3 }), "incomeDcf");
+    let discounted = ops::income_dcf(&state, &appraisal_id, 3).await.expect("income dcf");
+    // Fora do motor (Python, Fraction): residual 12 × 2839,995 / 0,08 = 425999,25 no fim do mês
+    // 2, descontado a 418433,55; com −1500,005 + 3200,10/1,009 + 3200,10/1,009², 423248,37.
+    assert_eq!(discounted.residual.present_value.display2.as_deref(), Some("418433.55"));
+    assert_eq!(discounted.value.display2.as_deref(), Some("423248.37"));
+    assert_eq!(discounted.pending_premises, vec!["discountRate", "residual:stabilization"]);
+    wire.record_probed("incomeDcf", &discounted);
+    let schedule = ready_case.document.income_schedule.as_ref().expect("schedule");
+    for closing in other_closings() {
+        wire.add_variants("incomeDcf", &closing.value(schedule).expect("other closing"));
+    }
+    assert!(ops::income_dcf(&state, &appraisal_id, 2).await.is_err());
 
     // 5. Run model-search, as the client does: through its own command, with a progress channel
     // (`__CHANNEL__:<id>` is how the webview serializes a `Channel` argument).
@@ -1356,6 +1381,9 @@ async fn full_offline_journey_through_backup_and_clean_directory_restore() {
     wire.command("list_appraisal_history", json!({ "appraisalId": appraisal_id }), "history");
     wire.record_probed("history", &history);
     wire.add_variants("history", &without_inspection(&history));
+    for revision in with_other_closings(&history) {
+        wire.add_variants("history", &vec![revision]);
+    }
     // Lists reuse the single-record schemas; only the model-search run adds a shape of its own.
     let listed_runs = ops::list_executions(&state, &appraisal_id).await.expect("executions");
     wire.command("list_executions", json!({ "appraisalId": appraisal_id }), "executions");
@@ -1594,6 +1622,34 @@ async fn full_offline_journey_through_backup_and_clean_directory_restore() {
 
 /// The `not_performed` inspection the journey never reaches, built over the latest revision:
 /// the inspection's status and date are pinned together (see `wire::PINS`).
+/// The two closings the journey does not declare, so every residual kind has a wire sample.
+fn other_closings() -> Vec<aimob_core::income_dcf::Dcf> {
+    let source = json!({"state": "pending", "statement": "Fonte a apurar."});
+    [
+        json!({"kind": "sale", "grossSalePrice": "420000", "saleSource": source,
+            "exitExpenses": [{"id": "corretagem", "amount": "25200", "source": source}]}),
+        json!({"kind": "none_justified", "justification": source}),
+    ]
+    .into_iter()
+    .map(|residual| serde_json::from_value(json!({ "residual": residual })).expect("closing"))
+    .collect()
+}
+
+fn with_other_closings(
+    history: &[aimob_core::AppraisalRevision],
+) -> Vec<aimob_core::AppraisalRevision> {
+    let latest = history.iter().find(|revision| revision.document.income_dcf.is_some());
+    let latest = latest.expect("revision with a DCF");
+    other_closings()
+        .into_iter()
+        .map(|dcf| {
+            let mut revision = latest.clone();
+            revision.document.income_dcf = Some(dcf);
+            revision
+        })
+        .collect()
+}
+
 fn without_inspection(
     history: &[aimob_core::AppraisalRevision],
 ) -> Vec<aimob_core::AppraisalRevision> {
