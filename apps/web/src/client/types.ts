@@ -13,6 +13,11 @@ import {
   incomeScheduleProjectionSchema,
   incomeCapitalizationValuationSchema,
   type IncomeCapitalizationValuation,
+  costImportPreviewSchema,
+  costReproductionSchema,
+  type CostImportPreview,
+  type CostImportRequest,
+  type CostReproduction,
   type IncomeScheduleProjection,
   type FactorValueConversion,
   responseCurveSchema,
@@ -528,6 +533,8 @@ export const clientSchemas = {
   factorValueConversion: factorValueConversionSchema,
   incomeSchedule: incomeScheduleProjectionSchema,
   incomeCapitalization: incomeCapitalizationValuationSchema,
+  costReproduction: costReproductionSchema,
+  costImportPreview: costImportPreviewSchema,
   factorDocument: factorDocumentSchema,
   factorDocuments: Schema.Array(factorDocumentSchema).pipe(Schema.mutable),
   factorDocumentReadiness: factorDocumentReadinessSchema,
@@ -612,6 +619,10 @@ export interface AimobClient {
     appraisalId: string,
     revision: number,
   ): Promise<IncomeCapitalizationValuation>;
+  /** Reprodução das benfeitorias composta de uma revisão selada (C1); nada é gravado. */
+  costReproduction(appraisalId: string, revision: number): Promise<CostReproduction>;
+  /** Prévia das linhas que a planilha mapeada poria numa fonte de custo; o caso não muda. */
+  previewCostSourceImport(request: CostImportRequest): Promise<CostImportPreview>;
 
   previewSampleImport(
     appraisalId: string,

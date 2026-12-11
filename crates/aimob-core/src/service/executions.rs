@@ -39,6 +39,17 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
         crate::income_capitalization::valuation(&document)
     }
 
+    /// Composes the improvement reproduction cost declared in an exact sealed revision; nothing
+    /// is stored.
+    pub fn cost_reproduction(
+        &self,
+        id: Uuid,
+        revision: i32,
+    ) -> Result<crate::cost_composition::Reproduction> {
+        let document = self.load_sealed_document(id, revision)?;
+        crate::cost_composition::reproduction(&document)
+    }
+
     /// Compiles, executes directly against `aimob-engine`, and seals a local calculation run.
     pub fn run_method(
         &self,
