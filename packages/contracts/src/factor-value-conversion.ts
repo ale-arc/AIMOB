@@ -24,7 +24,7 @@ export const factorValueConversionSchema=closed({
   base:closed({key:Schema.String,label:Schema.String,unit:Schema.String,value:Schema.Finite.check(Schema.isGreaterThan(0)),source:Schema.String}),
   operation:Schema.Literals(['multiply_by_base','divide_by_base']),original:components,converted:components,
   originalRelativeWidthPercent:factorMeanIntervalNumberSchema,widthSource:Schema.Literal('original_candidate_interval'),inheritsCoverage:Schema.Literal(false),
-  scientificQualification:Schema.StructWithRest(Schema.Struct({status:Schema.Literal('not_established'),reasons:Schema.Array(Schema.String).check(Schema.isMinLength(1))}),[Schema.Record(Schema.String,Schema.Unknown)]),
+  scientificQualification:Schema.StructWithRest(Schema.Struct({status:Schema.Literals(['not_established','qualified_in_scope']),reasons:Schema.Array(Schema.String).check(Schema.isMinLength(1))}),[Schema.Record(Schema.String,Schema.Unknown)]),
   eligibility:closed({precision:Schema.Literal(false),pointAdoption:Schema.Literal(false),intervalAdoption:Schema.Literal(false),reportConclusion:Schema.Literal(false)}),
   limitations:Schema.Array(Schema.String).check(Schema.isMinLength(1)),
 }).check(Schema.makeFilter(value=>{

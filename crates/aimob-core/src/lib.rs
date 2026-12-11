@@ -35,6 +35,7 @@ pub mod paradigm;
 pub mod ports;
 pub mod pt_br_decimal;
 pub mod report_content;
+pub mod report_factor_conclusion;
 pub mod report_inference;
 pub mod report_pdf;
 pub mod report_requirements;

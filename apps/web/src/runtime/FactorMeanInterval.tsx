@@ -27,19 +27,26 @@ const gradeLabel = (grade: Mean['precision']['candidateGrade']) =>
   grade === 'not_enquadrado' ? 'Não enquadrado' : (grade ?? 'Ausente');
 
 /**
- * IC80 candidato da média (F5): evidência matemática na referência declarada. Não qualifica a
- * precisão, não habilita adoção pontual ou intervalar e não conclui o laudo.
+ * IC80 da média (F5): evidência matemática na referência declarada. Só quando o motor o
+ * qualificou no escopo do estudo (#47) mostra a precisão pela amplitude de I e a adoção central;
+ * fora dele, e em todo resultado 1.0.0, segue evidência sem precisão, adoção ou conclusão.
  */
 export function FactorMeanIntervalEvidence({ result }: { result: FactorMeanIntervalResult }) {
   const mean = result.meanInterval;
+  const qualification = result.scientificQualification;
+  const qualified = result.eligibility.reportConclusion;
   const head = result.scope.currentHead;
   const unit = result.preparation.priceBasis.unit;
   return (
     <section className="runtime-card" aria-label="IC80 candidato de fatores">
       <h3>IC80 candidato da média</h3>
       <p>
-        {stateLabels[mean.state]}. Nível nominal de 80% da média na referência declarada; a
-        cobertura efetiva não está estabelecida.
+        {stateLabels[mean.state]}. Nível nominal de 80% da média na referência declarada;{' '}
+        {qualified
+          ? qualification.coverage === 'nominal'
+            ? 'cobertura nominal qualificada no escopo do estudo.'
+            : 'cobertura condicional: exclusões na mesma amostra afastam a cobertura nominal.'
+          : 'a cobertura efetiva não está estabelecida.'}
       </p>
       <p>
         Família {result.family_ref.familyId} {result.family_ref.familyVersion} · contrato{' '}
@@ -111,12 +118,28 @@ export function FactorMeanIntervalEvidence({ result }: { result: FactorMeanInter
         </table>
       </div>
       <p>A interseção não herda a cobertura de 80% nem melhora o enquadramento do IC original.</p>
-      <p>
-        Precisão não qualificada: classe numérica candidata {gradeLabel(mean.precision.candidateGrade)}
-        ; grau qualificado ausente. {mean.precision.reason}
-      </p>
+      {qualified ? (
+        <p>
+          Precisão qualificada pela amplitude de I: grau {gradeLabel(mean.precision.qualifiedGrade)}.{' '}
+          {mean.precision.reason}
+        </p>
+      ) : (
+        <p>
+          Precisão não qualificada: classe numérica candidata {gradeLabel(mean.precision.candidateGrade)}
+          ; grau qualificado ausente. {mean.precision.reason}
+        </p>
+      )}
       <p>Fundamentação pendente: {mean.foundation.reason}</p>
-      <p>Adoção pontual e intervalar bloqueadas; o laudo não conclui a partir deste resultado.</p>
+      {!qualified && (
+        <p>Adoção pontual e intervalar bloqueadas; o laudo não conclui a partir deste resultado.</p>
+      )}
+      {(qualification.limitations ?? []).length > 0 && (
+        <ul aria-label="Limitações do IC80">
+          {qualification.limitations?.map(limitation => (
+            <li key={limitation}>{limitation}</li>
+          ))}
+        </ul>
+      )}
       <ul>
         {result.eligibility.reasons.map(reason => (
           <li key={reason}>{reason}</li>

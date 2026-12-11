@@ -8,7 +8,7 @@ use crate::{
     dossier,
     inspection::{Inspection, InspectionStatus, ScopeKind},
     paradigm::ParadigmSituation,
-    report_content, report_inference,
+    report_content, report_factor_conclusion, report_inference,
     report_requirements::{self, Readiness, ReportModality},
     version::APP_VERSION,
 };
@@ -127,8 +127,9 @@ pub fn format_decimal(value: &str) -> String {
 /// completo; a 2 não tinha a memória do suporte multivariado; a 3 não tinha modalidade; a 4 não
 /// trazia o estimando nem os requisitos de revisão da inferência; a 5 não trazia as anotações
 /// profissionais do suporte; a 6 não trazia a versão do AIMOB que gerou o laudo nem a do motor da
-/// execução. Todas continuam reconstruíveis para verificar os laudos gerados antes da 7.
-pub const ASSEMBLY_VERSION: u32 = 7;
+/// execução; a 7 não trazia a conclusão do tratamento por fatores (#47). Todas continuam
+/// reconstruíveis para verificar os laudos gerados antes da 8.
+pub const ASSEMBLY_VERSION: u32 = 8;
 
 fn sealed(assembly: &Value) -> Result<String> {
     canonical_hash(assembly).map_err(|_| CoreError::invalid("Montagem documental inválida."))
@@ -178,7 +179,7 @@ pub fn prepare(
     let profiles = report_requirements::effective_profiles(&verified.frozen)?;
     let list = report_requirements::derive(&profiles, modality)?;
     let assembly =
-        assembly_v7(verified, report_id, prepared_at, modality, &profiles, &list, APP_VERSION)?;
+        assembly_v8(verified, report_id, prepared_at, modality, &profiles, &list, APP_VERSION)?;
     let hash = sealed(&assembly)?;
     let readiness = report_requirements::assess(&profiles, modality, list, verified, &assembly);
     Ok(PreparedReport { assembly, hash, readiness, app_version: APP_VERSION })
@@ -194,12 +195,53 @@ type ModalBuilder = fn(
     &[report_requirements::Derived],
 ) -> Result<Value>;
 
+/// Montagem que sela também a versão do AIMOB que gerou o laudo.
+type VersionedBuilder = fn(
+    &VerifiedDecision,
+    Uuid,
+    &str,
+    ReportModality,
+    &report_requirements::EffectiveProfiles,
+    &[report_requirements::Derived],
+    &str,
+) -> Result<Value>;
+
+/// Montagens com a versão do AIMOB, da atual para a mais antiga.
+const VERSIONED_ASSEMBLIES: [(u32, VersionedBuilder); 2] =
+    [(ASSEMBLY_VERSION, assembly_v8), (7, assembly_v7)];
+
 /// Montagens congeladas com modalidade, da mais nova para a mais antiga, como a verificação as
-/// tenta depois da atual.
+/// tenta depois das que selam a versão do AIMOB.
 const MODAL_ASSEMBLIES: [(u32, ModalBuilder); 3] =
     [(6, assembly_v6), (5, assembly_v5), (4, assembly_v4)];
 
-/// Montagem 7 (atual): a 6 com o rodapé técnico de versões (#778). `app_version` é a versão do
+/// Montagem 8 (atual): a 7 com a conclusão do tratamento por fatores (#47) ao fim da memória de
+/// cálculo e a cobertura condicional entre as limitações. Fora de fatores, igual à 7.
+fn assembly_v8(
+    verified: &VerifiedDecision,
+    report_id: Uuid,
+    prepared_at: &str,
+    modality: ReportModality,
+    profiles: &report_requirements::EffectiveProfiles,
+    list: &[report_requirements::Derived],
+    app_version: &str,
+) -> Result<Value> {
+    let mut assembly =
+        assembly_v7(verified, report_id, prepared_at, modality, profiles, list, app_version)?;
+    assembly["assembly_version"] = json!(8);
+    if report_requirements::sections(list).contains("k") {
+        let blocks = report_factor_conclusion::blocks(verified)?;
+        memory_blocks(&mut assembly)?.extend(blocks);
+    }
+    let limitations = report_factor_conclusion::limitations(verified)?;
+    if !limitations.is_empty() {
+        let text = assembly["limitations"].as_str().unwrap_or_default().to_owned();
+        assembly["limitations"] = json!(format!("{text}\n{}", limitations.join("\n")));
+    }
+    Ok(assembly)
+}
+
+/// Montagem 7, congelada: a 6 com o rodapé técnico de versões (#778). `app_version` é a versão do
 /// AIMOB que gerou o laudo, recebida de quem monta (na geração, a deste binário; na verificação, a
 /// gravada com o laudo). `engine_version` vem da execução congelada que sustenta a decisão, não do
 /// binário que monta.
@@ -398,19 +440,21 @@ pub fn assembly_matches(
             Some(ReportSeal { assembly_version: version, modality: Some(modality) })
         };
         if let Some(app_version) = app_version {
-            let current = modal_match(&profiles, expected_hash, |modality, list| {
-                assembly_v7(
-                    verified,
-                    report_id,
-                    prepared_at,
-                    modality,
-                    &profiles,
-                    list,
-                    app_version,
-                )
-            });
-            if let Some(modality) = current {
-                return Ok(modal_seal(ASSEMBLY_VERSION, modality));
+            for (version, build) in VERSIONED_ASSEMBLIES {
+                let matched = modal_match(&profiles, expected_hash, |modality, list| {
+                    build(
+                        verified,
+                        report_id,
+                        prepared_at,
+                        modality,
+                        &profiles,
+                        list,
+                        app_version,
+                    )
+                });
+                if let Some(modality) = matched {
+                    return Ok(modal_seal(version, modality));
+                }
             }
         }
         for (version, build) in MODAL_ASSEMBLIES {

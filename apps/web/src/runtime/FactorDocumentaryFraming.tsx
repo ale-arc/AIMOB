@@ -131,8 +131,11 @@ export function FactorDocumentaryFraming({ framing }: { framing: Framing }) {
         </ul>
       </aside>
       <p>
-        Precisão, adoção pontual e intervalar e conclusão do laudo permanecem bloqueadas.
-        Qualificação científica não estabelecida.
+        Precisão, adoção pontual e intervalar e conclusão do laudo permanecem bloqueadas neste
+        plano.{' '}
+        {framing.scientificQualification.status === 'qualified_in_scope'
+          ? 'IC80 qualificado no escopo do estudo da família.'
+          : 'Qualificação científica não estabelecida.'}
       </p>
     </section>
   );

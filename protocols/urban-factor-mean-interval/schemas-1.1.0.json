@@ -1,0 +1,828 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:aimob:urban-factor-mean-interval:schemas:1.1.0",
+  "$defs": {
+    "Contract": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": "1.1.0"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "version",
+        "sha256"
+      ],
+      "additionalProperties": false
+    },
+    "FamilyRef": {
+      "type": "object",
+      "properties": {
+        "familyId": {
+          "const": "student-mean-ic80-candidate"
+        },
+        "familyVersion": {
+          "const": "1.1.0"
+        },
+        "familyHash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$",
+          "const": "abb73018a15da6d346c03759e788990cf4c0856d8256b663929117e8ea44946a"
+        }
+      },
+      "required": [
+        "familyId",
+        "familyVersion",
+        "familyHash"
+      ],
+      "additionalProperties": false
+    },
+    "FactRef": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$"
+        },
+        "hash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "hash"
+      ],
+      "additionalProperties": false
+    },
+    "CurrentHead": {
+      "type": "object",
+      "properties": {
+        "appraisalId": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "documentHash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "canonicalSampleHash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "appraisalId",
+        "revision",
+        "documentHash",
+        "canonicalSampleHash"
+      ],
+      "additionalProperties": false
+    },
+    "Scope": {
+      "type": "object",
+      "properties": {
+        "currentHead": {
+          "$ref": "#/$defs/CurrentHead"
+        },
+        "actRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FactRef"
+          },
+          "maxItems": 100000
+        },
+        "receiptRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FactRef"
+          },
+          "maxItems": 100000
+        },
+        "factorTreatment": {
+          "const": "engine_assessed"
+        },
+        "sanitation": {
+          "$ref": "#/$defs/Sanitation"
+        }
+      },
+      "required": [
+        "currentHead",
+        "actRefs",
+        "receiptRefs",
+        "factorTreatment",
+        "sanitation"
+      ],
+      "additionalProperties": false
+    },
+    "Selection": {
+      "type": "object",
+      "properties": {
+        "contract": {
+          "$ref": "#/$defs/Contract"
+        },
+        "familyRef": {
+          "$ref": "#/$defs/FamilyRef"
+        }
+      },
+      "required": [
+        "contract",
+        "familyRef"
+      ],
+      "additionalProperties": false
+    },
+    "NumberComponent": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "state": {
+              "const": "computed"
+            },
+            "value": {
+              "type": "number"
+            },
+            "reason": {
+              "type": "null"
+            }
+          },
+          "required": [
+            "state",
+            "value",
+            "reason"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "state": {
+              "const": "unavailable"
+            },
+            "value": {
+              "type": "null"
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "state",
+            "value",
+            "reason"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "IntervalComponent": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "enum": [
+            "computed",
+            "unavailable"
+          ]
+        },
+        "lower": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "upper": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "state",
+        "lower",
+        "upper",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "CandidateInterval": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "enum": [
+            "computed",
+            "unavailable"
+          ]
+        },
+        "lower": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "upper": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "nominalConfidence": {
+          "const": 0.8
+        },
+        "estimand": {
+          "const": "arithmetic_mean_in_declared_reference"
+        }
+      },
+      "required": [
+        "state",
+        "lower",
+        "upper",
+        "reason",
+        "nominalConfidence",
+        "estimand"
+      ],
+      "additionalProperties": false
+    },
+    "Intersection": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "enum": [
+            "computed",
+            "unavailable"
+          ]
+        },
+        "lower": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "upper": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "inheritsCoverage": {
+          "const": false
+        }
+      },
+      "required": [
+        "state",
+        "lower",
+        "upper",
+        "reason",
+        "inheritsCoverage"
+      ],
+      "additionalProperties": false
+    },
+    "Precision": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "enum": [
+            "not_qualified",
+            "qualified"
+          ]
+        },
+        "candidateGrade": {
+          "enum": [
+            "III",
+            "II",
+            "I",
+            "not_enquadrado",
+            null
+          ]
+        },
+        "qualifiedGrade": {
+          "enum": [
+            "III",
+            "II",
+            "I",
+            "not_enquadrado",
+            null
+          ]
+        },
+        "referenceId": {
+          "const": "NBR2-9.3-Table5"
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "state",
+        "candidateGrade",
+        "qualifiedGrade",
+        "referenceId",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "Foundation": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "const": "pending"
+        },
+        "actualGrade": {
+          "type": "null"
+        },
+        "favorableCeiling": {
+          "type": "null"
+        },
+        "quantitativeComponents": {
+          "$ref": "urn:aimob:urban-factor-homogenization:schemas:1.0.1#/$defs/NormativeComponents"
+        },
+        "documentaryEvidence": {
+          "const": "not_resolved_by_engine"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "state",
+        "actualGrade",
+        "favorableCeiling",
+        "quantitativeComponents",
+        "documentaryEvidence",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "Target": {
+      "type": "object",
+      "properties": {
+        "reference": {
+          "$ref": "urn:aimob:urban-factor-sources:schemas:1.0.0#/$defs/FrozenReference"
+        },
+        "priceBasis": {
+          "$ref": "urn:aimob:urban-factor-sources:schemas:1.0.0#/$defs/PriceBasis"
+        },
+        "correspondence": {
+          "enum": [
+            "declared_same_property",
+            "unqualified_paradigm"
+          ]
+        },
+        "conversion": {
+          "const": "not_performed"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "reference",
+        "priceBasis",
+        "correspondence",
+        "conversion",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "MeanInterval": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "enum": [
+            "computed_limited",
+            "input_unavailable",
+            "insufficient",
+            "degenerate",
+            "numerically_unavailable"
+          ]
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "activeIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "center": {
+          "$ref": "#/$defs/NumberComponent"
+        },
+        "sampleVariance": {
+          "$ref": "#/$defs/NumberComponent"
+        },
+        "sampleStandardDeviation": {
+          "$ref": "#/$defs/NumberComponent"
+        },
+        "degreesOfFreedom": {
+          "$ref": "#/$defs/NumberComponent"
+        },
+        "quantile": {
+          "$ref": "#/$defs/NumberComponent"
+        },
+        "halfWidth": {
+          "$ref": "#/$defs/NumberComponent"
+        },
+        "candidateInterval": {
+          "$ref": "#/$defs/CandidateInterval"
+        },
+        "profileBand": {
+          "$ref": "#/$defs/IntervalComponent"
+        },
+        "intersection": {
+          "$ref": "#/$defs/Intersection"
+        },
+        "originalRelativeWidthPercent": {
+          "$ref": "#/$defs/NumberComponent"
+        },
+        "precision": {
+          "$ref": "#/$defs/Precision"
+        },
+        "foundation": {
+          "$ref": "#/$defs/Foundation"
+        },
+        "target": {
+          "$ref": "#/$defs/Target"
+        }
+      },
+      "required": [
+        "state",
+        "count",
+        "activeIds",
+        "center",
+        "sampleVariance",
+        "sampleStandardDeviation",
+        "degreesOfFreedom",
+        "quantile",
+        "halfWidth",
+        "candidateInterval",
+        "profileBand",
+        "intersection",
+        "originalRelativeWidthPercent",
+        "precision",
+        "foundation",
+        "target"
+      ],
+      "additionalProperties": false
+    },
+    "Eligibility": {
+      "type": "object",
+      "properties": {
+        "precision": {
+          "type": "boolean"
+        },
+        "pointAdoption": {
+          "type": "boolean"
+        },
+        "intervalAdoption": {
+          "type": "boolean"
+        },
+        "reportConclusion": {
+          "type": "boolean"
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "precision",
+        "pointAdoption",
+        "intervalAdoption",
+        "reportConclusion",
+        "reasons"
+      ],
+      "additionalProperties": false
+    },
+    "Request": {
+      "type": "object",
+      "properties": {
+        "sources_contract": {
+          "$ref": "urn:aimob:urban-factor-sources:schemas:1.0.0#/$defs/Contract"
+        },
+        "homogenization_contract": {
+          "$ref": "urn:aimob:urban-factor-homogenization:schemas:1.0.1#/$defs/Contract"
+        },
+        "mean_interval_contract": {
+          "$ref": "#/$defs/Contract"
+        },
+        "family_ref": {
+          "$ref": "#/$defs/FamilyRef"
+        },
+        "scope": {
+          "$ref": "#/$defs/Scope"
+        },
+        "preparation": {
+          "$ref": "urn:aimob:urban-factor-sources:schemas:1.0.0#/$defs/Preparation"
+        },
+        "attribute_units": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "text_keys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "sources_contract",
+        "homogenization_contract",
+        "mean_interval_contract",
+        "family_ref",
+        "scope",
+        "preparation",
+        "attribute_units",
+        "text_keys"
+      ],
+      "additionalProperties": false
+    },
+    "Result": {
+      "type": "object",
+      "properties": {
+        "sources_contract": {
+          "$ref": "urn:aimob:urban-factor-sources:schemas:1.0.0#/$defs/Contract"
+        },
+        "homogenization_contract": {
+          "$ref": "urn:aimob:urban-factor-homogenization:schemas:1.0.1#/$defs/Contract"
+        },
+        "mean_interval_contract": {
+          "$ref": "#/$defs/Contract"
+        },
+        "family_ref": {
+          "$ref": "#/$defs/FamilyRef"
+        },
+        "scope": {
+          "$ref": "#/$defs/Scope"
+        },
+        "preparation": {
+          "$ref": "urn:aimob:urban-factor-sources:schemas:1.0.0#/$defs/Preparation"
+        },
+        "attribute_units": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "text_keys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "engine_version": {
+          "const": "4.1.0"
+        },
+        "input_hash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "subject_property_id": {
+          "type": "string"
+        },
+        "classification": {
+          "enum": [
+            "limited_mean_interval",
+            "qualified_mean_interval"
+          ]
+        },
+        "homogenizationEvidence": {
+          "$ref": "urn:aimob:urban-factor-homogenization:schemas:1.0.1#/$defs/Result"
+        },
+        "meanInterval": {
+          "$ref": "#/$defs/MeanInterval"
+        },
+        "scientificQualification": {
+          "$ref": "#/$defs/Qualification"
+        },
+        "eligibility": {
+          "$ref": "#/$defs/Eligibility"
+        }
+      },
+      "required": [
+        "sources_contract",
+        "homogenization_contract",
+        "mean_interval_contract",
+        "family_ref",
+        "scope",
+        "preparation",
+        "attribute_units",
+        "text_keys",
+        "engine_version",
+        "input_hash",
+        "subject_property_id",
+        "classification",
+        "homogenizationEvidence",
+        "meanInterval",
+        "scientificQualification",
+        "eligibility"
+      ],
+      "additionalProperties": false
+    },
+    "Sanitation": {
+      "description": "Runtime-compiled sanitation trajectory of the current sample; the engine checks it against the excluded rows and the act refs.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "none"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "chauvenet_confirmed_prefix"
+            },
+            "exclusions": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 100000,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "elementId": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "actId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$"
+                  },
+                  "actHash": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  }
+                },
+                "required": [
+                  "elementId",
+                  "actId",
+                  "actHash"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "kind",
+            "exclusions"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "out_of_scope"
+            },
+            "reason": {
+              "enum": [
+                "legacy_ic_criterion",
+                "exclusion_without_act",
+                "reintroduction_without_new_analysis",
+                "stale_preview"
+              ]
+            },
+            "elementIds": {
+              "type": "array",
+              "maxItems": 100000,
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "kind",
+            "reason",
+            "elementIds"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "Qualification": {
+      "description": "Qualified only inside the studied scope; outside it the named reasons keep the result as evidence.",
+      "type": "object",
+      "properties": {
+        "status": {
+          "enum": [
+            "qualified_in_scope",
+            "not_established"
+          ]
+        },
+        "familyRef": {
+          "$ref": "#/$defs/FamilyRef"
+        },
+        "studyRef": {
+          "type": "object",
+          "properties": {
+            "studyId": {
+              "type": "string"
+            },
+            "studyVersion": {
+              "type": "string"
+            },
+            "studyHash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "studyId",
+            "studyVersion",
+            "studyHash"
+          ],
+          "additionalProperties": false
+        },
+        "coverage": {
+          "enum": [
+            "nominal",
+            "conditional",
+            null
+          ]
+        },
+        "outOfScope": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "paradigm_without_correspondence",
+              "factors_estimated_in_sample",
+              "legacy_ic_criterion",
+              "exclusion_without_act",
+              "reintroduction_without_new_analysis",
+              "stale_preview",
+              "degenerate_dispersion",
+              "interval_unavailable"
+            ]
+          }
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "status",
+        "familyRef",
+        "studyRef",
+        "coverage",
+        "outOfScope",
+        "limitations",
+        "reasons"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

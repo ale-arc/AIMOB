@@ -1,4 +1,6 @@
-//! Own IC80 mathematical evidence; qualification and adoption are not established.
+//! Own IC80 of the mean. Contract 1.1.0 (#47) qualifies the family inside the studied scope and
+//! opens central market-value adoption there; outside it, and for every 1.0.0 result, the
+//! interval stays evidence with its named reasons.
 use super::{
     homogenization, mean_interval_numerics as numerics,
     source_contract::{Contract, Preparation, ScientificQualification},
@@ -8,22 +10,63 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 
-fn protocol() -> Value {
-    serde_json::from_str(include_str!(
-        "../../../../protocols/urban-factor-mean-interval/1.0.0.json"
-    ))
+/// The two published contracts: 1.0.0 is history read as prior to the qualification, 1.1.0 is
+/// the current one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Version {
+    Historical,
+    Current,
+}
+impl Version {
+    fn number(self) -> &'static str {
+        match self {
+            Self::Historical => "1.0.0",
+            Self::Current => "1.1.0",
+        }
+    }
+    fn producer(self) -> &'static str {
+        match self {
+            Self::Historical => "4.0.0",
+            Self::Current => "4.1.0",
+        }
+    }
+}
+fn protocol(version: Version) -> Value {
+    serde_json::from_str(match version {
+        Version::Historical => {
+            include_str!("../../../../protocols/urban-factor-mean-interval/1.0.0.json")
+        }
+        Version::Current => {
+            include_str!("../../../../protocols/urban-factor-mean-interval/1.1.0.json")
+        }
+    })
     .expect("bundled mean interval protocol")
 }
-pub fn contract() -> Contract {
-    let schemas: Value = serde_json::from_str(include_str!(
-        "../../../../protocols/urban-factor-mean-interval/schemas-1.0.0.json"
-    ))
-    .expect("bundled mean interval schemas");
+fn schemas(version: Version) -> Value {
+    serde_json::from_str(match version {
+        Version::Historical => {
+            include_str!("../../../../protocols/urban-factor-mean-interval/schemas-1.0.0.json")
+        }
+        Version::Current => {
+            include_str!("../../../../protocols/urban-factor-mean-interval/schemas-1.1.0.json")
+        }
+    })
+    .expect("bundled mean interval schemas")
+}
+fn contract_of(version: Version) -> Contract {
     Contract {
-        version: "1.0.0".into(),
-        sha256: canonical_hash(&json!({"protocol":protocol(),"schemas":schemas}))
+        version: version.number().into(),
+        sha256: canonical_hash(&json!({"protocol":protocol(version),"schemas":schemas(version)}))
             .expect("finite mean interval contract"),
     }
+}
+/// Current contract: new executions name this one.
+pub fn contract() -> Contract {
+    contract_of(Version::Current)
+}
+/// Contract 1.0.0, recognized only to read results sealed before the qualification.
+pub fn historical_contract() -> Contract {
+    contract_of(Version::Historical)
 }
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -32,12 +75,45 @@ pub struct FamilyRef {
     pub family_version: String,
     pub family_hash: String,
 }
-pub fn family_ref() -> FamilyRef {
+fn family_of(version: Version) -> FamilyRef {
     FamilyRef {
         family_id: "student-mean-ic80-candidate".into(),
-        family_version: "1.0.0".into(),
-        family_hash: canonical_hash(&protocol()["family"]).expect("finite family"),
+        family_version: version.number().into(),
+        family_hash: canonical_hash(&protocol(version)["family"]).expect("finite family"),
     }
+}
+pub fn family_ref() -> FamilyRef {
+    family_of(Version::Current)
+}
+pub fn historical_family_ref() -> FamilyRef {
+    family_of(Version::Historical)
+}
+/// The qualification study of the family: scope, coverage and the independent quantile oracle.
+pub fn study() -> Value {
+    serde_json::from_str(include_str!(
+        "../../../../protocols/urban-factor-mean-interval/qualification-study-1.0.0.json"
+    ))
+    .expect("bundled qualification study")
+}
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct StudyRef {
+    pub study_id: String,
+    pub study_version: String,
+    pub study_hash: String,
+}
+pub fn study_ref() -> StudyRef {
+    let study = study();
+    StudyRef {
+        study_id: study["studyId"].as_str().expect("study id").into(),
+        study_version: study["studyVersion"].as_str().expect("study version").into(),
+        study_hash: canonical_hash(&study).expect("finite study"),
+    }
+}
+/// The Student quantile t(0.90; n-1) of the family for `count` prices; `None` outside the
+/// operational domain n3..20000. Public so the study can confront it with its oracle.
+pub fn ic80_quantile(count: usize) -> Option<f64> {
+    numerics::quantile(count)
 }
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -60,6 +136,54 @@ pub struct Scope {
     pub act_refs: Vec<FactRef>,
     pub receipt_refs: Vec<FactRef>,
     pub factor_treatment: String,
+    /// Sanitation trajectory the runtime compiled for 1.1.0; absent in 1.0.0.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sanitation: Option<Sanitation>,
+}
+/// One current exclusion and the F4 act that confirmed it.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Exclusion {
+    pub element_id: String,
+    pub act_id: String,
+    pub act_hash: String,
+}
+/// Why a sanitation trajectory falls outside the studied scope; only the runtime sees the acts,
+/// receipts and revisions that name it.
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum SanitationReason {
+    LegacyIcCriterion,
+    ExclusionWithoutAct,
+    ReintroductionWithoutNewAnalysis,
+    StalePreview,
+}
+impl SanitationReason {
+    fn code(self) -> &'static str {
+        match self {
+            Self::LegacyIcCriterion => "legacy_ic_criterion",
+            Self::ExclusionWithoutAct => "exclusion_without_act",
+            Self::ReintroductionWithoutNewAnalysis => "reintroduction_without_new_analysis",
+            Self::StalePreview => "stale_preview",
+        }
+    }
+}
+/// The sanitation of the current sample as the scope declares it.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(
+    tag = "kind",
+    rename_all = "snake_case",
+    rename_all_fields = "camelCase",
+    deny_unknown_fields
+)]
+pub enum Sanitation {
+    /// No current exclusion and no reintroduction pending a new analysis.
+    None,
+    /// Every current exclusion is an F4 act confirmed in a consecutive prefix of a Chauvenet
+    /// preview, over the sample and factors still current.
+    ChauvenetConfirmedPrefix { exclusions: Vec<Exclusion> },
+    /// The trajectory the result cannot be qualified over, with the elements that show it.
+    OutOfScope { reason: SanitationReason, element_ids: Vec<String> },
 }
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -162,13 +286,65 @@ fn object_items(value: &Value) -> Result<&[Value], EngineError> {
     }
     Ok(items)
 }
+/// The contract version a selection names; contract and family must be of the same version.
 pub fn validate_selection(
     selected: &Contract,
     family: &FamilyRef,
     f2: &Contract,
+) -> Result<Version, EngineError> {
+    if *f2 == homogenization::contract() {
+        for version in [Version::Current, Version::Historical] {
+            if *selected == contract_of(version) && *family == family_of(version) {
+                return Ok(version);
+            }
+        }
+    }
+    Err(invalid("Contrato/família F5 desconhecidos ou homogeneização histórica."))
+}
+fn validate_sanitation(
+    scope: &Scope,
+    preparation: &Preparation,
+    version: Version,
 ) -> Result<(), EngineError> {
-    if *selected != contract() || *family != family_ref() || *f2 != homogenization::contract() {
-        return Err(invalid("Contrato/família F5 desconhecidos ou homogeneização histórica."));
+    let excluded: BTreeSet<&str> = preparation
+        .elements
+        .iter()
+        .filter(|element| element.excluded)
+        .map(|element| element.id.as_str())
+        .collect();
+    let consistent = match (version, &scope.sanitation) {
+        (Version::Historical, None) => scope.factor_treatment == "not_established",
+        (Version::Current, Some(sanitation)) => {
+            scope.factor_treatment == "engine_assessed"
+                && match sanitation {
+                    Sanitation::None => excluded.is_empty(),
+                    Sanitation::ChauvenetConfirmedPrefix { exclusions } => {
+                        let mut ids = BTreeSet::new();
+                        !exclusions.is_empty()
+                            && exclusions.iter().all(|exclusion| {
+                                ids.insert(exclusion.element_id.as_str())
+                                    && scope.act_refs.iter().any(|reference| {
+                                        reference.id == exclusion.act_id
+                                            && reference.hash == exclusion.act_hash
+                                    })
+                            })
+                            && ids == excluded
+                    }
+                    Sanitation::OutOfScope { element_ids, .. } => {
+                        let ids: BTreeSet<&str> = element_ids.iter().map(String::as_str).collect();
+                        ids.len() == element_ids.len()
+                            && element_ids.iter().all(|id| {
+                                preparation.elements.iter().any(|element| element.id == *id)
+                            })
+                    }
+                }
+        }
+        _ => false,
+    };
+    if !consistent {
+        return Err(invalid(
+            "Saneamento do scope F5 diverge da amostra atual, dos atos ou do contrato.",
+        ));
     }
     Ok(())
 }
@@ -178,11 +354,8 @@ fn validate_scope(scope: &Scope, sample_hash: &str) -> Result<(), EngineError> {
         || head.revision < 1
         || !digest(&head.document_hash)
         || head.canonical_sample_hash != sample_hash
-        || scope.factor_treatment != "not_established"
     {
-        return Err(invalid(
-            "Scope F5 diverge do head/amostra ou afirma tratamento qualificado inexistente.",
-        ));
+        return Err(invalid("Scope F5 diverge do head ou da amostra canônica."));
     }
     for refs in [&scope.act_refs, &scope.receipt_refs] {
         let mut ids = BTreeSet::new();
@@ -199,17 +372,106 @@ fn validate_scope(scope: &Scope, sample_hash: &str) -> Result<(), EngineError> {
 pub fn prepare(wire: &Value) -> Result<Request, EngineError> {
     validate_objects(wire)?;
     let request = Request::deserialize(wire)?;
-    validate_selection(
+    let version = validate_selection(
         &request.mean_interval_contract,
         &request.family_ref,
         &request.homogenization_contract,
     )?;
     validate_scope(&request.scope, &request.preparation.canonical_sample_hash)?;
+    validate_sanitation(&request.scope, &request.preparation, version)?;
     homogenization::prepare(&input(wire))?;
     Ok(request)
 }
-fn eligibility() -> Value {
+/// Eligibility of a 1.0.0 result: never precision, adoption or conclusion.
+fn historical_eligibility() -> Value {
     json!({"precision":false,"pointAdoption":false,"intervalAdoption":false,"reportConclusion":false,"reasons":["IC80 candidato sem qualificação efetiva do procedimento/fatores/fontes e trajetória; adoção pontual e intervalar bloqueadas.","Refs vazias não comprovam ausência de seleção; declaração/credencial/assinatura não conferem cobertura."]})
+}
+const CONDITIONAL_COVERAGE: &str = "Cobertura condicional: a amostra foi saneada por Chauvenet com atos confirmados um a um; exclusões na mesma amostra afastam a cobertura nominal de 80% do IC.";
+/// The 1.1.0 assessment of the studied scope: the named reasons that keep the result as
+/// evidence, or the coverage under which the family is qualified.
+struct Assessment {
+    out_of_scope: Vec<&'static str>,
+    coverage: Option<&'static str>,
+}
+fn assess(wire: &Value, calculated: &Value) -> Assessment {
+    let preparation = &wire["preparation"];
+    let mut out = Vec::new();
+    if preparation["reference"]["kind"] != "appraised_property" {
+        out.push("paradigm_without_correspondence");
+    }
+    let sources = preparation["sourceVersions"].as_array().map(Vec::as_slice).unwrap_or(&[]);
+    let estimated = preparation["elements"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|element| element["excluded"] == false)
+        .flat_map(|element| element["assignment"]["factors"].as_array().into_iter().flatten())
+        .any(|factor| {
+            let reference = &factor["sourceRef"];
+            sources.iter().any(|source| {
+                source["sourceId"] == reference["sourceId"]
+                    && source["version"] == reference["version"]
+                    && source["hash"] == reference["hash"]
+                    && source["scope"] == "case"
+                    && source["document"]["origin"] == "author_study"
+            })
+        });
+    if estimated {
+        out.push("factors_estimated_in_sample");
+    }
+    let sanitation = &wire["scope"]["sanitation"];
+    if sanitation["kind"] == "out_of_scope" {
+        out.push(
+            serde_json::from_value::<SanitationReason>(sanitation["reason"].clone())
+                .map(SanitationReason::code)
+                .unwrap_or("exclusion_without_act"),
+        );
+    }
+    match calculated["state"].as_str() {
+        Some("computed_limited") => {}
+        Some("degenerate") => out.push("degenerate_dispersion"),
+        _ => out.push("interval_unavailable"),
+    }
+    let coverage = out.is_empty().then(|| {
+        if sanitation["kind"] == "chauvenet_confirmed_prefix" { "conditional" } else { "nominal" }
+    });
+    Assessment { out_of_scope: out, coverage }
+}
+/// Scientific qualification, eligibility and precision of a 1.1.0 result.
+fn qualify(wire: &Value, calculated: &mut Value) -> (Value, Value, bool) {
+    let assessment = assess(wire, calculated);
+    let study = study();
+    let qualified = assessment.coverage.is_some();
+    let reasons: Vec<String> = if qualified {
+        vec!["IC80 qualificado no escopo do estudo da família: fatores externos e fixos, com proveniência e no campo de aplicação; referência no próprio avaliando; amostra sem exclusões ou saneada por Chauvenet com atos F4 confirmados.".into()]
+    } else {
+        assessment
+            .out_of_scope
+            .iter()
+            .map(|code| study["outOfScope"][code].as_str().unwrap_or(code).to_owned())
+            .collect()
+    };
+    let limitations: Vec<&str> =
+        if assessment.coverage == Some("conditional") { vec![CONDITIONAL_COVERAGE] } else { vec![] };
+    let qualification = json!({
+        "status": if qualified { "qualified_in_scope" } else { "not_established" },
+        "familyRef": family_ref(), "studyRef": study_ref(), "coverage": assessment.coverage,
+        "outOfScope": assessment.out_of_scope, "limitations": limitations, "reasons": reasons,
+    });
+    let eligibility_reasons: Vec<String> = if qualified {
+        vec!["Adoção central de valor de mercado: pontual igual a C; intervalar com I e B separados e I∩B sem cobertura herdada. Preço, IP e arbitramento seguem recusados.".into()]
+    } else {
+        reasons.clone()
+    };
+    let eligibility = json!({"precision":qualified,"pointAdoption":qualified,
+        "intervalAdoption":qualified,"reportConclusion":qualified,"reasons":eligibility_reasons});
+    if qualified {
+        let grade = calculated["precision"]["candidateGrade"].clone();
+        calculated["precision"] = json!({"state":"qualified","candidateGrade":grade,
+            "qualifiedGrade":grade,"referenceId":"NBR2-9.3-Table5",
+            "reason":"Grau pela largura original de I; a interseção I∩B nunca melhora a precisão."});
+    }
+    (qualification, eligibility, qualified)
 }
 fn number(value: Option<f64>, reason: &str) -> Value {
     match value.filter(|value| value.is_finite()) {
@@ -332,32 +594,88 @@ fn calculate(evidence: &Value) -> Result<Value, EngineError> {
         "foundation":{"state":"pending","actualGrade":null,"favorableCeiling":null,"quantitativeComponents":evidence["normativeComponents"],"documentaryEvidence":"not_resolved_by_engine","reason":"Tabelas3/4 exigem itens/evidências/revisão reais; nenhuma pendência recebe condição favorável ou grau final."},
         "target":{"reference":reference,"priceBasis":evidence["preparation"]["priceBasis"],"correspondence":if reference["kind"]=="appraised_property" {"declared_same_property"}else{"unqualified_paradigm"},"conversion":"not_performed","reason":"Matemática na referência declarada; passagem paradigma/avaliando e conversão exigem contrato/evidência próprios, sem inversão presumida."}}))
 }
+/// The published outcome of one version over the calculated components: classification,
+/// qualification, eligibility and the (possibly qualified) components.
+fn outcome(version: Version, wire: &Value, mut calculated: Value) -> (Value, Value, Value, Value) {
+    match version {
+        Version::Historical => (
+            json!("limited_mean_interval"),
+            calculated,
+            json!(ScientificQualification::not_established()),
+            historical_eligibility(),
+        ),
+        Version::Current => {
+            let (qualification, eligibility, qualified) = qualify(wire, &mut calculated);
+            let classification =
+                if qualified { "qualified_mean_interval" } else { "limited_mean_interval" };
+            (json!(classification), calculated, qualification, eligibility)
+        }
+    }
+}
 pub fn execute(request: Request, mut wire: Value) -> Result<Value, EngineError> {
     let input_hash = hash(&wire)?;
     let subject = request.preparation.subject_id.clone();
+    let version = validate_selection(
+        &request.mean_interval_contract,
+        &request.family_ref,
+        &request.homogenization_contract,
+    )?;
     drop(request);
     let mut f2_wire = input(&wire);
     let f2_request = homogenization::prepare(&f2_wire)?;
     f2_wire = homogenization::execute(&f2_request, f2_wire)?;
     drop(f2_request);
-    let calculated = calculate(&f2_wire)?;
+    let (classification, calculated, qualification, eligibility) =
+        outcome(version, &wire, calculate(&f2_wire)?);
     let fields = wire.as_object_mut().expect("validated F5 object");
-    fields.insert("engine_version".into(), json!("4.0.0"));
+    fields.insert("engine_version".into(), json!(version.producer()));
     fields.insert("input_hash".into(), json!(input_hash));
     fields.insert("subject_property_id".into(), json!(subject));
-    fields.insert("classification".into(), json!("limited_mean_interval"));
+    fields.insert("classification".into(), classification);
     fields.insert("homogenizationEvidence".into(), f2_wire);
     fields.insert("meanInterval".into(), calculated);
-    fields.insert(
-        "scientificQualification".into(),
-        json!(ScientificQualification::not_established()),
-    );
-    fields.insert("eligibility".into(), eligibility());
+    fields.insert("scientificQualification".into(), qualification);
+    fields.insert("eligibility".into(), eligibility);
     Ok(wire)
+}
+/// The interval the adoption reads: the IC80 I, the field B and the admissible I∩B.
+#[derive(Clone, Copy, Debug)]
+pub struct Bounds {
+    pub lower: f64,
+    pub upper: f64,
+}
+/// What a qualified 1.1.0 result opens to central market-value adoption.
+#[derive(Clone, Debug)]
+pub struct Qualified {
+    pub center: f64,
+    pub interval: Bounds,
+    pub band: Bounds,
+    pub intersection: Bounds,
+    pub count: usize,
 }
 #[derive(Clone, Debug)]
 pub struct ResultMeaning {
     pub subject_property_id: String,
+    /// `Some` only for a 1.1.0 result inside the studied scope.
+    pub qualified: Option<Qualified>,
+    /// The named reasons when the result stays evidence.
+    pub reasons: Vec<String>,
+}
+fn bounds(component: &Value) -> Option<Bounds> {
+    Some(Bounds { lower: component["lower"].as_f64()?, upper: component["upper"].as_f64()? })
+}
+fn qualified(wire: &Value) -> Option<Qualified> {
+    if wire["eligibility"]["pointAdoption"] != true {
+        return None;
+    }
+    let mean = &wire["meanInterval"];
+    Some(Qualified {
+        center: mean["center"]["value"].as_f64()?,
+        interval: bounds(&mean["candidateInterval"])?,
+        band: bounds(&mean["profileBand"])?,
+        intersection: bounds(&mean["intersection"])?,
+        count: mean["count"].as_u64()? as usize,
+    })
 }
 pub fn recognize(wire: &Value) -> Result<ResultMeaning, EngineError> {
     const FIELDS: [&str; 16] = [
@@ -389,11 +707,11 @@ pub fn recognize(wire: &Value) -> Result<ResultMeaning, EngineError> {
     let family = FamilyRef::deserialize(&wire["family_ref"])?;
     let f2 = Contract::deserialize(&wire["homogenization_contract"])?;
     let scope = Scope::deserialize(&wire["scope"])?;
-    validate_selection(&selected, &family, &f2)?;
-    validate_scope(
-        &scope,
-        wire["preparation"]["canonicalSampleHash"].as_str().ok_or_else(inconsistent)?,
-    )?;
+    let version = validate_selection(&selected, &family, &f2)?;
+    let preparation = Preparation::deserialize(&wire["preparation"])?;
+    validate_scope(&scope, &preparation.canonical_sample_hash)?;
+    validate_sanitation(&scope, &preparation, version)?;
+    drop(preparation);
     let evidence = &wire["homogenizationEvidence"];
     for field in [
         "sources_contract",
@@ -419,16 +737,29 @@ pub fn recognize(wire: &Value) -> Result<ResultMeaning, EngineError> {
         }
     }
     let f2 = homogenization::recognize(evidence)?;
-    if wire["engine_version"] != "4.0.0"
-        || wire["classification"] != "limited_mean_interval"
+    let (classification, calculated, qualification, eligibility) =
+        outcome(version, wire, calculate(evidence)?);
+    if wire["engine_version"] != version.producer()
+        || wire["classification"] != classification
         || wire["subject_property_id"].as_str() != Some(f2.subject_property_id.as_str())
-        || wire["scientificQualification"] != json!(ScientificQualification::not_established())
-        || wire["eligibility"] != eligibility()
-        || !exact_calculation(&wire["meanInterval"], &calculate(evidence)?)?
+        || wire["scientificQualification"] != qualification
+        || wire["eligibility"] != eligibility
+        || !exact_calculation(&wire["meanInterval"], &calculated)?
     {
         return Err(inconsistent());
     }
-    Ok(ResultMeaning { subject_property_id: f2.subject_property_id })
+    let reasons = wire["eligibility"]["reasons"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .map(str::to_owned)
+        .collect();
+    Ok(ResultMeaning {
+        subject_property_id: f2.subject_property_id,
+        qualified: qualified(wire),
+        reasons,
+    })
 }
 fn exact_calculation(actual: &Value, expected: &Value) -> Result<bool, EngineError> {
     Ok(actual == expected && hash(actual)? == hash(expected)?)
@@ -457,8 +788,9 @@ pub(crate) fn document_evidence<'a>(
     if id != subject {
         return Err(invalid("Evidência documental F5 pertence a outro avaliando."));
     }
+    let qualified = wire["scientificQualification"]["status"] == "qualified_in_scope";
     Ok(DocumentEvidence {
-        status: "evidence_only_unqualified",
+        status: if qualified { "qualified_in_scope" } else { "evidence_only_unqualified" },
         subject_id: id,
         mean_interval_contract: &wire["mean_interval_contract"],
         family_ref: &wire["family_ref"],

@@ -94,6 +94,19 @@ pub fn require_framing_regime(
     Ok(())
 }
 
+/// A basis that opens only central adoption (qualified factor IC80, #47): the adopted value is
+/// the central estimate C itself, and no arbitration or field insufficiency is recorded.
+fn require_central(input: &DecisionInput, basis: &AdoptionBasis, value: Decimal) -> Result<()> {
+    if basis.central_only
+        && (value != decimal(basis.point_estimate)? || input.arbitration_insufficiency.is_some())
+    {
+        return Err(CoreError::invalid(
+            "No tratamento por fatores a adoção é central: o valor adotado é a média homogeneizada C; arbitramento não é suportado.",
+        ));
+    }
+    Ok(())
+}
+
 /// Grade III judgment: only the central tendency estimate of 9.2.1.1 can be adopted.
 pub fn requires_point_estimate(framing_review: &FramingReview) -> bool {
     framing_review.document["framing"]["final_grade"] == "III"
@@ -118,6 +131,7 @@ pub fn build_decision_document(
 
     let (subject, basis) = adoption_target(frozen, input.subject_id)?;
     require_framing_regime(frozen, framing_review)?;
+    require_central(input, &basis, value)?;
     let arbitration = arbitration_record(input, &basis, value, framing_review)?;
 
     let framing_review_value = if let Some(review) = framing_review {

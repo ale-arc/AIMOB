@@ -408,9 +408,13 @@ export const factorSanitationPreviewResultSchema=openStruct({
 export type FactorSanitationPreviewResult=typeof factorSanitationPreviewResultSchema.Type;
 /** A factors execution is the historical treatment, the canonical preparation, the limited
  * homogenization over that preparation or the read-only Chauvenet preview over it. */
-/** Current IC80 candidate contract and family (urban-factor-mean-interval 1.0.0, producer 4.0.0). */
-export const factorMeanIntervalContract={version:'1.0.0',sha256:'6673790e59589fea74975645906c6687ef6bb02a925d4f713c7fe8c3602a44de'} as const;
-export const factorMeanIntervalFamily={familyId:'student-mean-ic80-candidate',familyVersion:'1.0.0',familyHash:'3089f4820c118b60007abac6087ef580cb86e2aaf4860e505b9ba2846eb3d52a'} as const;
+/** Current IC80 contract and family (urban-factor-mean-interval 1.1.0, producer 4.1.0, #47):
+ * qualified inside the studied scope, evidence outside it. */
+export const factorMeanIntervalContract={version:'1.1.0',sha256:'aae924ddba94d0906032413d7dfd79d2cbb0757017bc776075777ac5d10153f0'} as const;
+export const factorMeanIntervalFamily={familyId:'student-mean-ic80-candidate',familyVersion:'1.1.0',familyHash:'abb73018a15da6d346c03759e788990cf4c0856d8256b663929117e8ea44946a'} as const;
+/** Contract 1.0.0, read only as prior to the qualification: never promoted. */
+export const factorMeanIntervalHistoricalContract={version:'1.0.0',sha256:'6673790e59589fea74975645906c6687ef6bb02a925d4f713c7fe8c3602a44de'} as const;
+export const factorMeanIntervalHistoricalFamily={familyId:'student-mean-ic80-candidate',familyVersion:'1.0.0',familyHash:'3089f4820c118b60007abac6087ef580cb86e2aaf4860e505b9ba2846eb3d52a'} as const;
 /** Explicit selection of the IC80 candidate; the professional names both, nothing is default. */
 export const factorMeanIntervalSelection={contract:factorMeanIntervalContract,familyRef:factorMeanIntervalFamily} as const;
 export type FactorMeanIntervalSelection=typeof factorMeanIntervalSelection;
@@ -426,17 +430,22 @@ function meanIntervalState(component:{state:'computed'|'unavailable';lower:numbe
 }
 export const factorMeanIntervalIntervalSchema=openStruct(meanIntervalFields).check(Schema.makeFilter(meanIntervalState));
 const factRefSchema=openStruct({id:Schema.String,hash:Schema.String});
-/** IC80 candidate of the arithmetic mean over the current homogenization: evidence only, never
- * a precision grade, a point or interval adoption, or a report conclusion. */
+const contractOf=(contract:{version:string;sha256:string})=>openStruct({version:Schema.Literal(contract.version),sha256:Schema.Literal(contract.sha256)});
+const familyOf=(family:{familyId:string;familyVersion:string;familyHash:string})=>openStruct({familyId:Schema.Literal(family.familyId),familyVersion:Schema.Literal(family.familyVersion),familyHash:Schema.Literal(family.familyHash)});
+const precisionGrade=Schema.Literals(['III','II','I','not_enquadrado']);
+/** IC80 of the arithmetic mean over the current homogenization. A 1.0.0 result is evidence only;
+ * a 1.1.0 result opens precision, central adoption and the report conclusion only when the
+ * engine qualified it inside the studied scope, and all of them together. */
 export const factorMeanIntervalResultSchema=openStruct({
   sources_contract:factorSourcesContractSchema,
   homogenization_contract:openStruct({version:Schema.Literal(factorHomogenizationContract.version),sha256:Schema.Literal(factorHomogenizationContract.sha256)}),
-  mean_interval_contract:openStruct({version:Schema.Literal(factorMeanIntervalContract.version),sha256:Schema.Literal(factorMeanIntervalContract.sha256)}),
-  family_ref:openStruct({familyId:Schema.Literal(factorMeanIntervalFamily.familyId),familyVersion:Schema.Literal(factorMeanIntervalFamily.familyVersion),familyHash:Schema.Literal(factorMeanIntervalFamily.familyHash)}),
+  mean_interval_contract:Schema.Union([contractOf(factorMeanIntervalContract),contractOf(factorMeanIntervalHistoricalContract)]),
+  family_ref:Schema.Union([familyOf(factorMeanIntervalFamily),familyOf(factorMeanIntervalHistoricalFamily)]),
   scope:openStruct({currentHead:openStruct({appraisalId:Schema.String,revision:Schema.Int,documentHash:Schema.String,canonicalSampleHash:Schema.String}),
-    actRefs:Schema.Array(factRefSchema),receiptRefs:Schema.Array(factRefSchema),factorTreatment:Schema.Literal('not_established')}),
+    actRefs:Schema.Array(factRefSchema),receiptRefs:Schema.Array(factRefSchema),factorTreatment:Schema.Literals(['not_established','engine_assessed']),
+    sanitation:Schema.optional(openStruct({kind:Schema.Literals(['none','chauvenet_confirmed_prefix','out_of_scope'])}))}),
   preparation:factorFrozenPreparationSchema,attribute_units:Schema.Record(Schema.String,Schema.String),text_keys:ids,
-  engine_version:Schema.Literal('4.0.0'),input_hash:Schema.String,subject_property_id:Schema.String,classification:Schema.Literal('limited_mean_interval'),
+  engine_version:Schema.Literals(['4.0.0','4.1.0']),input_hash:Schema.String,subject_property_id:Schema.String,classification:Schema.Literals(['limited_mean_interval','qualified_mean_interval']),
   homogenizationEvidence:factorHomogenizationResultSchema,
   meanInterval:openStruct({
     state:Schema.Literals(['computed_limited','input_unavailable','insufficient','degenerate','numerically_unavailable']),count:Schema.Natural,activeIds:ids,
@@ -445,15 +454,28 @@ export const factorMeanIntervalResultSchema=openStruct({
     profileBand:factorMeanIntervalIntervalSchema,
     intersection:openStruct({...meanIntervalFields,inheritsCoverage:Schema.Literal(false)}).check(Schema.makeFilter(meanIntervalState)),
     originalRelativeWidthPercent:factorMeanIntervalNumberSchema,
-    precision:openStruct({state:Schema.Literal('not_qualified'),candidateGrade:Schema.NullOr(Schema.Literals(['III','II','I','not_enquadrado'])),qualifiedGrade:Schema.Null,referenceId:Schema.String,reason:Schema.String}),
+    precision:openStruct({state:Schema.Literals(['not_qualified','qualified']),candidateGrade:Schema.NullOr(precisionGrade),qualifiedGrade:Schema.NullOr(precisionGrade),referenceId:Schema.String,reason:Schema.String}),
     foundation:openStruct({state:Schema.Literal('pending'),actualGrade:Schema.Null,favorableCeiling:Schema.Null,documentaryEvidence:Schema.Literal('not_resolved_by_engine'),reason:Schema.String}),
     target:openStruct({correspondence:Schema.Literals(['declared_same_property','unqualified_paradigm']),conversion:Schema.Literal('not_performed'),reason:Schema.String}),
   }),
-  scientificQualification:openStruct({status:Schema.Literal('not_established'),reasons}),
-  eligibility:openStruct({precision:Schema.Literal(false),pointAdoption:Schema.Literal(false),intervalAdoption:Schema.Literal(false),reportConclusion:Schema.Literal(false),reasons}),
+  scientificQualification:openStruct({status:Schema.Literals(['not_established','qualified_in_scope']),coverage:Schema.optional(Schema.NullOr(Schema.Literals(['nominal','conditional']))),
+    outOfScope:Schema.optional(Schema.Array(Schema.String)),limitations:Schema.optional(Schema.Array(Schema.String)),reasons}),
+  eligibility:openStruct({precision:Schema.Boolean,pointAdoption:Schema.Boolean,intervalAdoption:Schema.Boolean,reportConclusion:Schema.Boolean,reasons}),
 }).check(Schema.makeFilter(result=>{
   const same=(left:readonly string[],right:readonly string[])=>left.length===right.length&&left.every((id,index)=>id===right[index]);
-  const {homogenizationEvidence:evidence,meanInterval:mean}=result;
+  const {homogenizationEvidence:evidence,meanInterval:mean,eligibility}=result;
+  const current=result.mean_interval_contract.version===factorMeanIntervalContract.version;
+  if(result.family_ref.familyVersion!==result.mean_interval_contract.version||result.engine_version!==(current?'4.1.0':'4.0.0')
+    ||result.scope.factorTreatment!==(current?'engine_assessed':'not_established')||(result.scope.sanitation===undefined)===current)
+    return 'Contrato, família, produtor e escopo do IC80 precisam ser da mesma versão.';
+  const qualified=current&&result.scientificQualification.status==='qualified_in_scope';
+  if(!current&&result.scientificQualification.status!=='not_established')
+    return 'Resultado anterior à qualificação nunca é promovido.';
+  if([eligibility.precision,eligibility.pointAdoption,eligibility.intervalAdoption,eligibility.reportConclusion].some(flag=>flag!==qualified)
+    ||result.classification!==(qualified?'qualified_mean_interval':'limited_mean_interval')
+    ||mean.precision.state!==(qualified?'qualified':'not_qualified')
+    ||mean.precision.qualifiedGrade!==(qualified?mean.precision.candidateGrade:null))
+    return 'Precisão, adoção e conclusão só se abrem juntas, com o IC80 qualificado e a precisão de I.';
   if(evidence.engine_version!=='2.1.1'||result.subject_property_id!==result.preparation.subjectId||result.subject_property_id!==evidence.subject_property_id)
     return 'IC80 exige a evidência corrente do mesmo avaliando e da preparação congelada.';
   if(result.scope.currentHead.canonicalSampleHash!==result.preparation.canonicalSampleHash||mean.count!==mean.activeIds.length||!same(mean.activeIds,evidence.analysis.activeIds))
@@ -464,7 +486,7 @@ export type FactorMeanIntervalResult=typeof factorMeanIntervalResultSchema.Type;
 export const factorsExecutionResultSchema=Schema.Union([factorPreparationResultSchema,factorHomogenizationResultSchema,factorSanitationPreviewResultSchema,factorMeanIntervalResultSchema,factorsMethodResultSchema]);
 type FactorsExecutionResult=FactorsMethodResult|FactorPreparationResult|FactorHomogenizationResult|FactorSanitationPreviewResult|FactorMeanIntervalResult;
 export function isFactorMeanInterval(result:FactorsExecutionResult):result is FactorMeanIntervalResult{
-  return result.classification==='limited_mean_interval';
+  return result.classification==='limited_mean_interval'||result.classification==='qualified_mean_interval';
 }
 export function isFactorSanitationPreview(result:FactorsExecutionResult):result is FactorSanitationPreviewResult{
   return result.classification==='sanitation_preview';

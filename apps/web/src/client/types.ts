@@ -660,7 +660,7 @@ export interface AimobClient {
     expectedRevision: number,
     selection: FactorSanitationPreviewSelection,
   ): Promise<RuntimeExecution>;
-  /** IC80 candidato da média: contrato e família explícitos; evidência, nunca adoção. */
+  /** IC80 da média: contrato e família explícitos; qualificado no escopo do estudo abre a adoção central (#47). */
   runFactorMeanInterval(
     appraisalId: string,
     expectedRevision: number,
@@ -681,20 +681,20 @@ export interface AimobClient {
   factorDocumentaryFraming(executionId: string): Promise<FactorDocumentaryFraming>;
   /** Magnitudes candidatas do IC80 na mesma referência congelada; nada é gravado. */
   factorValueConversion(executionId: string): Promise<FactorValueConversion>;
-  /** Memória de evidências do IC80 selado, uma por chave; nunca conclui o laudo. */
+  /** Memória de evidências do IC80 selado, uma por chave; segue rascunho de evidência, nunca conclui o laudo. */
   generateFactorDocument(
     executionId: string,
     subjectId: string,
     idempotencyKey: string,
   ): Promise<FactorDocument>;
   listFactorDocuments(appraisalId: string): Promise<FactorDocument[]>;
-  /** O que falta à memória; sempre bloqueada. */
+  /** O que falta à memória: revisão, fundamentação, precisão e decisão responsável; nunca publicável. */
   factorDocumentReadiness(documentId: string): Promise<FactorDocumentReadiness>;
   exportFactorDocumentDocx(
     documentId: string,
     destinationPath?: string | null,
   ): Promise<ExportReportResult>;
-  /** Domínio de adoção central do IC80; sempre bloqueado, sem valor nem intervalo. */
+  /** Domínio de adoção central do IC80: C como pontual, I, B e I∩B apartados; bloqueado fora do escopo. */
   factorAdoptionDomain(
     appraisalId: string,
     intent: FactorAdoptionIntent,

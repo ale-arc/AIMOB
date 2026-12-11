@@ -115,13 +115,36 @@ function FactorDocumentItem({ client, document }: { client: AimobClient; documen
   );
 }
 
+type Limits = { state?: unknown; lower?: unknown; upper?: unknown };
+const number = (value: unknown) =>
+  typeof value === 'number' ? value.toLocaleString('pt-BR', { maximumFractionDigits: 2 }) : '—';
+const range = (limits: unknown) => {
+  const { state, lower, upper } = (limits ?? {}) as Limits;
+  return state === 'computed' ? `[${number(lower)}; ${number(upper)}]` : 'indisponível';
+};
+
+/** Central adoption of the IC80 (#47): C as the point; I, B and I∩B apart, without coverage on I∩B. */
 function AdoptionDomain({ domain }: { domain: FactorAdoptionDomain }) {
+  const evaluation = domain.evaluationInterval;
   return (
     <div aria-label="Domínio de adoção central">
-      <p>
-        Adoção central bloqueada: nenhum valor, intervalo de avaliação ou probabilidade é
-        atribuído ao IC80 da média.
-      </p>
+      {domain.eligible ? (
+        <>
+          <p>Adoção central elegível: valor de mercado igual a C = {number(domain.adoptedValue)}.</p>
+          {evaluation && (
+            <ul aria-label="Avaliação intervalar">
+              <li>IC80 da média (I): {range(evaluation.confidenceInterval)}</li>
+              <li>Campo de arbítrio (B): {range(evaluation.profileBand)}</li>
+              <li>I∩B, sem cobertura de 80% herdada: {range(evaluation.admissible)}</li>
+            </ul>
+          )}
+        </>
+      ) : (
+        <p>
+          Adoção central bloqueada: nenhum valor, intervalo de avaliação ou probabilidade é
+          atribuído ao IC80 da média.
+        </p>
+      )}
       <ul>
         {domain.reasons.map(reason => (
           <li key={reason}>{reason}</li>
