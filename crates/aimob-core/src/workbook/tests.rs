@@ -413,6 +413,16 @@ fn refuses_a_package_that_declares_more_inflated_bytes_than_the_budget() {
 }
 
 #[test]
+fn a_long_url_copied_into_many_linked_cells_spends_the_text_budget() {
+    // 9,000 merged text cells under one 8,000-byte link would produce about 72 MB of text.
+    let url = format!("https://example.com/{}", "a".repeat(7_980));
+    let mut page = Page::new("Dados", &[&text("A1", "x")]).merge("A1:A9000");
+    page.links = vec![("A1:A9000", url.as_str())];
+    let error = read_workbook(&Book::new(vec![page]).file()).expect_err("texto").to_string();
+    assert!(error.contains("limite de células"), "{error}");
+}
+
+#[test]
 fn overlapping_links_spend_the_write_budget_instead_of_running_unbounded() {
     // A merge makes the grid 1,000 × 1,000; three links over all of it write 3 million cells.
     let page = Page::new("Dados", &[&text("A1", "x")]).merge("A1:ALL1000").linked(&[

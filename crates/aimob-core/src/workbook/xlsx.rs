@@ -151,8 +151,7 @@ fn sheet(
         }
     }
     let targets = link_index(&links, rows, columns, budget)?;
-    Ok(grid
-        .into_iter()
+    grid.into_iter()
         .enumerate()
         .map(|(row, cells)| {
             cells
@@ -161,11 +160,15 @@ fn sheet(
                 .map(|(column, content)| {
                     let url = targets[row * columns + column]
                         .map(|index| links[index as usize].1.as_str());
-                    with_link(content, url).trim().to_owned()
+                    let before = content.text.len();
+                    let text = with_link(content, url);
+                    // The URL copied into each linked cell is text produced like any other.
+                    budget.text(text.len() - before)?;
+                    Ok(text.trim().to_owned())
                 })
                 .collect()
         })
-        .collect())
+        .collect()
 }
 
 /// External links of the sheet: the region each covers and its URL, charged to the text budget.
