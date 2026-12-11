@@ -3,7 +3,7 @@
 //! profile, and the conclusion enters the case report; outside the studied scope the interval
 //! stays evidence with its named reason.
 
-mod factor_case;
+use crate::factor_case;
 
 use aimob_core::{
     Appraisal, DecisionInput, LocalProfileInput,

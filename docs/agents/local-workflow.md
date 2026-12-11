@@ -34,6 +34,14 @@ A implementação é um agregador simples dos comandos atuais. A [ADR 0040](../a
 
 O `rust:test` roda `cargo nextest run`, que executa os binários de teste em paralelo e cada teste num processo próprio, e depois `cargo test --doc`, porque o nextest não roda doctests. Instale com `cargo install --locked cargo-nextest`. Para um crate ou um teste só, `cargo nextest run -p aimob-engine <filtro>`; o `cargo test` continua funcionando para diagnóstico.
 
+Os testes de integração de cada crate formam um binário só, `tests/integration.rs`, que declara cada arquivo de `tests/` como `mod` (`autotests = false` no `Cargo.toml`). Com um binário por arquivo, eram cerca de 70 binários, e cada um ligava o crate e todas as dependências de novo. Depois de uma mudança no `aimob-core`, o build dos testes gastava 772s de CPU (58s de relógio numa máquina de 20 núcleos); com um binário por crate, gasta 66s (24s). Um arquivo novo em `tests/` entra como `mod` em `tests/integration.rs`, e o teste `every_test_file_is_a_module_of_this_binary` reprova se faltar. Para rodar um arquivo só, filtre pelo nome do módulo: `cargo nextest run -p aimob-core backup_integration`, ou `cargo test -p aimob-core --test integration backup_integration`.
+
+O `rust:reference` compila o exemplo `reference-command` com `--workspace`, e a campanha o executa sem `-p`. Assim as features das dependências são as mesmas do build dos testes, que já compila o exemplo. Com `-p aimob-core`, as dependências compartilhadas com o desktop mudavam de features e recompilavam: de 46s a 85s por execução na CI.
+
+### Prioridade de CPU
+
+O `verify:local` baixa a própria prioridade para abaixo do normal, e todo processo que ele abre herda a prioridade baixa: cargo, nextest, bun, tsc. A máquina continua respondendo durante o gate, que só perde CPU quando outro programa a pede. `AIMOB_GATE_PRIORITY=normal` desliga isso. Com `sccache`, quem roda o `rustc` é o servidor do cache, que fica com a prioridade de quem o iniciou. Se ele já estava rodando, a compilação segue na prioridade normal.
+
 O perfil dev compila as dependências com `opt-level = 2` e o `aimob-engine` com `opt-level = 1` ([Cargo.toml](../../Cargo.toml)). Os testes de fatores são cálculo puro e ficavam metade do tempo da suíte sem otimização. A troca de perfil recompila as dependências uma vez.
 
 ### Testes JS em paralelo

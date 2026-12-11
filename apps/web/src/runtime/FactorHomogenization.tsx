@@ -1,4 +1,12 @@
 import type { FactorDispersion, FactorHomogenizationResult } from '@aimob/contracts';
+import { FactorPreparationMemory, IdentityTable } from './FactorFrozenMemory';
+import {
+  contractText,
+  eligibilityText,
+  QUALIFICATION_NOT_ESTABLISHED,
+  textKeysText,
+  unitsText,
+} from './factor-labels';
 import { formatNumeric } from './numeric-format';
 
 const decimal = (value: string) => value.replace('.', ',');
@@ -18,14 +26,14 @@ function DispersionTable({
         <caption>{title}</caption>
         <thead>
           <tr>
-            <th>Condição</th>
-            <th>Comparáveis</th>
-            <th>n</th>
-            <th>Média ({unit})</th>
-            <th>Variância amostral ({unit})²</th>
-            <th>Desvio-padrão amostral ({unit})</th>
-            <th>Coeficiente de variação (%)</th>
-            <th>Estado e motivos</th>
+            <th scope="col">Condição</th>
+            <th scope="col">Comparáveis</th>
+            <th scope="col">n</th>
+            <th scope="col">Média ({unit})</th>
+            <th scope="col">Variância amostral ({unit})²</th>
+            <th scope="col">Desvio-padrão amostral ({unit})</th>
+            <th scope="col">Coeficiente de variação (%)</th>
+            <th scope="col">Estado e motivos</th>
           </tr>
         </thead>
         <tbody>
@@ -104,14 +112,14 @@ export function FactorHomogenizationEvidence({ result }: { result: FactorHomogen
             <caption>Memória por comparável ({unit})</caption>
             <thead>
               <tr>
-                <th>Comparável</th>
-                <th>Preço original</th>
-                <th>Oferta individual</th>
-                <th>Preço após oferta</th>
-                <th>Parcelas, efeito isolado e fonte</th>
-                <th>M aditivo sem oferta</th>
-                <th>Multiplicador com oferta</th>
-                <th>Preço homogeneizado</th>
+                <th scope="col">Comparável</th>
+                <th scope="col">Preço original</th>
+                <th scope="col">Oferta individual</th>
+                <th scope="col">Preço após oferta</th>
+                <th scope="col">Parcelas, efeito isolado e fonte</th>
+                <th scope="col">M aditivo sem oferta</th>
+                <th scope="col">Multiplicador com oferta</th>
+                <th scope="col">Preço homogeneizado</th>
               </tr>
             </thead>
             <tbody>
@@ -253,11 +261,29 @@ export function FactorHomogenizationEvidence({ result }: { result: FactorHomogen
       </p>
       <details>
         <summary>Identidade e memória integral</summary>
-        <p>
-          Contrato {result.homogenization_contract.version} ·{' '}
-          {result.homogenization_contract.sha256} · entrada {result.input_hash}.
-        </p>
-        <pre className="runtime-json">{JSON.stringify(result, null, 2)}</pre>
+        <IdentityTable
+          caption="Identidade da homogeneização"
+          rows={[
+            ['Motor', result.engine_version],
+            ['Contrato da homogeneização', contractText(result.homogenization_contract)],
+            ['Contrato de fontes', contractText(result.sources_contract)],
+            ['Entrada', result.input_hash],
+            ['Avaliando', result.subject_property_id],
+            ['Classificação', 'Homogeneização limitada'],
+            ['Qualificação científica', QUALIFICATION_NOT_ESTABLISHED],
+            [
+              'Elegibilidade',
+              eligibilityText([
+                ['Homogeneização', result.eligibility.homogenization],
+                ['Precisão', result.eligibility.precision],
+                ['Adoção', result.eligibility.adoption],
+              ]),
+            ],
+            ['Unidades dos atributos', unitsText(result.attribute_units)],
+            ['Atributos textuais', textKeysText(result.text_keys)],
+          ]}
+        />
+        <FactorPreparationMemory preparation={preparation} units={result.attribute_units} />
       </details>
     </section>
   );

@@ -7,7 +7,7 @@
 //!   every key in it is one the command reads, so a renamed parameter fails here and not in the
 //!   webview.
 
-mod wire;
+use crate::wire;
 
 use aimob_desktop::state::DesktopState;
 use serde_json::{Map, Value, json};

@@ -11,7 +11,7 @@
 //! Identity values are replaced by deterministic stand-ins of the same form (UUID, SHA-256,
 //! RFC 3339 timestamp, temporary path), so the committed file changes only when the wire shape or
 //! the calculated content changes. A divergence fails the test; regenerate with
-//! `AIMOB_UPDATE_WIRE_FIXTURES=1 cargo test -p aimob-desktop --test desktop_ipc_integration`.
+//! `AIMOB_UPDATE_WIRE_FIXTURES=1 cargo test -p aimob-desktop --test integration full_offline_journey`.
 #![allow(dead_code)]
 
 pub mod probe;

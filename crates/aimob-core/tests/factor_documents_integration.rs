@@ -2,7 +2,7 @@
 //! execution, re-verified on every read, and never concludes by itself; readiness and the
 //! adoption domain follow the qualification of #47.
 
-mod factor_case;
+use crate::factor_case;
 
 use aimob_core::{
     LocalProfileInput,
