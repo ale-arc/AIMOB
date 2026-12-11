@@ -16,6 +16,7 @@ export type RemovableField =
   | 'incomeSchedule'
   | 'incomeCapitalization'
   | 'incomeDcf'
+  | 'involutive'
   | 'costComposition';
 
 export type DocumentChange = (patch: DocumentPatch, remove?: RemovableField) => void;

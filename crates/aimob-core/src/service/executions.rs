@@ -46,6 +46,13 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
         crate::income_dcf::valuation(&document)
     }
 
+    /// Solves the land value of the involutive method declared in an exact sealed revision;
+    /// nothing is stored.
+    pub fn involutive(&self, id: Uuid, revision: i32) -> Result<crate::involutive::Valuation> {
+        let document = self.load_sealed_document(id, revision)?;
+        crate::involutive::valuation(&document)
+    }
+
     /// Composes the improvement reproduction cost declared in an exact sealed revision; nothing
     /// is stored.
     pub fn cost_reproduction(

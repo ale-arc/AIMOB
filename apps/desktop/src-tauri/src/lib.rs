@@ -36,6 +36,7 @@ pub fn build_app() -> tauri::Builder<tauri::Wry> {
                     "falha ao abrir os dados locais do aplicativo"
                 );
             })?;
+            state.sweep_orphans_in_background();
             app.manage(state);
             Ok(())
         })
@@ -61,6 +62,7 @@ pub fn invoke_handler<R: tauri::Runtime>()
         commands::appraisals::income_schedule,
         commands::appraisals::income_capitalization,
         commands::appraisals::income_dcf,
+        commands::appraisals::involutive,
         commands::cost::cost_reproduction,
         commands::cost::preview_cost_source_import,
         commands::sample::preview_sample_import,
