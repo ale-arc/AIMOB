@@ -42,8 +42,9 @@ export const incomeResidualSchema = Schema.Union([
 ]);
 export const incomeDcfSchema = Schema.Struct({ residual: incomeResidualSchema });
 
-const contractSchema = Schema.Struct({ version: Schema.String, sha256 });
-const amountSchema = Schema.Struct({ exact: exactDecimal, display2: exactDecimal });
+export const contractSchema = Schema.Struct({ version: Schema.String, sha256 });
+export const incomeAmountSchema = Schema.Struct({ exact: exactDecimal, display2: exactDecimal });
+const amountSchema = incomeAmountSchema;
 const signSchema = Schema.Literals(['positive', 'zero', 'negative']);
 /** Grandeza publicada do DCF: valor, sinal sustentado e limite de erro absoluto declarado. */
 export const publishedSchema = Schema.Struct({
@@ -80,31 +81,45 @@ const residualFormationSchema = Schema.Union([
   Schema.Struct({ kind: Schema.Literal('none_justified'), statement: Schema.String }),
 ]);
 
+/** Política numérica do desconto mensal racional, comum ao DCF e ao involutivo. */
+export const dcfPrecisionSchema = Schema.Struct({
+  income: Schema.Struct({
+    arithmetic: contractSchema,
+    authoritative: Schema.String,
+    display: Schema.String,
+    divisionPolicy: Schema.String,
+  }),
+  rational: Schema.String,
+  rootScale: Schema.Int,
+  maxIntermediateBits: Schema.Int,
+});
+/** Taxa de desconto como declarada e suas equivalentes efetivas mensal e anual. */
+export const discountRateViewSchema = Schema.Struct({
+  declared: declaredRateSchema,
+  nonpositive: Schema.Boolean,
+  effectiveMonthly: publishedSchema,
+  effectiveAnnual: publishedSchema,
+  conversion: Schema.Literals(['exact_rational', 'algebraic_root_bracket']),
+  rootScale: Schema.Int,
+});
+/** Residual realizado no fim de H, com o fator do último fluxo e separado dele. */
+export const residualLineSchema = Schema.Struct({
+  month: Schema.Int,
+  instant: civilDate,
+  discountExponentMonths: Schema.Int,
+  formation: residualFormationSchema,
+  discountFactor: publishedSchema,
+  presentValue: publishedSchema,
+});
+
 /** DCF conferido pelo núcleo; o valor sai com todas as recusas que se aplicam. */
 export const incomeDcfValuationSchema = Schema.Struct({
   contract: contractSchema,
   scheduleContract: contractSchema,
-  precision: Schema.Struct({
-    income: Schema.Struct({
-      arithmetic: contractSchema,
-      authoritative: Schema.String,
-      display: Schema.String,
-      divisionPolicy: Schema.String,
-    }),
-    rational: Schema.String,
-    rootScale: Schema.Int,
-    maxIntermediateBits: Schema.Int,
-  }),
+  precision: dcfPrecisionSchema,
   monetaryBasis: monetaryBasisSchema,
   horizonMonths: Schema.Int,
-  discountRate: Schema.Struct({
-    declared: declaredRateSchema,
-    nonpositive: Schema.Boolean,
-    effectiveMonthly: publishedSchema,
-    effectiveAnnual: publishedSchema,
-    conversion: Schema.Literals(['exact_rational', 'algebraic_root_bracket']),
-    rootScale: Schema.Int,
-  }),
+  discountRate: discountRateViewSchema,
   periods: Schema.Array(
     Schema.Struct({
       month: Schema.Int,
@@ -116,14 +131,7 @@ export const incomeDcfValuationSchema = Schema.Struct({
       presentValue: publishedSchema,
     }),
   ),
-  residual: Schema.Struct({
-    month: Schema.Int,
-    instant: civilDate,
-    discountExponentMonths: Schema.Int,
-    formation: residualFormationSchema,
-    discountFactor: publishedSchema,
-    presentValue: publishedSchema,
-  }),
+  residual: residualLineSchema,
   reconciliation: Schema.Struct({
     flowsPresentValue: publishedSchema,
     residualPresentValue: publishedSchema,
@@ -141,3 +149,5 @@ export type IncomeResidual = typeof incomeResidualSchema.Type;
 export type IncomeExitExpense = typeof incomeExitExpenseSchema.Type;
 export type IncomeDcfRefusal = typeof incomeDcfRefusalSchema.Type;
 export type IncomeDcfValuation = typeof incomeDcfValuationSchema.Type;
+export type IncomePublished = typeof publishedSchema.Type;
+export type IncomeResidualLine = typeof residualLineSchema.Type;

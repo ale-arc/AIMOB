@@ -10,6 +10,7 @@ import { FactorSourceLibrary } from '../FactorSources';
 import { IncomeCapitalizationEditor, IncomeCapitalizationRead } from '../IncomeCapitalization';
 import { IncomeDcfEditor, IncomeDcfRead } from '../IncomeDcf';
 import { IncomeScheduleEditor, IncomeScheduleRead } from '../IncomeSchedule';
+import { InvolutiveEditor, InvolutiveRead } from '../Involutive';
 import { InferenceScopeEditor } from '../InferenceScope';
 import { ModelSearchConfigEditor } from '../ModelSearchConfig';
 import { ModelSearchRun } from '../ModelSearchRun';
@@ -271,6 +272,18 @@ export function ModelsStep({
           onRemove={() => change({}, 'incomeDcf')}
         />
         <IncomeDcfRead client={client} appraisal={appraisal} dirty={dirty} />
+      </section>
+      <section className="runtime-card">
+        <h2>Involutivo</h2>
+        <InvolutiveEditor
+          key={`involutive:${appraisal.id}:${appraisal.revision}`}
+          value={document.involutive}
+          document={document}
+          disabled={!canEdit}
+          onChange={involutive => change({ involutive })}
+          onRemove={() => change({}, 'involutive')}
+        />
+        <InvolutiveRead client={client} appraisal={appraisal} dirty={dirty} />
       </section>
       <section className="runtime-card">
         <h2>Custo</h2>
