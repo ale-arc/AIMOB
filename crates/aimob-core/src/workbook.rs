@@ -3,6 +3,12 @@
 //! XLSX is read through `calamine` and the binary `.xls` (BIFF8) by the reader of this crate.
 //! Both deliver [`Workbook`] with one date rule, so sheet choice, mapping, validation and
 //! decisions stay unique in the core.
+//!
+//! The `.xls` stays out of `calamine` on purpose. For BIFF8, calamine reads every sheet at
+//! open and copies a shared string into each cell that points at it, so a small file can ask
+//! for gigabytes before any budget here sees a cell; and it does not expose the number formats,
+//! so the date rule of [`dates`] could not be applied. The BIFF8 reader charges each cell to the
+//! text budget as it reads and decides dates by that rule.
 use serde::{Deserialize, Serialize};
 
 mod dates;
