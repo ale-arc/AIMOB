@@ -1,5 +1,6 @@
 import { field, isRecord, text, type Json } from './json-read';
 import { formatNumeric } from './numeric-format';
+import { PublishedFields } from './PublishedFields';
 
 /**
  * Classical × robust comparison the framing dossier publishes (open JSON in the contract): one
@@ -59,24 +60,6 @@ function maximumText(value: Json): string {
     .join(' · ');
 }
 
-/** Flattened leaves (`a.b.0`) of the fields this panel has no column for. */
-function leaves(value: Json, path: string): [string, string][] {
-  if (Array.isArray(value)) return value.flatMap((item, index) => leaves(item, `${path}.${index}`));
-  if (isRecord(value))
-    return Object.entries(value).flatMap(([key, item]) => leaves(item, `${path}.${key}`));
-  const shown =
-    value === null || value === undefined
-      ? 'Indisponível: sem valor publicado'
-      : typeof value === 'number'
-        ? formatNumeric(value)
-        : typeof value === 'boolean'
-          ? value
-            ? 'sim'
-            : 'não'
-          : String(value);
-  return [[path, shown]];
-}
-
 function ComparisonTable({
   caption,
   header,
@@ -128,9 +111,7 @@ export function RobustComparisonTables({ comparison }: { comparison: Json }) {
   const items = (Array.isArray(comparison.items) ? comparison.items : []).filter(isRecord);
   const model = isRecord(comparison.model) ? comparison.model : undefined;
   const modelReason = text(comparison.model_reason) ?? P_UNPUBLISHED;
-  const others = Object.entries(comparison)
-    .filter(([key]) => !KNOWN.has(key))
-    .flatMap(([key, value]) => leaves(value, key));
+  const others = Object.fromEntries(Object.entries(comparison).filter(([key]) => !KNOWN.has(key)));
   return (
     <>
       <p>
@@ -175,20 +156,8 @@ export function RobustComparisonTables({ comparison }: { comparison: Json }) {
           {said(model.qualification, 'qualificação não publicada')}.
         </p>
       )}
-      {others.length > 0 && (
-        <div className="runtime-table-wrap">
-          <table>
-            <caption>Outros campos publicados</caption>
-            <tbody>
-              {others.map(([path, value]) => (
-                <tr key={path}>
-                  <th scope="row">{path}</th>
-                  <td>{value}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+      {Object.keys(others).length > 0 && (
+        <PublishedFields caption="Outros campos publicados" value={others} />
       )}
     </>
   );

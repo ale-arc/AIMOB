@@ -210,3 +210,18 @@ it('comparação histórica sem estimador nem itens diz o que falta e preserva o
   const others=screen.getByRole('table',{name:'Outros campos publicados'});
   expect(within(others).getByRole('rowheader',{name:'legacy_note'}).nextElementSibling).toHaveTextContent('Leitura anterior ao contrato.');
 });
+
+it('rótulo de item é cabeçalho de linha e valor ausente diz o motivo publicado',()=>{
+  const missing=structuredClone(evidence);
+  missing.subjects[0]!.precision.relative_width=null as unknown as number;
+  const frontier={variable:'area',value:900,sample_minimum:100,sample_maximum:500,extrapolated:true,representation_restriction_met:false,characteristic_limit_met:false,frontier_characteristic:null,frontier_value:null,value_variation_percent:null,unavailable_reason:'Fronteira fora do domínio amostral.'};
+  const {container}=render(<FramingPanel evidence={missing} projection={{...projection,extrapolation_reason:'Extrapolação sem variação simultânea.',extrapolations:[frontier]}} diagnostics={diagnosticsEvidence} subjectId={subject} executionId="execution-exact" resultHash="result-exact" snapshotHash="snapshot-exact" editable professional="P" registration="R" evidenceFiles={[]} transformed={false} onRecord={async()=>{}} />);
+  for(const header of container.querySelectorAll('th'))expect(header).toHaveAttribute('scope');
+  const items=screen.getByRole('table',{name:'Itens da Tabela 1'});
+  expect(within(items).getByRole('rowheader',{name:/2\. Dados efetivamente utilizados/})).toHaveAttribute('scope','row');
+  expect(screen.getByText(/amplitude Indisponível: Precisão exige IC de 80%/)).toBeVisible();
+  const frontiers=screen.getByRole('table',{name:'Fronteiras da projeção'});
+  expect(within(frontiers).getByRole('rowheader',{name:'area'}).closest('tr')).toHaveTextContent('Indisponível: Fronteira fora do domínio amostral.');
+  expect(screen.getByText(/Variação simultânea: Indisponível: Extrapolação sem variação simultânea\./)).toBeVisible();
+  expect(items).not.toHaveTextContent('—');
+});

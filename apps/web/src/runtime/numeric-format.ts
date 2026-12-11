@@ -9,3 +9,8 @@ export function formatNumeric(value: number | null, digits = 8): string {
       : { maximumFractionDigits: digits },
   );
 }
+
+/** A published number, or why it is unavailable (the reason the engine published, when it did). */
+export function formatOrReason(value: unknown, reason: string, digits = 8): string {
+  return typeof value === 'number' ? formatNumeric(value, digits) : `Indisponível: ${reason}`;
+}
