@@ -10,6 +10,8 @@
   },
   "rates": {
     "kinds": ["discount", "capitalization"],
+    "declaredInSchedule": ["discount"],
+    "capitalizationOwners": "direct_capitalization_urban-income-capitalization@1.0.0_and_exit_capitalization_of_the_urban-income-dcf@1.0.0_residual",
     "distinct": "discount_and_capitalization_are_separate_typed_premises_never_substituted",
     "value": "effective_rate_as_exact_decimal_string",
     "period": ["monthly", "annual"],

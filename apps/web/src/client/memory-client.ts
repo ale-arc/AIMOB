@@ -9,6 +9,7 @@ import type {
   FactorValueConversion,
   IncomeScheduleProjection,
   IncomeCapitalizationValuation,
+  IncomeDcfValuation,
   CostImportPreview,
   CostImportRequest,
   CostReproduction,
@@ -742,6 +743,14 @@ export class MemoryAimobClient implements AimobClient {
     }
     throw new AimobClientError(
       'Capitalização da renda indisponível sem motor conectado no cliente em memória.',
+      'unavailable',
+    );
+  }
+
+  async incomeDcf(appraisalId: string, revision: number): Promise<IncomeDcfValuation> {
+    if (this.overrides.incomeDcf) return this.overrides.incomeDcf(appraisalId, revision);
+    throw new AimobClientError(
+      'Fluxo de caixa descontado indisponível sem motor conectado no cliente em memória.',
       'unavailable',
     );
   }

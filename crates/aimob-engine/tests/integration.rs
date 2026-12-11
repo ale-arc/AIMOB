@@ -18,6 +18,7 @@ mod factors_contract;
 mod financial_contract;
 mod financial_decimal_contract;
 mod income_capitalization_contract;
+mod income_dcf_contract;
 mod income_schedule_contract;
 mod inference_scope_contract;
 mod least_squares_contract;

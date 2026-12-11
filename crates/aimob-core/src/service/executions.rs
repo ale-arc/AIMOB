@@ -39,6 +39,13 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
         crate::income_capitalization::valuation(&document)
     }
 
+    /// Discounts the income schedule and residual declared in an exact sealed revision; nothing
+    /// is stored.
+    pub fn income_dcf(&self, id: Uuid, revision: i32) -> Result<crate::income_dcf::Valuation> {
+        let document = self.load_sealed_document(id, revision)?;
+        crate::income_dcf::valuation(&document)
+    }
+
     /// Composes the improvement reproduction cost declared in an exact sealed revision; nothing
     /// is stored.
     pub fn cost_reproduction(

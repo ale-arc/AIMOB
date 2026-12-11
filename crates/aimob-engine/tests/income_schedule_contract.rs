@@ -16,8 +16,7 @@ fn wire(horizon: u32, flows: Vec<&str>) -> Value {
         "initialFlow":"-1500.005",
         "monthlyFlows":flows,
         "flowsSource":declared(),
-        "discountRate":{"value":"0.01","period":"monthly","regime":"real","source":declared()},
-        "capitalizationRate":{"value":"0.08","period":"annual","regime":"real","source":{"state":"pending","statement":"Pesquisa de taxas em curso."}}
+        "discountRate":{"value":"0.01","period":"monthly","regime":"real","source":{"state":"pending","statement":"Pesquisa de taxas em curso."}}
     })
 }
 
@@ -76,13 +75,11 @@ fn annual_consolidation_sums_months_and_keeps_the_initial_flow_apart() {
 }
 
 #[test]
-fn rates_stay_distinct_typed_and_on_the_same_regime() {
+fn the_discount_rate_is_typed_and_on_the_same_regime() {
     let projection = schedule(wire(1, vec!["1"])).project().unwrap();
     let discount = projection.rates.discount.unwrap();
-    let capitalization = projection.rates.capitalization.unwrap();
     assert_eq!((discount.value.as_str(), discount.nonpositive), ("0.01", false));
-    assert_eq!(capitalization.value, "0.08");
-    assert_eq!(projection.pending_premises, vec!["capitalizationRate"]);
+    assert_eq!(projection.pending_premises, vec!["discountRate"]);
     assert!(!projection.adoption_eligible);
     assert_eq!(projection.contract, contract());
     assert_eq!(projection.precision.arithmetic, decimal::contract());
@@ -103,9 +100,12 @@ fn rates_stay_distinct_typed_and_on_the_same_regime() {
     misplaced["discountRate"]["nonpositiveJustification"] = declared();
     assert!(schedule(misplaced).project().is_err(), "fundamentação sem taxa não positiva");
 
+    // A taxa de capitalização não é premissa do cronograma (R3): a da capitalização direta é da
+    // R2 e a de saída pertence ao residual do DCF.
     let mut capitalization = wire(1, vec!["1"]);
-    capitalization["capitalizationRate"]["value"] = json!("0");
-    assert!(schedule(capitalization).project().is_err());
+    capitalization["capitalizationRate"] = json!({"value":"0.08","period":"annual",
+        "regime":"real","source":declared()});
+    assert!(serde_json::from_value::<Schedule>(capitalization).is_err());
 }
 
 #[test]

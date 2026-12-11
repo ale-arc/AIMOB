@@ -31,8 +31,9 @@ type EditorProps = {
 
 /**
  * Premissas monetárias e cronograma de renda (R1). Valores e taxas ficam em texto decimal exato;
- * o núcleo confere tudo ao confirmar a revisão. A taxa de desconto e a de capitalização são
- * premissas distintas, sempre na mesma base real/nominal dos valores.
+ * o núcleo confere tudo ao confirmar a revisão. A taxa de desconto fica na mesma base real/nominal
+ * dos valores; a taxa de capitalização não é premissa do cronograma (é da capitalização direta e
+ * do residual do DCF).
  */
 export function IncomeScheduleEditor({ value, document, disabled, onChange, onRemove }: EditorProps) {
   const [flowsText, setFlowsText] = useState((value?.monthlyFlows ?? []).join('\n'));
@@ -62,16 +63,14 @@ export function IncomeScheduleEditor({ value, document, disabled, onChange, onRe
       monetaryBasis: { ...value.monetaryBasis, ...patch.monetaryBasis, baseDate: document.baseDate },
     });
   const setRegime = (regime: Regime) => {
-    const { discountRate, capitalizationRate } = value;
+    const { discountRate } = value;
     onChange({
       ...value,
       monetaryBasis: { ...value.monetaryBasis, regime, baseDate: document.baseDate },
       ...(discountRate ? { discountRate: { ...discountRate, regime } } : {}),
-      ...(capitalizationRate ? { capitalizationRate: { ...capitalizationRate, regime } } : {}),
     });
   };
   const discount = value.discountRate;
-  const capitalization = value.capitalizationRate;
   const flowCount = flowsText.split('\n').filter(line => line.trim()).length;
   return (
     <fieldset disabled={disabled} aria-label="Premissas de renda">
@@ -187,37 +186,6 @@ export function IncomeScheduleEditor({ value, document, disabled, onChange, onRe
           )}
         </>
       )}
-      <label>
-        <input
-          type="checkbox"
-          checked={Boolean(capitalization)}
-          onChange={event => {
-            const { capitalizationRate: _, ...rest } = value;
-            onChange(
-              event.target.checked
-                ? {
-                    ...rest,
-                    capitalizationRate: {
-                      value: '0.08',
-                      period: 'annual',
-                      regime: value.monetaryBasis.regime,
-                      source: pending('Taxa de capitalização a fundamentar.'),
-                    },
-                  }
-                : rest,
-            );
-          }}
-        />
-        Declarar taxa de capitalização
-      </label>
-      {capitalization && (
-        <RateFields
-          legend="Taxa de capitalização"
-          rate={capitalization}
-          evidence={evidence}
-          onChange={capitalizationRate => update({ capitalizationRate })}
-        />
-      )}
       <button type="button" onClick={onRemove}>
         Retirar premissas de renda
       </button>
@@ -238,8 +206,7 @@ export function IncomeScheduleProjectionView({ projection }: { projection: Incom
       <p>
         {projection.monetaryBasis.currency}, data-base {projection.monetaryBasis.baseDate}, regime{' '}
         {regimeLabels[projection.monetaryBasis.regime].toLowerCase()}, {projection.horizonMonths}{' '}
-        mês(es). Taxa de desconto: {rateText(projection.rates.discount)}. Taxa de capitalização:{' '}
-        {rateText(projection.rates.capitalization)}.
+        mês(es). Taxa de desconto: {rateText(projection.rates.discount)}.
       </p>
       <div className="runtime-table-wrap">
         <table>

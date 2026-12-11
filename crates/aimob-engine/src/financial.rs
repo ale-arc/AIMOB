@@ -77,26 +77,6 @@ pub fn execute(method: &str, input: &Value) -> Result<Value> {
             components.insert("commercialization_factor", factor.to_string());
             checked(subtotal.checked_mul(factor))?
         }
-        "discounted_cash_flow" => {
-            let flows = input["annual_cash_flows"]
-                .as_array()
-                .filter(|items| !items.is_empty())
-                .ok_or("Informe ao menos um fluxo de caixa.")?;
-            let rate = amount(input, "annual_discount_rate")?;
-            let mut present = Decimal::ZERO;
-            for (index, flow) in flows.iter().enumerate() {
-                let value: Decimal = flow
-                    .as_str()
-                    .ok_or("Fluxo de caixa deve ser uma string decimal.")?
-                    .parse()
-                    .map_err(|_| "Fluxo de caixa inválido.")?;
-                let value = discount(value, rate, index as u64 + 1)?;
-                present = checked(present.checked_add(value))?;
-            }
-            let terminal = discount(optional(input, "terminal_value")?, rate, flows.len() as u64)?;
-            components.insert("discounted_terminal_value", money(terminal));
-            checked(present.checked_add(terminal))?
-        }
         "involutive" => {
             let gross = amount(input, "gross_development_value")?;
             let costs = amount(input, "development_costs")?;

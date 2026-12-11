@@ -236,6 +236,35 @@ pub struct Valuation {
     pub adoption_eligible: bool,
 }
 
+/// Renda capitalizada `numerator / rate` por `ratio::divide`, com numerador e denominador
+/// originais. Comum à capitalização direta e à capitalização de saída do residual (R3).
+pub(crate) fn capitalized(numerator: Decimal, rate: Decimal) -> Result<CapitalizedValue> {
+    let quotient = ratio::divide(numerator, rate)?;
+    let sign = if numerator.is_zero() {
+        Sign::Zero
+    } else if numerator.is_sign_negative() {
+        Sign::Negative
+    } else {
+        Sign::Positive
+    };
+    Ok(CapitalizedValue {
+        amount: quotient.value.to_string(),
+        display2: quotient.display,
+        sign,
+        representation: if quotient.exact {
+            Representation::ExactTerminating
+        } else {
+            Representation::RoundedDecimal
+        },
+        absolute_error_bound: if quotient.exact { "0" } else { "0.000000005" }.into(),
+        ratio: Ratio {
+            numerator: numerator.normalize().to_string(),
+            denominator: rate.normalize().to_string(),
+            policy: schedule::DIVISION_POLICY.into(),
+        },
+    })
+}
+
 fn nonnegative(value: &str, role: &str) -> Result<Decimal> {
     let amount = decimal::parse(value)?;
     if amount < Decimal::ZERO {
@@ -408,14 +437,7 @@ impl Capitalization {
             RatePeriod::Monthly => 1,
         };
         let numerator = decimal::mul(net, Decimal::from(months))?;
-        let quotient = ratio::divide(numerator, rate)?;
-        let sign = if numerator.is_zero() {
-            Sign::Zero
-        } else if numerator.is_sign_negative() {
-            Sign::Negative
-        } else {
-            Sign::Positive
-        };
+        let value = capitalized(numerator, rate)?;
         let pending = self.pending();
         let mut refusals = vec![Refusal::ContractNotQualified];
         if self.stabilization.state == SourceState::Pending {
@@ -424,7 +446,7 @@ impl Capitalization {
         if !pending.is_empty() {
             refusals.push(Refusal::PendingPremises);
         }
-        if sign != Sign::Positive {
+        if value.sign != Sign::Positive {
             refusals.push(Refusal::NonpositiveValue);
         }
         Ok(Valuation {
@@ -446,22 +468,7 @@ impl Capitalization {
                 months_capitalized: months,
                 capitalized_income: Amount::of(numerator)?,
             },
-            value: CapitalizedValue {
-                amount: quotient.value.to_string(),
-                display2: quotient.display,
-                sign,
-                representation: if quotient.exact {
-                    Representation::ExactTerminating
-                } else {
-                    Representation::RoundedDecimal
-                },
-                absolute_error_bound: if quotient.exact { "0" } else { "0.000000005" }.into(),
-                ratio: Ratio {
-                    numerator: numerator.normalize().to_string(),
-                    denominator: rate.normalize().to_string(),
-                    policy: schedule::DIVISION_POLICY.into(),
-                },
-            },
+            value,
             pending_premises: pending,
             refusals,
             adoption_eligible: false,
