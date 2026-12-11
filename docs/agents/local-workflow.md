@@ -19,6 +19,8 @@ As regras de escopo ficam em [`gate-scope.mjs`](../../scripts/agents/gate-scope.
 
 O gate padrão não roda o `rust:check`, que o `rust:clippy --all-targets` já cobre, nem o build de release (`rust:build`), que só pega erros do próprio perfil e custa mais de um minuto mesmo incremental. Use `bun run verify:local --release` antes de gerar uma versão ou quando a mudança mexer em perfil, `cfg` ou configuração de build. O `--e2e` já compila o app de release.
 
+Um gate aprovado registra a árvore que verificou e os passos que passaram ([`gate-stamp.mjs`](../../scripts/agents/gate-stamp.mjs)). A árvore é a da pasta de trabalho, com as mudanças não commitadas e os arquivos novos fora do `.gitignore`. Se a próxima chamada encontra a mesma árvore e só pede passos já aprovados, termina em menos de um segundo, sem rodar nada. É o caso do `pre-push` logo depois de um `verify:local` manual, que antes repetia o gate inteiro (47s numa medição). Qualquer arquivo mudado, um passo extra ainda não aprovado (`--release`, `--e2e`) ou `--fresh` roda o gate de novo. O registro mora no diretório Git da worktree, fora do repositório. Ele não vê o que fica fora da árvore, como `node_modules` e o toolchain instalado: depois de um `bun install` ou de trocar o toolchain sem mudar arquivo versionado, use `--fresh`.
+
 O comando é obrigatório no fluxo de publicação, e o hook `pre-push` que o executa é padrão. O hook barra o push; a CI do GitHub Actions repete as trilhas JS e Rust depois, em cada PR e na `main`.
 
 - O `postinstall` da raiz roda `hooks.mjs install --soft` a cada `bun install`. A instalação usa o diretório de hooks indicado pelo Git, sem modificar `core.hooksPath`, e por isso vale para a checkout principal e para todas as worktrees.
@@ -36,7 +38,9 @@ O `rust:test` roda `cargo nextest run`, que executa os binários de teste em par
 
 Os testes de integração de cada crate formam um binário só, `tests/integration.rs`, que declara cada arquivo de `tests/` como `mod` (`autotests = false` no `Cargo.toml`). Com um binário por arquivo, eram cerca de 70 binários, e cada um ligava o crate e todas as dependências de novo. Depois de uma mudança no `aimob-core`, o build dos testes gastava 772s de CPU (58s de relógio numa máquina de 20 núcleos); com um binário por crate, gasta 66s (24s). Um arquivo novo em `tests/` entra como `mod` em `tests/integration.rs`, e o teste `every_test_file_is_a_module_of_this_binary` reprova se faltar. Para rodar um arquivo só, filtre pelo nome do módulo: `cargo nextest run -p aimob-core backup_integration`, ou `cargo test -p aimob-core --test integration backup_integration`.
 
-O `rust:reference` compila o exemplo `reference-command` com `--workspace`, e a campanha o executa sem `-p`. Assim as features das dependências são as mesmas do build dos testes, que já compila o exemplo. Com `-p aimob-core`, as dependências compartilhadas com o desktop mudavam de features e recompilavam: de 46s a 85s por execução na CI.
+O `rust:reference` compila o exemplo `reference-command` com `--workspace`, e a campanha o executa sem `-p`. Assim as features das dependências são as mesmas do build dos testes, que já compila o exemplo. Com `-p aimob-core`, as dependências compartilhadas com o desktop mudavam de features e recompilavam: de 46s a 85s por execução na CI. Os testes da campanha rodam ao mesmo tempo (`test.concurrent`), cada um na sua pasta temporária, porque passam quase todo o tempo esperando o executor: 9,4s em série, 5,4s simultâneos.
+
+Um linker mais rápido (`-Clinker=rust-lld`) foi medido e descartado: no build incremental dos testes, a mediana ficou em 19,4s, contra 14,5s com o linker padrão do MSVC.
 
 ### Prioridade de CPU
 
