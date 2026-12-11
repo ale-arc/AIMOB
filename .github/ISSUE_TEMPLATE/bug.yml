@@ -1,0 +1,50 @@
+name: Relatar um defeito
+description: Algo no AIMOB não funciona como deveria.
+labels: [bug, needs-triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado por relatar. Não anexe laudos reais, dados de clientes nem amostras de mercado identificáveis: este repositório é público. Vulnerabilidades vão pelo relato privado descrito no [SECURITY.md](https://github.com/ale-arc/AIMOB/blob/main/SECURITY.md), nunca por issue.
+  - type: textarea
+    id: o-que-aconteceu
+    attributes:
+      label: O que aconteceu
+      description: Descreva o comportamento observado. Inclua a mensagem de erro, se houver.
+    validations:
+      required: true
+  - type: textarea
+    id: esperado
+    attributes:
+      label: O que era esperado
+    validations:
+      required: true
+  - type: textarea
+    id: passos
+    attributes:
+      label: Como reproduzir
+      description: Passos numerados, a partir de um caso novo. Se o defeito depende de uma amostra, descreva-a com dados sintéticos.
+      placeholder: |
+        1. Criar uma avaliação com …
+        2. Importar a planilha …
+        3. Rodar a regressão …
+    validations:
+      required: true
+  - type: input
+    id: versao
+    attributes:
+      label: Versão do AIMOB
+      description: Em Sobre, no aplicativo, ou o commit, se você compilou do código.
+    validations:
+      required: true
+  - type: input
+    id: sistema
+    attributes:
+      label: Sistema operacional
+      placeholder: Windows 11 24H2
+  - type: textarea
+    id: registros
+    attributes:
+      label: Registros e capturas de tela
+      description: Opcional. Confira se não há dados pessoais antes de enviar.
+      render: text

@@ -1,0 +1,32 @@
+name: Propor uma funcionalidade
+description: Uma capacidade nova ou uma melhoria no AIMOB.
+labels: [enhancement, needs-triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Descreva o problema antes da solução. O vocabulário do domínio está no [CONTEXT.md](https://github.com/ale-arc/AIMOB/blob/main/CONTEXT.md), e as decisões de arquitetura em [docs/adr](https://github.com/ale-arc/AIMOB/tree/main/docs/adr).
+  - type: textarea
+    id: problema
+    attributes:
+      label: Problema
+      description: O que o avaliador ou o revisor não consegue fazer hoje, e em que situação isso aparece.
+    validations:
+      required: true
+  - type: textarea
+    id: proposta
+    attributes:
+      label: Proposta
+      description: Como você imagina a solução. Telas, campos e fluxo, se for o caso.
+    validations:
+      required: true
+  - type: textarea
+    id: norma
+    attributes:
+      label: Referência normativa
+      description: Opcional. Seção ou tabela da ABNT NBR 14653 envolvida. Cite o número, não copie o texto da norma.
+  - type: textarea
+    id: alternativas
+    attributes:
+      label: Alternativas consideradas
+      description: Opcional. Outras soluções e por que não servem.
