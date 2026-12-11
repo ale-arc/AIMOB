@@ -6,6 +6,7 @@
 //! A.2.1.2 c e A.2.1.5.2).
 
 use super::math::{clean_8, invert_matrix};
+use super::policy::absolute_at_most;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
@@ -73,7 +74,8 @@ pub(crate) fn describe(input: &ComplementInput) -> Complement {
     }
 }
 
-/// Resíduo padronizado = resíduo transformado ÷ desvio-padrão da regressão.
+/// Resíduo padronizado = resíduo transformado ÷ desvio-padrão da regressão. O valor no limite
+/// da faixa está dentro dela, pela regra de empate da ADR 0053.
 fn normality_bands(input: &ComplementInput) -> Value {
     let total = input.residuals_transformed.len();
     let available = input.has_residual_variance
@@ -86,7 +88,7 @@ fn normality_bands(input: &ComplementInput) -> Value {
                 input
                     .residuals_transformed
                     .iter()
-                    .filter(|&&e| (e / input.residual_standard_error).abs() <= limit)
+                    .filter(|&&e| absolute_at_most(e / input.residual_standard_error, limit))
                     .count()
             });
             json!({
@@ -214,4 +216,34 @@ fn estimate_scale_fit(input: &ComplementInput) -> Value {
             .then(|| clean_8((residual / input.degrees_of_freedom).sqrt())),
         "degrees_of_freedom": input.degrees_of_freedom,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Resíduos padronizados exatamente no limite de cada faixa, por várias escalas de `s`:
+    /// o quociente sai acima ou abaixo do limite pelo arredondamento, e a regra os conta dentro.
+    #[test]
+    fn residuo_no_limite_de_cada_faixa_conta_dentro_dela() {
+        for s in [0.1, 0.3, 0.7, 1.0, 3.3, 17.0] {
+            let residuals: Vec<f64> = NORMALITY_BANDS.iter().map(|&(limit, _)| limit * s).collect();
+            let input = ComplementInput {
+                dependent: "y",
+                independents: &[],
+                dependent_transformed: &[],
+                independents_transformed: &[],
+                residuals_transformed: &residuals,
+                observed_original: &[],
+                fitted_original: &[],
+                residual_standard_error: s,
+                degrees_of_freedom: 1.0,
+                has_residual_variance: true,
+            };
+            let bands = normality_bands(&input);
+            let counts: Vec<_> =
+                bands["bands"].as_array().unwrap().iter().map(|b| b["count"].clone()).collect();
+            assert_eq!(counts, [json!(1), json!(2), json!(3)], "s = {s}");
+        }
+    }
 }

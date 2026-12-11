@@ -144,9 +144,12 @@ def diagnostics(X, y, names, dependent, ids, original):
         normality = {'statistic': None, 'p_value': None, 'execution_status': 'skipped', 'status': 'manual'}
     # Complementary readings: normality bands on e/s, Pearson and partial correlations, Y-scale fit.
     s = np.sqrt(mse)
-    # A band whose limit coincides with some |e/s| (worked-student: e = ±1, s = 1) hinges on
-    # roundoff; its count is left out instead of guessing the engine's side of the tie.
-    bands = {str(i): limit for i, limit in enumerate([1.0, 1.64, 1.96]) if np.all(np.abs(np.abs(e / s) - limit) > 1e-6)}
+    # Declared tie rule (#53, ADR 0053): a standardized residual on the band limit is inside the
+    # band. A |e/s| within 1e-6 of the limit is a tie in exact arithmetic (worked-student: e = ±1,
+    # s = 1), so it counts inside whatever side roundoff puts it on.
+    z = np.abs(e / s)
+    bands = {str(i): limit for i, limit in enumerate([1.0, 1.64, 1.96])}
+    inside = lambda limit: int(((z <= limit) | (np.abs(z - limit) <= 1e-6)).sum())
     margin(internal, OUTLIER, 'resíduo discrepante')
     margin(cook, INFLUENCE / n, 'distância de Cook')
     columns = np.column_stack([y, X[:, 1:]])
@@ -180,7 +183,7 @@ def diagnostics(X, y, names, dependent, ids, original):
         },
         'robust_inference': {'estimators': joint},
         'complementary_diagnostics': {
-            'normality_bands': {'total': n, 'bands': {i: {'limit': limit, 'count': int((np.abs(e / s) <= limit).sum())} for i, limit in bands.items()}},
+            'normality_bands': {'total': n, 'bands': {i: {'limit': limit, 'count': inside(limit)} for i, limit in bands.items()}},
             'correlations': {'isolated': matrix(isolated)},
             'estimate_scale_fit': {'r_squared': y_r2, 'correlation': float(np.sqrt(y_r2)), 'standard_deviation': float(np.sqrt(((observed - estimated) ** 2).sum() / df)), 'degrees_of_freedom': df},
         },
