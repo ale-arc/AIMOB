@@ -315,6 +315,17 @@ it("mostra a preparação congelada sem estimativa adotável", () => {
           baseValue: 10,
           assignment: null,
         },
+        {
+          id: "B",
+          observedValue: null,
+          dataNature: null,
+          collectedAt: null,
+          source: "DEMO",
+          excluded: true,
+          justification: "",
+          baseValue: 12.5,
+          assignment: null,
+        },
       ],
       sourceVersions: source.versions,
     },
@@ -326,8 +337,23 @@ it("mostra a preparação congelada sem estimativa adotável", () => {
       reasons: ["A preparação não produz estimativa adotável."],
     },
   } as FactorPreparationResult;
-  render(<FactorPreparationView result={result} />);
-  expect(screen.getByText(/Estudo DEMO · v2/)).toBeTruthy();
+  const { container } = render(<FactorPreparationView result={result} />);
+  const versions = screen.getByRole("table", {
+    name: "Versões de fonte congeladas",
+  });
+  expect(within(versions).getByRole("cell", { name: "Estudo DEMO" })).toBeTruthy();
+  const elements = screen.getByRole("table", {
+    name: "Elementos congelados na preparação",
+  });
+  const missing = within(elements)
+    .getByRole("rowheader", { name: "B" })
+    .closest("tr")!;
+  expect(missing.textContent).toContain("Excluído");
+  expect(missing.textContent).toContain("Não registrado na amostra auditada");
+  expect(missing.textContent).toContain("12,5");
+  expect(container.textContent).not.toContain("—");
+  for (const header of container.querySelectorAll("th"))
+    expect(header.getAttribute("scope")).toBeTruthy();
   expect(screen.getByRole("note").textContent).toContain(
     "não produz estimativa adotável",
   );

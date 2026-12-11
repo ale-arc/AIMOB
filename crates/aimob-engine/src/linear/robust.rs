@@ -23,7 +23,8 @@ pub fn inference(input: InferenceInput<'_>) -> Value {
     for kind in ["HC0", "HC1", "HC2", "HC3"] {
         let available = input.available
             && df > 0.0
-            && (!["HC2", "HC3"].contains(&kind) || input.leverage.iter().all(|h| *h < 1.0 - 1e-12));
+            && (!["HC2", "HC3"].contains(&kind)
+                || !input.leverage.iter().any(|h| super::influence::unit_leverage(*h)));
         if !available {
             let mut estimator = json!({"executionStatus":"skipped","reason":"Variância residual nula ou alavancagem unitária."});
             if input.joint_test {

@@ -25,6 +25,7 @@ import { ConversionList } from './shared/ConversionList';
 import { methodLabel, statusLabel } from './shared/labels';
 import { RegressionResult } from './shared/RegressionResult';
 import type { StepProps } from './shared/step-props';
+import { PublishedFields } from '../PublishedFields';
 
 /** Etapa Resultado: execuções, evidências do modelo e escolha de candidato da busca. */
 export function ResultStep({
@@ -231,7 +232,7 @@ export function ResultStep({
         !isFactorSanitationPreview(run.result) && (
         <>
           <ConversionList document={document} conversions={run.conversions} />
-          <pre className="runtime-json">{JSON.stringify(run.result, null, 2)}</pre>
+          <PublishedFields caption="Resultado histórico de fatores" value={run.result} />
         </>
       )}
     </section>
