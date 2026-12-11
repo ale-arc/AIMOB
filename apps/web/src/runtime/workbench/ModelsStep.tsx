@@ -9,6 +9,7 @@ import { FactorPreparationEditor } from '../FactorPreparation';
 import { FactorSourceLibrary } from '../FactorSources';
 import { IncomeCapitalizationEditor, IncomeCapitalizationRead } from '../IncomeCapitalization';
 import { IncomeDcfEditor, IncomeDcfRead } from '../IncomeDcf';
+import { IncomeScenariosEditor, IncomeScenariosRead } from '../IncomeScenarios';
 import { IncomeScheduleEditor, IncomeScheduleRead } from '../IncomeSchedule';
 import { InvolutiveEditor, InvolutiveRead } from '../Involutive';
 import { InferenceScopeEditor } from '../InferenceScope';
@@ -288,6 +289,18 @@ export function ModelsStep({
           onRemove={() => change({}, 'involutive')}
         />
         <InvolutiveRead client={client} appraisal={appraisal} dirty={dirty} />
+      </section>
+      <section className="runtime-card">
+        <h2>Cenários de renda</h2>
+        <IncomeScenariosEditor
+          key={`scenarios:${appraisal.id}:${appraisal.revision}`}
+          value={document.incomeScenarios}
+          document={document}
+          disabled={!canEdit}
+          onChange={incomeScenarios => change({ incomeScenarios })}
+          onRemove={() => change({}, 'incomeScenarios')}
+        />
+        <IncomeScenariosRead client={client} appraisal={appraisal} dirty={dirty} />
       </section>
       <section className="runtime-card">
         <h2>Custo</h2>
