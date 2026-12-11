@@ -45,7 +45,7 @@ As alternativas consideradas:
 4. **Layout próprio, restrito ao vocabulário da montagem.** Título, campos rotulados, seções, parágrafos com quebra de linha, tabelas com borda que quebram entre páginas repetindo o cabeçalho, figuras com legenda e rodapé "página / total". O título de seção fica sempre na mesma página que o bloco seguinte. Palavra mais larga que a coluna é quebrada. O layout não promete paridade visual com o DOCX aberto no Word: promete o mesmo conteúdo, na mesma ordem.
 5. **Fontes embutidas e abertas.** A família é a Carlito (SIL OFL 1.1), que tem as mesmas métricas da Calibri usada no DOCX. Regular e negrito ficam embutidas no binário, com o texto da licença distribuído junto. Nenhuma fonte do sistema entra no PDF.
 6. **O que sai.** Saem a porta `PdfConverter`, os adaptadores do Word e do LibreOffice, a detecção de conversores e a geração de PDF/A por conversor. A interface deixa de explicar a falta de conversor: o PDF fica sempre disponível.
-7. **O que fica da ADR 0044.** Ficam a tabela `report_pdfs`, o armazenamento endereçado por conteúdo e o backup. A validação pelo veraPDF instalado ([#48](https://github.com/ale-arc/AIMOB/issues/48)) passa a validar o PDF do motor e será evidência externa opcional: sem ela, o resultado é `não validado`. O executor de processo limitado só continua se essa validação o usar.
+7. **O que fica da ADR 0044.** Ficam a tabela `report_pdfs`, o armazenamento endereçado por conteúdo e o backup. Não há validação externa: o AIMOB não usa o veraPDF nem exige Java ([#48](https://github.com/ale-arc/AIMOB/issues/48), fechada), e a conformidade PDF/A-2b é a que o krilla garante na geração (item 3). O executor de processo limitado sai junto com os conversores.
 8. **PDFs já gerados continuam válidos.** As linhas de `report_pdfs` geradas por conversor continuam legíveis e rotuladas com o conversor e a versão que tiverem. O PDF novo registra o renderizador como `aimob-engine` com a versão do layout. O renderizador entra na identidade do registro, como o conversor entrava.
 9. **Dependências.** `krilla` e `skrifa` com versão fixa, no `aimob-engine`. Precisam de ajuste no `deny.toml`: o `base64` 0.22 seria uma terceira versão no grafo, e o `miniz_oxide` 0.8, que já vem pelo Tauri, passa a vir também pelo `png` do krilla.
 
@@ -56,4 +56,5 @@ As alternativas consideradas:
 - O binário cresce cerca de 4 MB, contando as duas fontes.
 - A tipografia é a do nosso layout, não a do Word. Não há hifenização nem justificação, e a largura do texto é medida pelos avanços da fonte, sem kerning.
 - O layout passa a ser código nosso, com testes próprios: quebra de página da tabela, título junto do bloco seguinte, palavra longa e paginação.
-- Itens da ADR 0044 superados: 2 (conversor já instalado) e 3 (processo externo limitado, que só fica se o veraPDF o usar). Os demais continuam valendo.
+- Não há evidência de validação PDF/A independente do gerador: a conformidade se apoia no validador interno do krilla.
+- Itens da ADR 0044 superados: 2 (conversor já instalado) e 3 (processo externo limitado). Os demais continuam valendo.
