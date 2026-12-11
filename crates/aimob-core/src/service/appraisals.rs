@@ -110,10 +110,15 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
         Ok(())
     }
 
-    /// Returns all revisions of an appraisal through the sealed read of each one; one revision
-    /// diverging from its seal refuses the whole history (ADR 0049).
-    pub fn list_appraisal_history(&self, id: Uuid) -> Result<Vec<AppraisalRevision>> {
-        self.store.list_revisions(id)?.into_iter().map(RawAppraisalRevision::verify).collect()
+    /// Returns all revisions of an appraisal through the sealed read of each one; a revision
+    /// diverging from its seal comes as an integrity incident instead of refusing the whole
+    /// history (ADR 0049, #74).
+    pub fn list_appraisal_history(&self, id: Uuid) -> Result<Vec<AppraisalHistoryItem>> {
+        self.store
+            .list_revisions(id)?
+            .into_iter()
+            .map(RawAppraisalRevision::verify_listed)
+            .collect()
     }
 
     /// Loads an exact revision through its sealed read.

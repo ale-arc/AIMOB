@@ -190,8 +190,8 @@ fn appraisal_lifecycle_revisions_optimistic_concurrency_and_cascade_delete() {
 
     let history = service.list_appraisal_history(created.id).expect("history");
     assert_eq!(history.len(), 2);
-    assert_eq!(history[0].revision, 2);
-    assert_eq!(history[1].revision, 1);
+    assert_eq!(history[0].revision(), 2);
+    assert_eq!(history[1].revision(), 1);
 
     // What the deletion impact counts and what the cascade removes is the `AppraisalStore`
     // conformance suite's (`delete_removes_exactly_the_announced_impact`).

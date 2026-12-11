@@ -6,7 +6,7 @@ use aimob_core::income_capitalization::Valuation as IncomeCapitalization;
 use aimob_core::income_dcf::Valuation as IncomeDcf;
 use aimob_core::income_schedule::Projection as IncomeSchedule;
 use aimob_core::{
-    Appraisal, AppraisalDeletionImpact, AppraisalListItem, AppraisalRevision, domain::Document,
+    Appraisal, AppraisalDeletionImpact, AppraisalHistoryItem, AppraisalListItem, domain::Document,
 };
 use tauri::State;
 
@@ -71,7 +71,7 @@ pub mod ops {
     pub async fn list_appraisal_history(
         state: &DesktopState,
         appraisal_id: &str,
-    ) -> DesktopResult<Vec<AppraisalRevision>> {
+    ) -> DesktopResult<Vec<AppraisalHistoryItem>> {
         let id = parse_uuid(appraisal_id, "avaliação")?;
         state.run_blocking(move |service| service.list_appraisal_history(id)).await
     }
@@ -177,7 +177,7 @@ pub async fn delete_appraisal(
 pub async fn list_appraisal_history(
     state: State<'_, DesktopState>,
     appraisal_id: String,
-) -> DesktopResult<Vec<AppraisalRevision>> {
+) -> DesktopResult<Vec<AppraisalHistoryItem>> {
     traced("list_appraisal_history", Some(&appraisal_id), async {
         ops::list_appraisal_history(&state, &appraisal_id).await
     })

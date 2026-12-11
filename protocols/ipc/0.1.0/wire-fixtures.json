@@ -17750,6 +17750,7 @@
         },
         "documentHash": "000000000000000000000000000000000000000000000000000000000000003f",
         "justification": "Coerência do modelo registrada.",
+        "kind": "verified",
         "revision": 4
       },
       {
@@ -18378,6 +18379,7 @@
         },
         "documentHash": "0000000000000000000000000000000000000000000000000000000000000040",
         "justification": "Registro de vistoria e fotografia da fachada.",
+        "kind": "verified",
         "revision": 3
       },
       {
@@ -18615,6 +18617,7 @@
         },
         "documentHash": "0000000000000000000000000000000000000000000000000000000000000041",
         "justification": "Inclusão de elemento amostral adicional para jornada ponta a ponta.",
+        "kind": "verified",
         "revision": 2
       },
       {
@@ -18830,6 +18833,7 @@
         },
         "documentHash": "0000000000000000000000000000000000000000000000000000000000000001",
         "justification": "Criação da avaliação.",
+        "kind": "verified",
         "revision": 1
       }
     ],
@@ -61117,6 +61121,7 @@
           },
           "documentHash": "000000000000000000000000000000000000000000000000000000000000003f",
           "justification": "Coerência do modelo registrada.",
+          "kind": "verified",
           "revision": 4
         },
         {
@@ -61745,6 +61750,7 @@
           },
           "documentHash": "0000000000000000000000000000000000000000000000000000000000000040",
           "justification": "Registro de vistoria e fotografia da fachada.",
+          "kind": "verified",
           "revision": 3
         },
         {
@@ -61982,6 +61988,7 @@
           },
           "documentHash": "0000000000000000000000000000000000000000000000000000000000000041",
           "justification": "Inclusão de elemento amostral adicional para jornada ponta a ponta.",
+          "kind": "verified",
           "revision": 2
         },
         {
@@ -62197,6 +62204,7 @@
           },
           "documentHash": "0000000000000000000000000000000000000000000000000000000000000001",
           "justification": "Criação da avaliação.",
+          "kind": "verified",
           "revision": 1
         }
       ],
@@ -62513,6 +62521,7 @@
           },
           "documentHash": "000000000000000000000000000000000000000000000000000000000000003f",
           "justification": "Coerência do modelo registrada.",
+          "kind": "verified",
           "revision": 4
         },
         {
@@ -63141,6 +63150,7 @@
           },
           "documentHash": "0000000000000000000000000000000000000000000000000000000000000040",
           "justification": "Registro de vistoria e fotografia da fachada.",
+          "kind": "verified",
           "revision": 3
         },
         {
@@ -63378,6 +63388,7 @@
           },
           "documentHash": "0000000000000000000000000000000000000000000000000000000000000041",
           "justification": "Inclusão de elemento amostral adicional para jornada ponta a ponta.",
+          "kind": "verified",
           "revision": 2
         },
         {
@@ -63593,6 +63604,7 @@
           },
           "documentHash": "0000000000000000000000000000000000000000000000000000000000000001",
           "justification": "Criação da avaliação.",
+          "kind": "verified",
           "revision": 1
         }
       ],
@@ -64232,6 +64244,7 @@
           },
           "documentHash": "000000000000000000000000000000000000000000000000000000000000003f",
           "justification": "Coerência do modelo registrada.",
+          "kind": "verified",
           "revision": 4
         },
         {
@@ -64860,6 +64873,7 @@
           },
           "documentHash": "0000000000000000000000000000000000000000000000000000000000000040",
           "justification": "Registro de vistoria e fotografia da fachada.",
+          "kind": "verified",
           "revision": 3
         },
         {
@@ -65097,6 +65111,7 @@
           },
           "documentHash": "0000000000000000000000000000000000000000000000000000000000000041",
           "justification": "Inclusão de elemento amostral adicional para jornada ponta a ponta.",
+          "kind": "verified",
           "revision": 2
         },
         {
@@ -65312,6 +65327,7 @@
           },
           "documentHash": "0000000000000000000000000000000000000000000000000000000000000001",
           "justification": "Criação da avaliação.",
+          "kind": "verified",
           "revision": 1
         }
       ],
@@ -65951,6 +65967,7 @@
           },
           "documentHash": "000000000000000000000000000000000000000000000000000000000000003f",
           "justification": "Coerência do modelo registrada.",
+          "kind": "verified",
           "revision": 4
         },
         {
@@ -66579,6 +66596,7 @@
           },
           "documentHash": "0000000000000000000000000000000000000000000000000000000000000040",
           "justification": "Registro de vistoria e fotografia da fachada.",
+          "kind": "verified",
           "revision": 3
         },
         {
@@ -66816,6 +66834,7 @@
           },
           "documentHash": "0000000000000000000000000000000000000000000000000000000000000041",
           "justification": "Inclusão de elemento amostral adicional para jornada ponta a ponta.",
+          "kind": "verified",
           "revision": 2
         },
         {
@@ -67031,6 +67050,7 @@
           },
           "documentHash": "0000000000000000000000000000000000000000000000000000000000000001",
           "justification": "Criação da avaliação.",
+          "kind": "verified",
           "revision": 1
         }
       ],
@@ -67670,6 +67690,7 @@
           },
           "documentHash": "000000000000000000000000000000000000000000000000000000000000003f",
           "justification": "Coerência do modelo registrada.",
+          "kind": "verified",
           "revision": 4
         },
         {
@@ -68298,6 +68319,7 @@
           },
           "documentHash": "0000000000000000000000000000000000000000000000000000000000000040",
           "justification": "Registro de vistoria e fotografia da fachada.",
+          "kind": "verified",
           "revision": 3
         },
         {
@@ -68535,6 +68557,7 @@
           },
           "documentHash": "0000000000000000000000000000000000000000000000000000000000000041",
           "justification": "Inclusão de elemento amostral adicional para jornada ponta a ponta.",
+          "kind": "verified",
           "revision": 2
         },
         {
@@ -68750,6 +68773,7 @@
           },
           "documentHash": "0000000000000000000000000000000000000000000000000000000000000001",
           "justification": "Criação da avaliação.",
+          "kind": "verified",
           "revision": 1
         }
       ],
@@ -69386,6 +69410,7 @@
           },
           "documentHash": "000000000000000000000000000000000000000000000000000000000000003f",
           "justification": "Coerência do modelo registrada.",
+          "kind": "verified",
           "revision": 4
         }
       ],
@@ -69986,6 +70011,7 @@
           },
           "documentHash": "000000000000000000000000000000000000000000000000000000000000003f",
           "justification": "Coerência do modelo registrada.",
+          "kind": "verified",
           "revision": 4
         }
       ],
@@ -70302,6 +70328,7 @@
           },
           "documentHash": "000000000000000000000000000000000000000000000000000000000000003f",
           "justification": "Coerência do modelo registrada.",
+          "kind": "verified",
           "revision": 4
         }
       ],
@@ -70938,6 +70965,7 @@
           },
           "documentHash": "000000000000000000000000000000000000000000000000000000000000003f",
           "justification": "Coerência do modelo registrada.",
+          "kind": "verified",
           "revision": 4
         }
       ],
@@ -71574,6 +71602,7 @@
           },
           "documentHash": "000000000000000000000000000000000000000000000000000000000000003f",
           "justification": "Coerência do modelo registrada.",
+          "kind": "verified",
           "revision": 4
         }
       ],
@@ -72210,6 +72239,7 @@
           },
           "documentHash": "000000000000000000000000000000000000000000000000000000000000003f",
           "justification": "Coerência do modelo registrada.",
+          "kind": "verified",
           "revision": 4
         }
       ],
@@ -72828,6 +72858,7 @@
           },
           "documentHash": "000000000000000000000000000000000000000000000000000000000000003f",
           "justification": "Coerência do modelo registrada.",
+          "kind": "verified",
           "revision": 4
         }
       ],
@@ -73389,6 +73420,7 @@
           },
           "documentHash": "000000000000000000000000000000000000000000000000000000000000003f",
           "justification": "Coerência do modelo registrada.",
+          "kind": "verified",
           "revision": 4
         }
       ],
@@ -73725,6 +73757,7 @@
           },
           "documentHash": "000000000000000000000000000000000000000000000000000000000000003f",
           "justification": "Coerência do modelo registrada.",
+          "kind": "verified",
           "revision": 4
         }
       ],
@@ -74343,6 +74376,7 @@
           },
           "documentHash": "000000000000000000000000000000000000000000000000000000000000003f",
           "justification": "Coerência do modelo registrada.",
+          "kind": "verified",
           "revision": 4
         }
       ],
@@ -74961,6 +74995,7 @@
           },
           "documentHash": "000000000000000000000000000000000000000000000000000000000000003f",
           "justification": "Coerência do modelo registrada.",
+          "kind": "verified",
           "revision": 4
         }
       ],
@@ -75579,6 +75614,7 @@
           },
           "documentHash": "000000000000000000000000000000000000000000000000000000000000003f",
           "justification": "Coerência do modelo registrada.",
+          "kind": "verified",
           "revision": 4
         }
       ],
@@ -76186,6 +76222,7 @@
           },
           "documentHash": "000000000000000000000000000000000000000000000000000000000000003f",
           "justification": "Coerência do modelo registrada.",
+          "kind": "verified",
           "revision": 4
         }
       ],
@@ -76747,6 +76784,7 @@
           },
           "documentHash": "000000000000000000000000000000000000000000000000000000000000003f",
           "justification": "Coerência do modelo registrada.",
+          "kind": "verified",
           "revision": 4
         }
       ],
@@ -77072,6 +77110,7 @@
           },
           "documentHash": "000000000000000000000000000000000000000000000000000000000000003f",
           "justification": "Coerência do modelo registrada.",
+          "kind": "verified",
           "revision": 4
         }
       ],
@@ -77679,6 +77718,7 @@
           },
           "documentHash": "000000000000000000000000000000000000000000000000000000000000003f",
           "justification": "Coerência do modelo registrada.",
+          "kind": "verified",
           "revision": 4
         }
       ],
@@ -78286,6 +78326,7 @@
           },
           "documentHash": "000000000000000000000000000000000000000000000000000000000000003f",
           "justification": "Coerência do modelo registrada.",
+          "kind": "verified",
           "revision": 4
         }
       ],
@@ -78893,6 +78934,7 @@
           },
           "documentHash": "000000000000000000000000000000000000000000000000000000000000003f",
           "justification": "Coerência do modelo registrada.",
+          "kind": "verified",
           "revision": 4
         }
       ],
@@ -79483,6 +79525,7 @@
           },
           "documentHash": "000000000000000000000000000000000000000000000000000000000000003f",
           "justification": "Coerência do modelo registrada.",
+          "kind": "verified",
           "revision": 4
         }
       ],
@@ -80036,6 +80079,7 @@
           },
           "documentHash": "000000000000000000000000000000000000000000000000000000000000003f",
           "justification": "Coerência do modelo registrada.",
+          "kind": "verified",
           "revision": 4
         }
       ],
@@ -80352,6 +80396,7 @@
           },
           "documentHash": "000000000000000000000000000000000000000000000000000000000000003f",
           "justification": "Coerência do modelo registrada.",
+          "kind": "verified",
           "revision": 4
         }
       ],
@@ -80942,6 +80987,7 @@
           },
           "documentHash": "000000000000000000000000000000000000000000000000000000000000003f",
           "justification": "Coerência do modelo registrada.",
+          "kind": "verified",
           "revision": 4
         }
       ],
@@ -81532,6 +81578,7 @@
           },
           "documentHash": "000000000000000000000000000000000000000000000000000000000000003f",
           "justification": "Coerência do modelo registrada.",
+          "kind": "verified",
           "revision": 4
         }
       ],
@@ -82122,6 +82169,7 @@
           },
           "documentHash": "000000000000000000000000000000000000000000000000000000000000003f",
           "justification": "Coerência do modelo registrada.",
+          "kind": "verified",
           "revision": 4
         }
       ],
@@ -82722,6 +82770,7 @@
           },
           "documentHash": "000000000000000000000000000000000000000000000000000000000000003f",
           "justification": "Coerência do modelo registrada.",
+          "kind": "verified",
           "revision": 4
         }
       ],
@@ -83285,6 +83334,7 @@
           },
           "documentHash": "000000000000000000000000000000000000000000000000000000000000003f",
           "justification": "Coerência do modelo registrada.",
+          "kind": "verified",
           "revision": 4
         }
       ],
@@ -83601,6 +83651,7 @@
           },
           "documentHash": "000000000000000000000000000000000000000000000000000000000000003f",
           "justification": "Coerência do modelo registrada.",
+          "kind": "verified",
           "revision": 4
         }
       ],
@@ -84201,6 +84252,7 @@
           },
           "documentHash": "000000000000000000000000000000000000000000000000000000000000003f",
           "justification": "Coerência do modelo registrada.",
+          "kind": "verified",
           "revision": 4
         }
       ],
@@ -84801,6 +84853,7 @@
           },
           "documentHash": "000000000000000000000000000000000000000000000000000000000000003f",
           "justification": "Coerência do modelo registrada.",
+          "kind": "verified",
           "revision": 4
         }
       ],
@@ -85401,6 +85454,7 @@
           },
           "documentHash": "000000000000000000000000000000000000000000000000000000000000003f",
           "justification": "Coerência do modelo registrada.",
+          "kind": "verified",
           "revision": 4
         }
       ],
@@ -86079,6 +86133,7 @@
           },
           "documentHash": "000000000000000000000000000000000000000000000000000000000000003f",
           "justification": "Coerência do modelo registrada.",
+          "kind": "verified",
           "revision": 4
         }
       ],
@@ -86718,6 +86773,7 @@
           },
           "documentHash": "000000000000000000000000000000000000000000000000000000000000003f",
           "justification": "Coerência do modelo registrada.",
+          "kind": "verified",
           "revision": 4
         }
       ],
@@ -87034,6 +87090,7 @@
           },
           "documentHash": "000000000000000000000000000000000000000000000000000000000000003f",
           "justification": "Coerência do modelo registrada.",
+          "kind": "verified",
           "revision": 4
         }
       ],
@@ -87712,6 +87769,7 @@
           },
           "documentHash": "000000000000000000000000000000000000000000000000000000000000003f",
           "justification": "Coerência do modelo registrada.",
+          "kind": "verified",
           "revision": 4
         }
       ],
@@ -88390,6 +88448,7 @@
           },
           "documentHash": "000000000000000000000000000000000000000000000000000000000000003f",
           "justification": "Coerência do modelo registrada.",
+          "kind": "verified",
           "revision": 4
         }
       ],
@@ -89068,6 +89127,652 @@
           },
           "documentHash": "000000000000000000000000000000000000000000000000000000000000003f",
           "justification": "Coerência do modelo registrada.",
+          "kind": "verified",
+          "revision": 4
+        }
+      ],
+      [
+        {
+          "kind": "integrityIncident",
+          "reason": "Integridade da revisão 1 divergente do selo.",
+          "revision": 1
+        },
+        {
+          "appraisalId": "00000000-0000-4000-8000-000000000003",
+          "createdAt": "2026-01-01T00:20:00+00:00",
+          "document": {
+            "baseDate": "2026-11-21",
+            "baseVariable": "area",
+            "confidenceLevel": 0.8,
+            "costComposition": {
+              "baseDate": "2026-11-21",
+              "components": [
+                {
+                  "additions": {
+                    "OE": {
+                      "coverageKey": "elevators",
+                      "state": "not_applicable",
+                      "statement": "Sem elevador."
+                    },
+                    "OFd": {
+                      "coverageKey": "direct_foundations",
+                      "state": "not_applicable",
+                      "statement": "Sem dedução."
+                    },
+                    "OFe": {
+                      "coverageKey": "special_foundations",
+                      "state": "not_applicable",
+                      "statement": "Sem fundações especiais."
+                    },
+                    "OI": {
+                      "coverageKey": "special_installations",
+                      "state": "not_applicable",
+                      "statement": "Sem instalações especiais."
+                    }
+                  },
+                  "areas": [
+                    {
+                      "coefficient": {
+                        "state": "declared",
+                        "value": "1"
+                      },
+                      "coefficientOrigin": "calculated",
+                      "criterion": {
+                        "state": "declared",
+                        "statement": "Custo da dependência."
+                      },
+                      "departure": {
+                        "state": "not_applicable",
+                        "statement": "Sem desvio."
+                      },
+                      "id": "a1",
+                      "kind": "real",
+                      "value": "100"
+                    }
+                  ],
+                  "coverage": [
+                    {
+                      "key": "elevators",
+                      "statement": "Sem elevador.",
+                      "treatment": "not_applicable"
+                    },
+                    {
+                      "key": "special_installations",
+                      "statement": "Sem instalações especiais.",
+                      "treatment": "not_applicable"
+                    },
+                    {
+                      "key": "special_foundations",
+                      "statement": "Sem fundações especiais.",
+                      "treatment": "not_applicable"
+                    },
+                    {
+                      "key": "direct_foundations",
+                      "statement": "Sem dedução.",
+                      "treatment": "not_applicable"
+                    },
+                    {
+                      "key": "administration",
+                      "statement": "Já no CUB.",
+                      "treatment": "included_in_reference"
+                    },
+                    {
+                      "key": "construction_finance",
+                      "statement": "Fora do CUB.",
+                      "treatment": "additional"
+                    },
+                    {
+                      "key": "builder_remuneration",
+                      "statement": "Fora do CUB.",
+                      "treatment": "additional"
+                    }
+                  ],
+                  "designation": "Casa",
+                  "id": "casa",
+                  "matching": {
+                    "evidenceIds": [
+                      "00000000-0000-4000-8000-000000000008"
+                    ],
+                    "state": "declared",
+                    "statement": "Projeto-padrão compatível."
+                  },
+                  "method": "cub",
+                  "rates": {
+                    "A": {
+                      "coverageKey": "administration",
+                      "state": "not_applicable",
+                      "statement": "Já incluída no CUB."
+                    },
+                    "F": {
+                      "coverageKey": "construction_finance",
+                      "state": "declared",
+                      "statement": "Custo financeiro da obra.",
+                      "value": "0.05"
+                    },
+                    "L": {
+                      "coverageKey": "builder_remuneration",
+                      "state": "declared",
+                      "statement": "Remuneração da construtora.",
+                      "value": "0.08"
+                    }
+                  },
+                  "rowId": "r8n",
+                  "scopeKeys": [
+                    "casa"
+                  ],
+                  "sourceId": "cub-rs"
+                }
+              ],
+              "currency": "BRL",
+              "sources": [
+                {
+                  "chargeRegime": {
+                    "state": "pending",
+                    "statement": "Regime a conferir na publicação."
+                  },
+                  "competence": "2026-10",
+                  "conditionsOfUse": "Referência sintética de teste.",
+                  "coverage": [
+                    {
+                      "key": "administration",
+                      "state": "included",
+                      "statement": "A publicação inclui administração."
+                    }
+                  ],
+                  "data": {
+                    "kind": "cub",
+                    "rows": [
+                      {
+                        "constructionStandard": "normal",
+                        "id": "r8n",
+                        "series": "2026-10",
+                        "standardProject": "R8-N",
+                        "unitCost": {
+                          "state": "declared",
+                          "value": "2000"
+                        }
+                      }
+                    ]
+                  },
+                  "dateStatement": "Competência mensal da publicação.",
+                  "id": "cub-rs",
+                  "issuer": "Emissor sintético",
+                  "publication": "DEMO 2026-10",
+                  "region": {
+                    "state": "RS"
+                  },
+                  "title": "CUB sintético"
+                }
+              ]
+            },
+            "dependent": {
+              "key": "unit_price",
+              "label": "Valor unitário",
+              "representation": "quantitative",
+              "unit": "R$/m²"
+            },
+            "dependentCategory": "unit",
+            "dependentTransformation": "identity",
+            "evidence": [
+              {
+                "appraisalId": "00000000-0000-4000-8000-000000000003",
+                "artifact": {
+                  "mediaType": "image/png",
+                  "path": "sha256/0000000000000000000000000000000000000000000000000000000000000003.png",
+                  "sha256": "0000000000000000000000000000000000000000000000000000000000000003",
+                  "sizeBytes": 1
+                },
+                "createdRevision": 3,
+                "id": "00000000-0000-4000-8000-000000000008",
+                "origin": "Vistoria presencial com registro fotográfico",
+                "originalName": "fachada-local.png",
+                "recordedAt": "2026-01-01T00:03:00+00:00",
+                "subjectIds": [
+                  "00000000-0000-4000-8000-000000000002"
+                ]
+              }
+            ],
+            "factors": null,
+            "incomeCapitalization": {
+              "capitalizationRate": {
+                "period": "annual",
+                "regime": "nominal",
+                "source": {
+                  "ascertainedAt": "2026-11-15",
+                  "state": "declared",
+                  "statement": "Taxas de mercado da região."
+                },
+                "value": "0.07"
+              },
+              "income": {
+                "defaultRate": "0",
+                "defaultSource": {
+                  "ascertainedAt": "2026-11-20",
+                  "state": "declared",
+                  "statement": "Histórico de pagamentos."
+                },
+                "expenses": [
+                  {
+                    "amount": "200.10",
+                    "id": "iptu",
+                    "includedInNetIncome": true,
+                    "kind": "operation_tax",
+                    "payer": "owner",
+                    "source": {
+                      "ascertainedAt": "2026-11-20",
+                      "state": "declared",
+                      "statement": "Carnê do IPTU."
+                    }
+                  }
+                ],
+                "grossMonthlyRent": "3200.10",
+                "recoveries": [],
+                "rentSource": {
+                  "ascertainedAt": "2026-11-20",
+                  "evidenceIds": [
+                    "00000000-0000-4000-8000-000000000008"
+                  ],
+                  "state": "declared",
+                  "statement": "Contrato de locação vigente."
+                },
+                "rentalBasis": "contract",
+                "vacancyRate": "0.05",
+                "vacancySource": {
+                  "state": "pending",
+                  "statement": "Vacância da região a apurar."
+                }
+              },
+              "monetaryBasis": {
+                "baseDate": "2026-11-21",
+                "currency": "BRL",
+                "regime": "nominal"
+              },
+              "stabilization": {
+                "state": "pending",
+                "statement": "Ocupação estável a demonstrar."
+              }
+            },
+            "incomeDcf": {
+              "residual": {
+                "exitCapitalizationRate": {
+                  "period": "annual",
+                  "regime": "nominal",
+                  "source": {
+                    "ascertainedAt": "2026-11-15",
+                    "state": "declared",
+                    "statement": "Taxas de mercado da região."
+                  },
+                  "value": "0.08"
+                },
+                "incomeSource": {
+                  "ascertainedAt": "2026-11-20",
+                  "evidenceIds": [
+                    "00000000-0000-4000-8000-000000000008"
+                  ],
+                  "state": "declared",
+                  "statement": "Contrato de locação vigente."
+                },
+                "kind": "post_horizon_capitalization",
+                "monthlyNetIncome": [
+                  "2839.995",
+                  "2839.995",
+                  "2839.995",
+                  "2839.995",
+                  "2839.995",
+                  "2839.995",
+                  "2839.995",
+                  "2839.995",
+                  "2839.995",
+                  "2839.995",
+                  "2839.995",
+                  "2839.995"
+                ],
+                "stabilization": {
+                  "state": "pending",
+                  "statement": "Ocupação estável a demonstrar."
+                }
+              }
+            },
+            "incomeSchedule": {
+              "discountRate": {
+                "period": "monthly",
+                "regime": "nominal",
+                "source": {
+                  "state": "pending",
+                  "statement": "Pesquisa de taxas em curso."
+                },
+                "value": "0.009"
+              },
+              "flowsSource": {
+                "ascertainedAt": "2026-11-20",
+                "evidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "state": "declared",
+                "statement": "Contrato de locação vigente."
+              },
+              "horizonMonths": 2,
+              "initialFlow": "-1500.005",
+              "monetaryBasis": {
+                "baseDate": "2026-11-21",
+                "currency": "BRL",
+                "regime": "nominal"
+              },
+              "monthlyFlows": [
+                "3200.10",
+                "3200.10"
+              ]
+            },
+            "independentVariables": [
+              "area"
+            ],
+            "marketDiagnosis": {
+              "recordedAt": "2026-01-01T00:01:00+00:00",
+              "subjectIds": [
+                "00000000-0000-4000-8000-000000000002"
+              ],
+              "text": "Mercado residencial com liquidez regular e demanda estável na Asa Norte."
+            },
+            "methodJustification": "Mercado com dados homogêneos suficientes para inferência.",
+            "modelCoherence": [
+              {
+                "executionId": "00000000-0000-4000-8000-000000000006",
+                "justification": "Sinal e elasticidade da área coerentes com o mercado local.",
+                "resultHash": "0000000000000000000000000000000000000000000000000000000000000004",
+                "variable": "area",
+                "verdict": "coherent"
+              }
+            ],
+            "objective": "Avaliação judicial de imóvel urbano",
+            "purpose": "Determinação de valor de mercado",
+            "requester": {
+              "contact": "pericias@example.com",
+              "identification": "Processo 0000000-00.2026.0.00.0000",
+              "name": "Vara Cível de Exemplo"
+            },
+            "sample": [
+              {
+                "address": "Quadra SQN 210, elemento E-13",
+                "excluded": false,
+                "id": "E-13",
+                "justification": "",
+                "observedLocally": true,
+                "photoEvidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "source": "Imobiliária Modelo 13",
+                "values": {
+                  "area": 120.0,
+                  "unit_price": 8600.0
+                }
+              },
+              {
+                "address": "Quadra SQN 210, elemento E-1",
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-1",
+                "justification": "",
+                "observedLocally": true,
+                "photoEvidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "source": "Imobiliária Modelo 1",
+                "values": {
+                  "area": 60.0,
+                  "unit_price": 6808.0
+                }
+              },
+              {
+                "address": "Quadra SQN 210, elemento E-2",
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-2",
+                "justification": "",
+                "observedLocally": true,
+                "photoEvidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "source": "Imobiliária Modelo 2",
+                "values": {
+                  "area": 65.0,
+                  "unit_price": 6942.0
+                }
+              },
+              {
+                "address": "Quadra SQN 210, elemento E-3",
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-3",
+                "justification": "",
+                "observedLocally": true,
+                "photoEvidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "source": "Imobiliária Modelo 3",
+                "values": {
+                  "area": 70.0,
+                  "unit_price": 7108.0
+                }
+              },
+              {
+                "address": "Quadra SQN 210, elemento E-4",
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-4",
+                "justification": "",
+                "observedLocally": true,
+                "photoEvidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "source": "Imobiliária Modelo 4",
+                "values": {
+                  "area": 75.0,
+                  "unit_price": 7242.0
+                }
+              },
+              {
+                "address": "Quadra SQN 210, elemento E-5",
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-5",
+                "justification": "",
+                "observedLocally": true,
+                "photoEvidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "source": "Imobiliária Modelo 5",
+                "values": {
+                  "area": 80.0,
+                  "unit_price": 7408.0
+                }
+              },
+              {
+                "address": "Quadra SQN 210, elemento E-6",
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-6",
+                "justification": "",
+                "observedLocally": true,
+                "photoEvidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "source": "Imobiliária Modelo 6",
+                "values": {
+                  "area": 85.0,
+                  "unit_price": 7542.0
+                }
+              },
+              {
+                "address": "Quadra SQN 210, elemento E-7",
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-7",
+                "justification": "",
+                "observedLocally": true,
+                "photoEvidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "source": "Imobiliária Modelo 7",
+                "values": {
+                  "area": 90.0,
+                  "unit_price": 7708.0
+                }
+              },
+              {
+                "address": "Quadra SQN 210, elemento E-8",
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-8",
+                "justification": "",
+                "observedLocally": true,
+                "photoEvidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "source": "Imobiliária Modelo 8",
+                "values": {
+                  "area": 95.0,
+                  "unit_price": 7842.0
+                }
+              },
+              {
+                "address": "Quadra SQN 210, elemento E-9",
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-9",
+                "justification": "",
+                "observedLocally": true,
+                "photoEvidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "source": "Imobiliária Modelo 9",
+                "values": {
+                  "area": 100.0,
+                  "unit_price": 8008.0
+                }
+              },
+              {
+                "address": "Quadra SQN 210, elemento E-10",
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-10",
+                "justification": "",
+                "observedLocally": true,
+                "photoEvidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "source": "Imobiliária Modelo 10",
+                "values": {
+                  "area": 105.0,
+                  "unit_price": 8142.0
+                }
+              },
+              {
+                "address": "Quadra SQN 210, elemento E-11",
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-11",
+                "justification": "",
+                "observedLocally": true,
+                "photoEvidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "source": "Imobiliária Modelo 11",
+                "values": {
+                  "area": 110.0,
+                  "unit_price": 8308.0
+                }
+              },
+              {
+                "address": "Quadra SQN 210, elemento E-12",
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-12",
+                "justification": "",
+                "observedLocally": true,
+                "photoEvidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "source": "Imobiliária Modelo 12",
+                "values": {
+                  "area": 115.0,
+                  "unit_price": 8442.0
+                }
+              }
+            ],
+            "sampleImports": [
+              {
+                "mapping": {
+                  "idColumn": "id",
+                  "justificationColumn": null,
+                  "stateColumn": null,
+                  "stateEncoding": "canonical"
+                },
+                "mode": "merge",
+                "proposalHash": "0000000000000000000000000000000000000000000000000000000000000005"
+              }
+            ],
+            "subjects": [
+              {
+                "designation": "Apartamento 302",
+                "dossier": {
+                  "assumptions": "Presume-se regularidade dominial da matrícula.",
+                  "characterization": {
+                    "address": "SQN 210 Bloco A Ap 302, Brasília/DF",
+                    "documentaryDescription": "Apartamento residencial de 87,50 m² privativos.",
+                    "occupation": "Ocupado pelo proprietário",
+                    "physicalDescription": "Três quartos, sala, cozinha, dois banheiros e vaga.",
+                    "registration": "Matrícula 12.345 — 2º Ofício",
+                    "valueOrigins": {
+                      "area": "inspection"
+                    }
+                  },
+                  "inspection": {
+                    "evidenceIds": [
+                      "00000000-0000-4000-8000-000000000008"
+                    ],
+                    "limitations": "Sem acesso à cobertura.",
+                    "performedAt": "2026-11-20",
+                    "reason": "",
+                    "responsible": "Ana Mendes",
+                    "status": "performed"
+                  },
+                  "limitations": "Vistoria visual sem ensaios destrutivos.",
+                  "recordedAt": "2026-01-01T00:04:00+00:00"
+                },
+                "id": "00000000-0000-4000-8000-000000000002",
+                "values": {
+                  "area": 87.5
+                }
+              }
+            ],
+            "title": "Apartamento SQN 210 Asa Norte",
+            "transformations": {
+              "area": "identity"
+            },
+            "variables": [
+              {
+                "key": "area",
+                "label": "Área privativa",
+                "representation": "quantitative",
+                "unit": "m²"
+              }
+            ]
+          },
+          "documentHash": "000000000000000000000000000000000000000000000000000000000000003f",
+          "justification": "Coerência do modelo registrada.",
+          "kind": "verified",
           "revision": 4
         }
       ]

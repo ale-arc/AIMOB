@@ -125,6 +125,23 @@ export const appraisalRevisionSchema = Schema.Struct({
 
 export type AppraisalRevision = typeof appraisalRevisionSchema.Type;
 
+/**
+ * Item do histórico de revisões: a revisão conferida contra o selo, com o tipo ao lado dos campos
+ * dela, ou o incidente de integridade da que diverge dele. O incidente leva só o número da revisão
+ * e o motivo; o conteúdo lido nunca sai do núcleo (ADR 0049).
+ */
+export const appraisalHistoryItemSchema = Schema.Union([
+  Schema.Struct({ kind: Schema.Literal('verified'), ...appraisalRevisionSchema.fields }),
+  Schema.Struct({
+    kind: Schema.Literal('integrityIncident'),
+    revision: Schema.Int,
+    reason: Schema.String,
+  }),
+]);
+
+export type AppraisalHistoryItem = typeof appraisalHistoryItemSchema.Type;
+export type VerifiedAppraisalRevision = Extract<AppraisalHistoryItem, { kind: 'verified' }>;
+
 export const uploadEvidenceInputSchema = Schema.Struct({
   appraisalId: uuid,
   expectedRevision: Schema.Int,
@@ -515,7 +532,7 @@ export const clientSchemas = {
   cancelled: Schema.Boolean,
   appraisal: runtimeAppraisalSchema,
   appraisals: Schema.Array(runtimeAppraisalListItemSchema).pipe(Schema.mutable),
-  history: Schema.Array(appraisalRevisionSchema).pipe(Schema.mutable),
+  history: Schema.Array(appraisalHistoryItemSchema).pipe(Schema.mutable),
   sampleImportPreview: runtimeSampleImportPreviewSchema,
   workbook: runtimeWorkbookSchema,
   importMapping: Schema.NullOr(runtimeImportMappingProfileSchema),
@@ -614,7 +631,7 @@ export interface AimobClient {
   /** Counts what `deleteAppraisal` would remove in cascade, without deleting anything. */
   appraisalDeletionImpact(appraisalId: string): Promise<AppraisalDeletionImpact>;
   deleteAppraisal(appraisalId: string): Promise<void>;
-  listAppraisalHistory(appraisalId: string): Promise<AppraisalRevision[]>;
+  listAppraisalHistory(appraisalId: string): Promise<AppraisalHistoryItem[]>;
   /** Cronograma de renda conferido de uma revisão selada (R1); nada é gravado. */
   incomeSchedule(appraisalId: string, revision: number): Promise<IncomeScheduleProjection>;
   /** Capitalização da renda estabilizada de uma revisão selada (R2); nada é gravado. */
