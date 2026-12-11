@@ -10,6 +10,9 @@ import type {
   IncomeScheduleProjection,
   IncomeCapitalizationValuation,
   IncomeDcfValuation,
+  CostImportPreview,
+  CostImportRequest,
+  CostReproduction,
   FactorAdoptionDomain,
   FactorAdoptionIntent,
   FactorDocument,
@@ -748,6 +751,26 @@ export class MemoryAimobClient implements AimobClient {
     if (this.overrides.incomeDcf) return this.overrides.incomeDcf(appraisalId, revision);
     throw new AimobClientError(
       'Fluxo de caixa descontado indisponível sem motor conectado no cliente em memória.',
+      'unavailable',
+    );
+  }
+
+  async costReproduction(appraisalId: string, revision: number): Promise<CostReproduction> {
+    if (this.overrides.costReproduction) {
+      return this.overrides.costReproduction(appraisalId, revision);
+    }
+    throw new AimobClientError(
+      'Reprodução do custo indisponível sem motor conectado no cliente em memória.',
+      'unavailable',
+    );
+  }
+
+  async previewCostSourceImport(request: CostImportRequest): Promise<CostImportPreview> {
+    if (this.overrides.previewCostSourceImport) {
+      return this.overrides.previewCostSourceImport(request);
+    }
+    throw new AimobClientError(
+      'Prévia de importação de custo indisponível sem motor conectado no cliente em memória.',
       'unavailable',
     );
   }

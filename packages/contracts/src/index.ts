@@ -20,3 +20,4 @@ export * from './factor-document.js';
 export * from './income-schedule.js';
 export * from './income-capitalization.js';
 export * from './income-dcf.js';
+export * from './cost-composition.js';

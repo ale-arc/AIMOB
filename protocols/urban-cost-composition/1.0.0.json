@@ -1,0 +1,91 @@
+{
+  "id": "urban-cost-composition",
+  "version": "1.0.0",
+  "edition": "offline_case_document_contract_not_the_aimob_privado_runtime_contract_of_the_same_id",
+  "classification": "improvement_reproduction_cost_candidate",
+  "stage": "C1_sources_areas_and_composition_only_no_residual_depreciation_reedition_land_or_evolutive",
+  "basis": {
+    "currency": "BRL",
+    "baseDate": "the_case_base_date"
+  },
+  "normativeReference": {
+    "standard": "ABNT NBR 12721:2006",
+    "corrections": ["errata_1:2007", "errata_2:2007", "errata_3:2021"],
+    "order": "applied_chronologically_1_then_2_then_3_errata_2_replaces_errata_1_commands_in_quadro_iii",
+    "budgetModel": "corrected_figure_1_analytical_budget_service_unit_quantity_unit_cost_total_and_source",
+    "quadroIII": "corrected_without_the_old_note_basic_cost_additional_parcels_and_remunerations_kept_apart",
+    "clause831": "errata_3_documentary_change_does_not_remove_administration_from_the_cub",
+    "limit": "edition_identity_and_corrections_are_recorded_not_an_authenticated_full_reading_of_corrected_version_3"
+  },
+  "sources": {
+    "kinds": ["budget", "cub"],
+    "scope": "case_document_sources_sealed_with_the_revision_no_latest_or_default_publication",
+    "metadata": "title_issuer_publication_issued_at_or_competence_date_statement_region_charge_regime_conditions_of_use_and_case_evidence",
+    "competence": "YYYY-MM_distinct_from_issue_date_and_case_base_date",
+    "price": "declared_nonnegative_exact_decimal_or_pending_with_reason_missing_price_is_never_zero",
+    "cubUnit": "BRL_per_m2_of_equivalent_area",
+    "publicationCoverage": "included_excluded_or_pending_per_parcel_key_distinct_from_application_coverage",
+    "qualification": "every_source_is_not_qualified_and_makes_the_result_ineligible"
+  },
+  "import": {
+    "flow": "workbook_rows_and_explicit_column_mapping_previewed_before_any_application",
+    "locales": ["canonical", "pt_br"],
+    "preview": "mapping_invalid_rows_blank_rows_missing_prices_duplicates_and_check_totals",
+    "missingPrice": "pending_never_zero",
+    "mutation": "preview_never_changes_the_case_applying_is_a_new_sealed_revision",
+    "provenance": "file_name_sha256_sheet_locale_mapping_and_justification_kept_on_the_source"
+  },
+  "areas": {
+    "categories": ["real", "useful", "private", "shared"],
+    "equivalent": "S_is_the_exact_sum_of_measured_area_times_explicit_coefficient",
+    "coefficientOrigins": ["calculated", "estimated", "normative_average"],
+    "cap": "no_universal_cap_of_1_and_no_generic_range",
+    "departure": "criterion_and_departure_declared_not_applicable_or_pending_pending_refuses_adoption",
+    "positive": "S_must_be_positive"
+  },
+  "budget": {
+    "line": "service_key_quantity_unit_and_exact_source_row_of_a_budget_source",
+    "unit": "line_unit_and_service_must_match_the_published_row",
+    "direct": "sum_of_quantity_times_unit_cost",
+    "incidence": "not_applicable_pending_or_ordered_rates_on_direct_or_previous_base_never_a_single_sum_of_percentages",
+    "roles": ["administration", "construction_finance", "builder_remuneration", "bdi"],
+    "fc": "commercialization_factor_is_never_a_cost_incidence_role"
+  },
+  "cub": {
+    "formula": "R=(CUB*S+OE+OI+OFe-OFd)*(1+A)*(1+F)*(1+L)",
+    "unitCost": "C=R/S_by_income-rational-8@1.0.0_with_original_numerator_and_denominator",
+    "terms": "declared_value_not_applicable_or_pending_without_zero",
+    "rates": "A_F_L_distinct_and_successive_F_is_construction_finance_never_FC",
+    "foundations": "OFd_deduction_requires_publication_coverage_included_otherwise_unreconciled_and_ineligible_excluded_is_refused",
+    "row": "cub_source_row_only_never_a_budget_price"
+  },
+  "coverage": {
+    "treatments": ["included_in_reference", "additional", "not_applicable", "pending"],
+    "map": "every_term_coverage_key_has_exactly_one_item_declared_is_additional_not_applicable_is_not_applicable_or_included_in_reference_pending_is_pending",
+    "additional": "every_additional_item_is_charged_by_one_term",
+    "duplication": "a_parcel_included_in_the_publication_is_not_charged_again",
+    "scope": "scope_keys_unique_across_components_budget_services_unique_and_every_scope_key_covered"
+  },
+  "arithmetic": {
+    "decimal": "financial-terminating-decimal@1.0.0",
+    "display": "two_places_midpoint_away_from_zero_with_explicit_rounding_reconciliation",
+    "unrepresentable": "refuse_without_rounding_truncation_or_imputed_zero",
+    "negative": "inputs_and_reproduction_nonnegative_negative_result_is_refused"
+  },
+  "result": {
+    "scope": "improvements_only_land_is_not_an_input_or_output",
+    "reedition": "not_produced_reproduction_is_not_CB",
+    "unavailable": "pending_price_term_area_or_incidence_keeps_the_component_and_total_unavailable",
+    "refusals": [
+      "contract_not_qualified",
+      "sources_not_qualified",
+      "pending_premises",
+      "coverage_pending",
+      "foundation_deduction_unreconciled",
+      "reproduction_unavailable",
+      "reproduction_is_not_reedition"
+    ],
+    "adoption": "never_eligible_in_c1"
+  },
+  "outOfScope": "automatic_source_integrations_depreciation_reedition_land_fc_scenarios_framing_adoption_and_report"
+}

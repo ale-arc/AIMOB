@@ -1,5 +1,6 @@
 import { Schema } from 'effect';
 import {
+  costImportRequestSchema,
   factorAdoptionIntentSchema,
   factorMeanIntervalSelection,
   factorSampleJudgmentCommandSchema,
@@ -185,6 +186,11 @@ export const ipcCommands = {
     'incomeCapitalization',
   ),
   income_dcf: command(Schema.Struct({ appraisalId: uuid, revision }), 'incomeDcf'),
+  cost_reproduction: command(Schema.Struct({ appraisalId: uuid, revision }), 'costReproduction'),
+  preview_cost_source_import: command(
+    Schema.Struct({ request: costImportRequestSchema }),
+    'costImportPreview',
+  ),
 
   generate_factor_document: command(
     Schema.Struct({ executionId: uuid, subjectId: uuid, idempotencyKey: Schema.String }),

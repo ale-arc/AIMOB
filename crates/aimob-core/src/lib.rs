@@ -9,6 +9,8 @@ pub mod characterization;
 pub mod conclusion;
 #[cfg(feature = "conformance")]
 pub mod conformance;
+pub mod cost_composition;
+pub mod cost_import;
 pub mod decisions;
 pub mod diagnostics;
 pub mod domain;

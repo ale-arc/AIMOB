@@ -126,6 +126,15 @@
 - **Memória de tratamento por fatores** é o rascunho de evidências (DOCX) que transcreve um IC80 selado, com o plano documental, a conversão de magnitude e os atos F4 que o escopo cita. É imutável e idempotente por chave (`factor_documents`), relida contra os próprios selos, e nunca é laudo (ADR 0045). Com o IC80 qualificado no escopo do estudo (contrato 1.1.0), a prontidão pede revisão atual, fundamentação, precisão e a decisão responsável, sem revisão independente, e o domínio de adoção central responde com C como valor e I, B e I∩B apartados; a conclusão vai para o laudo do caso, não para a memória (ADR 0051).
 - O saneamento da vertical de fatores é a retirada um-a-um do mais distante da média, com reavaliação a cada retirada, pelo critério consagrado que o profissional escolhe. Não há critério por omissão: oferecer um seria decidir no lugar de quem assina.
 
+## Custo e método evolutivo
+
+- **Custo de reprodução (R)** é o custo de reproduzir a benfeitoria nova, composto por orçamento ou por CUB. Terreno não entra nem sai dessa quantificação, e R não é o **custo de reedição (CB)**, que deduz a depreciação na etapa própria (C2). O evolutivo compõe VI=(VT+CB)×FC; o FC nunca é uma incidência do custo (`urban-cost-composition@1.0.0`).
+- **Fonte de custo** é a publicação original de preços (orçamento de referência ou CUB) declarada no caso, com emissor, competência, localidade, regime de encargos, condições de uso e cobertura da própria publicação. Ela é selada com a revisão; preço ausente fica pendente, nunca zero, e nenhuma fonte é qualificada por estar registrada.
+- **Orçamento e CUB** são caminhos distintos escolhidos por benfeitoria: a linha de orçamento só usa preço de fonte de orçamento, e o CUB só usa linha de publicação CUB. No CUB, R=(CUB×S+OE+OI+OFe−OFd)×(1+A)×(1+F)×(1+L), com A, F e L sucessivas e F como custo financeiro da construção.
+- **Área equivalente (S)** é a soma exata das áreas medidas (real, útil, privativa ou comum) vezes o coeficiente de cada uma, com a origem do coeficiente (calculado, estimado ou parâmetro médio) e o critério e o desvio declarados. Não há teto universal 1 nem faixa genérica; real e equivalente não se igualam por omissão.
+- **Mapa de cobertura** é a declaração, por benfeitoria, de cada parcela como incluída na referência, adicional cobrada, não aplicável ou pendente. Toda parcela cobrada tem um item e todo adicional tem uma parcela; o que a publicação já inclui não é cobrado de novo, e a dedução OFd só vale com a cobertura das fundações diretas demonstrada na publicação.
+- **Importação conferida** é a prévia de uma planilha de preços com mapeamento explícito de colunas: linhas aceitas, recusadas e em branco, preços ausentes, duplicidades e totais de conferência. A prévia não muda o caso; aplicar suas linhas é editar a fonte, que só vale quando a revisão é confirmada.
+
 ## Renda e método involutivo
 
 - **Capitalização direta da renda** é a identificação do valor de um imóvel a partir de sua renda líquida estabilizada e de uma taxa de capitalização fundamentada.

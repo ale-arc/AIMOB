@@ -24,7 +24,7 @@ function fixture(failingGate = '', exitCode = 7) {
   const root = mkdtempSync(join(tmpdir(), 'aimob-agent-controls-'));
   fixtures.push(root);
   mkdirSync(join(root, 'scripts/agents'), { recursive: true });
-  for (const name of ['verify-local.mjs', 'gate-scope.mjs', 'hooks.mjs', 'skills-check.mjs']) {
+  for (const name of ['verify-local.mjs', 'gate-scope.mjs', 'gate-stamp.mjs', 'hooks.mjs', 'skills-check.mjs']) {
     const source = join(sourceRoot, 'scripts/agents', name);
     if (existsSync(source)) copyFileSync(source, join(root, 'scripts/agents', name));
   }
@@ -132,6 +132,47 @@ for (const [title, changes, args, expected] of [
     else assert.deepEqual(trace(root).sort(), ['version:check', ...jsLane, ...rustLane].sort());
   }, GATE_TIMEOUT);
 }
+// Repositório em que o rastro dos passos não muda a árvore, como o build e os testes reais, que só
+// escrevem em pastas ignoradas. Sem isso o gate nunca registraria a aprovação. A mudança é só de
+// documentação, para cada gate rodar só o version:check: a lógica do registro é a mesma com as
+// trilhas, e os testes simultâneos não disputam CPU com gates inteiros.
+const change = 'docs/mudanca.md';
+function stampedFixture(failingGate = '') {
+  const root = fixture(failingGate);
+  writeFileSync(join(root, '.gitignore'), 'trace.txt\n');
+  git(root, ['init', '-q']);
+  git(root, ['add', '-A']);
+  git(root, ['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'base']);
+  git(root, ['update-ref', 'refs/remotes/origin/main', 'HEAD']);
+  mkdirSync(join(root, 'docs'));
+  writeFileSync(join(root, change), 'não commitada\n');
+  return root;
+}
+test.concurrent('a mesma árvore aprovada não roda o gate de novo; mudar um arquivo ou --fresh roda', async () => {
+  const root = stampedFixture();
+  assert.equal((await runGate(root)).status, 0);
+  assert.deepEqual(trace(root), ['version:check']);
+
+  const repeated = await runGate(root);
+  assert.equal(repeated.status, 0, repeated.stderr);
+  assert.match(repeated.stdout, /já aprovado para esta árvore/);
+  assert.equal(trace(root).length, 1);
+
+  assert.equal((await runGate(root, ['--fresh'])).status, 0);
+  assert.equal(trace(root).length, 2);
+
+  writeFileSync(join(root, change), 'outra versão\n');
+  assert.equal((await runGate(root)).status, 0);
+  assert.equal(trace(root).length, 3);
+}, 4 * GATE_TIMEOUT);
+test.concurrent('um passo extra ainda não aprovado roda o gate de novo, e uma reprovação não fica registrada', async () => {
+  const root = stampedFixture('rust:build');
+  assert.equal((await runGate(root)).status, 0);
+  assert.equal((await runGate(root, ['--release'])).status, 7);
+  assert.deepEqual(trace(root), ['version:check', 'version:check', 'rust:build']);
+  assert.equal((await runGate(root, ['--release'])).status, 7);
+  assert.deepEqual(trace(root).slice(3), ['version:check', 'rust:build']);
+}, 3 * GATE_TIMEOUT);
 test.concurrent('gate inclui o build de release e o teste de fumaça só quando pedidos, depois das trilhas', async () => {
   const root = fixture();
   const result = await runGate(root, ['--e2e', '--release']);
