@@ -9,16 +9,18 @@ const BOTH = [JS, RUST];
 
 // A primeira regra que casa decide. Antes de mudar uma regra, confira quem lê o caminho: testes do
 // Rust leem `assurance/`, `normative/`, `protocols/` e `test/`; o web lê
-// `protocols/` e `test/`; a campanha de referência (trilha Rust) lê `packages/contracts` e
+// `protocols/` e `test/`; `packages/contracts` recalcula os hashes de `assurance/`; a campanha de referência (trilha Rust) lê `packages/contracts` e
 // `normative/`, e o lint de JS cobre `scripts/runtime`.
 const rules = [
   // Nenhum teste lê Markdown; a integridade das skills tem verificador próprio, fora do gate.
   { lanes: [], test: path => path.endsWith('.md') },
   { lanes: [], test: path => /^(docs|\.claude|\.agents|\.superpowers|\.github)\//.test(path) || ['AIMOB.code-workspace', 'skills-lock.json'].includes(path) },
+  // Os dois runtimes recalculam os hashes da árvore de assurance.
+  { lanes: BOTH, test: path => path.startsWith('assurance/') },
   {
     lanes: [RUST],
     test: path =>
-      /^(crates|apps\/desktop\/src-tauri|assurance|normative)\//.test(path) ||
+      /^(crates|apps\/desktop\/src-tauri|normative)\//.test(path) ||
       ['Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', 'rustfmt.toml', 'clippy.toml', 'deny.toml', 'audit.toml'].includes(path),
   },
   {

@@ -2,9 +2,11 @@
 
 Documentos que o produto trata como **dado verificado**, não como código: cada um
 é JSON versionado, selado por hash SHA-256 na forma canônica e registrado em
-`manifest.json`. Os dois runtimes — Python (`aimob_analytics`) e TypeScript —
-recalculam o hash de forma independente; divergência entre arquivo, hash embutido
-e manifesto quebra o build.
+`manifest.json`. Os dois runtimes — Rust
+(`crates/aimob-engine/tests/assurance_manifest.rs`) e TypeScript
+(`packages/contracts/test/assurance-manifest.spec.ts`) — recalculam o hash de
+cada entrada de forma independente; divergência entre arquivo, hash embutido e
+manifesto, ou referência entre entradas que não resolve, quebra o build.
 
 ## Conteúdo
 
@@ -54,7 +56,18 @@ de White, cujo pulo é sempre reportado) → motor, documentada em código.
 
 ## Como selar uma versão
 
-O hash cobre o documento inteiro **menos** o próprio campo de hash, na forma
-canônica (UTF-8 compacto, chaves em ordem de bytes). Ao editar um documento,
-recalcule com `policy_document_hash` e atualize a entrada do manifesto — os
-testes dos dois runtimes recusam qualquer divergência.
+O hash cobre o documento inteiro **menos** o próprio campo de selo
+(`contractHash`, `documentHash` ou `policyHash`), na forma canônica: UTF-8
+compacto, chaves em ordem de bytes e números na forma do ECMAScript, a do
+RFC 8785 (`5000.0` vira `5000`, `1e-09` vira `1e-9`). Atenção: o
+`canonical_json` do motor escreve `5000.0`, e com ele os casos dourados não
+fecham o hash. Ao editar um documento, recalcule com `assuranceDocumentHash`
+(`packages/contracts/test/assurance-manifest.ts`) e atualize o selo do arquivo,
+a entrada do manifesto e as referências de quem aponta para ele — os testes dos
+dois runtimes recusam qualquer divergência.
+
+Os testes também conferem a cadeia: toda `ref` para `contracts/`, `golden/`,
+`invariants/` ou `policies/` e todo `policyRef` apontam para uma entrada com o
+hash certo, todo `extends` nomeia uma política registrada, e `supersedes` e
+`supersededBy` são recíprocos. Referências para fora da árvore (`protocols/`,
+`test/`) não são conferidas aqui.
