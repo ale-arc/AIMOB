@@ -78,7 +78,8 @@ fn sensitivity(id: &str, dimension: &str, premises: Value) -> Value {
 }
 
 fn analyze(declared: &Value, base: &Value) -> Result<Analysis, String> {
-    let scenarios: Scenarios = serde_json::from_value(declared.clone()).map_err(|e| e.to_string())?;
+    let scenarios: Scenarios =
+        serde_json::from_value(declared.clone()).map_err(|e| e.to_string())?;
     let base: Premises = serde_json::from_value(base.clone()).map_err(|e| e.to_string())?;
     scenarios.analyze(&base).map_err(|error| error.to_string())
 }
@@ -133,11 +134,17 @@ fn three_scenarios_and_individual_sensitivities_come_from_the_family_contract() 
     let sensitivities = result["sensitivities"].as_array().unwrap();
     assert_eq!(sensitivities[0]["value"]["amount"], "240000");
     assert_eq!(sensitivities[0]["differenceFromBase"]["amount"], "40000");
-    assert_eq!(strings(&sensitivities[0]["changedPremises"]), ["/capitalization/capitalizationRate/value"]);
+    assert_eq!(
+        strings(&sensitivities[0]["changedPremises"]),
+        ["/capitalization/capitalizationRate/value"]
+    );
     assert_eq!(sensitivities[1]["value"]["amount"], "180000");
     assert_eq!(sensitivities[1]["differenceFromBase"]["amount"], "-20000");
     assert_eq!(strings(&result["examinedDimensions"]), ["rate", "vacancy"]);
-    assert_eq!(strings(&result["pendingDimensions"]), ["rent_or_price", "default", "cost", "recovery"]);
+    assert_eq!(
+        strings(&result["pendingDimensions"]),
+        ["rent_or_price", "default", "cost", "recovery"]
+    );
     assert_eq!(result["familyContract"]["version"], "1.0.0");
     assert_eq!(result["contract"]["version"], "1.0.0");
     assert_eq!(result["inputHash"].as_str().unwrap().len(), 64);
@@ -166,12 +173,14 @@ fn the_choice_points_to_a_calculated_scenario_and_keeps_every_refusal() {
     let adoption = &wire(&declared, &base)["adoption"];
     assert_eq!(adoption["chosenValue"]["amount"], "135000");
     assert_eq!(adoption["choice"]["scenario"], "adverse");
-    assert_eq!(strings(&adoption["chosenScenarioRefusals"]), [
-        "contract_not_qualified",
-        "stabilization_not_demonstrated",
-        "pending_premises"
-    ]);
-    assert_eq!(strings(&adoption["refusals"]), ["contract_not_qualified", "chosen_scenario_refused"]);
+    assert_eq!(
+        strings(&adoption["chosenScenarioRefusals"]),
+        ["contract_not_qualified", "stabilization_not_demonstrated", "pending_premises"]
+    );
+    assert_eq!(
+        strings(&adoption["refusals"]),
+        ["contract_not_qualified", "chosen_scenario_refused"]
+    );
 
     // Sem sensibilidade, a decisão não tem evidência de variação.
     declared["sensitivities"] = json!([]);
@@ -207,19 +216,23 @@ fn a_sensitivity_must_change_only_its_own_dimension() {
     let base = capitalization("1000", "0", "0.06");
     let mut declared = cap_case();
     // Rotulada como taxa, mas muda também o aluguel.
-    declared["sensitivities"] = json!([sensitivity("x", "rate", capitalization("900", "0", "0.05"))]);
+    declared["sensitivities"] =
+        json!([sensitivity("x", "rate", capitalization("900", "0", "0.05"))]);
     assert!(analyze(&declared, &base).unwrap_err().contains("só premissas da dimensão"));
     // Rótulo errado para uma mudança individual.
-    declared["sensitivities"] = json!([sensitivity("x", "cost", capitalization("1000", "0", "0.05"))]);
+    declared["sensitivities"] =
+        json!([sensitivity("x", "cost", capitalization("1000", "0", "0.05"))]);
     assert!(analyze(&declared, &base).unwrap_err().contains("só premissas da dimensão"));
     // Só a fonte muda: não há variação de premissa.
     let mut only_source = base.clone();
-    only_source["capitalization"]["capitalizationRate"]["source"]["statement"] = json!("Outra fonte.");
+    only_source["capitalization"]["capitalizationRate"]["source"]["statement"] =
+        json!("Outra fonte.");
     declared["sensitivities"] = json!([sensitivity("x", "rate", only_source)]);
     assert!(analyze(&declared, &base).is_err());
     // A fonte pode mudar junto com a premissa da dimensão.
     let mut with_source = capitalization("1000", "0", "0.05");
-    with_source["capitalization"]["capitalizationRate"]["source"]["statement"] = json!("Outra fonte.");
+    with_source["capitalization"]["capitalizationRate"]["source"]["statement"] =
+        json!("Outra fonte.");
     declared["sensitivities"] = json!([sensitivity("x", "rate", with_source)]);
     assert!(analyze(&declared, &base).is_ok());
     // Mudar a estrutura (base de aluguel) não é premissa individual de dimensão alguma.
@@ -228,7 +241,8 @@ fn a_sensitivity_must_change_only_its_own_dimension() {
     declared["sensitivities"] = json!([sensitivity("x", "rent_or_price", structural)]);
     assert!(analyze(&declared, &base).unwrap_err().contains("rentalBasis"));
     // Dimensão impertinente à família.
-    declared["sensitivities"] = json!([sensitivity("x", "absorption", capitalization("1000", "0", "0.05"))]);
+    declared["sensitivities"] =
+        json!([sensitivity("x", "absorption", capitalization("1000", "0", "0.05"))]);
     assert!(analyze(&declared, &base).unwrap_err().contains("não pertence à família"));
     // Identificadores únicos.
     let rate = sensitivity("x", "rate", capitalization("1000", "0", "0.05"));
@@ -298,7 +312,8 @@ fn dcf_scenarios_vary_the_schedule_and_refuse_a_horizon_change_as_individual() {
     let base = dcf(&["101", "102.01"]);
     let mut declared = declaration("dcf", dcf(&["91", "92.01"]), dcf(&["111", "112.01"]));
     // Sensibilidade: só o fluxo do mês 1, 10 menor.
-    declared["sensitivities"] = json!([sensitivity("fluxos", "cash_flows", dcf(&["91", "102.01"]))]);
+    declared["sensitivities"] =
+        json!([sensitivity("fluxos", "cash_flows", dcf(&["91", "102.01"]))]);
     let result = wire(&declared, &base);
     assert_eq!(result["scenarios"][0]["value"]["amount"], "100");
     // Adverso e favorável movem os dois fluxos em ∓10: ∓(10/1,01 + 10/1,0201) = ∓19,70.
@@ -309,7 +324,8 @@ fn dcf_scenarios_vary_the_schedule_and_refuse_a_horizon_change_as_individual() {
     assert_eq!(strings(&result["supportedDimensions"]), ["rate", "cash_flows", "residual"]);
 
     // Mudar o horizonte muda também os fluxos: não é variação individual.
-    declared["sensitivities"] = json!([sensitivity("h", "cash_flows", dcf(&["101", "102.01", "0"]))]);
+    declared["sensitivities"] =
+        json!([sensitivity("h", "cash_flows", dcf(&["101", "102.01", "0"]))]);
     assert!(analyze(&declared, &base).unwrap_err().contains("horizonMonths"));
 }
 

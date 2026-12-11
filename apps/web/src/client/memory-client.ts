@@ -15,6 +15,7 @@ import type {
   CostImportPreview,
   CostImportRequest,
   CostReproduction,
+  CostReedition,
   FactorAdoptionDomain,
   FactorAdoptionIntent,
   FactorDocument,
@@ -793,6 +794,16 @@ export class MemoryAimobClient implements AimobClient {
     }
     throw new AimobClientError(
       'Reprodução do custo indisponível sem motor conectado no cliente em memória.',
+      'unavailable',
+    );
+  }
+
+  async costReedition(appraisalId: string, revision: number): Promise<CostReedition> {
+    if (this.overrides.costReedition) {
+      return this.overrides.costReedition(appraisalId, revision);
+    }
+    throw new AimobClientError(
+      'Custo de reedição indisponível sem motor conectado no cliente em memória.',
       'unavailable',
     );
   }

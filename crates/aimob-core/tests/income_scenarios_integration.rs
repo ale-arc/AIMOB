@@ -79,7 +79,9 @@ fn scenarios_are_sealed_with_the_revision_and_the_report_carries_its_seals() {
     assert!(error.to_string().contains("declare-a primeiro"), "{error}");
 
     wire["incomeCapitalization"] = capitalization("1000", "0.06");
-    let updated = service.update_appraisal(created.id, 1, parse(wire), "Declara os cenários da renda.").unwrap();
+    let updated = service
+        .update_appraisal(created.id, 1, parse(wire), "Declara os cenários da renda.")
+        .unwrap();
     let report = service.income_scenarios(created.id, updated.revision).unwrap();
     assert_eq!(report.revision, updated.revision);
     assert_eq!(report.document_hash, updated.document_hash);
@@ -116,11 +118,17 @@ fn scenario_sources_must_cite_evidence_of_the_case_and_its_base_date() {
     wire["incomeScenarios"] = scenarios();
     wire["incomeScenarios"]["economicNature"]["source"]["evidenceIds"] =
         json!([Uuid::new_v4().to_string()]);
-    let error = service.update_appraisal(created.id, 1, parse(wire.clone()), "Declara os cenários da renda.").unwrap_err();
+    let error = service
+        .update_appraisal(created.id, 1, parse(wire.clone()), "Declara os cenários da renda.")
+        .unwrap_err();
     assert!(error.to_string().contains("evidência"), "{error}");
 
     wire["incomeScenarios"] = scenarios();
     wire["incomeScenarios"]["adverse"]["premises"]["capitalization"]["monetaryBasis"]["baseDate"] =
         json!("2026-11-10");
-    assert!(service.update_appraisal(created.id, 1, parse(wire), "Declara os cenários da renda.").is_err());
+    assert!(
+        service
+            .update_appraisal(created.id, 1, parse(wire), "Declara os cenários da renda.")
+            .is_err()
+    );
 }

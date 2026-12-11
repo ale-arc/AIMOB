@@ -259,7 +259,10 @@ pub fn render(wire: &Value) -> Result<Vec<u8>, EngineError> {
         );
         paragraph(&mut body, &format!("Valor: {}.", value_text(&scenario.value)));
         if let Some(difference) = &scenario.difference_from_base {
-            paragraph(&mut body, &format!("Diferença para o base: {}.", difference_text(difference)));
+            paragraph(
+                &mut body,
+                &format!("Diferença para o base: {}.", difference_text(difference)),
+            );
             paragraph(
                 &mut body,
                 &format!("Premissas alteradas: {}.", list(scenario.changed_premises.clone())),
@@ -333,7 +336,11 @@ pub fn render(wire: &Value) -> Result<Vec<u8>, EngineError> {
             "Recusas da escolha: {}. Recusas do cenário escolhido: {}.",
             list(analysis.adoption.refusals.iter().map(|r| adoption_refusal(*r).to_owned())),
             list(
-                analysis.adoption.chosen_scenario_refusals.iter().map(|r| family_refusal(r).to_owned())
+                analysis
+                    .adoption
+                    .chosen_scenario_refusals
+                    .iter()
+                    .map(|r| family_refusal(r).to_owned())
             )
         ),
     );

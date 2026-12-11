@@ -23,3 +23,4 @@ export * from './income-dcf.js';
 export * from './involutive.js';
 export * from './income-scenarios.js';
 export * from './cost-composition.js';
+export * from './cost-depreciation.js';

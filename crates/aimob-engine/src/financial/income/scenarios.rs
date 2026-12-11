@@ -615,7 +615,8 @@ impl Scenarios {
             memory: computed.memory.clone(),
         };
         let adverse = self.alternative(Role::Adverse, &self.adverse, &base_value, &computed)?;
-        let favorable = self.alternative(Role::Favorable, &self.favorable, &base_value, &computed)?;
+        let favorable =
+            self.alternative(Role::Favorable, &self.favorable, &base_value, &computed)?;
 
         let supported: Vec<Dimension> = dimensions(self.family).iter().map(|(d, _)| *d).collect();
         let mut ids = BTreeSet::new();

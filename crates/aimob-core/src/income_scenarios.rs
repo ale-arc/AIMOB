@@ -9,23 +9,22 @@
 //! e do resultado; nada é gravado além da revisão.
 
 use crate::{
-    CoreError, Result,
-    domain::Document,
-    income_schedule::bind_to_case,
-    models::AppraisalRevision,
+    CoreError, Result, domain::Document, income_schedule::bind_to_case, models::AppraisalRevision,
     service::ENGINE_VERSION,
 };
 use aimob_engine::canonical::canonical_hash;
-use aimob_engine::report::income_scenarios_document::{self as report, ASSEMBLY_VERSION};
 /// Tipos do contrato, reexportados para os adapters de transporte.
 pub use aimob_engine::financial::income::scenarios::{Analysis, Family, Premises, Scenarios};
+use aimob_engine::report::income_scenarios_document::{self as report, ASSEMBLY_VERSION};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 /// Premissas do cenário base: a declaração da família no próprio caso.
 fn base(document: &Document, family: Family) -> Result<Premises> {
     let missing = |what: &str| {
-        CoreError::invalid(format!("Os cenários partem da {what} declarada no caso; declare-a primeiro."))
+        CoreError::invalid(format!(
+            "Os cenários partem da {what} declarada no caso; declare-a primeiro."
+        ))
     };
     Ok(match family {
         Family::Capitalization => Premises::Capitalization {
