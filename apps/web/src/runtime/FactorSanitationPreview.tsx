@@ -1,5 +1,15 @@
 import type { FactorSanitationPreviewResult } from '@aimob/contracts';
 import { FactorHomogenizationEvidence } from './FactorHomogenization';
+import { FactorPreparationMemory, IdentityTable } from './FactorFrozenMemory';
+import {
+  contractText,
+  eligibilityText,
+  QUALIFICATION_NOT_ESTABLISHED,
+  textKeysText,
+  unitsOf,
+  unitsText,
+} from './factor-labels';
+import { isRecord, sameJson } from './json-read';
 import { formatNumeric } from './numeric-format';
 
 type Stop = FactorSanitationPreviewResult['preview']['state'];
@@ -34,6 +44,17 @@ export function FactorSanitationPreviewEvidence({
   result: FactorSanitationPreviewResult;
 }) {
   const { preview, criterion_ref: criterion } = result;
+  // Open fields the preview carries beyond its schema; shown when present, never invented.
+  const units = unitsOf(result.attribute_units);
+  const contract = result.homogenization_contract;
+  const homogenizationContract =
+    isRecord(contract) && typeof contract.version === 'string' && typeof contract.sha256 === 'string'
+      ? contractText({ version: contract.version, sha256: contract.sha256 })
+      : undefined;
+  const samePreparation = sameJson(
+    result.preparation,
+    result.homogenizationEvidence.preparation,
+  );
   return (
     <>
       <section className="runtime-card">
@@ -67,19 +88,19 @@ export function FactorSanitationPreviewEvidence({
             <caption>Rodadas da prévia de Chauvenet</caption>
             <thead>
               <tr>
-                <th>Rodada</th>
-                <th>Entrada congelada</th>
-                <th>n</th>
-                <th>Média</th>
-                <th>Variância amostral</th>
-                <th>Desvio padrão amostral</th>
-                <th>Candidato e afastamento</th>
-                <th>z do candidato</th>
-                <th>z crítico</th>
-                <th>Contagem esperada</th>
-                <th>Decisão simulada</th>
-                <th>Parada</th>
-                <th>Saída simulada</th>
+                <th scope="col">Rodada</th>
+                <th scope="col">Entrada congelada</th>
+                <th scope="col">n</th>
+                <th scope="col">Média</th>
+                <th scope="col">Variância amostral</th>
+                <th scope="col">Desvio padrão amostral</th>
+                <th scope="col">Candidato e afastamento</th>
+                <th scope="col">z do candidato</th>
+                <th scope="col">z crítico</th>
+                <th scope="col">Contagem esperada</th>
+                <th scope="col">Decisão simulada</th>
+                <th scope="col">Parada</th>
+                <th scope="col">Saída simulada</th>
               </tr>
             </thead>
             <tbody>
@@ -126,13 +147,68 @@ export function FactorSanitationPreviewEvidence({
         ))}
         <details>
           <summary>Identidade e memória integral da prévia</summary>
-          <p>
-            Contrato da prévia {result.sanitation_preview_contract.version} ·{' '}
-            {result.sanitation_preview_contract.sha256} · motor {result.engine_version} · entrada{' '}
-            {result.input_hash}. Estado inicial {preview.initialStateHash} · estado final{' '}
-            {preview.finalStateHash}.
-          </p>
-          <pre className="runtime-json">{JSON.stringify(result, null, 2)}</pre>
+          <IdentityTable
+            caption="Identidade da prévia"
+            rows={[
+              ['Contrato da prévia', contractText(result.sanitation_preview_contract)],
+              [
+                'Critério',
+                `${criterion.criterionId} · versão ${criterion.criterionVersion} · ${criterion.criterionHash}`,
+              ],
+              ['Contrato de fontes', contractText(result.sources_contract)],
+              ...(homogenizationContract
+                ? [['Contrato da homogeneização', homogenizationContract] as const]
+                : []),
+              ['Motor', result.engine_version],
+              ['Entrada', result.input_hash],
+              ['Avaliando', result.subject_property_id],
+              ['Classificação', 'Prévia de saneamento'],
+              ['Qualificação científica', QUALIFICATION_NOT_ESTABLISHED],
+              [
+                'Elegibilidade',
+                eligibilityText([
+                  ['Prévia', result.eligibility.preview],
+                  ['Atos', result.eligibility.acts],
+                  ['Precisão', result.eligibility.precision],
+                  ['Adoção', result.eligibility.adoption],
+                ]),
+              ],
+              ['Unidades dos atributos', unitsText(units)],
+              ['Atributos textuais', textKeysText(result.text_keys)],
+              ['Estado inicial', preview.initialStateHash],
+              ['Estado final', preview.finalStateHash],
+              [
+                'Preparação congelada',
+                samePreparation
+                  ? `Idêntica à da homogeneização abaixo · amostra ${result.preparation.canonicalSampleHash}`
+                  : `Própria desta prévia, abaixo · amostra ${result.preparation.canonicalSampleHash}`,
+              ],
+            ]}
+          />
+          <div className="runtime-table-wrap">
+            <table>
+              <caption>Estados encadeados das rodadas</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Rodada</th>
+                  <th scope="col">Estado de entrada</th>
+                  <th scope="col">Estado de saída</th>
+                </tr>
+              </thead>
+              <tbody>
+                {preview.rounds.map(round => (
+                  <tr key={round.index}>
+                    <th scope="row">{round.index}</th>
+                    <td>{round.inputStateHash}</td>
+                    <td>{round.outputStateHash}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {!samePreparation && (
+            <FactorPreparationMemory preparation={result.preparation} units={units} />
+          )}
         </details>
       </section>
       <FactorHomogenizationEvidence result={result.homogenizationEvidence} />
