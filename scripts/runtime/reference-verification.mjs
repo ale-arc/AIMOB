@@ -13,11 +13,17 @@ export function verifyCase(testCase, record, tolerances) {
     });
     return { ...record, status: checks.every(check => check.passed) ? 'passed' : 'failed', executionStatus: record.status, adaptation: testCase.adaptation, checks };
 }
-export function verifyRelations(relations, records) {
+// 'different' requires the values to differ; 'equal' requires them to agree, within the named
+// policy tolerance when the relation declares one (a permutation reorders floating sums).
+export function verifyRelations(relations, records, tolerances = {}) {
     return relations.map(check => {
         const left = atPath(records.find(record => record.id === check.left), check.path);
         const right = atPath(records.find(record => record.id === check.right), check.path);
-        return { ...check, leftValue: left ?? null, rightValue: right ?? null, passed: left !== undefined && right !== undefined && !isDeepStrictEqual(left, right) };
+        const tolerance = check.tolerance ? tolerances[check.tolerance] : null;
+        if (check.tolerance && (!Number.isFinite(tolerance) || tolerance < 0))
+            throw new Error(`Tolerância inválida: ${check.tolerance}`);
+        const equal = tolerance === null ? isDeepStrictEqual(left, right) : Number.isFinite(left) && Number.isFinite(right) && Math.abs(left - right) <= tolerance;
+        return { ...check, leftValue: left ?? null, rightValue: right ?? null, tolerance, passed: left !== undefined && right !== undefined && equal === (check.comparison === 'equal') };
     });
 }
 export function exactCheck(path, actual, expected) {

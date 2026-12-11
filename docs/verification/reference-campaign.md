@@ -45,7 +45,7 @@ A densidade e a definição da covariância têm referências primárias: [Stude
 
 | `worked-diagnostics` | x=1…12, d=[0,1]×6, y=[5,3; 10,5; 9,8; 13,9; 13,2; 19,6; 15; 22,9; 18,6; 25,8; 27,9; 24,3]. Duas regressoras, n=12: normalidade executada, Wald robusto com q=2 e auxiliar White com square(d)=d, que precisa descartar um termo (posto 5 de 6 termos brutos). Só diagnósticos; ver abaixo. |
 
-Há 14 casos. Os testes negativos do comando perturbam a moeda além da tolerância e trocam um ID mantendo os valores; ambos devem falhar. Indisponibilidade da API também deve falhar, sem substituir a prova integrada por execução offline.
+Há 17 casos (três seriais, da #36). Os testes negativos do comando perturbam a moeda além da tolerância e trocam um ID mantendo os valores; ambos devem falhar. Indisponibilidade da API também deve falhar, sem substituir a prova integrada por execução offline.
 
 O manifesto identifica política/corpus, referências, arquivos de motor/contratos/perfil, adaptador, scripts, versões e hashes por configuração/caso. Na integração, o hash de entrada e o hash do documento devem ser iguais aos da compilação local. A leitura HTTP reconhece o resultado e valida seu hash selado; uma segunda leitura conserva status, hash do resultado e snapshot. A comparação diferencial de todos os campos de resultado usa a tolerância de vetores para números e igualdade exata para estrutura, textos, estados, IDs e contagens. Essa comparação é evidência de transporte e execução, separada dos valores esperados dos oráculos científicos.
 
@@ -73,6 +73,22 @@ Contagens comparadas exatamente não podem depender de arredondamento no limiar:
 
 Resultado: a campanha local passou em 14 casos e 1.868 verificações, das quais 933 são de diagnóstico. **Nenhuma divergência do motor foi encontrada**, e o motor não mudou. Os testes negativos novos provam duas coisas: um oráculo alterado sem novo hash recusa a campanha, e uma estatística White perturbada em `1e-6`, com hash atualizado, falha exatamente nessa verificação.
 
+## Breusch–Godfrey LM(1) (#36)
+
+Política `1.2.0`. O BG LM(1) passa a ter oráculo próprio, `serial.v1.json`, selado por `serialOracleSha256`. O protocolo foi fixado antes da comparação com o motor: uma defasagem, resíduos defasados preenchidos com zero (a auxiliar mantém as n linhas), LM = n·R² da auxiliar, referência qui-quadrado com 1 grau de liberdade, alpha serial da política 1.2.0 (`serialSignificanceLevel`) e tolerâncias `1e-7` para estatística e valor-p. A ordem é a chave serial declarada; a amostra lista os elementos fora dessa ordem, e o motor precisa reconstruí-la pelos identificadores.
+
+Comparadores: [`acorr_breusch_godfrey(nlags=1)`](https://www.statsmodels.org/v0.14.6/_modules/statsmodels/stats/diagnostic.html) do statsmodels 0.14.6, executado; e o algoritmo publicado de [`lmtest::bgtest(order = 1, fill = 0)`](https://search.r-project.org/CRAN/refmans/lmtest/html/bgtest.html) (auxiliar de e sobre [X, e defasado com 0], LM = n·Σŷ²/Σe²), refeito em NumPy. A derivação aborta se os dois divergirem além de `1e-9`. `derive-bgtest.R` roda o próprio pacote R (lmtest 0.9-40) sobre as mesmas entradas e grava `serial-lmtest.v1.json`; quando esse arquivo existe, `derive-oracle.py` recusa divergência além de `1e-7`.
+
+| Caso | Dados | Leitura esperada |
+|---|---|---|
+| `worked-serial` | x=1…12 na ordem serial, y=[5,1; 6,9; 9,6; 11,2; 11; 12,1; 14,9; 17,2; 17,8; 18,3; 21,5; 24,6]; linhas listadas fora de ordem | LM≈0,5587, p≈0,4548: não rejeita |
+| `worked-serial-permuted` | o mesmo, com linhas e identificadores permutados em conjunto | igual a `worked-serial` dentro da tolerância |
+| `worked-serial-diagnostics` | dados de `worked-diagnostics` (x, d) na ordem de x | LM≈6,4398, p≈0,0112: rejeita |
+
+Cada caso confere estatística, valor-p, posto e graus de liberdade da auxiliar, decisão contra o alpha, ordem serial e o DW descritivo na mesma ordem. As relações exigem que a permutação conjunta preserve o BG e o DW, e que os identificadores de entrada difiram. Em `worked-diagnostics`, sem escopo serial declarado, o BG continua sem estatística nem valor-p, com o motivo.
+
+Com o oráculo conferido, o contrato `urban-linear-diagnostics@1.1.0` publica o BG como teste inferencial qualificado no escopo serial admitido ([ADR 0052](../adr/0052-breusch-godfrey-qualificado-pela-campanha-de-referencia.md)). Resultados selados pelo 1.0.0 continuam com o candidato.
+
 ## Falha detectada e correção
 
 Antes da correção, a integração do caso Student falhou com HTTP 422: “O resultado não corresponde ao hash da execução.” Resíduos arredondados geravam `-0.0`; PostgreSQL JSONB devolvia `0.0`. A normalização de zero após o arredondamento da regressão sela novos resultados com a representação persistível. O teste público `new_regression_results_do_not_lose_their_hash_when_jsonb_removes_signed_zero` reproduz a perda de sinal e compara os hashes. Não altera o protocolo canônico, reconhecedor, dados ou hashes previamente selados.
@@ -83,7 +99,7 @@ Continuam não qualificados, pelos motivos registrados na política e no relató
 
 - elasticidade do programa de referência versus a derivada local do AIMOB;
 - equivalência geral de média, moda e mediana após retransformação;
-- Breusch–Godfrey LM(1) e qualquer leitura inferencial de autocorrelação, que ficam com a #36;
+- qualquer leitura inferencial de autocorrelação fora do Breusch–Godfrey LM(1) em escopo serial admitido (mais de uma defasagem, ordem pelos ajustados, ordem inferida da importação);
 - valor-p do Durbin–Watson, que o motor não calcula: só a estatística descritiva é conferida;
 - guarda numérica (`numerical_stability.reciprocal_condition`), séries gráficas e sugestões de saneamento, que não são estatísticas de diagnóstico com oráculo;
 - grau normativo e homologação.

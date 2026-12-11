@@ -59,14 +59,15 @@ fn a_new_regression_consumes_the_sealed_policy_and_keeps_unknown_origin_unknown(
     assert!(serde_json::to_value(&appraisal.document).unwrap().get("inferenceScope").is_none());
     let result = regression_result(&service, appraisal.id, 1);
     assert_eq!(result["engine_version"], "2.11.0");
-    assert_eq!(result["diagnostics_contract"]["version"], "1.0.0");
+    assert_eq!(result["diagnostics_contract"]["version"], "1.1.0");
     let homoscedasticity = &result["diagnostics"]["homoscedasticity"]["details"]["tests"];
     assert_eq!(homoscedasticity["breusch_pagan"]["variant"], "studentized_koenker");
     assert_eq!(homoscedasticity["white"]["classification"], "conditional_mathematical");
     // Without a declared serial order, DW and BG stay unavailable rather than computed by
     // an arbitrary row order.
     let autocorrelation = &result["diagnostics"]["autocorrelation"]["details"]["tests"];
-    assert!(autocorrelation["breusch_godfrey"]["candidate_p_value"].is_null());
+    assert!(autocorrelation["breusch_godfrey"]["p_value"].is_null());
+    assert_eq!(autocorrelation["breusch_godfrey"]["execution_status"], "skipped");
     let reference = result["robust_inference"]["referenceEstimator"].as_str().unwrap();
     let joint = &result["robust_inference"]["estimators"][reference]["jointTest"];
     assert!(joint.is_object());

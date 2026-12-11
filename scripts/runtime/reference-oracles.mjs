@@ -24,12 +24,44 @@ function diagnosticDocument() {
     document.subjects[0].values.d = 1;
     return document;
 }
+// Serial scope admitted by the protocol: declared key, regular spacing, no lagged dependent and
+// the three assumptions sustained. The sample lists the elements out of serial order.
+const serialAssumptions = {
+    normalErrorJustification: 'Erros normais sustentados pela série sintética da campanha.',
+    constantVarianceJustification: 'Variância constante sustentada pela série sintética da campanha.',
+    independentErrorJustification: 'Independência sob teste: a campanha confere o BG LM(1) contra o oráculo.',
+};
+function serialDocument(id, input) {
+    const regressors = Object.keys(input.values[input.listing[0]]).filter(key => key !== 'y');
+    const document = workedDocument(id, [], [], []);
+    document.variables = regressors.map(key => ({ key, label: key.toUpperCase(), unit: 'unidade', representation: 'quantitative' }));
+    document.independentVariables = regressors;
+    document.transformations = Object.fromEntries(regressors.map(key => [key, 'identity']));
+    document.subjects = [{ id: '61300000-0000-4000-8000-000000000099', designation: 'Ponto serial', values: Object.fromEntries(regressors.map(key => [key, 1])) }];
+    document.sample = input.listing.map(element => ({ id: element, values: input.values[element], excluded: false, justification: '', source: 'Série sintética do oráculo serial (#36)' }));
+    document.inferenceScope = { selection: { kind: 'unknown' }, serial: { sequence: 'Série sintética pré-especificada da campanha', orderingKey: 'periodo', positions: input.positions, containsLaggedDependent: false, assumptions: serialAssumptions } };
+    return document;
+}
+export function serialCases(serial) {
+    return Object.entries(serial).filter(([id]) => id.startsWith('worked-')).map(([id, { input, expected }]) => ({ id, method: 'regression', document: serialDocument(id, input), checks: [
+            { path: 'status', expected: 'completed' },
+            { path: 'result.inference_scope.serial.status', expected: 'admitted_scope' },
+            { path: 'result.diagnostics.autocorrelation.details.tests.breusch_godfrey.qualification', expected: 'established_by_reference_campaign' },
+            { path: 'result.diagnostics.autocorrelation.details.tests.breusch_godfrey.inferential_execution_status', expected: 'completed' },
+            { path: 'result.diagnostics.autocorrelation.details.tests.durbin_watson.classification', expected: 'descriptive' },
+            ...numericChecks(expected.diagnostics, 'result.diagnostics'),
+        ] }));
+}
 export function independentCases(references, diagnostics) {
     const cases = [
         ['worked-student', [0, 1, 2, 3, 4, 5], [2, 2, 5, 7, 8, 12], [2.5, 5]],
         ['worked-hc', [1, 2, 3, 4, 5], [2, 4, 5, 4, 5], [3, 4]],
     ].map(([id, x, y, subjects]) => ({ id, method: 'regression', document: workedDocument(id, x, y, subjects), checks: [{ path: 'status', expected: 'completed' }, ...numericChecks(references[id]), ...numericChecks(diagnostics[id])] }));
-    cases.push({ id: 'worked-diagnostics', method: 'regression', document: diagnosticDocument(), checks: [{ path: 'status', expected: 'completed' }, ...numericChecks(diagnostics['worked-diagnostics'])] });
+    // Without a declared serial scope the BG stays without p-value, with its reason.
+    const undeclared = 'result.diagnostics.autocorrelation.details.tests.breusch_godfrey';
+    cases.push({ id: 'worked-diagnostics', method: 'regression', document: diagnosticDocument(), checks: [{ path: 'status', expected: 'completed' }, ...numericChecks(diagnostics['worked-diagnostics']),
+            { path: `${undeclared}.p_value`, expected: null }, { path: `${undeclared}.statistic`, expected: null }, { path: `${undeclared}.execution_status`, expected: 'skipped' },
+            { path: `${undeclared}.unavailable_reason`, expected: 'Sequência serial não declarada; não inferida da importação nem do ajustado.' }] });
     const search = workedDocument('worked-search', [1, 4, 9, 16, 25, 36], [5.3, 7.7, 11, 14, 16.7, 20.3], [9]);
     cases.push({ id: 'worked-search', method: 'model-search', document: search, checks: [
             { path: 'status', expected: 'completed' },

@@ -2612,17 +2612,16 @@
                       "auxiliary_observations": 13,
                       "auxiliary_rank": null,
                       "auxiliary_residual_df": null,
-                      "candidate_p_value": null,
-                      "classification": "conditional_mathematical",
-                      "comparison": "candidate_p_value < alpha",
+                      "classification": "inferential",
+                      "comparison": "p_value < alpha",
                       "conditional_hypothesis_result": null,
                       "degrees_of_freedom": 1,
                       "distribution": "chi_square",
                       "execution_status": "skipped",
                       "expected_auxiliary_rank": 3,
-                      "hypothesis": "Ausência de autocorrelação serial de primeira ordem sob os pressupostos do modelo e erro declarados.",
+                      "hypothesis": "Ausência de autocorrelação serial de primeira ordem sob os pressupostos do modelo e erro declarados; não rejeição não comprova independência.",
                       "inferential_execution_status": "skipped",
-                      "inferential_unavailable_reason": "Escopo declarado não estabelece qualificação inferencial independente do protocolo serial.",
+                      "inferential_unavailable_reason": "Sequência serial não declarada; não inferida da importação nem do ajustado.",
                       "initial_fill": 0,
                       "lag": 1,
                       "method": "breusch_godfrey_lm",
@@ -2636,7 +2635,7 @@
                         "policyVersion": "1.2.0"
                       },
                       "policy_target": "breusch_godfrey_lm_1",
-                      "qualification": "not_established_by_declaration",
+                      "qualification": "established_by_reference_campaign",
                       "significance_level": 0.05,
                       "sources": [
                         "https://search.r-project.org/CRAN/refmans/lmtest/html/bgtest.html",
@@ -2690,7 +2689,7 @@
                   }
                 },
                 "execution_status": "skipped",
-                "message": "A evidência gráfica, a triagem descritiva e o julgamento profissional conservam identidades próprias; declaração não qualifica inferência.",
+                "message": "A evidência gráfica, a triagem descritiva e o julgamento profissional conservam identidades próprias; só o Breusch-Godfrey LM(1) em escopo serial admitido é teste inferencial qualificado.",
                 "name": "Autocorrelação residual",
                 "p_value": null,
                 "statistic": 3.808367610043586,
@@ -3968,7 +3967,7 @@
                   ],
                   "key": "autocorrelation",
                   "label": "Autocorrelação",
-                  "reason": "Exame profissional dos pressupostos pertinentes preserva a obrigação normativa; indisponibilidade de um teste complementar não a substitui. Sinais congelados: DW: triagem descritiva alert ; valor-p bilateral qualificado indisponível. Ordenação e sinais gráficos permanecem pertinentes. BG: candidato matemático Sequência serial não declarada; não inferida da importação nem do ajustado. ; escopo admitido ou declaração textual não estabelecem qualificação inferencial.",
+                  "reason": "Exame profissional dos pressupostos pertinentes preserva a obrigação normativa; indisponibilidade de um teste complementar não a substitui. Sinais congelados: DW: triagem descritiva alert ; valor-p bilateral qualificado indisponível. Ordenação e sinais gráficos permanecem pertinentes. BG LM(1): teste qualificado indisponível (Sequência serial não declarada; não inferida da importação nem do ajustado.); a evidência gráfica e o exame profissional permanecem.",
                   "referenceIds": [
                     "NBR2-A.2.1.4"
                   ],
@@ -3998,7 +3997,7 @@
                       "status": "alert"
                     },
                     {
-                      "classification": "candidate_mathematical",
+                      "classification": "conditional_hypothesis",
                       "evidenceRefs": [
                         {
                           "allowedProcedures": [
@@ -4006,7 +4005,7 @@
                             "manual"
                           ],
                           "executionStatus": "unavailable",
-                          "id": "breusch_godfrey_candidate",
+                          "id": "breusch_godfrey_lm_1",
                           "inferentialStatus": "unqualified",
                           "method": "breusch_godfrey_lm",
                           "path": "/diagnostics/autocorrelation/details/tests/breusch_godfrey",
@@ -4015,8 +4014,8 @@
                           "variant": null
                         }
                       ],
-                      "key": "breusch_godfrey_candidate",
-                      "reason": "BG: candidato matemático Sequência serial não declarada; não inferida da importação nem do ajustado. ; escopo admitido ou declaração textual não estabelecem qualificação inferencial.",
+                      "key": "breusch_godfrey_lm1",
+                      "reason": "BG LM(1): teste qualificado indisponível (Sequência serial não declarada; não inferida da importação nem do ajustado.); a evidência gráfica e o exame profissional permanecem.",
                       "status": "unavailable"
                     }
                   ]
@@ -4910,17 +4909,16 @@
                         "auxiliary_observations": 13,
                         "auxiliary_rank": null,
                         "auxiliary_residual_df": null,
-                        "candidate_p_value": null,
-                        "classification": "conditional_mathematical",
-                        "comparison": "candidate_p_value < alpha",
+                        "classification": "inferential",
+                        "comparison": "p_value < alpha",
                         "conditional_hypothesis_result": null,
                         "degrees_of_freedom": 1,
                         "distribution": "chi_square",
                         "execution_status": "skipped",
                         "expected_auxiliary_rank": 3,
-                        "hypothesis": "Ausência de autocorrelação serial de primeira ordem sob os pressupostos do modelo e erro declarados.",
+                        "hypothesis": "Ausência de autocorrelação serial de primeira ordem sob os pressupostos do modelo e erro declarados; não rejeição não comprova independência.",
                         "inferential_execution_status": "skipped",
-                        "inferential_unavailable_reason": "Escopo declarado não estabelece qualificação inferencial independente do protocolo serial.",
+                        "inferential_unavailable_reason": "Sequência serial não declarada; não inferida da importação nem do ajustado.",
                         "initial_fill": 0,
                         "lag": 1,
                         "method": "breusch_godfrey_lm",
@@ -4934,7 +4932,7 @@
                           "policyVersion": "1.2.0"
                         },
                         "policy_target": "breusch_godfrey_lm_1",
-                        "qualification": "not_established_by_declaration",
+                        "qualification": "established_by_reference_campaign",
                         "significance_level": 0.05,
                         "sources": [
                           "https://search.r-project.org/CRAN/refmans/lmtest/html/bgtest.html",
@@ -4988,7 +4986,7 @@
                     }
                   },
                   "execution_status": "skipped",
-                  "message": "A evidência gráfica, a triagem descritiva e o julgamento profissional conservam identidades próprias; declaração não qualifica inferência.",
+                  "message": "A evidência gráfica, a triagem descritiva e o julgamento profissional conservam identidades próprias; só o Breusch-Godfrey LM(1) em escopo serial admitido é teste inferencial qualificado.",
                   "name": "Autocorrelação residual",
                   "p_value": null,
                   "statistic": 3.808367610043586,
@@ -6266,7 +6264,7 @@
                     ],
                     "key": "autocorrelation",
                     "label": "Autocorrelação",
-                    "reason": "Exame profissional dos pressupostos pertinentes preserva a obrigação normativa; indisponibilidade de um teste complementar não a substitui. Sinais congelados: DW: triagem descritiva alert ; valor-p bilateral qualificado indisponível. Ordenação e sinais gráficos permanecem pertinentes. BG: candidato matemático Sequência serial não declarada; não inferida da importação nem do ajustado. ; escopo admitido ou declaração textual não estabelecem qualificação inferencial.",
+                    "reason": "Exame profissional dos pressupostos pertinentes preserva a obrigação normativa; indisponibilidade de um teste complementar não a substitui. Sinais congelados: DW: triagem descritiva alert ; valor-p bilateral qualificado indisponível. Ordenação e sinais gráficos permanecem pertinentes. BG LM(1): teste qualificado indisponível (Sequência serial não declarada; não inferida da importação nem do ajustado.); a evidência gráfica e o exame profissional permanecem.",
                     "referenceIds": [
                       "NBR2-A.2.1.4"
                     ],
@@ -6296,7 +6294,7 @@
                         "status": "alert"
                       },
                       {
-                        "classification": "candidate_mathematical",
+                        "classification": "conditional_hypothesis",
                         "evidenceRefs": [
                           {
                             "allowedProcedures": [
@@ -6304,7 +6302,7 @@
                               "manual"
                             ],
                             "executionStatus": "unavailable",
-                            "id": "breusch_godfrey_candidate",
+                            "id": "breusch_godfrey_lm_1",
                             "inferentialStatus": "unqualified",
                             "method": "breusch_godfrey_lm",
                             "path": "/diagnostics/autocorrelation/details/tests/breusch_godfrey",
@@ -6313,8 +6311,8 @@
                             "variant": null
                           }
                         ],
-                        "key": "breusch_godfrey_candidate",
-                        "reason": "BG: candidato matemático Sequência serial não declarada; não inferida da importação nem do ajustado. ; escopo admitido ou declaração textual não estabelecem qualificação inferencial.",
+                        "key": "breusch_godfrey_lm1",
+                        "reason": "BG LM(1): teste qualificado indisponível (Sequência serial não declarada; não inferida da importação nem do ajustado.); a evidência gráfica e o exame profissional permanecem.",
                         "status": "unavailable"
                       }
                     ]
@@ -7513,17 +7511,16 @@
                   "auxiliary_observations": 13,
                   "auxiliary_rank": null,
                   "auxiliary_residual_df": null,
-                  "candidate_p_value": null,
-                  "classification": "conditional_mathematical",
-                  "comparison": "candidate_p_value < alpha",
+                  "classification": "inferential",
+                  "comparison": "p_value < alpha",
                   "conditional_hypothesis_result": null,
                   "degrees_of_freedom": 1,
                   "distribution": "chi_square",
                   "execution_status": "skipped",
                   "expected_auxiliary_rank": 3,
-                  "hypothesis": "Ausência de autocorrelação serial de primeira ordem sob os pressupostos do modelo e erro declarados.",
+                  "hypothesis": "Ausência de autocorrelação serial de primeira ordem sob os pressupostos do modelo e erro declarados; não rejeição não comprova independência.",
                   "inferential_execution_status": "skipped",
-                  "inferential_unavailable_reason": "Escopo declarado não estabelece qualificação inferencial independente do protocolo serial.",
+                  "inferential_unavailable_reason": "Sequência serial não declarada; não inferida da importação nem do ajustado.",
                   "initial_fill": 0,
                   "lag": 1,
                   "method": "breusch_godfrey_lm",
@@ -7537,7 +7534,7 @@
                     "policyVersion": "1.2.0"
                   },
                   "policy_target": "breusch_godfrey_lm_1",
-                  "qualification": "not_established_by_declaration",
+                  "qualification": "established_by_reference_campaign",
                   "significance_level": 0.05,
                   "sources": [
                     "https://search.r-project.org/CRAN/refmans/lmtest/html/bgtest.html",
@@ -7591,7 +7588,7 @@
               }
             },
             "execution_status": "skipped",
-            "message": "A evidência gráfica, a triagem descritiva e o julgamento profissional conservam identidades próprias; declaração não qualifica inferência.",
+            "message": "A evidência gráfica, a triagem descritiva e o julgamento profissional conservam identidades próprias; só o Breusch-Godfrey LM(1) em escopo serial admitido é teste inferencial qualificado.",
             "name": "Autocorrelação residual",
             "p_value": null,
             "statistic": 3.808367610043586,
@@ -7741,8 +7738,8 @@
           }
         },
         "diagnostics_contract": {
-          "sha256": "cbc7b635a69b6c6c7aa6c8d391e9e776017316e7f6fbfb26286b4c1eaeae43cb",
-          "version": "1.0.0"
+          "sha256": "494ca230e2bfb4b0b2b3afdec1490fc5e3087351744371dfa11e0c76cb8138ab",
+          "version": "1.1.0"
         },
         "elasticities": {
           "area": 0.34365106
@@ -9584,7 +9581,7 @@
               ],
               "key": "autocorrelation",
               "label": "Autocorrelação",
-              "reason": "Exame profissional dos pressupostos pertinentes preserva a obrigação normativa; indisponibilidade de um teste complementar não a substitui. Sinais congelados: DW: triagem descritiva alert ; valor-p bilateral qualificado indisponível. Ordenação e sinais gráficos permanecem pertinentes. BG: candidato matemático Sequência serial não declarada; não inferida da importação nem do ajustado. ; escopo admitido ou declaração textual não estabelecem qualificação inferencial.",
+              "reason": "Exame profissional dos pressupostos pertinentes preserva a obrigação normativa; indisponibilidade de um teste complementar não a substitui. Sinais congelados: DW: triagem descritiva alert ; valor-p bilateral qualificado indisponível. Ordenação e sinais gráficos permanecem pertinentes. BG LM(1): teste qualificado indisponível (Sequência serial não declarada; não inferida da importação nem do ajustado.); a evidência gráfica e o exame profissional permanecem.",
               "referenceIds": [
                 "NBR2-A.2.1.4"
               ],
@@ -9614,7 +9611,7 @@
                   "status": "alert"
                 },
                 {
-                  "classification": "candidate_mathematical",
+                  "classification": "conditional_hypothesis",
                   "evidenceRefs": [
                     {
                       "allowedProcedures": [
@@ -9622,7 +9619,7 @@
                         "manual"
                       ],
                       "executionStatus": "unavailable",
-                      "id": "breusch_godfrey_candidate",
+                      "id": "breusch_godfrey_lm_1",
                       "inferentialStatus": "unqualified",
                       "method": "breusch_godfrey_lm",
                       "path": "/diagnostics/autocorrelation/details/tests/breusch_godfrey",
@@ -9631,8 +9628,8 @@
                       "variant": null
                     }
                   ],
-                  "key": "breusch_godfrey_candidate",
-                  "reason": "BG: candidato matemático Sequência serial não declarada; não inferida da importação nem do ajustado. ; escopo admitido ou declaração textual não estabelecem qualificação inferencial.",
+                  "key": "breusch_godfrey_lm1",
+                  "reason": "BG LM(1): teste qualificado indisponível (Sequência serial não declarada; não inferida da importação nem do ajustado.); a evidência gráfica e o exame profissional permanecem.",
                   "status": "unavailable"
                 }
               ]
@@ -12697,17 +12694,16 @@
                   "auxiliary_observations": 13,
                   "auxiliary_rank": null,
                   "auxiliary_residual_df": null,
-                  "candidate_p_value": null,
-                  "classification": "conditional_mathematical",
-                  "comparison": "candidate_p_value < alpha",
+                  "classification": "inferential",
+                  "comparison": "p_value < alpha",
                   "conditional_hypothesis_result": null,
                   "degrees_of_freedom": 1,
                   "distribution": "chi_square",
                   "execution_status": "skipped",
                   "expected_auxiliary_rank": 3,
-                  "hypothesis": "Ausência de autocorrelação serial de primeira ordem sob os pressupostos do modelo e erro declarados.",
+                  "hypothesis": "Ausência de autocorrelação serial de primeira ordem sob os pressupostos do modelo e erro declarados; não rejeição não comprova independência.",
                   "inferential_execution_status": "skipped",
-                  "inferential_unavailable_reason": "Escopo declarado não estabelece qualificação inferencial independente do protocolo serial.",
+                  "inferential_unavailable_reason": "Sequência serial não declarada; não inferida da importação nem do ajustado.",
                   "initial_fill": 0,
                   "lag": 1,
                   "method": "breusch_godfrey_lm",
@@ -12721,7 +12717,7 @@
                     "policyVersion": "1.2.0"
                   },
                   "policy_target": "breusch_godfrey_lm_1",
-                  "qualification": "not_established_by_declaration",
+                  "qualification": "established_by_reference_campaign",
                   "significance_level": 0.05,
                   "sources": [
                     "https://search.r-project.org/CRAN/refmans/lmtest/html/bgtest.html",
@@ -12775,7 +12771,7 @@
               }
             },
             "execution_status": "skipped",
-            "message": "A evidência gráfica, a triagem descritiva e o julgamento profissional conservam identidades próprias; declaração não qualifica inferência.",
+            "message": "A evidência gráfica, a triagem descritiva e o julgamento profissional conservam identidades próprias; só o Breusch-Godfrey LM(1) em escopo serial admitido é teste inferencial qualificado.",
             "name": "Autocorrelação residual",
             "p_value": null,
             "statistic": 3.808367610043586,
@@ -14053,7 +14049,7 @@
               ],
               "key": "autocorrelation",
               "label": "Autocorrelação",
-              "reason": "Exame profissional dos pressupostos pertinentes preserva a obrigação normativa; indisponibilidade de um teste complementar não a substitui. Sinais congelados: DW: triagem descritiva alert ; valor-p bilateral qualificado indisponível. Ordenação e sinais gráficos permanecem pertinentes. BG: candidato matemático Sequência serial não declarada; não inferida da importação nem do ajustado. ; escopo admitido ou declaração textual não estabelecem qualificação inferencial.",
+              "reason": "Exame profissional dos pressupostos pertinentes preserva a obrigação normativa; indisponibilidade de um teste complementar não a substitui. Sinais congelados: DW: triagem descritiva alert ; valor-p bilateral qualificado indisponível. Ordenação e sinais gráficos permanecem pertinentes. BG LM(1): teste qualificado indisponível (Sequência serial não declarada; não inferida da importação nem do ajustado.); a evidência gráfica e o exame profissional permanecem.",
               "referenceIds": [
                 "NBR2-A.2.1.4"
               ],
@@ -14083,7 +14079,7 @@
                   "status": "alert"
                 },
                 {
-                  "classification": "candidate_mathematical",
+                  "classification": "conditional_hypothesis",
                   "evidenceRefs": [
                     {
                       "allowedProcedures": [
@@ -14091,7 +14087,7 @@
                         "manual"
                       ],
                       "executionStatus": "unavailable",
-                      "id": "breusch_godfrey_candidate",
+                      "id": "breusch_godfrey_lm_1",
                       "inferentialStatus": "unqualified",
                       "method": "breusch_godfrey_lm",
                       "path": "/diagnostics/autocorrelation/details/tests/breusch_godfrey",
@@ -14100,8 +14096,8 @@
                       "variant": null
                     }
                   ],
-                  "key": "breusch_godfrey_candidate",
-                  "reason": "BG: candidato matemático Sequência serial não declarada; não inferida da importação nem do ajustado. ; escopo admitido ou declaração textual não estabelecem qualificação inferencial.",
+                  "key": "breusch_godfrey_lm1",
+                  "reason": "BG LM(1): teste qualificado indisponível (Sequência serial não declarada; não inferida da importação nem do ajustado.); a evidência gráfica e o exame profissional permanecem.",
                   "status": "unavailable"
                 }
               ]
@@ -14558,17 +14554,16 @@
                     "auxiliary_observations": 13,
                     "auxiliary_rank": null,
                     "auxiliary_residual_df": null,
-                    "candidate_p_value": null,
-                    "classification": "conditional_mathematical",
-                    "comparison": "candidate_p_value < alpha",
+                    "classification": "inferential",
+                    "comparison": "p_value < alpha",
                     "conditional_hypothesis_result": null,
                     "degrees_of_freedom": 1,
                     "distribution": "chi_square",
                     "execution_status": "skipped",
                     "expected_auxiliary_rank": 3,
-                    "hypothesis": "Ausência de autocorrelação serial de primeira ordem sob os pressupostos do modelo e erro declarados.",
+                    "hypothesis": "Ausência de autocorrelação serial de primeira ordem sob os pressupostos do modelo e erro declarados; não rejeição não comprova independência.",
                     "inferential_execution_status": "skipped",
-                    "inferential_unavailable_reason": "Escopo declarado não estabelece qualificação inferencial independente do protocolo serial.",
+                    "inferential_unavailable_reason": "Sequência serial não declarada; não inferida da importação nem do ajustado.",
                     "initial_fill": 0,
                     "lag": 1,
                     "method": "breusch_godfrey_lm",
@@ -14582,7 +14577,7 @@
                       "policyVersion": "1.2.0"
                     },
                     "policy_target": "breusch_godfrey_lm_1",
-                    "qualification": "not_established_by_declaration",
+                    "qualification": "established_by_reference_campaign",
                     "significance_level": 0.05,
                     "sources": [
                       "https://search.r-project.org/CRAN/refmans/lmtest/html/bgtest.html",
@@ -14636,7 +14631,7 @@
                 }
               },
               "execution_status": "skipped",
-              "message": "A evidência gráfica, a triagem descritiva e o julgamento profissional conservam identidades próprias; declaração não qualifica inferência.",
+              "message": "A evidência gráfica, a triagem descritiva e o julgamento profissional conservam identidades próprias; só o Breusch-Godfrey LM(1) em escopo serial admitido é teste inferencial qualificado.",
               "name": "Autocorrelação residual",
               "p_value": null,
               "statistic": 3.808367610043586,
@@ -15914,7 +15909,7 @@
                 ],
                 "key": "autocorrelation",
                 "label": "Autocorrelação",
-                "reason": "Exame profissional dos pressupostos pertinentes preserva a obrigação normativa; indisponibilidade de um teste complementar não a substitui. Sinais congelados: DW: triagem descritiva alert ; valor-p bilateral qualificado indisponível. Ordenação e sinais gráficos permanecem pertinentes. BG: candidato matemático Sequência serial não declarada; não inferida da importação nem do ajustado. ; escopo admitido ou declaração textual não estabelecem qualificação inferencial.",
+                "reason": "Exame profissional dos pressupostos pertinentes preserva a obrigação normativa; indisponibilidade de um teste complementar não a substitui. Sinais congelados: DW: triagem descritiva alert ; valor-p bilateral qualificado indisponível. Ordenação e sinais gráficos permanecem pertinentes. BG LM(1): teste qualificado indisponível (Sequência serial não declarada; não inferida da importação nem do ajustado.); a evidência gráfica e o exame profissional permanecem.",
                 "referenceIds": [
                   "NBR2-A.2.1.4"
                 ],
@@ -15944,7 +15939,7 @@
                     "status": "alert"
                   },
                   {
-                    "classification": "candidate_mathematical",
+                    "classification": "conditional_hypothesis",
                     "evidenceRefs": [
                       {
                         "allowedProcedures": [
@@ -15952,7 +15947,7 @@
                           "manual"
                         ],
                         "executionStatus": "unavailable",
-                        "id": "breusch_godfrey_candidate",
+                        "id": "breusch_godfrey_lm_1",
                         "inferentialStatus": "unqualified",
                         "method": "breusch_godfrey_lm",
                         "path": "/diagnostics/autocorrelation/details/tests/breusch_godfrey",
@@ -15961,8 +15956,8 @@
                         "variant": null
                       }
                     ],
-                    "key": "breusch_godfrey_candidate",
-                    "reason": "BG: candidato matemático Sequência serial não declarada; não inferida da importação nem do ajustado. ; escopo admitido ou declaração textual não estabelecem qualificação inferencial.",
+                    "key": "breusch_godfrey_lm1",
+                    "reason": "BG LM(1): teste qualificado indisponível (Sequência serial não declarada; não inferida da importação nem do ajustado.); a evidência gráfica e o exame profissional permanecem.",
                     "status": "unavailable"
                   }
                 ]
@@ -21110,17 +21105,16 @@
                     "auxiliary_observations": 13,
                     "auxiliary_rank": null,
                     "auxiliary_residual_df": null,
-                    "candidate_p_value": null,
-                    "classification": "conditional_mathematical",
-                    "comparison": "candidate_p_value < alpha",
+                    "classification": "inferential",
+                    "comparison": "p_value < alpha",
                     "conditional_hypothesis_result": null,
                     "degrees_of_freedom": 1,
                     "distribution": "chi_square",
                     "execution_status": "skipped",
                     "expected_auxiliary_rank": 3,
-                    "hypothesis": "Ausência de autocorrelação serial de primeira ordem sob os pressupostos do modelo e erro declarados.",
+                    "hypothesis": "Ausência de autocorrelação serial de primeira ordem sob os pressupostos do modelo e erro declarados; não rejeição não comprova independência.",
                     "inferential_execution_status": "skipped",
-                    "inferential_unavailable_reason": "Escopo declarado não estabelece qualificação inferencial independente do protocolo serial.",
+                    "inferential_unavailable_reason": "Sequência serial não declarada; não inferida da importação nem do ajustado.",
                     "initial_fill": 0,
                     "lag": 1,
                     "method": "breusch_godfrey_lm",
@@ -21134,7 +21128,7 @@
                       "policyVersion": "1.2.0"
                     },
                     "policy_target": "breusch_godfrey_lm_1",
-                    "qualification": "not_established_by_declaration",
+                    "qualification": "established_by_reference_campaign",
                     "significance_level": 0.05,
                     "sources": [
                       "https://search.r-project.org/CRAN/refmans/lmtest/html/bgtest.html",
@@ -21188,7 +21182,7 @@
                 }
               },
               "execution_status": "skipped",
-              "message": "A evidência gráfica, a triagem descritiva e o julgamento profissional conservam identidades próprias; declaração não qualifica inferência.",
+              "message": "A evidência gráfica, a triagem descritiva e o julgamento profissional conservam identidades próprias; só o Breusch-Godfrey LM(1) em escopo serial admitido é teste inferencial qualificado.",
               "name": "Autocorrelação residual",
               "p_value": null,
               "statistic": 3.808367610043586,
@@ -21338,8 +21332,8 @@
             }
           },
           "diagnostics_contract": {
-            "sha256": "cbc7b635a69b6c6c7aa6c8d391e9e776017316e7f6fbfb26286b4c1eaeae43cb",
-            "version": "1.0.0"
+            "sha256": "494ca230e2bfb4b0b2b3afdec1490fc5e3087351744371dfa11e0c76cb8138ab",
+            "version": "1.1.0"
           },
           "elasticities": {
             "area": 0.34365106
@@ -23181,7 +23175,7 @@
                 ],
                 "key": "autocorrelation",
                 "label": "Autocorrelação",
-                "reason": "Exame profissional dos pressupostos pertinentes preserva a obrigação normativa; indisponibilidade de um teste complementar não a substitui. Sinais congelados: DW: triagem descritiva alert ; valor-p bilateral qualificado indisponível. Ordenação e sinais gráficos permanecem pertinentes. BG: candidato matemático Sequência serial não declarada; não inferida da importação nem do ajustado. ; escopo admitido ou declaração textual não estabelecem qualificação inferencial.",
+                "reason": "Exame profissional dos pressupostos pertinentes preserva a obrigação normativa; indisponibilidade de um teste complementar não a substitui. Sinais congelados: DW: triagem descritiva alert ; valor-p bilateral qualificado indisponível. Ordenação e sinais gráficos permanecem pertinentes. BG LM(1): teste qualificado indisponível (Sequência serial não declarada; não inferida da importação nem do ajustado.); a evidência gráfica e o exame profissional permanecem.",
                 "referenceIds": [
                   "NBR2-A.2.1.4"
                 ],
@@ -23211,7 +23205,7 @@
                     "status": "alert"
                   },
                   {
-                    "classification": "candidate_mathematical",
+                    "classification": "conditional_hypothesis",
                     "evidenceRefs": [
                       {
                         "allowedProcedures": [
@@ -23219,7 +23213,7 @@
                           "manual"
                         ],
                         "executionStatus": "unavailable",
-                        "id": "breusch_godfrey_candidate",
+                        "id": "breusch_godfrey_lm_1",
                         "inferentialStatus": "unqualified",
                         "method": "breusch_godfrey_lm",
                         "path": "/diagnostics/autocorrelation/details/tests/breusch_godfrey",
@@ -23228,8 +23222,8 @@
                         "variant": null
                       }
                     ],
-                    "key": "breusch_godfrey_candidate",
-                    "reason": "BG: candidato matemático Sequência serial não declarada; não inferida da importação nem do ajustado. ; escopo admitido ou declaração textual não estabelecem qualificação inferencial.",
+                    "key": "breusch_godfrey_lm1",
+                    "reason": "BG LM(1): teste qualificado indisponível (Sequência serial não declarada; não inferida da importação nem do ajustado.); a evidência gráfica e o exame profissional permanecem.",
                     "status": "unavailable"
                   }
                 ]
@@ -24654,17 +24648,16 @@
                     "auxiliary_observations": 13,
                     "auxiliary_rank": null,
                     "auxiliary_residual_df": null,
-                    "candidate_p_value": null,
-                    "classification": "conditional_mathematical",
-                    "comparison": "candidate_p_value < alpha",
+                    "classification": "inferential",
+                    "comparison": "p_value < alpha",
                     "conditional_hypothesis_result": null,
                     "degrees_of_freedom": 1,
                     "distribution": "chi_square",
                     "execution_status": "skipped",
                     "expected_auxiliary_rank": 3,
-                    "hypothesis": "Ausência de autocorrelação serial de primeira ordem sob os pressupostos do modelo e erro declarados.",
+                    "hypothesis": "Ausência de autocorrelação serial de primeira ordem sob os pressupostos do modelo e erro declarados; não rejeição não comprova independência.",
                     "inferential_execution_status": "skipped",
-                    "inferential_unavailable_reason": "Escopo declarado não estabelece qualificação inferencial independente do protocolo serial.",
+                    "inferential_unavailable_reason": "Sequência serial não declarada; não inferida da importação nem do ajustado.",
                     "initial_fill": 0,
                     "lag": 1,
                     "method": "breusch_godfrey_lm",
@@ -24678,7 +24671,7 @@
                       "policyVersion": "1.2.0"
                     },
                     "policy_target": "breusch_godfrey_lm_1",
-                    "qualification": "not_established_by_declaration",
+                    "qualification": "established_by_reference_campaign",
                     "significance_level": 0.05,
                     "sources": [
                       "https://search.r-project.org/CRAN/refmans/lmtest/html/bgtest.html",
@@ -24732,7 +24725,7 @@
                 }
               },
               "execution_status": "skipped",
-              "message": "A evidência gráfica, a triagem descritiva e o julgamento profissional conservam identidades próprias; declaração não qualifica inferência.",
+              "message": "A evidência gráfica, a triagem descritiva e o julgamento profissional conservam identidades próprias; só o Breusch-Godfrey LM(1) em escopo serial admitido é teste inferencial qualificado.",
               "name": "Autocorrelação residual",
               "p_value": null,
               "statistic": 3.808367610043586,
@@ -24882,8 +24875,8 @@
             }
           },
           "diagnostics_contract": {
-            "sha256": "cbc7b635a69b6c6c7aa6c8d391e9e776017316e7f6fbfb26286b4c1eaeae43cb",
-            "version": "1.0.0"
+            "sha256": "494ca230e2bfb4b0b2b3afdec1490fc5e3087351744371dfa11e0c76cb8138ab",
+            "version": "1.1.0"
           },
           "elasticities": {
             "area": 0.34365106
@@ -26725,7 +26718,7 @@
                 ],
                 "key": "autocorrelation",
                 "label": "Autocorrelação",
-                "reason": "Exame profissional dos pressupostos pertinentes preserva a obrigação normativa; indisponibilidade de um teste complementar não a substitui. Sinais congelados: DW: triagem descritiva alert ; valor-p bilateral qualificado indisponível. Ordenação e sinais gráficos permanecem pertinentes. BG: candidato matemático Sequência serial não declarada; não inferida da importação nem do ajustado. ; escopo admitido ou declaração textual não estabelecem qualificação inferencial.",
+                "reason": "Exame profissional dos pressupostos pertinentes preserva a obrigação normativa; indisponibilidade de um teste complementar não a substitui. Sinais congelados: DW: triagem descritiva alert ; valor-p bilateral qualificado indisponível. Ordenação e sinais gráficos permanecem pertinentes. BG LM(1): teste qualificado indisponível (Sequência serial não declarada; não inferida da importação nem do ajustado.); a evidência gráfica e o exame profissional permanecem.",
                 "referenceIds": [
                   "NBR2-A.2.1.4"
                 ],
@@ -26755,7 +26748,7 @@
                     "status": "alert"
                   },
                   {
-                    "classification": "candidate_mathematical",
+                    "classification": "conditional_hypothesis",
                     "evidenceRefs": [
                       {
                         "allowedProcedures": [
@@ -26763,7 +26756,7 @@
                           "manual"
                         ],
                         "executionStatus": "unavailable",
-                        "id": "breusch_godfrey_candidate",
+                        "id": "breusch_godfrey_lm_1",
                         "inferentialStatus": "unqualified",
                         "method": "breusch_godfrey_lm",
                         "path": "/diagnostics/autocorrelation/details/tests/breusch_godfrey",
@@ -26772,8 +26765,8 @@
                         "variant": null
                       }
                     ],
-                    "key": "breusch_godfrey_candidate",
-                    "reason": "BG: candidato matemático Sequência serial não declarada; não inferida da importação nem do ajustado. ; escopo admitido ou declaração textual não estabelecem qualificação inferencial.",
+                    "key": "breusch_godfrey_lm1",
+                    "reason": "BG LM(1): teste qualificado indisponível (Sequência serial não declarada; não inferida da importação nem do ajustado.); a evidência gráfica e o exame profissional permanecem.",
                     "status": "unavailable"
                   }
                 ]
@@ -41727,17 +41720,16 @@
                       "auxiliary_observations": 13,
                       "auxiliary_rank": null,
                       "auxiliary_residual_df": null,
-                      "candidate_p_value": null,
-                      "classification": "conditional_mathematical",
-                      "comparison": "candidate_p_value < alpha",
+                      "classification": "inferential",
+                      "comparison": "p_value < alpha",
                       "conditional_hypothesis_result": null,
                       "degrees_of_freedom": 1,
                       "distribution": "chi_square",
                       "execution_status": "skipped",
                       "expected_auxiliary_rank": 3,
-                      "hypothesis": "Ausência de autocorrelação serial de primeira ordem sob os pressupostos do modelo e erro declarados.",
+                      "hypothesis": "Ausência de autocorrelação serial de primeira ordem sob os pressupostos do modelo e erro declarados; não rejeição não comprova independência.",
                       "inferential_execution_status": "skipped",
-                      "inferential_unavailable_reason": "Escopo declarado não estabelece qualificação inferencial independente do protocolo serial.",
+                      "inferential_unavailable_reason": "Sequência serial não declarada; não inferida da importação nem do ajustado.",
                       "initial_fill": 0,
                       "lag": 1,
                       "method": "breusch_godfrey_lm",
@@ -41751,7 +41743,7 @@
                         "policyVersion": "1.2.0"
                       },
                       "policy_target": "breusch_godfrey_lm_1",
-                      "qualification": "not_established_by_declaration",
+                      "qualification": "established_by_reference_campaign",
                       "significance_level": 0.05,
                       "sources": [
                         "https://search.r-project.org/CRAN/refmans/lmtest/html/bgtest.html",
@@ -41805,7 +41797,7 @@
                   }
                 },
                 "execution_status": "skipped",
-                "message": "A evidência gráfica, a triagem descritiva e o julgamento profissional conservam identidades próprias; declaração não qualifica inferência.",
+                "message": "A evidência gráfica, a triagem descritiva e o julgamento profissional conservam identidades próprias; só o Breusch-Godfrey LM(1) em escopo serial admitido é teste inferencial qualificado.",
                 "name": "Autocorrelação residual",
                 "p_value": null,
                 "statistic": 3.808367610043586,
@@ -41955,8 +41947,8 @@
               }
             },
             "diagnostics_contract": {
-              "sha256": "cbc7b635a69b6c6c7aa6c8d391e9e776017316e7f6fbfb26286b4c1eaeae43cb",
-              "version": "1.0.0"
+              "sha256": "494ca230e2bfb4b0b2b3afdec1490fc5e3087351744371dfa11e0c76cb8138ab",
+              "version": "1.1.0"
             },
             "elasticities": {
               "area": 0.34365106
@@ -43798,7 +43790,7 @@
                   ],
                   "key": "autocorrelation",
                   "label": "Autocorrelação",
-                  "reason": "Exame profissional dos pressupostos pertinentes preserva a obrigação normativa; indisponibilidade de um teste complementar não a substitui. Sinais congelados: DW: triagem descritiva alert ; valor-p bilateral qualificado indisponível. Ordenação e sinais gráficos permanecem pertinentes. BG: candidato matemático Sequência serial não declarada; não inferida da importação nem do ajustado. ; escopo admitido ou declaração textual não estabelecem qualificação inferencial.",
+                  "reason": "Exame profissional dos pressupostos pertinentes preserva a obrigação normativa; indisponibilidade de um teste complementar não a substitui. Sinais congelados: DW: triagem descritiva alert ; valor-p bilateral qualificado indisponível. Ordenação e sinais gráficos permanecem pertinentes. BG LM(1): teste qualificado indisponível (Sequência serial não declarada; não inferida da importação nem do ajustado.); a evidência gráfica e o exame profissional permanecem.",
                   "referenceIds": [
                     "NBR2-A.2.1.4"
                   ],
@@ -43828,7 +43820,7 @@
                       "status": "alert"
                     },
                     {
-                      "classification": "candidate_mathematical",
+                      "classification": "conditional_hypothesis",
                       "evidenceRefs": [
                         {
                           "allowedProcedures": [
@@ -43836,7 +43828,7 @@
                             "manual"
                           ],
                           "executionStatus": "unavailable",
-                          "id": "breusch_godfrey_candidate",
+                          "id": "breusch_godfrey_lm_1",
                           "inferentialStatus": "unqualified",
                           "method": "breusch_godfrey_lm",
                           "path": "/diagnostics/autocorrelation/details/tests/breusch_godfrey",
@@ -43845,8 +43837,8 @@
                           "variant": null
                         }
                       ],
-                      "key": "breusch_godfrey_candidate",
-                      "reason": "BG: candidato matemático Sequência serial não declarada; não inferida da importação nem do ajustado. ; escopo admitido ou declaração textual não estabelecem qualificação inferencial.",
+                      "key": "breusch_godfrey_lm1",
+                      "reason": "BG LM(1): teste qualificado indisponível (Sequência serial não declarada; não inferida da importação nem do ajustado.); a evidência gráfica e o exame profissional permanecem.",
                       "status": "unavailable"
                     }
                   ]
@@ -45273,17 +45265,16 @@
                       "auxiliary_observations": 13,
                       "auxiliary_rank": null,
                       "auxiliary_residual_df": null,
-                      "candidate_p_value": null,
-                      "classification": "conditional_mathematical",
-                      "comparison": "candidate_p_value < alpha",
+                      "classification": "inferential",
+                      "comparison": "p_value < alpha",
                       "conditional_hypothesis_result": null,
                       "degrees_of_freedom": 1,
                       "distribution": "chi_square",
                       "execution_status": "skipped",
                       "expected_auxiliary_rank": 3,
-                      "hypothesis": "Ausência de autocorrelação serial de primeira ordem sob os pressupostos do modelo e erro declarados.",
+                      "hypothesis": "Ausência de autocorrelação serial de primeira ordem sob os pressupostos do modelo e erro declarados; não rejeição não comprova independência.",
                       "inferential_execution_status": "skipped",
-                      "inferential_unavailable_reason": "Escopo declarado não estabelece qualificação inferencial independente do protocolo serial.",
+                      "inferential_unavailable_reason": "Sequência serial não declarada; não inferida da importação nem do ajustado.",
                       "initial_fill": 0,
                       "lag": 1,
                       "method": "breusch_godfrey_lm",
@@ -45297,7 +45288,7 @@
                         "policyVersion": "1.2.0"
                       },
                       "policy_target": "breusch_godfrey_lm_1",
-                      "qualification": "not_established_by_declaration",
+                      "qualification": "established_by_reference_campaign",
                       "significance_level": 0.05,
                       "sources": [
                         "https://search.r-project.org/CRAN/refmans/lmtest/html/bgtest.html",
@@ -45351,7 +45342,7 @@
                   }
                 },
                 "execution_status": "skipped",
-                "message": "A evidência gráfica, a triagem descritiva e o julgamento profissional conservam identidades próprias; declaração não qualifica inferência.",
+                "message": "A evidência gráfica, a triagem descritiva e o julgamento profissional conservam identidades próprias; só o Breusch-Godfrey LM(1) em escopo serial admitido é teste inferencial qualificado.",
                 "name": "Autocorrelação residual",
                 "p_value": null,
                 "statistic": 3.808367610043586,
@@ -45501,8 +45492,8 @@
               }
             },
             "diagnostics_contract": {
-              "sha256": "cbc7b635a69b6c6c7aa6c8d391e9e776017316e7f6fbfb26286b4c1eaeae43cb",
-              "version": "1.0.0"
+              "sha256": "494ca230e2bfb4b0b2b3afdec1490fc5e3087351744371dfa11e0c76cb8138ab",
+              "version": "1.1.0"
             },
             "elasticities": {
               "area": 0.34365106
@@ -47344,7 +47335,7 @@
                   ],
                   "key": "autocorrelation",
                   "label": "Autocorrelação",
-                  "reason": "Exame profissional dos pressupostos pertinentes preserva a obrigação normativa; indisponibilidade de um teste complementar não a substitui. Sinais congelados: DW: triagem descritiva alert ; valor-p bilateral qualificado indisponível. Ordenação e sinais gráficos permanecem pertinentes. BG: candidato matemático Sequência serial não declarada; não inferida da importação nem do ajustado. ; escopo admitido ou declaração textual não estabelecem qualificação inferencial.",
+                  "reason": "Exame profissional dos pressupostos pertinentes preserva a obrigação normativa; indisponibilidade de um teste complementar não a substitui. Sinais congelados: DW: triagem descritiva alert ; valor-p bilateral qualificado indisponível. Ordenação e sinais gráficos permanecem pertinentes. BG LM(1): teste qualificado indisponível (Sequência serial não declarada; não inferida da importação nem do ajustado.); a evidência gráfica e o exame profissional permanecem.",
                   "referenceIds": [
                     "NBR2-A.2.1.4"
                   ],
@@ -47374,7 +47365,7 @@
                       "status": "alert"
                     },
                     {
-                      "classification": "candidate_mathematical",
+                      "classification": "conditional_hypothesis",
                       "evidenceRefs": [
                         {
                           "allowedProcedures": [
@@ -47382,7 +47373,7 @@
                             "manual"
                           ],
                           "executionStatus": "unavailable",
-                          "id": "breusch_godfrey_candidate",
+                          "id": "breusch_godfrey_lm_1",
                           "inferentialStatus": "unqualified",
                           "method": "breusch_godfrey_lm",
                           "path": "/diagnostics/autocorrelation/details/tests/breusch_godfrey",
@@ -47391,8 +47382,8 @@
                           "variant": null
                         }
                       ],
-                      "key": "breusch_godfrey_candidate",
-                      "reason": "BG: candidato matemático Sequência serial não declarada; não inferida da importação nem do ajustado. ; escopo admitido ou declaração textual não estabelecem qualificação inferencial.",
+                      "key": "breusch_godfrey_lm1",
+                      "reason": "BG LM(1): teste qualificado indisponível (Sequência serial não declarada; não inferida da importação nem do ajustado.); a evidência gráfica e o exame profissional permanecem.",
                       "status": "unavailable"
                     }
                   ]
@@ -48819,17 +48810,16 @@
                       "auxiliary_observations": 13,
                       "auxiliary_rank": null,
                       "auxiliary_residual_df": null,
-                      "candidate_p_value": null,
-                      "classification": "conditional_mathematical",
-                      "comparison": "candidate_p_value < alpha",
+                      "classification": "inferential",
+                      "comparison": "p_value < alpha",
                       "conditional_hypothesis_result": null,
                       "degrees_of_freedom": 1,
                       "distribution": "chi_square",
                       "execution_status": "skipped",
                       "expected_auxiliary_rank": 3,
-                      "hypothesis": "Ausência de autocorrelação serial de primeira ordem sob os pressupostos do modelo e erro declarados.",
+                      "hypothesis": "Ausência de autocorrelação serial de primeira ordem sob os pressupostos do modelo e erro declarados; não rejeição não comprova independência.",
                       "inferential_execution_status": "skipped",
-                      "inferential_unavailable_reason": "Escopo declarado não estabelece qualificação inferencial independente do protocolo serial.",
+                      "inferential_unavailable_reason": "Sequência serial não declarada; não inferida da importação nem do ajustado.",
                       "initial_fill": 0,
                       "lag": 1,
                       "method": "breusch_godfrey_lm",
@@ -48843,7 +48833,7 @@
                         "policyVersion": "1.2.0"
                       },
                       "policy_target": "breusch_godfrey_lm_1",
-                      "qualification": "not_established_by_declaration",
+                      "qualification": "established_by_reference_campaign",
                       "significance_level": 0.05,
                       "sources": [
                         "https://search.r-project.org/CRAN/refmans/lmtest/html/bgtest.html",
@@ -48897,7 +48887,7 @@
                   }
                 },
                 "execution_status": "skipped",
-                "message": "A evidência gráfica, a triagem descritiva e o julgamento profissional conservam identidades próprias; declaração não qualifica inferência.",
+                "message": "A evidência gráfica, a triagem descritiva e o julgamento profissional conservam identidades próprias; só o Breusch-Godfrey LM(1) em escopo serial admitido é teste inferencial qualificado.",
                 "name": "Autocorrelação residual",
                 "p_value": null,
                 "statistic": 3.808367610043586,
@@ -49047,8 +49037,8 @@
               }
             },
             "diagnostics_contract": {
-              "sha256": "cbc7b635a69b6c6c7aa6c8d391e9e776017316e7f6fbfb26286b4c1eaeae43cb",
-              "version": "1.0.0"
+              "sha256": "494ca230e2bfb4b0b2b3afdec1490fc5e3087351744371dfa11e0c76cb8138ab",
+              "version": "1.1.0"
             },
             "elasticities": {
               "area": 0.34365106
@@ -50890,7 +50880,7 @@
                   ],
                   "key": "autocorrelation",
                   "label": "Autocorrelação",
-                  "reason": "Exame profissional dos pressupostos pertinentes preserva a obrigação normativa; indisponibilidade de um teste complementar não a substitui. Sinais congelados: DW: triagem descritiva alert ; valor-p bilateral qualificado indisponível. Ordenação e sinais gráficos permanecem pertinentes. BG: candidato matemático Sequência serial não declarada; não inferida da importação nem do ajustado. ; escopo admitido ou declaração textual não estabelecem qualificação inferencial.",
+                  "reason": "Exame profissional dos pressupostos pertinentes preserva a obrigação normativa; indisponibilidade de um teste complementar não a substitui. Sinais congelados: DW: triagem descritiva alert ; valor-p bilateral qualificado indisponível. Ordenação e sinais gráficos permanecem pertinentes. BG LM(1): teste qualificado indisponível (Sequência serial não declarada; não inferida da importação nem do ajustado.); a evidência gráfica e o exame profissional permanecem.",
                   "referenceIds": [
                     "NBR2-A.2.1.4"
                   ],
@@ -50920,7 +50910,7 @@
                       "status": "alert"
                     },
                     {
-                      "classification": "candidate_mathematical",
+                      "classification": "conditional_hypothesis",
                       "evidenceRefs": [
                         {
                           "allowedProcedures": [
@@ -50928,7 +50918,7 @@
                             "manual"
                           ],
                           "executionStatus": "unavailable",
-                          "id": "breusch_godfrey_candidate",
+                          "id": "breusch_godfrey_lm_1",
                           "inferentialStatus": "unqualified",
                           "method": "breusch_godfrey_lm",
                           "path": "/diagnostics/autocorrelation/details/tests/breusch_godfrey",
@@ -50937,8 +50927,8 @@
                           "variant": null
                         }
                       ],
-                      "key": "breusch_godfrey_candidate",
-                      "reason": "BG: candidato matemático Sequência serial não declarada; não inferida da importação nem do ajustado. ; escopo admitido ou declaração textual não estabelecem qualificação inferencial.",
+                      "key": "breusch_godfrey_lm1",
+                      "reason": "BG LM(1): teste qualificado indisponível (Sequência serial não declarada; não inferida da importação nem do ajustado.); a evidência gráfica e o exame profissional permanecem.",
                       "status": "unavailable"
                     }
                   ]

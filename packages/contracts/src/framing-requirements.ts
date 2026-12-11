@@ -22,7 +22,7 @@ export const reviewEvidenceSchema=Schema.Struct({
   qualificationStatus:Schema.Literals(['qualified','not_established']),allowedProcedures:procedures,
 });
 export const reviewSignalSchema=Schema.Struct({
-  key:Schema.Literals(['koenker','white','koenker_white_discordance','durbin_watson_screening','breusch_godfrey_candidate']),
+  key:Schema.Literals(['koenker','white','koenker_white_discordance','durbin_watson_screening','breusch_godfrey_candidate','breusch_godfrey_lm1']),
   classification:Schema.Literals(['conditional_hypothesis','conditional_comparison','descriptive_screening','candidate_mathematical']),
   status:Schema.Literals(['rejected','not_rejected','alert','no_alert','unavailable','discordance','agreement']),
   reason:text,evidenceRefs:Schema.Array(reviewEvidenceSchema),

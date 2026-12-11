@@ -1,0 +1,452 @@
+{
+  "provenance": "statsmodels 0.14.6 acorr_breusch_godfrey(nlags=1) cross-checked against the lmtest::bgtest(order=1, fill=0) algorithm in NumPy; serial alpha from statistical-policy 1.2.0. No AIMOB output used.",
+  "protocol": {
+    "lag": 1,
+    "initial_fill": 0,
+    "statistic": "n_times_auxiliary_r_squared",
+    "distribution": "chi_square",
+    "degrees_of_freedom": 1,
+    "approximation": "asymptotic",
+    "comparators": {
+      "statsmodels": "0.14.6 statsmodels.stats.diagnostic.acorr_breusch_godfrey(res, nlags=1)",
+      "lmtest": "lmtest::bgtest(formula, order = 1, type = \"Chisq\", fill = 0) published algorithm recomputed in NumPy; derive-bgtest.R pins lmtest 0.9-40 for the R run"
+    },
+    "tolerances": {
+      "statistic": 1e-07,
+      "probability": 1e-07
+    },
+    "ordering": "declared_serial_key"
+  },
+  "worked-serial": {
+    "input": {
+      "listing": [
+        "SERIAL-08",
+        "SERIAL-03",
+        "SERIAL-12",
+        "SERIAL-01",
+        "SERIAL-06",
+        "SERIAL-10",
+        "SERIAL-04",
+        "SERIAL-11",
+        "SERIAL-02",
+        "SERIAL-07",
+        "SERIAL-05",
+        "SERIAL-09"
+      ],
+      "positions": {
+        "SERIAL-01": 1,
+        "SERIAL-02": 2,
+        "SERIAL-03": 3,
+        "SERIAL-04": 4,
+        "SERIAL-05": 5,
+        "SERIAL-06": 6,
+        "SERIAL-07": 7,
+        "SERIAL-08": 8,
+        "SERIAL-09": 9,
+        "SERIAL-10": 10,
+        "SERIAL-11": 11,
+        "SERIAL-12": 12
+      },
+      "values": {
+        "SERIAL-01": {
+          "x": 1.0,
+          "y": 5.1
+        },
+        "SERIAL-02": {
+          "x": 2.0,
+          "y": 6.9
+        },
+        "SERIAL-03": {
+          "x": 3.0,
+          "y": 9.6
+        },
+        "SERIAL-04": {
+          "x": 4.0,
+          "y": 11.2
+        },
+        "SERIAL-05": {
+          "x": 5.0,
+          "y": 11.0
+        },
+        "SERIAL-06": {
+          "x": 6.0,
+          "y": 12.1
+        },
+        "SERIAL-07": {
+          "x": 7.0,
+          "y": 14.9
+        },
+        "SERIAL-08": {
+          "x": 8.0,
+          "y": 17.2
+        },
+        "SERIAL-09": {
+          "x": 9.0,
+          "y": 17.8
+        },
+        "SERIAL-10": {
+          "x": 10.0,
+          "y": 18.3
+        },
+        "SERIAL-11": {
+          "x": 11.0,
+          "y": 21.5
+        },
+        "SERIAL-12": {
+          "x": 12.0,
+          "y": 24.6
+        }
+      }
+    },
+    "expected": {
+      "diagnostics": {
+        "autocorrelation": {
+          "statistic": 1.3988002524352396,
+          "p_value": null,
+          "details": {
+            "tests": {
+              "durbin_watson": {
+                "statistic": 1.3988002524352396,
+                "p_value": null,
+                "ordering": "declared_serial_key",
+                "ordered_element_ids": [
+                  "SERIAL-01",
+                  "SERIAL-02",
+                  "SERIAL-03",
+                  "SERIAL-04",
+                  "SERIAL-05",
+                  "SERIAL-06",
+                  "SERIAL-07",
+                  "SERIAL-08",
+                  "SERIAL-09",
+                  "SERIAL-10",
+                  "SERIAL-11",
+                  "SERIAL-12"
+                ]
+              },
+              "breusch_godfrey": {
+                "execution_status": "completed",
+                "statistic": 0.5587394225542521,
+                "p_value": 0.4547685946848452,
+                "degrees_of_freedom": 1,
+                "lag": 1,
+                "initial_fill": 0,
+                "auxiliary_observations": 12,
+                "auxiliary_rank": 3,
+                "auxiliary_residual_df": 9,
+                "significance_level": 0.05,
+                "conditional_hypothesis_result": "not_rejected",
+                "ordered_element_ids": [
+                  "SERIAL-01",
+                  "SERIAL-02",
+                  "SERIAL-03",
+                  "SERIAL-04",
+                  "SERIAL-05",
+                  "SERIAL-06",
+                  "SERIAL-07",
+                  "SERIAL-08",
+                  "SERIAL-09",
+                  "SERIAL-10",
+                  "SERIAL-11",
+                  "SERIAL-12"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "worked-serial-permuted": {
+    "input": {
+      "listing": [
+        "SERIAL-09",
+        "SERIAL-05",
+        "SERIAL-07",
+        "SERIAL-02",
+        "SERIAL-11",
+        "SERIAL-04",
+        "SERIAL-10",
+        "SERIAL-06",
+        "SERIAL-01",
+        "SERIAL-12",
+        "SERIAL-03",
+        "SERIAL-08"
+      ],
+      "positions": {
+        "SERIAL-01": 1,
+        "SERIAL-02": 2,
+        "SERIAL-03": 3,
+        "SERIAL-04": 4,
+        "SERIAL-05": 5,
+        "SERIAL-06": 6,
+        "SERIAL-07": 7,
+        "SERIAL-08": 8,
+        "SERIAL-09": 9,
+        "SERIAL-10": 10,
+        "SERIAL-11": 11,
+        "SERIAL-12": 12
+      },
+      "values": {
+        "SERIAL-01": {
+          "x": 1.0,
+          "y": 5.1
+        },
+        "SERIAL-02": {
+          "x": 2.0,
+          "y": 6.9
+        },
+        "SERIAL-03": {
+          "x": 3.0,
+          "y": 9.6
+        },
+        "SERIAL-04": {
+          "x": 4.0,
+          "y": 11.2
+        },
+        "SERIAL-05": {
+          "x": 5.0,
+          "y": 11.0
+        },
+        "SERIAL-06": {
+          "x": 6.0,
+          "y": 12.1
+        },
+        "SERIAL-07": {
+          "x": 7.0,
+          "y": 14.9
+        },
+        "SERIAL-08": {
+          "x": 8.0,
+          "y": 17.2
+        },
+        "SERIAL-09": {
+          "x": 9.0,
+          "y": 17.8
+        },
+        "SERIAL-10": {
+          "x": 10.0,
+          "y": 18.3
+        },
+        "SERIAL-11": {
+          "x": 11.0,
+          "y": 21.5
+        },
+        "SERIAL-12": {
+          "x": 12.0,
+          "y": 24.6
+        }
+      }
+    },
+    "expected": {
+      "diagnostics": {
+        "autocorrelation": {
+          "statistic": 1.3988002524352396,
+          "p_value": null,
+          "details": {
+            "tests": {
+              "durbin_watson": {
+                "statistic": 1.3988002524352396,
+                "p_value": null,
+                "ordering": "declared_serial_key",
+                "ordered_element_ids": [
+                  "SERIAL-01",
+                  "SERIAL-02",
+                  "SERIAL-03",
+                  "SERIAL-04",
+                  "SERIAL-05",
+                  "SERIAL-06",
+                  "SERIAL-07",
+                  "SERIAL-08",
+                  "SERIAL-09",
+                  "SERIAL-10",
+                  "SERIAL-11",
+                  "SERIAL-12"
+                ]
+              },
+              "breusch_godfrey": {
+                "execution_status": "completed",
+                "statistic": 0.5587394225542521,
+                "p_value": 0.4547685946848452,
+                "degrees_of_freedom": 1,
+                "lag": 1,
+                "initial_fill": 0,
+                "auxiliary_observations": 12,
+                "auxiliary_rank": 3,
+                "auxiliary_residual_df": 9,
+                "significance_level": 0.05,
+                "conditional_hypothesis_result": "not_rejected",
+                "ordered_element_ids": [
+                  "SERIAL-01",
+                  "SERIAL-02",
+                  "SERIAL-03",
+                  "SERIAL-04",
+                  "SERIAL-05",
+                  "SERIAL-06",
+                  "SERIAL-07",
+                  "SERIAL-08",
+                  "SERIAL-09",
+                  "SERIAL-10",
+                  "SERIAL-11",
+                  "SERIAL-12"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "worked-serial-diagnostics": {
+    "input": {
+      "listing": [
+        "SERIALD-04",
+        "SERIALD-01",
+        "SERIALD-08",
+        "SERIALD-02",
+        "SERIALD-11",
+        "SERIALD-06",
+        "SERIALD-03",
+        "SERIALD-12",
+        "SERIALD-09",
+        "SERIALD-05",
+        "SERIALD-10",
+        "SERIALD-07"
+      ],
+      "positions": {
+        "SERIALD-01": 1,
+        "SERIALD-02": 2,
+        "SERIALD-03": 3,
+        "SERIALD-04": 4,
+        "SERIALD-05": 5,
+        "SERIALD-06": 6,
+        "SERIALD-07": 7,
+        "SERIALD-08": 8,
+        "SERIALD-09": 9,
+        "SERIALD-10": 10,
+        "SERIALD-11": 11,
+        "SERIALD-12": 12
+      },
+      "values": {
+        "SERIALD-01": {
+          "x": 1.0,
+          "d": 0.0,
+          "y": 5.3
+        },
+        "SERIALD-02": {
+          "x": 2.0,
+          "d": 1.0,
+          "y": 10.5
+        },
+        "SERIALD-03": {
+          "x": 3.0,
+          "d": 0.0,
+          "y": 9.8
+        },
+        "SERIALD-04": {
+          "x": 4.0,
+          "d": 1.0,
+          "y": 13.9
+        },
+        "SERIALD-05": {
+          "x": 5.0,
+          "d": 0.0,
+          "y": 13.2
+        },
+        "SERIALD-06": {
+          "x": 6.0,
+          "d": 1.0,
+          "y": 19.6
+        },
+        "SERIALD-07": {
+          "x": 7.0,
+          "d": 0.0,
+          "y": 15.0
+        },
+        "SERIALD-08": {
+          "x": 8.0,
+          "d": 1.0,
+          "y": 22.9
+        },
+        "SERIALD-09": {
+          "x": 9.0,
+          "d": 0.0,
+          "y": 18.6
+        },
+        "SERIALD-10": {
+          "x": 10.0,
+          "d": 1.0,
+          "y": 25.8
+        },
+        "SERIALD-11": {
+          "x": 11.0,
+          "d": 0.0,
+          "y": 27.9
+        },
+        "SERIALD-12": {
+          "x": 12.0,
+          "d": 1.0,
+          "y": 24.3
+        }
+      }
+    },
+    "expected": {
+      "diagnostics": {
+        "autocorrelation": {
+          "statistic": 2.617140850017563,
+          "p_value": null,
+          "details": {
+            "tests": {
+              "durbin_watson": {
+                "statistic": 2.617140850017563,
+                "p_value": null,
+                "ordering": "declared_serial_key",
+                "ordered_element_ids": [
+                  "SERIALD-01",
+                  "SERIALD-02",
+                  "SERIALD-03",
+                  "SERIALD-04",
+                  "SERIALD-05",
+                  "SERIALD-06",
+                  "SERIALD-07",
+                  "SERIALD-08",
+                  "SERIALD-09",
+                  "SERIALD-10",
+                  "SERIALD-11",
+                  "SERIALD-12"
+                ]
+              },
+              "breusch_godfrey": {
+                "execution_status": "completed",
+                "statistic": 6.439766473566697,
+                "p_value": 0.011159331550319854,
+                "degrees_of_freedom": 1,
+                "lag": 1,
+                "initial_fill": 0,
+                "auxiliary_observations": 12,
+                "auxiliary_rank": 4,
+                "auxiliary_residual_df": 8,
+                "significance_level": 0.05,
+                "conditional_hypothesis_result": "rejected",
+                "ordered_element_ids": [
+                  "SERIALD-01",
+                  "SERIALD-02",
+                  "SERIALD-03",
+                  "SERIALD-04",
+                  "SERIALD-05",
+                  "SERIALD-06",
+                  "SERIALD-07",
+                  "SERIALD-08",
+                  "SERIALD-09",
+                  "SERIALD-10",
+                  "SERIALD-11",
+                  "SERIALD-12"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
