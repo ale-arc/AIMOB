@@ -46,6 +46,11 @@ pub const RETRANSFORMATION_PRODUCER: &str = "2.10.0";
 /// Producer whose result freezes review requirements by relevance for the professional act.
 pub const REVIEW_PRODUCER: &str = "2.11.0";
 
+/// Distância mínima entre o R² da regressão auxiliar e 1 para o VIF ser publicado. Abaixo
+/// dela o VIF passaria de 1e6 e deixa de ser medida representável: sai indisponível (#54).
+pub const VIF_AUXILIARY_TOLERANCE: f64 = 1e-6;
+const VIF_UNAVAILABLE: &str = "R² da regressão auxiliar unitário ou numericamente unitário: colinearidade exata ou quase exata, VIF não representável.";
+
 /// Publication rule: legacy commands round to 8 decimals; the numerical contract preserves
 /// nonzero magnitudes that rounding would erase.
 pub(crate) fn publish(request: &RegressionRequest, value: f64) -> f64 {
@@ -428,49 +433,14 @@ pub fn fit_linear_regression(request: &RegressionRequest) -> Result<RegressionRe
         "p_value": has_residual_variance.then_some(clean_8(model_p_val)),
     });
 
-    // Influence diagnostics
-    let mut leverages = vec![0.0; nobs];
-    for row in 0..nobs {
-        let mut h = 0.0;
-        for i in 0..p {
-            for j in 0..p {
-                h += exog_cols[i][row] * xtx_inv[i][j] * exog_cols[j][row];
-            }
-        }
-        leverages[row] = h.clamp(0.0, 1.0);
-    }
-
-    let s = (ssr / df_resid).sqrt();
-    let mut studentized_internal = vec![0.0; nobs];
-    let mut studentized_external = vec![0.0; nobs];
-    let mut cooks_distance = vec![0.0; nobs];
-    let mut dffits = vec![0.0; nobs];
-
-    for i in 0..nobs {
-        let e = residuals_trans[i];
-        let h = leverages[i];
-        let denom = (1.0 - h).max(1e-12).sqrt();
-        let r_i = if s > 0.0 && denom > 0.0 { e / (s * denom) } else { 0.0 };
-        studentized_internal[i] = r_i;
-
-        // External studentized residual
-        let s_i_sq = if df_resid > 1.0 {
-            ((df_resid * mse - (e * e) / (1.0 - h).max(1e-12)) / (df_resid - 1.0)).max(1e-15)
-        } else {
-            mse
-        };
-        let t_i = if s_i_sq > 0.0 { e / (s_i_sq.sqrt() * denom) } else { 0.0 };
-        studentized_external[i] = t_i;
-
-        // Cook's distance
-        let d_i =
-            if p > 0 && (1.0 - h) > 0.0 { (r_i * r_i / (p as f64)) * (h / (1.0 - h)) } else { 0.0 };
-        cooks_distance[i] = d_i;
-
-        // DFFITS
-        let df_i = if (1.0 - h) > 0.0 { t_i * (h / (1.0 - h)).sqrt() } else { 0.0 };
-        dffits[i] = df_i;
-    }
+    let influence = super::influence::measure(super::influence::Fit {
+        columns: exog_cols,
+        inverse: xtx_inv,
+        residuals: residuals_trans,
+        degrees_of_freedom: df_resid,
+        mean_square_error: mse,
+        has_residual_variance,
+    });
 
     let element_ids = super::sanitation::element_ids(request.element_ids.as_ref(), nobs);
     let dep_trans = apply_transform(dep_orig, &request.dependent_transformation)?;
@@ -480,11 +450,7 @@ pub fn fit_linear_regression(request: &RegressionRequest) -> Result<RegressionRe
         fitted_original: &fitted_orig,
         observed_transformed: &dep_trans,
         fitted_transformed: fitted_trans,
-        leverage: &leverages,
-        studentized_internal: &studentized_internal,
-        studentized_external: &studentized_external,
-        cooks_distance: &cooks_distance,
-        dffits: &dffits,
+        influence: &influence,
         has_residual_variance,
     };
 
@@ -537,7 +503,8 @@ pub fn fit_linear_regression(request: &RegressionRequest) -> Result<RegressionRe
 
     // Multicollinearity (VIF)
     let mut vif_values = BTreeMap::new();
-    let mut max_vif = 1.0_f64;
+    // Máximo dos VIF; deixa de existir quando um deles fica indisponível.
+    let mut max_vif = Some(1.0_f64);
     for (idx, var) in request.independent_variables.iter().enumerate() {
         let target_col = idx + 1;
         let mut sub_xtx = vec![vec![0.0; p - 1]; p - 1];
@@ -554,7 +521,7 @@ pub fn fit_linear_regression(request: &RegressionRequest) -> Result<RegressionRe
             }
             sub_xty[i] = xtx[sub_col_map[i]][target_col];
         }
-        let r2_j = if let Some((beta_sub, _)) = solve_and_invert(&sub_xtx, &sub_xty) {
+        let r2_j = solve_and_invert(&sub_xtx, &sub_xty).map(|(beta_sub, _)| {
             let mut pred_ss = 0.0;
             for i in 0..(p - 1) {
                 pred_ss += beta_sub[i] * sub_xty[i];
@@ -567,21 +534,21 @@ pub fn fit_linear_regression(request: &RegressionRequest) -> Result<RegressionRe
             } else {
                 0.0
             };
-            raw_r2.clamp(0.0, 0.999999)
-        } else {
-            0.0
+            raw_r2.max(0.0)
+        });
+        let reading = match r2_j {
+            Some(r2) if 1.0 - r2 > VIF_AUXILIARY_TOLERANCE => {
+                let vif = 1.0 / (1.0 - r2);
+                max_vif = max_vif.map(|max| max.max(vif));
+                serde_json::json!({"value": clean_8(vif), "execution_status": "completed"})
+            }
+            _ => {
+                max_vif = None;
+                serde_json::json!({"value": null, "execution_status": "skipped",
+                    "unavailable_reason": VIF_UNAVAILABLE})
+            }
         };
-        let vif = 1.0 / (1.0 - r2_j).max(1e-10);
-        if vif > max_vif {
-            max_vif = vif;
-        }
-        vif_values.insert(
-            var.clone(),
-            serde_json::json!({
-                "value": clean_8(vif),
-                "execution_status": "completed",
-            }),
-        );
+        vif_values.insert(var.clone(), reading);
     }
 
     let mut diagnostics = BTreeMap::new();
@@ -620,46 +587,46 @@ pub fn fit_linear_regression(request: &RegressionRequest) -> Result<RegressionRe
             }
         }),
     );
-    diagnostics.insert(
-        "multicollinearity".to_string(),
-        serde_json::json!({
-            "name": "Multicolinearidade",
-            "statistic": clean_8(max_vif),
-            "status": if screening.acceptable_vif(max_vif) { "met" } else { "warning" },
-            "execution_status": "completed",
-            "message": "Fator de inflação da variância por regressora.",
-            "details": {
-                "vif": vif_values,
-                "vif_threshold": screening.vif_limit(),
-            }
-        }),
-    );
+    let mut multicollinearity = serde_json::json!({
+        "name": "Multicolinearidade",
+        "statistic": max_vif.map(clean_8),
+        // R² auxiliar unitário: a colinearidade é quase exata, acima de qualquer limite de VIF.
+        "status": if max_vif.is_some_and(|vif| screening.acceptable_vif(vif)) { "met" } else { "warning" },
+        "execution_status": "completed",
+        "message": "Fator de inflação da variância por regressora.",
+        "details": {
+            "vif": vif_values,
+            "vif_threshold": screening.vif_limit(),
+        }
+    });
+    if max_vif.is_none() {
+        multicollinearity["unavailable_reason"] = serde_json::json!(VIF_UNAVAILABLE);
+    }
+    diagnostics.insert("multicollinearity".to_string(), multicollinearity);
+    let outliers =
+        evidence.screen(&influence.studentized_internal, |value| screening.outlier(value));
     diagnostics.insert(
         "outliers".to_string(),
         serde_json::json!({
             "name": "Resíduos discrepantes",
-            "statistic": has_residual_variance.then_some(studentized_internal.iter().filter(|value|screening.outlier(**value)).count()),
-            "status": if !has_residual_variance {"manual"} else if studentized_internal.iter().any(|value|screening.outlier(*value)) {"warning"} else {"met"},
-            "execution_status": if has_residual_variance {"completed"} else {"skipped"},
+            "statistic": outliers.statistic,
+            "status": outliers.status,
+            "execution_status": outliers.execution_status,
             "message": "Triagem por resíduo studentizado; exclusões exigem justificativa profissional.",
-            "details": {
-                "threshold": screening.outlier_limit(),
-                "occurrences": evidence.occurrences(&studentized_internal, |value| screening.outlier(value)),
-            }
+            "details": outliers.details(serde_json::json!({"threshold": screening.outlier_limit()})),
         }),
     );
+    let influential =
+        evidence.screen(&influence.cooks_distance, |value| screening.influential(value, nobs));
     diagnostics.insert(
         "influence".to_string(),
         serde_json::json!({
             "name": "Pontos influentes",
-            "statistic": has_residual_variance.then_some(cooks_distance.iter().filter(|value|screening.influential(**value,nobs)).count()),
-            "status": if !has_residual_variance {"manual"} else if cooks_distance.iter().any(|value|screening.influential(*value,nobs)) {"warning"} else {"met"},
-            "execution_status": if has_residual_variance {"completed"} else {"skipped"},
+            "statistic": influential.statistic,
+            "status": influential.status,
+            "execution_status": influential.execution_status,
             "message": "Triagem por distância de Cook; influência não determina exclusão automática.",
-            "details": {
-                "threshold": clean_8(screening.influence_numerator() / n_f),
-                "occurrences": evidence.occurrences(&cooks_distance, |value| screening.influential(value, nobs)),
-            }
+            "details": influential.details(serde_json::json!({"threshold": clean_8(screening.influence_numerator() / n_f)})),
         }),
     );
 
@@ -789,7 +756,7 @@ pub fn fit_linear_regression(request: &RegressionRequest) -> Result<RegressionRe
         columns: exog_cols,
         inverse: xtx_inv,
         residuals: residuals_trans,
-        leverage: &leverages,
+        leverage: &influence.leverage,
         beta,
         names: &names,
         critical_t: t_crit,

@@ -10,8 +10,14 @@ const EXECUTION = '5d0c9c51-3a0f-4bb2-9a3e-4c1f8e6f9a20';
 const ids = ['A-10', 'A-20', 'A-30', 'A-40', 'A-50'];
 const studentized = [0.4, -2.6, 0.9, 2.3, -0.2];
 
-function result(options: { residualVariance?: boolean } = {}): RegressionMethodResult {
+const UNIT_LEVERAGE = 'Alavancagem unitária: resíduo indefinido.';
+const COLLINEAR = 'R² auxiliar unitário: VIF não representável.';
+
+function result(
+  options: { residualVariance?: boolean; unitLeverage?: boolean } = {},
+): RegressionMethodResult {
   const examined = options.residualVariance ?? true;
+  const isolated = (index: number) => options.unitLeverage === true && index === 2;
   const observations = ids.map((element_id, index) => ({
     position: index + 1,
     element_id,
@@ -21,11 +27,12 @@ function result(options: { residualVariance?: boolean } = {}): RegressionMethodR
     relative_residual: -1 / (100 + index * 10),
     transformed_fitted: 101 + index * 10,
     transformed_residual: -1,
-    leverage: 0.2,
-    studentized_internal: examined ? studentized[index]! : null,
-    studentized_external: examined ? studentized[index]! : null,
-    cooks_distance: examined ? 0.1 * index : null,
-    dffits: examined ? 0.1 : null,
+    leverage: isolated(index) ? 1 : 0.2,
+    studentized_internal: examined && !isolated(index) ? studentized[index]! : null,
+    studentized_external: examined && !isolated(index) ? studentized[index]! : null,
+    cooks_distance: examined && !isolated(index) ? 0.1 * index : null,
+    dffits: examined && !isolated(index) ? 0.1 : null,
+    ...(isolated(index) ? { influence_unavailable_reason: UNIT_LEVERAGE } : {}),
     variation: {
       initial: 10,
       initial_percent: 20,
@@ -45,6 +52,9 @@ function result(options: { residualVariance?: boolean } = {}): RegressionMethodR
           threshold: 2,
           automatic_exclusion: false,
         })),
+        ...(options.unitLeverage
+          ? { not_examined: [{ ...point(2), reason: UNIT_LEVERAGE }] }
+          : {}),
       }
     : {
         status: 'not_examinable',
@@ -74,7 +84,14 @@ function result(options: { residualVariance?: boolean } = {}): RegressionMethodR
       },
       multicollinearity: {
         status: 'met',
-        details: { vif_threshold: 10, vif: { area: { value: 1.25 } } },
+        details: {
+          vif_threshold: 10,
+          vif: {
+            area: options.unitLeverage
+              ? { value: null, execution_status: 'skipped', unavailable_reason: COLLINEAR }
+              : { value: 1.25 },
+          },
+        },
       },
     },
     dependent_transformation: 'identity',
@@ -131,7 +148,7 @@ function result(options: { residualVariance?: boolean } = {}): RegressionMethodR
 }
 
 function panel(
-  options: { currentSampleHash?: string; residualVariance?: boolean } = {},
+  options: { currentSampleHash?: string; residualVariance?: boolean; unitLeverage?: boolean } = {},
   onExclude = vi.fn(async (_: ElementDecision[]) => {}),
 ) {
   render(
@@ -163,6 +180,18 @@ describe('SanitationPanel', () => {
     panel({ residualVariance: false });
     expect(screen.getAllByText('Valor não examinável: Variância residual nula.')).toHaveLength(5);
     expect(screen.getByText(/Q-Q indisponível/)).toBeTruthy();
+  });
+
+  it('mostra o elemento e o VIF indisponíveis com motivo, sem número saturado', () => {
+    panel({ unitLeverage: true });
+    const table = screen.getByRole('table', { name: 'Exame por elemento' });
+    const row = within(table).getByRole('row', { name: /A-30/ });
+    expect(within(row).getByText(`Valor não examinável: ${UNIT_LEVERAGE}`)).toBeTruthy();
+    expect(within(table).getByRole('row', { name: /A-20/ }).textContent).toContain('Sugerido: -2,6');
+    const coherence = screen.getByRole('columnheader', { name: 'VIF' }).closest('table')!;
+    expect(within(coherence).getByRole('row', { name: /area/ }).textContent).toContain(
+      `Indisponível: ${COLLINEAR}`,
+    );
   });
 
   it('rotula os pontos pelo ID e o clique no ponto seleciona a linha da tabela', () => {

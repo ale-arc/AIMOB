@@ -30,6 +30,7 @@ mod model_search_contract;
 mod model_search_observer_contract;
 mod model_search_table_contract;
 mod multivariate_support;
+mod numeric_saturation_contract;
 mod professional_review_contract;
 mod profile_rules;
 mod rebuild_correctness;

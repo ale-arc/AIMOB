@@ -3,6 +3,7 @@
 //! Todas as saídas são indexadas pelo `element_id`; a posição 1-based entre os ativos
 //! acompanha cada registro apenas para auditoria. O navegador só desenha e formata.
 
+use super::influence::Influence;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
@@ -43,12 +44,28 @@ pub struct ElementEvidence<'a> {
     pub fitted_original: &'a [f64],
     pub observed_transformed: &'a [f64],
     pub fitted_transformed: &'a [f64],
-    pub leverage: &'a [f64],
-    pub studentized_internal: &'a [f64],
-    pub studentized_external: &'a [f64],
-    pub cooks_distance: &'a [f64],
-    pub dffits: &'a [f64],
+    pub influence: &'a Influence,
     pub has_residual_variance: bool,
+}
+
+/// Triagem de uma medida por elemento: o que atende ao critério e o que não pôde ser examinado.
+pub struct Screened {
+    pub statistic: Option<usize>,
+    pub status: &'static str,
+    pub execution_status: &'static str,
+    occurrences: Vec<Value>,
+    not_examined: Vec<Value>,
+}
+
+impl Screened {
+    /// Detalhes do diagnóstico: os do critério, as ocorrências e, se houver, os não examinados.
+    pub fn details(self, mut details: Value) -> Value {
+        details["occurrences"] = json!(self.occurrences);
+        if !self.not_examined.is_empty() {
+            details["not_examined"] = json!(self.not_examined);
+        }
+        details
+    }
 }
 
 impl ElementEvidence<'_> {
@@ -61,7 +78,44 @@ impl ElementEvidence<'_> {
     }
 
     fn studentized(&self, i: usize) -> Option<f64> {
-        self.has_residual_variance.then_some(clean_8(self.studentized_internal[i]))
+        self.influence.studentized_internal[i].map(clean_8)
+    }
+
+    /// Elementos cuja medida ficou indefinida, com o motivo. Sem variância residual o
+    /// resultado já declara o motivo para todos e a lista fica vazia.
+    fn not_examined(&self, values: &[Option<f64>]) -> Vec<Value> {
+        if !self.has_residual_variance {
+            return Vec::new();
+        }
+        (0..self.count())
+            .filter(|&i| values[i].is_none())
+            .map(|i| {
+                json!({"position": i + 1, "element_id": self.ids[i],
+                    "reason": self.influence.unavailable_reason[i]})
+            })
+            .collect()
+    }
+
+    /// Triagem pela política efetiva. Elemento não examinado impede concluir `met`.
+    pub fn screen(&self, values: &[Option<f64>], flagged: impl Fn(f64) -> bool) -> Screened {
+        let occurrences = self.occurrences(values, &flagged);
+        let not_examined = self.not_examined(values);
+        let status = if !self.has_residual_variance
+            || (occurrences.is_empty() && !not_examined.is_empty())
+        {
+            "manual"
+        } else if occurrences.is_empty() {
+            "met"
+        } else {
+            "warning"
+        };
+        Screened {
+            statistic: self.has_residual_variance.then_some(occurrences.len()),
+            status,
+            execution_status: if self.has_residual_variance { "completed" } else { "skipped" },
+            occurrences,
+            not_examined,
+        }
     }
 
     /// Linhas da tabela por elemento, com a contribuição às somas de quadrados na escala da regressão.
@@ -81,7 +135,8 @@ impl ElementEvidence<'_> {
             .map(|i| {
                 let observed = self.observed_original[i];
                 let residual_original = observed - self.fitted_original[i];
-                json!({
+                let influence = self.influence;
+                let mut row = json!({
                     "position": i + 1,
                     "element_id": self.ids[i],
                     "observed_original": clean_8(observed),
@@ -90,11 +145,11 @@ impl ElementEvidence<'_> {
                     "relative_residual": (observed != 0.0).then(|| clean_8(residual_original / observed)),
                     "transformed_fitted": clean_8(self.fitted_transformed[i]),
                     "transformed_residual": clean_8(self.residual_transformed(i)),
-                    "leverage": clean_8(self.leverage[i]),
+                    "leverage": clean_8(influence.leverage[i]),
                     "studentized_internal": self.studentized(i),
-                    "studentized_external": self.has_residual_variance.then_some(clean_8(self.studentized_external[i])),
-                    "cooks_distance": self.has_residual_variance.then_some(clean_8(self.cooks_distance[i])),
-                    "dffits": self.has_residual_variance.then_some(clean_8(self.dffits[i])),
+                    "studentized_external": influence.studentized_external[i].map(clean_8),
+                    "cooks_distance": influence.cooks_distance[i].map(clean_8),
+                    "dffits": influence.dffits[i].map(clean_8),
                     "variation": {
                         "initial": clean_8(initial[i]),
                         "initial_percent": percent(initial[i], totals[0]),
@@ -103,23 +158,27 @@ impl ElementEvidence<'_> {
                         "explained": clean_8(explained[i]),
                         "explained_percent": percent(explained[i], totals[2]),
                     },
-                })
+                });
+                if let Some(reason) = influence.unavailable_reason[i] {
+                    row["influence_unavailable_reason"] = json!(reason);
+                }
+                row
             })
             .collect()
     }
 
     /// Ocorrências de um diagnóstico que atendem ao critério da política efetiva,
     /// identificadas pelo elemento.
-    pub fn occurrences(&self, values: &[f64], flagged: impl Fn(f64) -> bool) -> Vec<Value> {
+    fn occurrences(&self, values: &[Option<f64>], flagged: impl Fn(f64) -> bool) -> Vec<Value> {
         if !self.has_residual_variance {
             return Vec::new();
         }
         values
             .iter()
             .enumerate()
-            .filter(|(_, value)| flagged(**value))
+            .filter_map(|(i, value)| value.filter(|value| flagged(*value)).map(|value| (i, value)))
             .map(|(i, value)| {
-                json!({"position": i + 1, "element_id": self.ids[i], "statistic": clean_8(*value)})
+                json!({"position": i + 1, "element_id": self.ids[i], "statistic": clean_8(value)})
             })
             .collect()
     }
@@ -138,28 +197,25 @@ impl ElementEvidence<'_> {
                 })
             })
             .collect();
-        // O Q-Q ordena os resíduos studentizados sem perder o vínculo com o elemento.
-        let mut by_residual: Vec<_> = (0..n).collect();
-        by_residual.sort_by(|a, b| {
-            self.studentized_internal[*a].total_cmp(&self.studentized_internal[*b]).then(a.cmp(b))
-        });
-        let normal_qq: Vec<_> = if self.has_residual_variance {
-            by_residual
-                .iter()
-                .enumerate()
-                .map(|(rank, &i)| {
-                    let probability = (rank as f64 + 0.5) / n as f64;
-                    json!({
-                        "position": i + 1,
-                        "element_id": self.ids[i],
-                        "theoretical_quantile": clean_8(standard_normal_quantile(probability)),
-                        "sample_quantile": clean_8(self.studentized_internal[i]),
-                    })
+        // O Q-Q ordena os resíduos studentizados definidos sem perder o vínculo com o elemento.
+        let mut by_residual: Vec<(usize, f64)> = (0..n)
+            .filter_map(|i| self.influence.studentized_internal[i].map(|value| (i, value)))
+            .collect();
+        by_residual.sort_by(|a, b| a.1.total_cmp(&b.1).then(a.0.cmp(&b.0)));
+        let available = by_residual.len() as f64;
+        let normal_qq: Vec<_> = by_residual
+            .iter()
+            .enumerate()
+            .map(|(rank, &(i, value))| {
+                let probability = (rank as f64 + 0.5) / available;
+                json!({
+                    "position": i + 1,
+                    "element_id": self.ids[i],
+                    "theoretical_quantile": clean_8(standard_normal_quantile(probability)),
+                    "sample_quantile": clean_8(value),
                 })
-                .collect()
-        } else {
-            Vec::new()
-        };
+            })
+            .collect();
         let adherence: Vec<_> = (0..n)
             .map(|i| {
                 json!({
@@ -198,21 +254,29 @@ impl ElementEvidence<'_> {
 
     /// Sugestões por família de critério. Sem variância residual, a família declara
     /// cada elemento como valor não examinável, com o motivo; nunca devolve lista vazia.
+    /// Examinada a amostra, o elemento de resíduo indefinido sai em `not_examined`.
     pub fn suggestions(&self, sample_hash: &str) -> Value {
         let family = if self.has_residual_variance {
+            let studentized = &self.influence.studentized_internal;
             let suggestions: Vec<_> = (0..self.count())
-                .filter(|&i| self.studentized_internal[i].abs() > STUDENTIZED_THRESHOLD)
-                .map(|i| {
+                .filter_map(|i| studentized[i].map(|value| (i, value)))
+                .filter(|(_, value)| value.abs() > STUDENTIZED_THRESHOLD)
+                .map(|(i, value)| {
                     json!({
                         "position": i + 1,
                         "element_id": self.ids[i],
-                        "statistic": clean_8(self.studentized_internal[i]),
+                        "statistic": clean_8(value),
                         "threshold": STUDENTIZED_THRESHOLD,
                         "automatic_exclusion": false,
                     })
                 })
                 .collect();
-            json!({"status": "examined", "suggestions": suggestions})
+            let mut family = json!({"status": "examined", "suggestions": suggestions});
+            let not_examined = self.not_examined(studentized);
+            if !not_examined.is_empty() {
+                family["not_examined"] = json!(not_examined);
+            }
+            family
         } else {
             let not_examined: Vec<_> = (0..self.count())
                 .map(|i| json!({"position": i + 1, "element_id": self.ids[i], "reason": NO_RESIDUAL_VARIANCE}))
@@ -246,12 +310,25 @@ fn standard_normal_quantile(probability: f64) -> f64 {
 mod tests {
     use super::*;
 
+    fn influence(studentized: &[f64], has_residual_variance: bool) -> Influence {
+        let values: Vec<_> =
+            studentized.iter().map(|v| has_residual_variance.then_some(*v)).collect();
+        let zeros: Vec<_> = values.iter().map(|v| v.map(|_| 0.0)).collect();
+        Influence {
+            leverage: vec![0.0; studentized.len()],
+            studentized_internal: values.clone(),
+            studentized_external: values,
+            cooks_distance: zeros.clone(),
+            dffits: zeros,
+            unavailable_reason: vec![None; studentized.len()],
+        }
+    }
+
     fn evidence<'a>(
         ids: &'a [String],
         observed: &'a [f64],
         fitted: &'a [f64],
-        studentized: &'a [f64],
-        zeros: &'a [f64],
+        influence: &'a Influence,
         has_residual_variance: bool,
     ) -> ElementEvidence<'a> {
         ElementEvidence {
@@ -260,11 +337,7 @@ mod tests {
             fitted_original: fitted,
             observed_transformed: observed,
             fitted_transformed: fitted,
-            leverage: zeros,
-            studentized_internal: studentized,
-            studentized_external: studentized,
-            cooks_distance: zeros,
-            dffits: zeros,
+            influence,
             has_residual_variance,
         }
     }
@@ -276,10 +349,9 @@ mod tests {
     #[test]
     fn q_q_mantem_o_elemento_depois_da_ordenacao() {
         let ids = ids();
-        let studentized = [1.5, -2.5, 0.1, -0.3];
-        let zeros = [0.0; 4];
+        let influence = influence(&[1.5, -2.5, 0.1, -0.3], true);
         let data = [1.0, 2.0, 3.0, 4.0];
-        let plots = evidence(&ids, &data, &data, &studentized, &zeros, true).plots();
+        let plots = evidence(&ids, &data, &data, &influence, true).plots();
         let order: Vec<_> = plots["normal_qq"]
             .as_array()
             .unwrap()
@@ -294,9 +366,9 @@ mod tests {
     #[test]
     fn sugestao_sem_variancia_residual_e_valor_nao_examinavel() {
         let ids = ids();
-        let zeros = [0.0; 4];
+        let influence = influence(&[0.0; 4], false);
         let data = [1.0, 2.0, 3.0, 4.0];
-        let value = evidence(&ids, &data, &data, &zeros, &zeros, false).suggestions("h");
+        let value = evidence(&ids, &data, &data, &influence, false).suggestions("h");
         let family = &value["families"][0];
         assert_eq!(family["status"], "not_examinable");
         assert!(family.get("suggestions").is_none());
@@ -308,10 +380,9 @@ mod tests {
     #[test]
     fn sugestao_identifica_o_elemento_e_o_limiar() {
         let ids = ids();
-        let studentized = [1.5, -2.5, 0.1, 2.01];
-        let zeros = [0.0; 4];
+        let influence = influence(&[1.5, -2.5, 0.1, 2.01], true);
         let data = [1.0, 2.0, 3.0, 4.0];
-        let value = evidence(&ids, &data, &data, &studentized, &zeros, true).suggestions("h");
+        let value = evidence(&ids, &data, &data, &influence, true).suggestions("h");
         let suggestions = value["families"][0]["suggestions"].as_array().unwrap();
         let elements: Vec<_> = suggestions.iter().map(|s| s["element_id"].clone()).collect();
         assert_eq!(elements, [json!("B"), json!("D")]);

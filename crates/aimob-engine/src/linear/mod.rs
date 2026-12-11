@@ -2,6 +2,7 @@ pub mod behavior;
 pub mod diagnostics;
 pub mod framing;
 pub mod inference_scope;
+pub mod influence;
 pub mod least_squares;
 pub mod lognormal_interval;
 pub mod math;
