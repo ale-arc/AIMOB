@@ -1,4 +1,4 @@
-# ADR 0050: conclusão profissional na vertical de fatores
+# ADR 0051: conclusão profissional na vertical de fatores
 
 - Status: Accepted
 - Data: 2026-12-11
