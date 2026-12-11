@@ -1,3 +1,5 @@
+import { formatNumeric } from './numeric-format';
+
 /**
  * Pure helpers for the framing review draft: engine facts as a starting point and the explicit
  * copy of a sealed review. Nothing here decides a conclusion; the core validates on record.
@@ -33,7 +35,7 @@ const text = (value: unknown): string => (typeof value === 'string' ? value : ''
 const number = (value: unknown): number | null =>
   typeof value === 'number' && Number.isFinite(value) ? value : null;
 const format = (value: number | null) =>
-  value == null ? 'indisponível' : value.toLocaleString('pt-BR', { maximumFractionDigits: 4 });
+  value == null ? 'indisponível' : formatNumeric(value, 4);
 
 /** Threshold the engine declared for a diagnostic, when any. */
 export function diagnosticThreshold(diagnostic: unknown): number | null {

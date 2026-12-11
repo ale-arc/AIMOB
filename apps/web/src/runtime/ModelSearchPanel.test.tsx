@@ -192,6 +192,10 @@ it('mostra a mesa completa com sinal na escala original e projeção do avaliand
   expect(screen.getByText('Competitivo (ΔAICc ≤ 2)')).toBeInTheDocument();
   expect(screen.getByText('0,25')).toBeInTheDocument();
   expect(screen.getByText('indeterminado: não monótona')).toBeInTheDocument();
+  // The engine reads signs only for the regressors: the intercept row says so instead of "—".
+  const intercept = screen.getByRole('cell', { name: 'intercept' }).closest('tr')!;
+  expect(intercept).toHaveTextContent('Sinal não publicado pelo motor para este termo');
+  expect(intercept).not.toHaveTextContent('—');
   const projections = screen.getByRole('list', { name: 'Projeção por avaliando' });
   expect(projections).toHaveTextContent('Lote 7: 1.250,5 · IC 1.100 a 1.400');
   expect(projections).toHaveTextContent('Lote 8: indisponível (fora do domínio)');

@@ -7,6 +7,7 @@ import type {
   RuntimeExecution,
 } from '@aimob/contracts';
 import type { AimobClient } from '../client/types';
+import { formatOrReason } from './numeric-format';
 
 const reasonOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
@@ -116,11 +117,10 @@ function FactorDocumentItem({ client, document }: { client: AimobClient; documen
 }
 
 type Limits = { state?: unknown; lower?: unknown; upper?: unknown };
-const number = (value: unknown) =>
-  typeof value === 'number' ? value.toLocaleString('pt-BR', { maximumFractionDigits: 2 }) : '—';
 const range = (limits: unknown) => {
   const { state, lower, upper } = (limits ?? {}) as Limits;
-  return state === 'computed' ? `[${number(lower)}; ${number(upper)}]` : 'indisponível';
+  const bound = (value: unknown) => formatOrReason(value, 'limite não publicado pelo motor', 2);
+  return state === 'computed' ? `[${bound(lower)}; ${bound(upper)}]` : 'indisponível';
 };
 
 /** Central adoption of the IC80 (#47): C as the point; I, B and I∩B apart, without coverage on I∩B. */
@@ -130,7 +130,7 @@ function AdoptionDomain({ domain }: { domain: FactorAdoptionDomain }) {
     <div aria-label="Domínio de adoção central">
       {domain.eligible ? (
         <>
-          <p>Adoção central elegível: valor de mercado igual a C = {number(domain.adoptedValue)}.</p>
+          <p>Adoção central elegível: valor de mercado igual a C = {formatOrReason(domain.adoptedValue, 'valor adotado não publicado pelo motor', 2)}.</p>
           {evaluation && (
             <ul aria-label="Avaliação intervalar">
               <li>IC80 da média (I): {range(evaluation.confidenceInterval)}</li>

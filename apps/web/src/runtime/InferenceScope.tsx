@@ -3,6 +3,7 @@ import type {
   RegressionMethodResult,
   RuntimeInferenceScope,
 } from '@aimob/contracts';
+import { formatNumeric } from './numeric-format';
 import { inferenceSerialScopeSchema } from '@aimob/contracts';
 import { Schema } from 'effect';
 import { useState } from 'react';
@@ -322,7 +323,7 @@ export function InferenceEvidencePanel({ result }: { result: RegressionMethodRes
       {serial.spacing !== null && (
         <p>
           Espaçamento publicado:{' '}
-          {serial.spacing.toLocaleString('pt-BR', { maximumFractionDigits: 8 })}
+          {formatNumeric(serial.spacing, 8)}
         </p>
       )}
       <details>

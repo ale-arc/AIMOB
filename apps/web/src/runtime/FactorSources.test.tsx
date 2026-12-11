@@ -271,6 +271,47 @@ it("publica e retira fonte da biblioteca sem apagar a versão", async () => {
   await waitFor(() => expect(record?.versions).toHaveLength(1));
 });
 
+it("fonte sem pendência diz que não há pendência em vez de \"—\"", async () => {
+  const client = createMemoryClient();
+  const list = client.listFactorSources.bind(client);
+  Object.assign(client, {
+    listFactorSources: async (...args: Parameters<typeof list>) =>
+      (await list(...args)).map((record) => ({
+        ...record,
+        versions: record.versions.map((version) => ({
+          ...version,
+          application: { ...version.application, reasons: [] },
+        })),
+      })),
+  });
+  render(
+    <QueryClientProvider
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
+    >
+      <FactorSourceLibrary
+        client={client}
+        appraisalId="case-1"
+        evidence={[]}
+        disabled={false}
+      />
+    </QueryClientProvider>,
+  );
+  await screen.findByText("Nenhuma fonte publicada.");
+  fireEvent.click(
+    screen.getByRole("button", { name: "Nova fonte da biblioteca" }),
+  );
+  fireEvent.change(screen.getByLabelText("Título"), {
+    target: { value: "Estudo de oferta" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Publicar versão 1" }));
+  const title = await screen.findByText("Estudo de oferta");
+  const row = title.closest("tr")!;
+  expect(row).toHaveTextContent("Sem pendências");
+  expect(row).not.toHaveTextContent("—");
+});
+
 it("mostra a preparação congelada sem estimativa adotável", () => {
   const result = {
     sources_contract: { version: "1.0.0", sha256: hash },
