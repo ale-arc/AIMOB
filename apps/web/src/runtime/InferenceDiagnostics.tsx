@@ -1,17 +1,8 @@
 import type { RegressionMethodResult } from '@aimob/contracts';
+import { field, text, type Json } from './json-read';
 
-type Json = unknown;
-
-function field(value: Json, ...path: string[]): Json {
-  for (const key of path) {
-    if (value === null || typeof value !== 'object' || Array.isArray(value)) return undefined;
-    value = (value as Record<string, Json>)[key];
-  }
-  return value;
-}
 const number = (value: Json) =>
   typeof value === 'number' ? value.toLocaleString('pt-BR', { maximumFractionDigits: 6 }) : '—';
-const text = (value: Json) => (typeof value === 'string' ? value : undefined);
 
 const comparisonLabel: Record<string, string> = {
   agreement: 'Concordância',

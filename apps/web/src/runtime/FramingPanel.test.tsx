@@ -1,7 +1,11 @@
-import {render,screen,fireEvent,waitFor,cleanup} from '@testing-library/react';
+import {render,screen,fireEvent,waitFor,cleanup,within} from '@testing-library/react';
+import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
 import {it,expect,vi} from '#test';
-import type {FramingReview} from '@aimob/contracts';
+import type {FramingReview,RuntimeAppraisal,RuntimeExecution} from '@aimob/contracts';
+import {createMemoryClient} from '../client';
+import wire from '../../../../protocols/ipc/0.1.0/wire-fixtures.json';
 import {FramingPanel} from './FramingPanel';
+import {Workbench} from './Workbench';
 import {panelRegistryProbe} from '../test/panel-registry';
 import frozenRequirements from './fixtures/review-requirements-v1.json';
 
@@ -146,4 +150,63 @@ it('no regime de revisão oferece só os procedimentos admitidos e envia as iden
   // The optional complement without a conclusion is not sent; the others carry their evidence.
   expect(sent.diagnosticReviews.map(review=>review.key)).not.toContain('robust_comparison');
   expect(sent.diagnosticReviews[0]).toMatchObject({key:'normality',conclusion:'rejected',evidenceRef:{id:'normality:frozen_output'}});
+});
+
+const cellOf=(table:HTMLElement,row:string,column:string)=>{
+  const headers=within(table).getAllByRole('columnheader').map(header=>header.textContent);
+  const line=within(table).getByRole('rowheader',{name:row}).closest('tr')!;
+  return line.children[headers.indexOf(column)]!;
+};
+
+it('na bancada, pelo cliente em memória, a comparação clássica × robusta sai em tabela, sem JSON',async()=>{
+  const appraisal=wire.responses.appraisal as unknown as RuntimeAppraisal;
+  const execution=wire.responses.execution as unknown as RuntimeExecution;
+  const client=createMemoryClient({appraisals:[appraisal],executions:{[appraisal.id]:[execution]}});
+  render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><Workbench client={client} appraisal={appraisal} onSaved={()=>{}} /></QueryClientProvider>);
+  fireEvent.click(screen.getByRole('button',{name:'Laudo'}));
+  await screen.findByRole('option',{name:/Regressão · revisão/});
+  fireEvent.change(screen.getByLabelText('Resultado para adoção'),{target:{value:execution.id}});
+  const panel=(await screen.findByRole('heading',{name:'Enquadramento e conferência profissional'})).closest('section')!;
+  expect(panel.querySelector('.runtime-json')).toBeNull();
+  fireEvent.click(within(panel).getByText(/Comparação clássica e HC3 · apoio estatístico/));
+  expect(within(panel).getByText(/Estimador robusto: HC3/)).toBeInTheDocument();
+  expect(within(panel).getByText(/Política estatística, não normativa/)).toBeInTheDocument();
+  expect(within(panel).getByText(/Situação geral: Concordância · conferência profissional exigida/)).toBeInTheDocument();
+  const coefficients=within(panel).getByRole('table',{name:'Coeficientes: clássico e HC3'});
+  expect(cellOf(coefficients,'area','Valor-p clássico')).toHaveTextContent(/^6,9466\d*E-22$/);
+  expect(cellOf(coefficients,'area','Grau clássico')).toHaveTextContent('III');
+  expect(cellOf(coefficients,'area','Valor-p robusto (HC3)')).toHaveTextContent(/^1,1108\d*E-21$/);
+  expect(cellOf(coefficients,'area','Grau robusto')).toHaveTextContent('III');
+  expect(cellOf(coefficients,'area','Máximo por grau')).toHaveTextContent('III ≤ 0,1 · II ≤ 0,2 · I ≤ 0,3');
+  expect(cellOf(coefficients,'area','Situação')).toHaveTextContent('Concordância');
+  const model=within(panel).getByRole('table',{name:'Significância global: clássica e HC3'});
+  expect(cellOf(model,'Modelo','Valor-p clássico')).toHaveTextContent(/E-22$/);
+  expect(cellOf(model,'Modelo','Máximo por grau')).toHaveTextContent('III ≤ 0,01 · II ≤ 0,02 · I ≤ 0,05');
+  expect(cellOf(model,'Modelo','Situação')).toHaveTextContent('Concordância');
+  expect(within(panel).getByText(/Comparação condicional \(p ≤ máximo do grau\); qualificação não estabelecida pelo cálculo/)).toBeInTheDocument();
+  for(const header of panel.querySelectorAll('th'))expect(header.getAttribute('scope'),header.textContent??'').toMatch(/^(col|row)$/);
+});
+
+it('valor-p ausente na comparação robusta mostra o motivo, sem zero',()=>{
+  const robust={estimator:'HC1',basis:'statistical_policy_not_normative',status:'inconclusive',requires_professional_review:true,model_status:'inconclusive',
+    model_reason:'Teste global robusto não executado; conferência profissional do item 6 necessária.',
+    items:[{variable:'area',classical_p_value:0.01,robust_p_value:null,status:'inconclusive'}]};
+  renderPanel({evidence:{...evidence,robust_comparison:robust}});
+  const coefficients=screen.getByRole('table',{name:'Coeficientes: clássico e HC1'});
+  expect(cellOf(coefficients,'area','Valor-p clássico')).toHaveTextContent('0,01');
+  expect(cellOf(coefficients,'area','Valor-p robusto (HC1)')).toHaveTextContent('Indisponível: valor-p não publicado pelo motor');
+  expect(cellOf(coefficients,'area','Grau clássico')).toHaveTextContent('Não classificado nesta execução');
+  expect(cellOf(coefficients,'area','Situação')).toHaveTextContent('Inconclusiva');
+  const model=screen.getByRole('table',{name:'Significância global: clássica e HC1'});
+  expect(cellOf(model,'Modelo','Valor-p robusto (HC1)')).toHaveTextContent('Indisponível: Teste global robusto não executado');
+  expect(cellOf(model,'Modelo','Situação')).toHaveTextContent('Inconclusiva');
+});
+
+it('comparação histórica sem estimador nem itens diz o que falta e preserva os demais campos',()=>{
+  renderPanel({evidence:{...evidence,robust_comparison:{status:'inconclusive',requires_professional_review:true,legacy_note:'Leitura anterior ao contrato.'}}});
+  expect(screen.getByText(/Comparação clássica e robusta · apoio estatístico/)).toBeInTheDocument();
+  expect(screen.getByText(/Estimador robusto: não publicado nesta execução/)).toBeInTheDocument();
+  expect(screen.getByText('Nenhum coeficiente comparado nesta execução.')).toBeInTheDocument();
+  const others=screen.getByRole('table',{name:'Outros campos publicados'});
+  expect(within(others).getByRole('rowheader',{name:'legacy_note'}).nextElementSibling).toHaveTextContent('Leitura anterior ao contrato.');
 });
