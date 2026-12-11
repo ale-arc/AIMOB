@@ -1192,6 +1192,7 @@ async fn full_offline_journey_through_backup_and_clean_directory_restore() {
         }))
         .expect("cost composition"),
     );
+    doc.income_scenarios = Some(income_scenarios(&doc));
     wire.command(
         "update_appraisal",
         json!({
@@ -1266,6 +1267,35 @@ async fn full_offline_journey_through_backup_and_clean_directory_restore() {
         wire.add_variants("involutive", &declared.value().expect("other closing"));
     }
     assert!(ops::involutive(&state, &appraisal_id, 2).await.is_err());
+    wire.command(
+        "income_scenarios",
+        json!({ "appraisalId": appraisal_id, "revision": 3 }),
+        "incomeScenarios",
+    );
+    let scenarios =
+        ops::income_scenarios(&state, &appraisal_id, 3).await.expect("income scenarios");
+    // À mão: adverso 3000 − 150 − 200,10 = 2649,90; × 12 = 31798,80; ÷ 0,08 = 397485.
+    assert_eq!(scenarios.analysis.scenarios[0].value.amount, capitalized.value.amount);
+    assert_eq!(scenarios.analysis.scenarios[1].value.amount, "397485");
+    assert_eq!(scenarios.document_hash, ready_case.document_hash);
+    assert_eq!(scenarios.state, "evidence_draft");
+    wire.record_probed("incomeScenarios", &scenarios);
+    assert!(ops::income_scenarios(&state, &appraisal_id, 2).await.is_err());
+    let scenarios_docx = source_dir.path().join("cenarios.docx");
+    wire.command(
+        "export_income_scenarios_docx",
+        json!({ "appraisalId": appraisal_id, "revision": 3, "destinationPath": scenarios_docx }),
+        "exportReportResult",
+    );
+    let exported_scenarios =
+        ops::export_income_scenarios_docx_to_path(&state, &appraisal_id, 3, &scenarios_docx)
+            .await
+            .expect("export income scenarios");
+    assert!(exported_scenarios.exported);
+    assert_eq!(
+        std::fs::read(&scenarios_docx).expect("written docx"),
+        ops::income_scenarios_docx(&state, &appraisal_id, 3).await.expect("docx bytes")
+    );
     wire.command(
         "cost_reproduction",
         json!({ "appraisalId": appraisal_id, "revision": 3 }),
@@ -1493,6 +1523,9 @@ async fn full_offline_journey_through_backup_and_clean_directory_restore() {
     }
     for variant in with_budget_cost(&history) {
         wire.add_variants("history", &vec![variant]);
+    }
+    for revision in with_other_scenario_families(&history) {
+        wire.add_variants("history", &vec![revision]);
     }
     // Lists reuse the single-record schemas; only the model-search run adds a shape of its own.
     let listed_runs = ops::list_executions(&state, &appraisal_id).await.expect("executions");
@@ -1797,6 +1830,36 @@ fn involutive(evidence_id: Uuid) -> serde_json::Value {
     })
 }
 
+/// Cenários da capitalização da jornada: adverso e favorável, uma sensibilidade de taxa e a
+/// escolha do base, com responsável.
+fn income_scenarios(doc: &Document) -> aimob_core::income_scenarios::Scenarios {
+    let base = serde_json::to_value(doc.income_capitalization.as_ref().expect("capitalization"))
+        .expect("capitalization wire");
+    let with = |rent: &str, rate: &str| {
+        let mut premises = base.clone();
+        premises["income"]["grossMonthlyRent"] = json!(rent);
+        premises["capitalizationRate"]["value"] = json!(rate);
+        json!({"family": "capitalization", "capitalization": premises})
+    };
+    let source = json!({"state": "declared", "statement": "Loja locada, sem exploração autônoma.",
+        "ascertainedAt": "2026-11-20"});
+    serde_json::from_value(json!({
+        "family": "capitalization",
+        "economicNature": {"kind": "urban_property", "source": source},
+        "base": {"name": "Contrato vigente", "justification": "Aluguel contratado em curso."},
+        "adverse": {"name": "Renegociação", "justification": "Aluguel e taxa da retração.",
+            "premises": with("3000", "0.08")},
+        "favorable": {"name": "Taxa menor", "justification": "Taxas da recuperação regional.",
+            "premises": with("3200.10", "0.065")},
+        "sensitivities": [{"id": "taxa", "dimension": "rate",
+            "justification": "Faixa de taxas da pesquisa regional.",
+            "premises": with("3200.10", "0.08")}],
+        "choice": {"scenario": "base", "justification": "O contrato vigente sustenta a renda.",
+            "professionalName": "Ana Mendes", "professionalRegistration": "CREA-RS 000000"}
+    }))
+    .expect("income scenarios")
+}
+
 /// Os dois encerramentos do involutivo que a jornada não declara.
 fn other_involutive_closings() -> Vec<aimob_core::involutive::Residual> {
     let source = json!({"state": "pending", "statement": "Fonte a apurar."});
@@ -1814,7 +1877,10 @@ fn with_other_closings(
     history: &[aimob_core::AppraisalRevision],
 ) -> Vec<aimob_core::AppraisalRevision> {
     let latest = history.iter().find(|revision| revision.document.income_dcf.is_some());
-    let latest = latest.expect("revision with a DCF");
+    let mut latest = latest.expect("revision with a DCF").clone();
+    // Os cenários já foram sondados na amostra principal; cada amostra extra os repetiria.
+    latest.document.income_scenarios = None;
+    let latest = &latest;
     other_closings()
         .into_iter()
         .map(|dcf| {
@@ -1829,6 +1895,68 @@ fn with_other_closings(
             }
             revision
         }))
+        .collect()
+}
+
+/// Revisões com os cenários das famílias que a jornada não compara.
+fn with_other_scenario_families(
+    history: &[aimob_core::AppraisalRevision],
+) -> Vec<aimob_core::AppraisalRevision> {
+    let latest = history.iter().find(|revision| revision.document.income_scenarios.is_some());
+    let latest = latest.expect("revision with scenarios");
+    // Cada amostra é sondada inteira; o resto do documento já foi sondado nas outras, e repeti-lo
+    // em cada variante só incharia o arquivo de fio.
+    let mut minimal = latest.clone();
+    minimal.document = scenarios_only(&latest.document);
+    other_scenario_families(&latest.document)
+        .into_iter()
+        .map(|scenarios| {
+            let mut revision = minimal.clone();
+            revision.document.income_scenarios = Some(scenarios);
+            revision
+        })
+        .collect()
+}
+
+/// O documento sem amostra, avaliandos, evidências nem as declarações das famílias: só o que o
+/// tipo exige e os cenários.
+fn scenarios_only(doc: &Document) -> Document {
+    let mut wire = serde_json::to_value(doc).expect("document wire");
+    let fields = wire.as_object_mut().expect("document object");
+    let keep = ["title", "purpose", "objective", "baseDate", "dependent", "variables",
+        "independentVariables", "factors", "incomeScenarios"];
+    fields.retain(|key, _| keep.contains(&key.as_str()));
+    fields.insert("subjects".into(), json!([]));
+    fields.insert("sample".into(), json!([]));
+    serde_json::from_value(wire).expect("scenarios-only document")
+}
+
+/// Cenários das duas famílias que a jornada não compara, DCF e involutivo, com as premissas da
+/// própria família no caso, uma amostra por encerramento.
+fn other_scenario_families(doc: &Document) -> Vec<aimob_core::income_scenarios::Scenarios> {
+    let declared = doc.income_scenarios.as_ref().expect("scenarios");
+    let dcf_closings = std::iter::once(doc.income_dcf.clone().expect("dcf")).chain(other_closings());
+    let dcf = dcf_closings.map(|dcf| {
+        ("dcf", json!({"family": "dcf", "schedule": doc.income_schedule, "dcf": dcf}))
+    });
+    let declared_involutive = doc.involutive.clone().expect("involutive");
+    let involutive = std::iter::once(declared_involutive.residual.clone())
+        .chain(other_involutive_closings())
+        .map(|residual| {
+            let mut premises = declared_involutive.clone();
+            premises.residual = residual;
+            ("involutive", json!({"family": "involutive", "involutive": premises}))
+        });
+    dcf.chain(involutive)
+        .map(|(family, premises)| {
+            let mut wire = serde_json::to_value(declared).expect("scenarios wire");
+            wire["family"] = json!(family);
+            for key in ["adverse", "favorable"] {
+                wire[key]["premises"] = premises.clone();
+            }
+            wire["sensitivities"][0]["premises"] = premises.clone();
+            serde_json::from_value(wire).expect("other scenario family")
+        })
         .collect()
 }
 
@@ -1862,6 +1990,7 @@ fn with_budget_cost(
         .find(|revision| revision.document.cost_composition.is_some())
         .expect("revision with cost")
         .clone();
+    revision.document.income_scenarios = None;
     let composition = revision.document.cost_composition.as_mut().expect("cost");
     let mut cub = serde_json::to_value(&composition.components[0]).expect("cub component");
     cub["areas"][0]["coefficient"] =
