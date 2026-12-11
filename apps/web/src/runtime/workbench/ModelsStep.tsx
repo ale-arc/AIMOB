@@ -4,6 +4,7 @@ import {
   factorSanitationPreviewSelection,
 } from '@aimob/contracts';
 import type { ExecutionMethod } from '../api';
+import { CostCompositionEditor, CostReproductionRead } from '../CostComposition';
 import { FactorPreparationEditor } from '../FactorPreparation';
 import { FactorSourceLibrary } from '../FactorSources';
 import { IncomeCapitalizationEditor, IncomeCapitalizationRead } from '../IncomeCapitalization';
@@ -260,6 +261,19 @@ export function ModelsStep({
           onRemove={() => change({}, 'incomeCapitalization')}
         />
         <IncomeCapitalizationRead client={client} appraisal={appraisal} dirty={dirty} />
+      </section>
+      <section className="runtime-card">
+        <h2>Custo</h2>
+        <CostCompositionEditor
+          key={`cost:${appraisal.id}:${appraisal.revision}`}
+          value={document.costComposition}
+          document={document}
+          client={client}
+          disabled={!canEdit}
+          onChange={costComposition => change({ costComposition })}
+          onRemove={() => change({}, 'costComposition')}
+        />
+        <CostReproductionRead client={client} appraisal={appraisal} dirty={dirty} />
       </section>
     </>
   );

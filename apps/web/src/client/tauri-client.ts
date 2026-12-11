@@ -11,6 +11,9 @@ import type {
   FactorValueConversion,
   IncomeScheduleProjection,
   IncomeCapitalizationValuation,
+  CostImportPreview,
+  CostImportRequest,
+  CostReproduction,
   FactorAdoptionDomain,
   FactorAdoptionIntent,
   FactorDocument,
@@ -184,6 +187,14 @@ export class TauriClient implements AimobClient {
     revision: number,
   ): Promise<IncomeCapitalizationValuation> {
     return this.call('income_capitalization', { appraisalId, revision });
+  }
+
+  costReproduction(appraisalId: string, revision: number): Promise<CostReproduction> {
+    return this.call('cost_reproduction', { appraisalId, revision });
+  }
+
+  previewCostSourceImport(request: CostImportRequest): Promise<CostImportPreview> {
+    return this.call('preview_cost_source_import', { request });
   }
 
   previewSampleImport(

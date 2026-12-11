@@ -12,6 +12,7 @@ use uuid::Uuid;
 pub mod about;
 pub mod appraisals;
 pub mod backup;
+pub mod cost;
 pub mod decisions;
 pub mod diagnostics;
 pub mod evidence;
@@ -31,6 +32,7 @@ pub mod ops {
     pub use super::about::ops::*;
     pub use super::appraisals::ops::*;
     pub use super::backup::ops::*;
+    pub use super::cost::ops::*;
     pub use super::decisions::ops::*;
     pub use super::diagnostics::ops::*;
     pub use super::evidence::ops::*;

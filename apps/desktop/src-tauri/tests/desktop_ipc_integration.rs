@@ -1127,6 +1127,55 @@ async fn full_offline_journey_through_backup_and_clean_directory_restore() {
         }))
         .expect("income capitalization"),
     );
+    doc.cost_composition = Some(
+        serde_json::from_value(json!({
+            "currency": "BRL", "baseDate": "2026-11-21",
+            "sources": [{
+                "id": "cub-rs", "title": "CUB sintético", "issuer": "Emissor sintético",
+                "publication": "DEMO 2026-10", "competence": "2026-10",
+                "dateStatement": "Competência mensal da publicação.", "region": {"state": "RS"},
+                "chargeRegime": {"state": "pending", "statement": "Regime a conferir na publicação."},
+                "conditionsOfUse": "Referência sintética de teste.",
+                "data": {"kind": "cub", "rows": [{"id": "r8n", "standardProject": "R8-N",
+                    "constructionStandard": "normal", "series": "2026-10",
+                    "unitCost": {"state": "declared", "value": "2000"}}]},
+                "coverage": [{"key": "administration", "state": "included",
+                    "statement": "A publicação inclui administração."}]
+            }],
+            "components": [{
+                "method": "cub", "id": "casa", "designation": "Casa", "scopeKeys": ["casa"],
+                "sourceId": "cub-rs", "rowId": "r8n",
+                "matching": {"state": "declared", "statement": "Projeto-padrão compatível.",
+                    "evidenceIds": [evidence_id]},
+                "areas": [{"id": "a1", "kind": "real", "value": "100",
+                    "coefficient": {"state": "declared", "value": "1"},
+                    "coefficientOrigin": "calculated",
+                    "criterion": {"state": "declared", "statement": "Custo da dependência."},
+                    "departure": {"state": "not_applicable", "statement": "Sem desvio."}}],
+                "additions": {
+                    "OE": {"state": "not_applicable", "coverageKey": "elevators", "statement": "Sem elevador."},
+                    "OI": {"state": "not_applicable", "coverageKey": "special_installations", "statement": "Sem instalações especiais."},
+                    "OFe": {"state": "not_applicable", "coverageKey": "special_foundations", "statement": "Sem fundações especiais."},
+                    "OFd": {"state": "not_applicable", "coverageKey": "direct_foundations", "statement": "Sem dedução."}
+                },
+                "rates": {
+                    "A": {"state": "not_applicable", "coverageKey": "administration", "statement": "Já incluída no CUB."},
+                    "F": {"state": "declared", "value": "0.05", "coverageKey": "construction_finance", "statement": "Custo financeiro da obra."},
+                    "L": {"state": "declared", "value": "0.08", "coverageKey": "builder_remuneration", "statement": "Remuneração da construtora."}
+                },
+                "coverage": [
+                    {"key": "elevators", "treatment": "not_applicable", "statement": "Sem elevador."},
+                    {"key": "special_installations", "treatment": "not_applicable", "statement": "Sem instalações especiais."},
+                    {"key": "special_foundations", "treatment": "not_applicable", "statement": "Sem fundações especiais."},
+                    {"key": "direct_foundations", "treatment": "not_applicable", "statement": "Sem dedução."},
+                    {"key": "administration", "treatment": "included_in_reference", "statement": "Já no CUB."},
+                    {"key": "construction_finance", "treatment": "additional", "statement": "Fora do CUB."},
+                    {"key": "builder_remuneration", "treatment": "additional", "statement": "Fora do CUB."}
+                ]
+            }]
+        }))
+        .expect("cost composition"),
+    );
     wire.command(
         "update_appraisal",
         json!({
@@ -1172,6 +1221,48 @@ async fn full_offline_journey_through_backup_and_clean_directory_restore() {
     assert_eq!(capitalized.pending_premises, vec!["vacancy", "stabilization"]);
     wire.record_probed("incomeCapitalization", &capitalized);
     assert!(ops::income_capitalization(&state, &appraisal_id, 2).await.is_err());
+    wire.command(
+        "cost_reproduction",
+        json!({ "appraisalId": appraisal_id, "revision": 3 }),
+        "costReproduction",
+    );
+    let reproduction =
+        ops::cost_reproduction(&state, &appraisal_id, 3).await.expect("cost reproduction");
+    // À mão: 2000 × 100 = 200000; × 1,05 × 1,08 = 226800; C = 2268.
+    assert_eq!(reproduction.total.as_ref().expect("total").exact, "226800");
+    assert_eq!(reproduction.pending_premises, vec!["source:cub-rs:chargeRegime"]);
+    assert!(!reproduction.adoption_eligible);
+    wire.record_probed("costReproduction", &reproduction);
+    assert!(ops::cost_reproduction(&state, &appraisal_id, 2).await.is_err());
+    let import_request: aimob_core::cost_import::ImportRequest = serde_json::from_value(json!({
+        "kind": "budget", "locale": "pt_br",
+        "rows": [["Código", "Serviço", "Descrição", "Unid", "Custo"],
+            ["87503", "alvenaria", "Alvenaria", "m2", "85,50"],
+            ["94570", "esquadrias", "Janela", "un", ""]],
+        "mapping": {"id": "Código", "serviceKey": "Serviço", "description": "Descrição",
+            "unit": "Unid", "unitCost": "Custo"}
+    }))
+    .expect("import request");
+    wire.command(
+        "preview_cost_source_import",
+        json!({ "request": import_request }),
+        "costImportPreview",
+    );
+    let import_preview =
+        ops::preview_cost_source_import(&state, import_request).await.expect("cost import preview");
+    assert_eq!(import_preview.totals.accepted, 2);
+    assert_eq!(import_preview.totals.pending_prices, 1);
+    wire.record_probed("costImportPreview", &import_preview);
+    let cub_request: aimob_core::cost_import::ImportRequest = serde_json::from_value(json!({
+        "kind": "cub", "locale": "canonical",
+        "rows": [["Projeto", "Padrão", "Série", "Código", "CUB"], ["R8-N", "normal", "2026-10", "r8n", ""]],
+        "mapping": {"id": "Código", "standardProject": "Projeto",
+            "constructionStandard": "Padrão", "series": "Série", "unitCost": "CUB"}
+    }))
+    .expect("cub import request");
+    let cub_preview =
+        ops::preview_cost_source_import(&state, cub_request).await.expect("cub import preview");
+    wire.add_variants("costImportPreview", &cub_preview);
 
     // 5. Run model-search, as the client does: through its own command, with a progress channel
     // (`__CHANNEL__:<id>` is how the webview serializes a `Channel` argument).
@@ -1352,6 +1443,9 @@ async fn full_offline_journey_through_backup_and_clean_directory_restore() {
     wire.command("list_appraisal_history", json!({ "appraisalId": appraisal_id }), "history");
     wire.record_probed("history", &history);
     wire.add_variants("history", &without_inspection(&history));
+    for variant in with_budget_cost(&history) {
+        wire.add_variants("history", &vec![variant]);
+    }
     // Lists reuse the single-record schemas; only the model-search run adds a shape of its own.
     let listed_runs = ops::list_executions(&state, &appraisal_id).await.expect("executions");
     wire.command("list_executions", json!({ "appraisalId": appraisal_id }), "executions");
@@ -1606,6 +1700,51 @@ fn without_inspection(
         inspector: None,
     });
     vec![revision]
+}
+
+/// The cost compositions the journey did not show, one revision each (the probe reads the first
+/// element of every list): a budget source and component with a missing price and pending or
+/// declared incidence, and a CUB area with a pending coefficient. Wire samples only; the core
+/// validates real revisions.
+fn with_budget_cost(
+    history: &[aimob_core::AppraisalRevision],
+) -> Vec<aimob_core::AppraisalRevision> {
+    let mut revision = history
+        .iter()
+        .find(|revision| revision.document.cost_composition.is_some())
+        .expect("revision with cost")
+        .clone();
+    let composition = revision.document.cost_composition.as_mut().expect("cost");
+    let mut cub = serde_json::to_value(&composition.components[0]).expect("cub component");
+    cub["areas"][0]["coefficient"] =
+        json!({"state": "pending", "reason": "Coeficiente a calcular."});
+    let declared = json!({"state": "declared", "statement": "Levantamento."});
+    let budget = json!({
+        "method": "budget", "id": "muro", "designation": "Muro", "scopeKeys": ["muro"],
+        "lines": [{"id": "l1", "serviceKey": "muro", "quantity": "30", "quantityBasis": declared,
+            "unit": "m2", "sourceId": "tabela", "rowId": "r1"}],
+        "incidence": {"state": "pending", "statement": "BDI a compor."},
+        "coverage": []
+    });
+    let mut source = serde_json::to_value(&composition.sources[0]).expect("source");
+    source["id"] = json!("tabela");
+    source["data"] = json!({"kind": "budget", "rows": [{"id": "r1", "serviceKey": "muro",
+        "code": "1", "description": "Muro", "unit": "m2",
+        "unitCost": {"state": "pending", "reason": "Preço ausente."}}]});
+    composition.sources.insert(0, serde_json::from_value(source).expect("budget source"));
+    let mut declared_budget = budget.clone();
+    declared_budget["incidence"] = json!({"state": "declared", "rates": [{"role": "bdi",
+        "base": "direct", "term": {"state": "pending", "coverageKey": "bdi",
+            "statement": "BDI a compor."}}]});
+    [budget, declared_budget, cub]
+        .into_iter()
+        .map(|component| {
+            let mut variant = revision.clone();
+            variant.document.cost_composition.as_mut().expect("cost").components =
+                vec![serde_json::from_value(component).expect("component")];
+            variant
+        })
+        .collect()
 }
 
 const FAKE_PDF: &[u8] = b"%PDF-1.7\n1 0 obj << >> endobj\ntrailer\n%%EOF\n";

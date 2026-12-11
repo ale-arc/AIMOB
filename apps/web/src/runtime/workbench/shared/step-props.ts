@@ -14,7 +14,8 @@ export type RemovableField =
   | 'retransformation'
   | 'modelSearch'
   | 'incomeSchedule'
-  | 'incomeCapitalization';
+  | 'incomeCapitalization'
+  | 'costComposition';
 
 export type DocumentChange = (patch: DocumentPatch, remove?: RemovableField) => void;
 
