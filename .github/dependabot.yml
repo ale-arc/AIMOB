@@ -1,12 +1,14 @@
-# Dependabot configuration for AIMOB repository (#191).
-#
-# Escopo: limitado estritamente ao ecossistema de GitHub Actions.
-# Atualizações de dependências JavaScript (Bun) e Python (pip) trazem volume e ruído
-# próprios e permanecem fora deste escopo (assunto para issues separadas).
-#
-# Cadência: semanal (segundas-feiras às 09:00 BRT). Actions têm ciclo de release
-# de baixa frequência (meses entre majors/minors); a cadência semanal garante
-# detecção rápida de novas versões e deprecações sem gerar ruído diário.
-# Desativado temporariamente: GitHub Actions foi desativado por limite de cota.
+# Dependabot: só as GitHub Actions do workflow de CI, que ficam fixadas por SHA.
+# Dependências JavaScript e Rust ficam de fora: trazem volume e ruído próprios.
+# Cadência semanal, segunda-feira às 09:00 de Brasília.
 version: 2
-updates: []
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: America/Sao_Paulo
+    commit-message:
+      prefix: ci

@@ -71,7 +71,7 @@ A refatoração offline preserva fronteiras estáveis para retomar a arquitetura
 
 ## Validação local
 
-Todas as validações rodam localmente; **GitHub Actions permanece desabilitado**:
+As validações rodam localmente e, a cada PR e push na `main`, também no GitHub Actions (`.github/workflows/ci.yml`):
 
 ```powershell
 bun run test
@@ -121,7 +121,7 @@ O aplicativo mostra a versão do app, do motor e do esquema do banco em **Sobre*
 
 ## Release local e atualizações
 
-Com o GitHub Actions desligado, o release do instalador Windows roda nesta máquina:
+O release do instalador Windows roda localmente, fora do GitHub Actions:
 
 ```powershell
 bun run release:windows --notes notas-0.2.0.md
