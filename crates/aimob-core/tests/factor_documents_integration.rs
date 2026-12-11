@@ -115,8 +115,12 @@ fn readiness_lists_what_is_missing_and_adoption_follows_the_current_qualified_he
     // No decision sealed by the local profile yet, and foundation stays item-by-item pending.
     assert_eq!(satisfied(&readiness, "professional_responsibility"), json!(false));
     assert_eq!(satisfied(&readiness, "foundation"), json!(false));
-    let keys: Vec<&str> =
-        readiness["checks"].as_array().unwrap().iter().map(|c| c["key"].as_str().unwrap()).collect();
+    let keys: Vec<&str> = readiness["checks"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|c| c["key"].as_str().unwrap())
+        .collect();
     assert!(!keys.contains(&"independent_review") && !keys.contains(&"signatures"), "{keys:?}");
 
     for (objective, kind) in [

@@ -69,12 +69,28 @@ fn decide(execution: Uuid, subject: Uuid, value: &str) -> DecisionInput {
         arbitration_insufficiency: None,
     }
 }
-fn intent(execution: Uuid, subject: Uuid, objective: Objective, kind: AdoptionKind) -> AdoptionIntent {
-    AdoptionIntent { execution_id: execution, subject_id: subject, objective, kind, interval_requested: true }
+fn intent(
+    execution: Uuid,
+    subject: Uuid,
+    objective: Objective,
+    kind: AdoptionKind,
+) -> AdoptionIntent {
+    AdoptionIntent {
+        execution_id: execution,
+        subject_id: subject,
+        objective,
+        kind,
+        interval_requested: true,
+    }
 }
 fn report_text(service: &Service, case: Uuid, decision: Uuid) -> String {
-    let report =
-        service.generate_report_docx(case, decision, aimob_core::report_requirements::ReportModality::Simplified).expect("laudo");
+    let report = service
+        .generate_report_docx(
+            case,
+            decision,
+            aimob_core::report_requirements::ReportModality::Simplified,
+        )
+        .expect("laudo");
     assert_eq!(report.seal.unwrap().assembly_version, 8);
     let (_, bytes) = service.read_report_docx(report.id).unwrap();
     String::from_utf8_lossy(&bytes).into_owned()
@@ -113,7 +129,11 @@ fn external_factors_without_exclusions_conclude_point_and_interval_and_sign_the_
         (Objective::Price, AdoptionKind::Central),
         (Objective::MarketValue, AdoptionKind::Arbitrated),
     ] {
-        assert!(service.factor_adoption_domain(case.id, intent(execution.id, subject, objective, kind)).is_err());
+        assert!(
+            service
+                .factor_adoption_domain(case.id, intent(execution.id, subject, objective, kind))
+                .is_err()
+        );
     }
 
     // The conclusion state opens the pair; only C itself is adopted.
@@ -130,12 +150,25 @@ fn external_factors_without_exclusions_conclude_point_and_interval_and_sign_the_
 
     // The memory stays an evidence draft; readiness no longer asks for independent review.
     let memory = service
-        .generate_factor_document(Command { execution_id: execution.id, subject_id: subject, idempotency_key: "m".into() })
+        .generate_factor_document(Command {
+            execution_id: execution.id,
+            subject_id: subject,
+            idempotency_key: "m".into(),
+        })
         .unwrap();
     assert_eq!(memory.assembly["state"], "evidence_draft");
     let readiness = service.factor_document_readiness(memory.id).unwrap();
-    assert!(readiness["checks"].as_array().unwrap().iter().all(|c| c["key"] != "independent_review"));
-    for key in ["current_source_head", "factor_family_qualification", "precision", "point_adoption", "interval_adoption", "professional_responsibility"] {
+    assert!(
+        readiness["checks"].as_array().unwrap().iter().all(|c| c["key"] != "independent_review")
+    );
+    for key in [
+        "current_source_head",
+        "factor_family_qualification",
+        "precision",
+        "point_adoption",
+        "interval_adoption",
+        "professional_responsibility",
+    ] {
         assert_eq!(satisfied(&readiness, key), json!(true), "{key}");
     }
     assert_eq!(satisfied(&readiness, "foundation"), json!(false));
@@ -167,7 +200,8 @@ fn chauvenet() -> Chauvenet {
         "contract": sanitation_preview::contract(), "criterion": sanitation_preview::criterion_ref()
     }))
     .unwrap();
-    let execution = service.run_factor_sanitation_preview(case.id, case.revision, selection).unwrap();
+    let execution =
+        service.run_factor_sanitation_preview(case.id, case.revision, selection).unwrap();
     let preview = wire_of(&service, execution.id);
     let cursor = json!({"preview": {
         "executionId": execution.id, "inputHash": execution.input_hash,
@@ -233,7 +267,8 @@ fn out_of_scope_cases_stay_evidence_with_their_named_reason() {
     let mut document = case.document.clone();
     document.sample[5].excluded = true;
     document.sample[5].justification = "Anúncio retirado do portal, conferido na visita.".into();
-    let head = service.update_appraisal(case.id, case.revision, document, "Exclusão auditada.").unwrap();
+    let head =
+        service.update_appraisal(case.id, case.revision, document, "Exclusão auditada.").unwrap();
     let execution = service.run_factor_mean_interval(head.id, head.revision, selected()).unwrap();
     let wire = wire_of(&service, execution.id);
     assert_eq!(wire["scope"]["sanitation"]["reason"], "exclusion_without_act");
@@ -248,8 +283,12 @@ fn out_of_scope_cases_stay_evidence_with_their_named_reason() {
     let head = exclude_first(&setup);
     let mut document = head.document.clone();
     document.sample[0].values.insert("price".into(), 101.0);
-    let head = setup.service.update_appraisal(head.id, head.revision, document, "Preço corrigido.").unwrap();
-    let execution = setup.service.run_factor_mean_interval(head.id, head.revision, selected()).unwrap();
+    let head = setup
+        .service
+        .update_appraisal(head.id, head.revision, document, "Preço corrigido.")
+        .unwrap();
+    let execution =
+        setup.service.run_factor_mean_interval(head.id, head.revision, selected()).unwrap();
     let wire = wire_of(&setup.service, execution.id);
     assert_eq!(wire["scientificQualification"]["outOfScope"], json!(["stale_preview"]));
 
@@ -263,16 +302,24 @@ fn out_of_scope_cases_stay_evidence_with_their_named_reason() {
     wire["basis"] = basis(&head);
     wire["justification"] = json!("Anúncio reativado e confirmado com o corretor responsável.");
     let head = setup.service.confirm_factor_sample_judgments(head.id, wire).unwrap().appraisal;
-    let execution = setup.service.run_factor_mean_interval(head.id, head.revision, selected()).unwrap();
+    let execution =
+        setup.service.run_factor_mean_interval(head.id, head.revision, selected()).unwrap();
     let wire = wire_of(&setup.service, execution.id);
-    assert_eq!(wire["scientificQualification"]["outOfScope"], json!(["reintroduction_without_new_analysis"]));
+    assert_eq!(
+        wire["scientificQualification"]["outOfScope"],
+        json!(["reintroduction_without_new_analysis"])
+    );
 
     // Factors estimated in the case sample: an author study of the case itself.
     let (_dir, service, case, published) = library_case_with(dispersed);
     let mut study = published.document.clone();
     study.origin = Origin::AuthorStudy;
     let own = service
-        .create_factor_source(CreateSource { scope: Scope::Case, appraisal_id: Some(case.id), document: study })
+        .create_factor_source(CreateSource {
+            scope: Scope::Case,
+            appraisal_id: Some(case.id),
+            document: study,
+        })
         .unwrap()
         .versions
         .remove(0);
@@ -284,16 +331,23 @@ fn out_of_scope_cases_stay_evidence_with_their_named_reason() {
             factor.source_ref.hash = own.hash.clone();
         }
     }
-    let head = service.update_appraisal(case.id, case.revision, document, "Estudo próprio.").unwrap();
+    let head =
+        service.update_appraisal(case.id, case.revision, document, "Estudo próprio.").unwrap();
     let execution = service.run_factor_mean_interval(head.id, head.revision, selected()).unwrap();
     let wire = wire_of(&service, execution.id);
-    assert_eq!(wire["scientificQualification"]["outOfScope"], json!(["factors_estimated_in_sample"]));
+    assert_eq!(
+        wire["scientificQualification"]["outOfScope"],
+        json!(["factors_estimated_in_sample"])
+    );
     assert_eq!(wire["eligibility"]["pointAdoption"], false);
 }
 
 #[test]
 fn results_sealed_before_the_qualification_are_read_as_prior_to_it() {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../apps/web/src/runtime/fixtures/factor-mean-interval-fa-1.0.0.json");
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../apps/web/src/runtime/fixtures/factor-mean-interval-fa-1.0.0.json"
+    );
     let historical: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
     assert_eq!(historical["mean_interval_contract"], json!(mean_interval::historical_contract()));
     let recognized = aimob_engine::methods::RecognizedResult::decode(
@@ -304,7 +358,10 @@ fn results_sealed_before_the_qualification_are_read_as_prior_to_it() {
     let subject = historical["subject_property_id"].as_str().unwrap();
     let refusal = recognized.adoption_basis(subject).unwrap_err().to_string();
     assert!(refusal.contains("não qualificado"), "{refusal}");
-    assert_eq!(recognized.factor_document_evidence(subject).unwrap().status, "evidence_only_unqualified");
+    assert_eq!(
+        recognized.factor_document_evidence(subject).unwrap().status,
+        "evidence_only_unqualified"
+    );
     assert_eq!(recognized.into_wire(), historical, "nada é recalculado ou promovido");
 }
 
@@ -328,7 +385,8 @@ fn an_exclusion_from_the_legacy_ic_criterion_is_named_as_such() {
         created_at: "2026-12-11T00:00:00Z".into(),
         updated_at: "2026-12-11T00:00:00Z".into(),
     };
-    let facts = aimob_core::factor_mean_interval::SealedFacts { acts: Vec::new(), receipts: Vec::new() };
+    let facts =
+        aimob_core::factor_mean_interval::SealedFacts { acts: Vec::new(), receipts: Vec::new() };
     let sanitation = aimob_core::factor_mean_interval::sanitation(&appraisal, &facts, |_| {
         unreachable!("sem atos, nenhuma revisão é lida")
     })

@@ -1193,8 +1193,7 @@ fn end_to_end_appraisal_to_verified_docx_report_and_tamper_detection() {
         for recorded in [Some("0.0.1"), None] {
             let older_id = Uuid::new_v4();
             let (mut assembly, _) =
-                build_assembly_payload(&verified, older_id, &report.created_at, Full)
-                    .expect("v8");
+                build_assembly_payload(&verified, older_id, &report.created_at, Full).expect("v8");
             assembly["app_version"] = json!("0.0.1");
             assembly["assembly_version"] = json!(version);
             let older_hash = aimob_engine::canonical::canonical_hash(&assembly).expect("hash");

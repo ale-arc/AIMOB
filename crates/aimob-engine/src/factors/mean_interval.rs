@@ -451,8 +451,11 @@ fn qualify(wire: &Value, calculated: &mut Value) -> (Value, Value, bool) {
             .map(|code| study["outOfScope"][code].as_str().unwrap_or(code).to_owned())
             .collect()
     };
-    let limitations: Vec<&str> =
-        if assessment.coverage == Some("conditional") { vec![CONDITIONAL_COVERAGE] } else { vec![] };
+    let limitations: Vec<&str> = if assessment.coverage == Some("conditional") {
+        vec![CONDITIONAL_COVERAGE]
+    } else {
+        vec![]
+    };
     let qualification = json!({
         "status": if qualified { "qualified_in_scope" } else { "not_established" },
         "familyRef": family_ref(), "studyRef": study_ref(), "coverage": assessment.coverage,

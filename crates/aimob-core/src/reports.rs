@@ -442,15 +442,7 @@ pub fn assembly_matches(
         if let Some(app_version) = app_version {
             for (version, build) in VERSIONED_ASSEMBLIES {
                 let matched = modal_match(&profiles, expected_hash, |modality, list| {
-                    build(
-                        verified,
-                        report_id,
-                        prepared_at,
-                        modality,
-                        &profiles,
-                        list,
-                        app_version,
-                    )
+                    build(verified, report_id, prepared_at, modality, &profiles, list, app_version)
                 });
                 if let Some(modality) = matched {
                     return Ok(modal_seal(version, modality));

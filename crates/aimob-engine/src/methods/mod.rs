@@ -211,7 +211,8 @@ fn factor_mean_interval_basis(
         let interval = Interval { low: b.lower, high: b.upper };
         interval.validate().map(|()| interval)
     };
-    let no_price = "O IC80 da média dos fatores não é intervalo de predição: preço e IP não são suportados.";
+    let no_price =
+        "O IC80 da média dos fatores não é intervalo de predição: preço e IP não são suportados.";
     Ok(AdoptionBasis {
         subject_id: subject_id.into(),
         point_estimate: qualified.center,

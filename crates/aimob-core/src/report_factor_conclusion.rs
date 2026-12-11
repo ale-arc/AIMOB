@@ -113,12 +113,21 @@ pub fn blocks(verified: &VerifiedDecision) -> Result<Vec<Value>> {
             "Observação".into(),
         ],
         vec![
-            row("Intervalo de confiança de 80% da média (I)", view.confidence_interval.as_ref(),
-                "base da precisão"),
-            row("Campo de arbítrio do perfil (B)", view.arbitration_interval.as_ref(),
-                "campo de 8.2.1.5; não é intervalo de confiança"),
-            row("Intervalo admissível (I∩B)", view.admissible_value_interval.market_value.as_ref(),
-                "não herda a cobertura de 80%"),
+            row(
+                "Intervalo de confiança de 80% da média (I)",
+                view.confidence_interval.as_ref(),
+                "base da precisão",
+            ),
+            row(
+                "Campo de arbítrio do perfil (B)",
+                view.arbitration_interval.as_ref(),
+                "campo de 8.2.1.5; não é intervalo de confiança",
+            ),
+            row(
+                "Intervalo admissível (I∩B)",
+                view.admissible_value_interval.market_value.as_ref(),
+                "não herda a cobertura de 80%",
+            ),
         ],
     ));
     let mean = &evidence["meanInterval"];
@@ -143,7 +152,11 @@ pub fn blocks(verified: &VerifiedDecision) -> Result<Vec<Value>> {
         .flatten()
         .map(|item| {
             vec![
-                format!("{}. {}", text(&item["id"]), item_label(item["key"].as_str().unwrap_or_default())),
+                format!(
+                    "{}. {}",
+                    text(&item["id"]),
+                    item_label(item["key"].as_str().unwrap_or_default())
+                ),
                 state_label(item["state"].as_str().unwrap_or_default()).to_owned(),
                 item["candidateGrade"].as_str().unwrap_or("—").to_owned(),
                 item["reasons"][0].as_str().unwrap_or_default().to_owned(),

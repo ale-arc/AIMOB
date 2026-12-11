@@ -79,9 +79,9 @@ pub fn sanitation(
     let own = |fact: &&Fact| fact.document["subjectId"] == subject.as_str();
     let receipts: Vec<&Fact> = facts.receipts.iter().filter(own).collect();
     let acts: Vec<&Fact> = facts.acts.iter().filter(own).collect();
-    let trajectory = receipts
-        .iter()
-        .rposition(|receipt| matches!(receipt.document["kind"].as_str(), Some("apply_prefix" | "retain_next")));
+    let trajectory = receipts.iter().rposition(|receipt| {
+        matches!(receipt.document["kind"].as_str(), Some("apply_prefix" | "retain_next"))
+    });
     let reintroduced: Vec<String> = receipts
         .iter()
         .enumerate()
@@ -155,9 +155,7 @@ pub fn prepare(
     if selection.contract != mean_interval::contract()
         || selection.family_ref != mean_interval::family_ref()
     {
-        return Err(CoreError::invalid(
-            "Escolha o contrato e a família explícitos do IC80 atual.",
-        ));
+        return Err(CoreError::invalid("Escolha o contrato e a família explícitos do IC80 atual."));
     }
     let mut wire = factor_homogenization::prepare(&appraisal.document, sources)?.into_wire();
     let scope = Scope {

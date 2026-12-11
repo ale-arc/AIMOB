@@ -56,7 +56,10 @@ fn the_contract_records_the_family_the_version_and_the_study() {
     let current = mean_interval::contract();
     let historical = mean_interval::historical_contract();
     assert_eq!((current.version.as_str(), historical.version.as_str()), ("1.1.0", "1.0.0"));
-    assert_eq!(historical.sha256, "6673790e59589fea74975645906c6687ef6bb02a925d4f713c7fe8c3602a44de");
+    assert_eq!(
+        historical.sha256,
+        "6673790e59589fea74975645906c6687ef6bb02a925d4f713c7fe8c3602a44de"
+    );
     let family = mean_interval::family_ref();
     assert_eq!(family.family_version, "1.1.0");
     let schemas: Value = serde_json::from_str(include_str!(
@@ -64,8 +67,7 @@ fn the_contract_records_the_family_the_version_and_the_study() {
     ))
     .unwrap();
     assert_eq!(
-        schemas["$defs"]["FamilyRef"]["properties"]["familyHash"]["const"],
-        family.family_hash,
+        schemas["$defs"]["FamilyRef"]["properties"]["familyHash"]["const"], family.family_hash,
         "o schema 1.1.0 fixa o hash da família"
     );
     let study = mean_interval::study_ref();
@@ -146,7 +148,10 @@ fn external_factors_without_exclusions_conclude_with_nominal_coverage_and_centra
         assert_eq!(wire["eligibility"][key], true, "{key}");
     }
     let precision = &wire["meanInterval"]["precision"];
-    assert_eq!((precision["state"].as_str(), precision["qualifiedGrade"].as_str()), (Some("qualified"), Some("III")));
+    assert_eq!(
+        (precision["state"].as_str(), precision["qualifiedGrade"].as_str()),
+        (Some("qualified"), Some("III"))
+    );
     assert_eq!(precision["qualifiedGrade"], precision["candidateGrade"], "a precisão vem de I");
     assert_eq!(wire["meanInterval"]["intersection"]["inheritsCoverage"], false);
     assert_eq!(RecognizedResult::decode(Method::Factors, wire.clone()).unwrap().into_wire(), wire);
@@ -172,8 +177,12 @@ fn the_runtime_sanitation_must_match_the_excluded_rows_and_the_act_refs() {
     let error = refused(request(&[99.0, 108.0, 126.0, 400.0], &[3], json!({"kind": "none"})));
     assert!(error.contains("Saneamento"), "{error}");
     // An exclusion whose act is not among the refs.
-    let mut wire = request(&[99.0, 108.0, 126.0, 400.0], &[3], json!({"kind": "chauvenet_confirmed_prefix", "exclusions": [
-        {"elementId": "E3", "actId": "12345678-1234-4234-8234-1234567890aa", "actHash": "b".repeat(64)}]}));
+    let mut wire = request(
+        &[99.0, 108.0, 126.0, 400.0],
+        &[3],
+        json!({"kind": "chauvenet_confirmed_prefix", "exclusions": [
+        {"elementId": "E3", "actId": "12345678-1234-4234-8234-1234567890aa", "actHash": "b".repeat(64)}]}),
+    );
     wire["scope"]["actRefs"] = json!([]);
     assert!(refused(wire).contains("Saneamento"));
     // 1.1.0 always declares the sanitation; 1.0.0 never does.

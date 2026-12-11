@@ -160,11 +160,12 @@ fn the_web_fixture_is_the_current_wire_of_the_interval() {
         unreachable!("sem exclusões, nenhuma revisão é lida")
     })
     .unwrap();
-    let wire = factor_mean_interval::prepare(&appraisal, &[source], &facts, sanitation, &selected())
-        .unwrap()
-        .execute()
-        .unwrap()
-        .into_wire();
+    let wire =
+        factor_mean_interval::prepare(&appraisal, &[source], &facts, sanitation, &selected())
+            .unwrap()
+            .execute()
+            .unwrap()
+            .into_wire();
     let path = concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../../apps/web/src/runtime/fixtures/factor-mean-interval-fa.json"
