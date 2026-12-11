@@ -15,6 +15,7 @@ import {
   type FactorValueConversion,
   responseCurveSchema,
   runtimeAppraisalSchema,
+  runtimeAppraisalListItemSchema,
   runtimeDocumentSchema,
   runtimeEvidenceSchema,
   runtimeExecutionSchema,
@@ -42,6 +43,7 @@ import {
   type FramingReview,
   type ResponseCurve,
   type RuntimeAppraisal,
+  type RuntimeAppraisalListItem,
   type RuntimeDocument,
   type RuntimeEvidence,
   type FactorSanitationPreviewSelection,
@@ -503,7 +505,7 @@ export const clientSchemas = {
   searchProgress: searchProgressSchema,
   cancelled: Schema.Boolean,
   appraisal: runtimeAppraisalSchema,
-  appraisals: Schema.Array(runtimeAppraisalSchema).pipe(Schema.mutable),
+  appraisals: Schema.Array(runtimeAppraisalListItemSchema).pipe(Schema.mutable),
   history: Schema.Array(appraisalRevisionSchema).pipe(Schema.mutable),
   sampleImportPreview: runtimeSampleImportPreviewSchema,
   workbook: runtimeWorkbookSchema,
@@ -586,7 +588,8 @@ export interface AimobClient {
   getLocalProfile(): Promise<LocalProfile>;
   saveLocalProfile(input: LocalProfileInput): Promise<LocalProfile>;
 
-  listAppraisals(): Promise<RuntimeAppraisal[]>;
+  /** Cada avaliação conferida, ou o incidente de integridade da que diverge do selo. */
+  listAppraisals(): Promise<RuntimeAppraisalListItem[]>;
   getAppraisal(appraisalId: string): Promise<RuntimeAppraisal>;
   createAppraisal(document: RuntimeDocument): Promise<RuntimeAppraisal>;
   updateAppraisal(

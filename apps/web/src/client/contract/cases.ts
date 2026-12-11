@@ -1,3 +1,4 @@
+import type { RuntimeAppraisalListItem } from '@aimob/contracts';
 import { newDocument } from '../../runtime/document';
 import { AimobClientError, type AimobClient } from '../types';
 
@@ -17,6 +18,11 @@ export interface AimobClientContractCase {
 }
 
 const JUSTIFICATION = 'Revisão do contrato de comportamento do cliente.';
+
+/** Identidade de um item da listagem, conferido ou incidente de integridade. */
+function listedId(item: RuntimeAppraisalListItem): string {
+  return item.kind === 'verified' ? item.appraisal.id : item.appraisalId;
+}
 
 function check(condition: boolean, message: string): asserts condition {
   if (!condition) throw new Error(`Contrato do AimobClient: ${message}`);
@@ -107,7 +113,7 @@ export const aimobClientContractCases: readonly AimobClientContractCase[] = [
     run: client =>
       withCases(client, 2, async ([older, newer]) => {
         const order = async () =>
-          (await client.listAppraisals()).map(item => item.id).filter(id => id === older || id === newer);
+          (await client.listAppraisals()).map(listedId).filter(id => id === older || id === newer);
         check((await order()).join() === [newer, older].join(), 'a lista não começa pela mais nova');
 
         await revise(client, older!, 'Mais antiga, revista');
@@ -142,7 +148,7 @@ export const aimobClientContractCases: readonly AimobClientContractCase[] = [
         await rejectsWith(client.listAppraisalHistory(doomed!), 'not_found', 'histórico do caso excluído');
         await rejectsWith(client.appraisalDeletionImpact(doomed!), 'not_found', 'impacto do caso excluído');
         await rejectsWith(client.deleteAppraisal(doomed!), 'not_found', 'segunda exclusão');
-        const listed = (await client.listAppraisals()).map(item => item.id);
+        const listed = (await client.listAppraisals()).map(listedId);
         check(!listed.includes(doomed!), 'o caso excluído continua na lista');
         check(listed.includes(kept!), 'a exclusão levou outro caso');
         const other = await client.appraisalDeletionImpact(kept!);

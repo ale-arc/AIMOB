@@ -12,7 +12,10 @@ use crate::{
     CoreError, Result,
     domain::Document,
     factor_sources::{SourceRecord, Withdrawal},
-    models::{Appraisal, AppraisalRevision, Execution, ExecutionStatus, FrozenCalculation},
+    models::{
+        Appraisal, AppraisalListItem, AppraisalRevision, Execution, ExecutionStatus,
+        FrozenCalculation,
+    },
 };
 use aimob_engine::{canonical::canonical_hash, factors::source_contract::SourceVersion};
 use serde_json::Value;
@@ -96,6 +99,19 @@ impl RawAppraisal {
             created_at: self.created_at,
             updated_at: self.updated_at,
         })
+    }
+
+    /// Leitura selada da avaliação **como item de lista**: a divergência do selo vira incidente
+    /// de integridade com a identidade e o motivo, sem o conteúdo lido; os demais erros sobem.
+    pub fn verify_listed(self) -> Result<AppraisalListItem> {
+        let appraisal_id = self.id;
+        match self.verify() {
+            Ok(appraisal) => Ok(AppraisalListItem::Verified { appraisal: Box::new(appraisal) }),
+            Err(CoreError::Integrity(reason)) => {
+                Ok(AppraisalListItem::IntegrityIncident { appraisal_id, reason })
+            }
+            Err(other) => Err(other),
+        }
     }
 }
 

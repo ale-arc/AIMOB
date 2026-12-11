@@ -397,8 +397,8 @@ fn backup_exports_consistent_wal_snapshot_and_restores_into_clean_directory() {
 
     let appraisals = target_service.list_appraisals().expect("list restored appraisals");
     assert_eq!(appraisals.len(), 1);
-    assert_eq!(appraisals[0].id, appraisal_id);
-    assert_eq!(appraisals[0].revision, 3);
+    assert_eq!(appraisals[0].appraisal_id(), appraisal_id);
+    assert_eq!(appraisals[0].verified().expect("verified").revision, 3);
 
     let (_ev_ref, ev_bytes) = target_service
         .read_evidence_bytes(appraisal_id, 3, subject_id, evidence_id)
@@ -543,7 +543,7 @@ fn restore_rejects_corrupted_tampered_and_unsafe_backups_without_losing_live_dat
     );
     let live_cases = live_service.list_appraisals().expect("live appraisals");
     assert_eq!(live_cases.len(), 1);
-    assert_eq!(live_cases[0].id, live_case.id);
+    assert_eq!(live_cases[0].appraisal_id(), live_case.id);
     assert!(orphan_blob.exists());
 
     // Now restore the valid backup: safety backup is created, live DB is replaced, orphan blob is cleaned.
@@ -559,7 +559,7 @@ fn restore_rejects_corrupted_tampered_and_unsafe_backups_without_losing_live_dat
     );
     let restored_cases = live_service.list_appraisals().expect("restored appraisals");
     assert_eq!(restored_cases.len(), 1);
-    assert_eq!(restored_cases[0].id, backed_up_id);
+    assert_eq!(restored_cases[0].appraisal_id(), backed_up_id);
 
     // And the safety backup itself can restore the previous live state!
     let safety_manifest = inspect_backup(&safety_path).expect("inspect safety backup");
@@ -569,7 +569,10 @@ fn restore_rejects_corrupted_tampered_and_unsafe_backups_without_losing_live_dat
         live_service.get_local_profile().expect("re-restored profile").evaluator_name,
         "Avaliador Vigente"
     );
-    assert_eq!(live_service.list_appraisals().expect("re-restored appraisals")[0].id, live_case.id);
+    assert_eq!(
+        live_service.list_appraisals().expect("re-restored appraisals")[0].appraisal_id(),
+        live_case.id
+    );
     assert_eq!(sha256_hex(PNG_BYTES).len(), 64);
 }
 
@@ -621,7 +624,12 @@ fn restore_checks_the_packaged_schema_version_before_touching_local_data() {
         .expect("create live appraisal");
     let safety_dir = live_dir.path().join("backups");
     let live_ids = || -> Vec<Uuid> {
-        live_service.list_appraisals().expect("live appraisals").iter().map(|a| a.id).collect()
+        live_service
+            .list_appraisals()
+            .expect("live appraisals")
+            .iter()
+            .map(|a| a.appraisal_id())
+            .collect()
     };
     let live_db_before = live_ids();
 
@@ -693,7 +701,7 @@ fn restore_checks_the_packaged_schema_version_before_touching_local_data() {
 
     live_service.restore_backup(&older_path, Some(&safety_dir)).expect("older restore");
     assert!(safety_dir.is_dir(), "safety backup created for the accepted restore");
-    assert_eq!(live_service.list_appraisals().expect("restored")[0].id, backed_up_id);
+    assert_eq!(live_service.list_appraisals().expect("restored")[0].appraisal_id(), backed_up_id);
     let conn = live_service.store().connection().expect("conn");
     assert_eq!(read_schema_version(&conn).expect("schema version"), Some(SCHEMA_VERSION));
 }

@@ -11,7 +11,7 @@ use aimob_core::{
     domain::Document,
     factor_sources::{CreateSource, NewVersion},
     model_behavior::{CoherenceVerdict, CoherenceVerdictKind},
-    models::{Appraisal, ExecutionMethod},
+    models::{Appraisal, AppraisalListItem, ExecutionMethod},
     report_requirements::ReportModality,
     sealed_read::seal,
 };
@@ -330,14 +330,9 @@ struct AppraisalRow {
 const APPRAISAL_ROWS: &[AppraisalRow] = &[
     AppraisalRow {
         body: AppraisalBody::Current,
-        refused_by: &[
-            GET_APPRAISAL,
-            LIST_APPRAISALS,
-            APPRAISAL_CONCLUSION,
-            UPDATE_APPRAISAL,
-            RUN_METHOD,
-        ],
-        passes: &[HISTORY, DOSSIER_REVISION_2, EXECUTION_OF_REVISION_1],
+        // A listagem não recusa: mostra o item como incidente (ver o teste a seguir).
+        refused_by: &[GET_APPRAISAL, APPRAISAL_CONCLUSION, UPDATE_APPRAISAL, RUN_METHOD],
+        passes: &[LIST_APPRAISALS, HISTORY, DOSSIER_REVISION_2, EXECUTION_OF_REVISION_1],
     },
     AppraisalRow {
         body: AppraisalBody::Revision(1),
@@ -382,6 +377,45 @@ fn every_read_of_a_tampered_appraisal_document_is_refused() {
             });
         }
     }
+}
+
+/// A divergência de uma avaliação não derruba a lista: as íntegras saem conferidas e a divergente
+/// sai como incidente de integridade, só com a identidade e o motivo (#23).
+#[test]
+fn listing_shows_a_tampered_appraisal_as_an_incident_and_keeps_the_others() {
+    let case = revised_case();
+    let intact = case.service.create_appraisal(document(Uuid::new_v4())).expect("outra avaliação");
+    tamper_appraisal(&case, AppraisalBody::Current);
+
+    let listed = case.service.list_appraisals().expect("a lista sobrevive à divergência");
+    assert_eq!(listed.len(), 2);
+    let verified: Vec<Uuid> =
+        listed.iter().filter_map(AppraisalListItem::verified).map(|item| item.id).collect();
+    assert_eq!(verified, vec![intact.id]);
+    let incident =
+        listed.iter().find(|item| item.verified().is_none()).expect("a divergente vira incidente");
+    let AppraisalListItem::IntegrityIncident { appraisal_id, reason } = incident else {
+        unreachable!("item não conferido é incidente")
+    };
+    assert_eq!(*appraisal_id, case.appraisal.id);
+    assert_eq!(incident.appraisal_id(), case.appraisal.id);
+    assert!(reason.contains("selo"), "o motivo diz o que divergiu: {reason}");
+
+    // Nada do conteúdo lido sai do núcleo: o incidente tem só identidade e motivo.
+    let wire = serde_json::to_value(incident).expect("serializa");
+    let mut keys: Vec<&str> =
+        wire.as_object().expect("objeto").keys().map(String::as_str).collect();
+    keys.sort_unstable();
+    assert_eq!(keys, ["appraisalId", "kind", "reason"]);
+    assert_eq!(wire["kind"], "integrityIncident");
+    let text = wire.to_string();
+    for read in ["Adulterado", "Apartamento", "sample", "documentHash"] {
+        assert!(!text.contains(read), "o incidente vaza {read}: {text}");
+    }
+
+    // Abrir a divergente continua recusando.
+    let opened = case.service.get_appraisal(case.appraisal.id);
+    assert!(matches!(opened, Err(CoreError::Integrity(_))), "veio {opened:?}");
 }
 
 #[test]

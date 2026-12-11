@@ -1,6 +1,6 @@
 use aimob_core::models::{ExecutionMethod, ExecutionStatus};
 use aimob_core::{
-    BACKUP_FORMAT_VERSION, DecisionInput, FramingReviewInput, LocalProfileInput,
+    AppraisalListItem, BACKUP_FORMAT_VERSION, DecisionInput, FramingReviewInput, LocalProfileInput,
     backup::BackupEntryKind,
     domain::Document,
     dossier::{Inspection, InspectionStatus},
@@ -287,7 +287,7 @@ async fn profile_appraisal_crud_history_and_sample_import_commands_work() {
 
     let listed = ops::list_appraisals(&state).await.expect("list appraisals");
     assert_eq!(listed.len(), 1);
-    assert_eq!(listed[0].id, created.id);
+    assert_eq!(listed[0].appraisal_id(), created.id);
 
     let fetched = ops::get_appraisal(&state, &appraisal_id).await.expect("get appraisal");
     assert_eq!(fetched.document_hash, created.document_hash);
@@ -935,6 +935,14 @@ async fn full_offline_journey_through_backup_and_clean_directory_restore() {
     let listed = ops::list_appraisals(&state).await.expect("list appraisals");
     wire.command("list_appraisals", json!({}), "appraisals");
     wire.record_probed("appraisals", &listed);
+    // The journey never tampers with the database; the incident is the core's own item for an
+    // appraisal diverging from its seal, listed beside the verified ones (#23).
+    let incident = AppraisalListItem::IntegrityIncident {
+        appraisal_id: created.id,
+        reason: "Integridade da avaliação divergente do selo.".into(),
+    };
+    // Incident first: the probe reads the first element of a list.
+    wire.add_variants("appraisals", &vec![incident, listed[0].clone()]);
     wire.command(
         "find_import_mapping",
         json!({ "headers": ["id", "area", "unit_price", "source"] }),
@@ -1432,10 +1440,11 @@ async fn full_offline_journey_through_backup_and_clean_directory_restore() {
 
     let restored_cases = ops::list_appraisals(&clean_state).await.expect("restored cases");
     assert_eq!(restored_cases.len(), 1);
-    assert_eq!(restored_cases[0].id, created.id);
-    assert_eq!(restored_cases[0].revision, 4);
-    assert_eq!(restored_cases[0].document_hash, ready_case.document_hash);
-    assert_eq!(restored_cases[0].document.sample.len(), 13);
+    let restored_case = restored_cases[0].verified().expect("restored case verified");
+    assert_eq!(restored_case.id, created.id);
+    assert_eq!(restored_case.revision, 4);
+    assert_eq!(restored_case.document_hash, ready_case.document_hash);
+    assert_eq!(restored_case.document.sample.len(), 13);
 
     let restored_history =
         ops::list_appraisal_history(&clean_state, &appraisal_id).await.expect("restored history");

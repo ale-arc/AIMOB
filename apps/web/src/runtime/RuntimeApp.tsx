@@ -340,25 +340,39 @@ function Workspace({ client, recoveryStore }: { client: AimobClient; recoverySto
             </button>
           </div>
           <h2>Avaliações</h2>
-          {cases.data?.map(item => (
-            <button
-              className={`runtime-case ${current?.id === item.id ? 'selected' : ''}`}
-              key={item.id}
-              onClick={() => {
-                if (current?.id === item.id) return;
-                guarded('abrir outra avaliação', () => {
-                  setCurrent(item);
-                  setError('');
-                });
-              }}
-            >
-              <strong>{item.document.title}</strong>
-              <small>
-                Revisão {item.revision} ·{' '}
-                {new Date(item.updatedAt).toLocaleDateString('pt-BR')}
-              </small>
-            </button>
-          ))}
+          {cases.data?.map(item =>
+            item.kind === 'integrityIncident' ? (
+              // Só identidade e motivo chegam do núcleo: o incidente é mostrado, não aberto.
+              <div
+                className="runtime-case runtime-case-incident"
+                key={item.appraisalId}
+                role="note"
+                aria-label={`Incidente de integridade da avaliação ${item.appraisalId}`}
+              >
+                <strong>Incidente de integridade</strong>
+                <small>{item.reason}</small>
+                <small>Avaliação {item.appraisalId}</small>
+              </div>
+            ) : (
+              <button
+                className={`runtime-case ${current?.id === item.appraisal.id ? 'selected' : ''}`}
+                key={item.appraisal.id}
+                onClick={() => {
+                  if (current?.id === item.appraisal.id) return;
+                  guarded('abrir outra avaliação', () => {
+                    setCurrent(item.appraisal);
+                    setError('');
+                  });
+                }}
+              >
+                <strong>{item.appraisal.document.title}</strong>
+                <small>
+                  Revisão {item.appraisal.revision} ·{' '}
+                  {new Date(item.appraisal.updatedAt).toLocaleDateString('pt-BR')}
+                </small>
+              </button>
+            ),
+          )}
           {cases.data?.length === 0 && <p>Nenhuma avaliação cadastrada.</p>}
         </aside>
 

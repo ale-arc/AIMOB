@@ -33,4 +33,5 @@ As alternativas consideradas:
 - Leitura sem conferência deixa de ser possível por esquecimento: o compilador acusa. A prova de que a conferência recusa vem de um teste de integração sobre SQLite real, que adultera o corpo por SQL e mantém o hash.
 - Cada dono migra numa fatia própria (#852–#856). Enquanto as fatias não terminam, os donos ainda não migrados continuam com a conferência no serviço.
 - Divergência num item de uma lista recusa a lista inteira, como já acontece hoje. Mostrar o item como incidente de integridade, sem derrubar a lista, é decisão de interface para outra issue.
+  *Atualização (2026-12-11, [#23](https://github.com/ale-arc/AIMOB/issues/23)): a listagem de avaliações deixou de recusar a lista inteira. `RawAppraisal::verify_listed`, na própria leitura selada, devolve o item conferido ou o incidente de integridade com a identidade da avaliação e o motivo, sem o conteúdo lido. Abrir a avaliação divergente continua recusando. As demais listas, o histórico de revisões incluído, seguem a regra original.*
 - Revisões de arquitetura não devem propor de novo que a conferência vá para o adapter ou para a suíte de conformidade.

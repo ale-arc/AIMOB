@@ -15,6 +15,7 @@ import type {
   FramingReview,
   ResponseCurve,
   RuntimeAppraisal,
+  RuntimeAppraisalListItem,
   RuntimeDocument,
   RuntimeEvidence,
   RuntimeExecution,
@@ -66,6 +67,11 @@ import {
 export interface MemoryClientOptions {
   profile?: LocalProfile;
   appraisals?: readonly RuntimeAppraisal[];
+  /**
+   * Avaliações semeadas cujo documento gravado diverge do selo, como o núcleo as vê: a listagem
+   * as mostra como incidente de integridade e abri-las ou revisá-las é recusado.
+   */
+  integrityIncidents?: readonly string[];
   history?: Record<string, AppraisalRevision[]>;
   executions?: Record<string, RuntimeExecution[]>;
   framingReviews?: Record<string, FramingReview[]>;
@@ -75,6 +81,8 @@ export interface MemoryClientOptions {
 }
 
 const ZERO_SHA256 = '0'.repeat(64);
+/** Motivo que o núcleo dá à avaliação cujo documento diverge do selo. */
+const APPRAISAL_SEAL_DIVERGENT = 'Integridade da avaliação divergente do selo.';
 /** Versões que a bancada em memória declara no lugar das do binário. */
 const MEMORY_APP_INFO: AppInfo = {
   appVersion: '0.1.0',
@@ -99,6 +107,7 @@ function nowIso(): string {
 export class MemoryAimobClient implements AimobClient {
   private profile: LocalProfile;
   private readonly appraisals = new Map<string, RuntimeAppraisal>();
+  private readonly divergent: ReadonlySet<string>;
   private readonly history = new Map<string, AppraisalRevision[]>();
   private readonly executions = new Map<string, RuntimeExecution[]>();
   private readonly framingReviews = new Map<string, FramingReview[]>();
@@ -153,7 +162,15 @@ export class MemoryAimobClient implements AimobClient {
     for (const [id, entries] of Object.entries(options.reports ?? {})) {
       this.reports.set(id, clone(entries));
     }
+    this.divergent = new Set(options.integrityIncidents ?? []);
     this.overrides = options.overrides ?? {};
+  }
+
+  /** Recusa, como a leitura selada do núcleo, abrir a avaliação que diverge do selo. */
+  private assertSealed(appraisalId: string): void {
+    if (this.divergent.has(appraisalId)) {
+      throw new AimobClientError(APPRAISAL_SEAL_DIVERGENT, 'integrity');
+    }
   }
 
   async getAppInfo(): Promise<AppInfo> {
@@ -184,16 +201,22 @@ export class MemoryAimobClient implements AimobClient {
     return clone(this.profile);
   }
 
-  async listAppraisals(): Promise<RuntimeAppraisal[]> {
+  async listAppraisals(): Promise<RuntimeAppraisalListItem[]> {
     if (this.overrides.listAppraisals) {
       return this.overrides.listAppraisals();
     }
     // As the core: most recently updated first. Appraisals seeded with the same instant keep the
     // order they were given in, since none of them was written afterwards.
     const written = (id: string) => this.written.get(id) ?? 0;
-    return Array.from(this.appraisals.values(), item => clone(item)).sort(
+    const ordered = Array.from(this.appraisals.values()).sort(
       (left, right) =>
         right.updatedAt.localeCompare(left.updatedAt) || written(right.id) - written(left.id),
+    );
+    // The divergent appraisal keeps its place, carrying only its identity and the reason.
+    return ordered.map(item =>
+      this.divergent.has(item.id)
+        ? { kind: 'integrityIncident', appraisalId: item.id, reason: APPRAISAL_SEAL_DIVERGENT }
+        : { kind: 'verified', appraisal: clone(item) },
     );
   }
 
@@ -201,6 +224,7 @@ export class MemoryAimobClient implements AimobClient {
     if (this.overrides.getAppraisal) {
       return this.overrides.getAppraisal(appraisalId);
     }
+    this.assertSealed(appraisalId);
     const found = this.appraisals.get(appraisalId);
     if (!found) {
       throw new AimobClientError('Avaliação não encontrada.', 'not_found');
@@ -246,6 +270,7 @@ export class MemoryAimobClient implements AimobClient {
     if (this.overrides.updateAppraisal) {
       return this.overrides.updateAppraisal(appraisalId, expectedRevision, document, justification);
     }
+    this.assertSealed(appraisalId);
     const current = this.appraisals.get(appraisalId);
     if (!current) {
       throw new AimobClientError('Avaliação não encontrada.', 'not_found');

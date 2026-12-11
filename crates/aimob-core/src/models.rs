@@ -98,6 +98,34 @@ pub struct Appraisal {
     pub updated_at: String,
 }
 
+/// Item da listagem de avaliações: a avaliação conferida contra o selo, ou o incidente de
+/// integridade da que diverge dele (#23). O incidente leva só a identidade e o motivo; o
+/// conteúdo lido nunca sai do núcleo (ADR 0049).
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
+pub enum AppraisalListItem {
+    Verified { appraisal: Box<Appraisal> },
+    IntegrityIncident { appraisal_id: Uuid, reason: String },
+}
+
+impl AppraisalListItem {
+    /// Identidade da avaliação, conferida ou não.
+    pub fn appraisal_id(&self) -> Uuid {
+        match self {
+            Self::Verified { appraisal } => appraisal.id,
+            Self::IntegrityIncident { appraisal_id, .. } => *appraisal_id,
+        }
+    }
+
+    /// A avaliação conferida, quando o item não é incidente.
+    pub fn verified(&self) -> Option<&Appraisal> {
+        match self {
+            Self::Verified { appraisal } => Some(appraisal.as_ref()),
+            Self::IntegrityIncident { .. } => None,
+        }
+    }
+}
+
 /// Immutable historical revision record of an appraisal case.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
