@@ -4,9 +4,10 @@ import type {
   RetransformationDescription,
   RuntimeRetransformation,
 } from '@aimob/contracts';
+import { formatNumeric } from './numeric-format';
 import { useState } from 'react';
 
-const money = (value: number) => value.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+const money = (value: number) => formatNumeric(value, 2);
 
 type EditorProps = {
   value: RuntimeRetransformation | undefined;

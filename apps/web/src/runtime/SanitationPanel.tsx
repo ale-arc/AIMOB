@@ -7,14 +7,12 @@ import {
   type RegressionObservation,
   type SanitationFamily,
 } from '@aimob/contracts';
+import { formatNumeric } from './numeric-format';
 import { ElementScatter } from './ElementScatter';
 import { ExclusionDialog } from './ExclusionDialog';
 import { isStale, suggestedJustification, type ElementDecision } from './sanitation';
 
-const format = (value: number | null | undefined, digits = 4) =>
-  value === null || value === undefined
-    ? 'Indisponível'
-    : value.toLocaleString('pt-BR', { maximumFractionDigits: digits });
+const format = (value: number | null | undefined, digits = 4) => formatNumeric(value ?? null, digits);
 const percent = (value: number | null | undefined) =>
   value === null || value === undefined ? 'Indisponível' : `${format(value, 2)} %`;
 

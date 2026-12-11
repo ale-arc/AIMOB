@@ -1,4 +1,5 @@
 import type { RuntimeDocument } from '@aimob/contracts';
+import { formatNumeric } from './numeric-format';
 
 /** Mínimo de caracteres não brancos da justificativa profissional (`domain::justification`). */
 export const JUSTIFICATION_MIN = 10;
@@ -31,7 +32,7 @@ export function justificationProblem(text: string): string | null {
 }
 
 const decimal = (value: number) =>
-  value.toLocaleString('pt-BR', { maximumFractionDigits: 4 });
+  formatNumeric(value, 4);
 
 /** Justificativa pré-preenchida com critério, estatística, limiar e execução; sempre editável. */
 export function suggestedJustification(input: {

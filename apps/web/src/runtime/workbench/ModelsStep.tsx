@@ -3,6 +3,7 @@ import {
   factorMeanIntervalSelection,
   factorSanitationPreviewSelection,
 } from '@aimob/contracts';
+import { formatNumeric } from '../numeric-format';
 import type { ExecutionMethod } from '../api';
 import { CostCompositionEditor, CostReproductionRead } from '../CostComposition';
 import { FactorPreparationEditor } from '../FactorPreparation';
@@ -103,7 +104,7 @@ export function ModelsStep({
           <p className="runtime-variables-lead">
             Modelo escolhido na busca {document.searchSelection.executionId} (candidato{' '}
             {document.searchSelection.candidateHash.slice(0, 12)}, {document.searchSelection.criterion.metric}{' '}
-            = {document.searchSelection.criterion.value.toLocaleString('pt-BR', { maximumFractionDigits: 4 })}).
+            = {formatNumeric(document.searchSelection.criterion.value, 4)}).
             Alterar o modelo retira o vínculo com a busca ao confirmar.
           </p>
         )}

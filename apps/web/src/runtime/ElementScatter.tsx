@@ -8,6 +8,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { formatNumeric } from './numeric-format';
 
 export interface ElementPoint {
   element_id: string;
@@ -28,7 +29,7 @@ const pointId = (point: unknown): string | undefined => {
 
 const format = (value: unknown) =>
   typeof value === 'number'
-    ? value.toLocaleString('pt-BR', { maximumFractionDigits: 4 })
+    ? formatNumeric(value, 4)
     : String(value);
 
 /**
