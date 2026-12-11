@@ -2,6 +2,8 @@
 name = "aimob-desktop"
 version.workspace = true
 edition.workspace = true
+# Os testes de integração ficam num binário só; ver tests/integration.rs.
+autotests = false
 rust-version.workspace = true
 publish.workspace = true
 license.workspace = true
@@ -33,6 +35,10 @@ e2e = []
 aimob-engine.workspace = true
 tauri = { version = "2", features = ["test"] }
 tokio = { version = "1", features = ["macros", "rt"] }
+
+[[test]]
+name = "integration"
+path = "tests/integration.rs"
 
 [lints]
 workspace = true

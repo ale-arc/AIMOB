@@ -29,11 +29,7 @@ use std::{fs, path::Path, sync::Arc};
 use tempfile::tempdir;
 use uuid::Uuid;
 
-mod journey {
-    pub mod factors;
-}
-mod wire;
-use wire::WireFixtures;
+use crate::{journey, wire::WireFixtures};
 
 /// Completa o que o laudo completo exige do caso: justificativa do método e categoria de Y.
 fn complete_report_fields(doc: &mut Document) {

@@ -7,23 +7,12 @@ import {
   type RuntimeDocument,
 } from "@aimob/contracts";
 import { NumberInput } from "./FactorNumberInput";
+import { natureLabel, referenceLabel } from "./factor-labels";
 
 /**
  * F1 (#707): preparação dos fatores sobre a amostra auditada, a partir das fontes da biblioteca.
  * O núcleo valida e congela; esta tela só declara e mostra o que foi congelado.
  */
-
-const referenceLabel = {
-  appraised_property: "Imóvel avaliando real",
-  paradigm_situation: "Situação paradigma declarada no dossiê",
-} as const;
-
-const natureLabel: Record<string, string> = {
-  offer: "Oferta",
-  transaction: "Transação",
-  assessment: "Avaliação (não admitida como dado ativo)",
-  other: "Outra (não admitida como dado ativo)",
-};
 
 /** Configuração inicial: oferta neutra exige justificativa; nenhum fator é presumido. */
 function initialPreparation(document: RuntimeDocument): FactorPreparation {

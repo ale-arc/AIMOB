@@ -1,7 +1,7 @@
 //! F5 (#707): explicit IC80 of the mean over the current homogenization. The scope is compiled
 //! from the current head and the sealed F4 facts; #47 qualifies it inside the studied scope.
 
-mod factor_case;
+use crate::factor_case;
 
 use aimob_core::{
     Appraisal, LocalProfileInput,
