@@ -393,7 +393,7 @@ export class MemoryAimobClient implements AimobClient {
     if (this.overrides.readWorkbook) {
       return this.overrides.readWorkbook(bytes);
     }
-    throw new AimobClientError('A leitura de .xls exige o aplicativo desktop.', 'unsupported');
+    throw new AimobClientError('A leitura de planilhas Excel exige o aplicativo desktop.', 'unsupported');
   }
 
   async findImportMapping(headers: readonly string[]): Promise<RuntimeImportMappingProfile | null> {

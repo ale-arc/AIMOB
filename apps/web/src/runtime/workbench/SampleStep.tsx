@@ -57,7 +57,7 @@ export function SampleStep({
         key={`${appraisal.id}:${appraisal.revision}`}
         document={document}
         editable={canEdit && !dirty}
-        onReadXls={bytes => client.readWorkbook(bytes)}
+        onReadWorkbook={bytes => client.readWorkbook(bytes)}
         onFindMapping={headers => client.findImportMapping(headers)}
         onForgetMapping={signature => client.deleteImportMapping(signature)}
         onPrepare={(input, decisions, justification) =>

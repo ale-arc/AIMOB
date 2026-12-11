@@ -30,6 +30,9 @@ exceptions = [
     { crate = "option-ext", allow = ["MPL-2.0"] },
     # tauri-utils -> dom_query
     { crate = "foldhash", allow = ["Zlib"] },
+    # aimob-core -> calamine -> zip -> flate2 (leitura de XLSX); já vinha pelo
+    # Tauri (png, tauri-plugin-updater). Decisão do dono: exceção só para ele.
+    { crate = "zlib-rs", allow = ["Zlib"] },
     # tauri -> muda -> gtk -> system-deps -> cfg-expr (build, Linux)
     { crate = "target-lexicon", allow = ["Apache-2.0 WITH LLVM-exception"] },
 ]

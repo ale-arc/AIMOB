@@ -2,7 +2,7 @@
 //!
 //! Only values are read: no formulas, charts or macros. Of the formatting, only what tells a
 //! date from a number.
-use super::{MAX_WORKBOOK_BYTES, Sheet, Workbook};
+use super::{MAX_CELLS, MAX_TEXT_BYTES, MAX_WORKBOOK_BYTES, Sheet, Workbook};
 use crate::{CoreError, Result};
 use number_format::NumberFormats;
 use std::collections::BTreeMap;
@@ -33,9 +33,6 @@ const GLOBALS: u16 = 0x0005;
 const WORKSHEET: u16 = 0x0010;
 const MAX_COLUMNS: usize = 256;
 const MAX_SHEETS: usize = 256;
-/// Workbook-wide bounds: a small file can reference one long shared string from many cells.
-const MAX_CELLS: usize = 2_000_000;
-const MAX_TEXT_BYTES: usize = 64 * 1024 * 1024;
 
 fn refused(cause: impl std::fmt::Display) -> CoreError {
     CoreError::invalid(format!("Arquivo .xls recusado: {cause}"))
@@ -353,8 +350,8 @@ fn numeric_text(formats: &NumberFormats, style: u16, value: f64) -> Result<Strin
     formats.date_text(style, value).map_or_else(|| number_text(value), Ok)
 }
 
-/// Shortest round-trip decimal in pt-BR form (comma, no exponent), the same text the web gives
-/// an XLSX number, so the strict import reader takes it back unchanged.
+/// Shortest round-trip decimal in pt-BR form (comma, no exponent), the same text the XLSX reader
+/// gives, so the strict import reader takes it back unchanged.
 fn number_text(value: f64) -> Result<String> {
     crate::pt_br_decimal::write(value).ok_or_else(corrupted)
 }

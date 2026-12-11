@@ -25,6 +25,11 @@ cfb = "0.14"
 # Lock timing of the SQLite connection in the desktop diagnostic log (#814); already in the tree
 # through the desktop crate.
 tracing = "0.1"
+# XLSX import (`workbook/xlsx.rs`); the date rule stays in `workbook/dates.rs`.
+calamine = "0.40"
+# Only to read the sizes the XLSX package declares before calamine inflates it; the same
+# version calamine brings.
+zip = { version = "9", default-features = false }
 
 [features]
 # Port conformance suites (`aimob_core::conformance`): every adapter of `AppraisalStore` or

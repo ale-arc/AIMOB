@@ -1,5 +1,5 @@
 //! Synthetic BIFF8 fixtures written here, record by record: no real export enters the repository.
-use super::super::read_xls;
+use super::read as read_xls;
 use std::io::{Cursor, Write};
 
 fn record(kind: u16, data: &[u8]) -> Vec<u8> {
