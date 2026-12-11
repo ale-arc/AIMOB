@@ -38,6 +38,7 @@ try {
     };
     manifest.fixtureSha256 = corpus.fixtureHash;
     manifest.independentOracleSha256 = corpus.policy.independentOracleSha256;
+    manifest.diagnosticOracleSha256 = corpus.diagnosticOracleHash;
     manifest.corpusSha256 = sha256(JSON.stringify(corpus.cases));
     const sourcePaths = spawnSync('git', ['ls-files', 'crates', 'packages/contracts', 'normative', 'Cargo.toml', 'Cargo.lock'], { encoding: 'utf8' });
     if (sourcePaths.status !== 0) {

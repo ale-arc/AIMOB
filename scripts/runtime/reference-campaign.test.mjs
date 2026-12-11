@@ -42,6 +42,49 @@ test('oráculos independentes qualificam OLS, Student t e as quatro covariância
     for (const kind of ['HC0', 'HC1', 'HC2', 'HC3'])
         assert.ok(robust.checks.some(check => check.path.includes(`estimators.${kind}.covarianceMatrix`)));
 }, 120000);
+test('oráculo de diagnósticos qualifica normalidade, BP/Koenker, White, DW, influência, VIF e Wald F robusto', () => {
+    const output = mkdtempSync(join(tmpdir(), 'aimob-reference-diagnostics-'));
+    const evidence = runCampaign(output);
+    assert.match(evidence.diagnosticOracleSha256, /^[0-9a-f]{64}$/);
+    const worked = evidence.cases.find(item => item.id === 'worked-diagnostics');
+    assert.ok(worked, 'Caso de diagnósticos ausente.');
+    assert.equal(worked.status, 'passed');
+    // square(d) = d: the White auxiliary keeps 5 of the 6 raw terms.
+    assert.equal(worked.result.diagnostics.homoscedasticity.details.tests.white.auxiliary_rank, 5);
+    for (const id of ['worked-student', 'worked-hc', 'worked-diagnostics', 'reference-original', 'reference-native']) {
+        const paths = evidence.cases.find(item => item.id === id).checks.map(check => check.path);
+        for (const path of ['result.diagnostics.homoscedasticity.details.tests.white.statistic', 'result.diagnostics.homoscedasticity.p_value', 'result.diagnostics.autocorrelation.statistic',
+            'result.diagnostics.normality.statistic', 'result.observations.0.cooks_distance', ...['HC0', 'HC1', 'HC2', 'HC3'].map(kind => `result.robust_inference.estimators.${kind}.jointTest.pValue`)])
+            assert.ok(paths.includes(path), `${id}: ${path}`);
+    }
+}, 120000);
+test('oráculo de diagnósticos alterado sem novo hash recusa a campanha', () => {
+    const output = mkdtempSync(join(tmpdir(), 'aimob-reference-diagnostics-hash-'));
+    const policy = JSON.parse(readFileSync('test/reference/linear-policy.v1.json', 'utf8'));
+    const oracle = JSON.parse(readFileSync(policy.diagnosticOracle, 'utf8'));
+    oracle['worked-diagnostics'].diagnostics.normality.p_value = 0.5;
+    policy.diagnosticOracle = join(output, 'diagnostics.json');
+    writeFileSync(policy.diagnosticOracle, JSON.stringify(oracle, null, 2) + '\n');
+    const policyPath = join(output, 'policy.json');
+    writeFileSync(policyPath, JSON.stringify(policy));
+    const evidence = runCampaign(output, { args: ['--local-only', '--policy', policyPath], expectedExit: 1 });
+    assert.equal(evidence.error, 'O oráculo de diagnósticos não corresponde ao hash pré-registrado.');
+}, 120000);
+test('campanha recusa um diagnóstico perturbado além da tolerância', () => {
+    const output = mkdtempSync(join(tmpdir(), 'aimob-reference-diagnostics-negative-'));
+    const policy = JSON.parse(readFileSync('test/reference/linear-policy.v1.json', 'utf8'));
+    const oracle = JSON.parse(readFileSync(policy.diagnosticOracle, 'utf8'));
+    oracle['reference-original'].diagnostics.homoscedasticity.details.tests.white.statistic += 1e-6;
+    const bytes = JSON.stringify(oracle);
+    policy.diagnosticOracle = join(output, 'diagnostics.json');
+    policy.diagnosticOracleSha256 = createHash('sha256').update(bytes).digest('hex');
+    writeFileSync(policy.diagnosticOracle, bytes);
+    const policyPath = join(output, 'policy.json');
+    writeFileSync(policyPath, JSON.stringify(policy));
+    const evidence = runCampaign(output, { args: ['--local-only', '--policy', policyPath], expectedExit: 1 });
+    const failed = evidence.cases.find(item => item.id === 'reference-original').checks.filter(check => !check.passed).map(check => check.path);
+    assert.deepEqual(failed, ['result.diagnostics.homoscedasticity.details.tests.white.statistic']);
+}, 120000);
 test('campanha distingue degeneração, falhas de domínio e identidade exata', () => {
     const output = mkdtempSync(join(tmpdir(), 'aimob-reference-domain-'));
     const evidence = runCampaign(output);

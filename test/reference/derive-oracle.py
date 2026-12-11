@@ -47,3 +47,167 @@ for power in [2,1]:
     reference[str(power)]={'coefficients':dict(zip(keys,beta.tolist())),'coefficient_statistics':s,'projections':[{'prediction_interval':{'low':(z-t*np.sqrt(mse*(1+h)))**2,'high':(z+t*np.sqrt(mse*(1+h)))**2}}],'anova':{'total':{'sum_squares':float(((y-y.mean())**2).sum()),'degrees_of_freedom':27},'residual':{'sum_squares':float(e@e),'mean_square':mse,'degrees_of_freedom':24},'regression':{'sum_squares':float(((y-y.mean())**2).sum()-e@e),'degrees_of_freedom':3}},'observations':[{'element_id':row['id'],'transformed_fitted':float(fit),'transformed_residual':float(error),'fitted_original':float(fit**2),'residual_original':float(row['values']['valor_total']-fit**2)} for row,fit,error in zip([r for r in fixture['sample'] if not r['excluded']],X@beta,e)]}
 out={'provenance':'Independent NumPy least-squares, exact rational sandwich matrices; Student density Gauss-Legendre 256 nodes and bisection. No AIMOB output used.','worked-student':student,'worked-hc':hc,'reference-original':reference['2'],'reference-native':reference['1']}
 Path('test/reference/independent.v1.json').write_text(json.dumps(out,indent=2)+'\n',encoding='utf8',newline='\n')
+
+# --- Diagnostics oracle (#22) -------------------------------------------------------------
+# Reference implementations: SciPy 1.17.1 (scipy.stats.normaltest, D'Agostino-Pearson K²) and
+# statsmodels 0.14.6 (het_breuschpagan robust=True, het_white, durbin_watson, OLSInfluence,
+# variance_inflation_factor, OLS(cov_type=HCk).f_test). Every statistic is cross-checked against
+# its published closed form in plain NumPy below; a disagreement aborts the derivation.
+# Thresholds come from assurance/policies/statistical-policy/1.2.0.json, the policy the
+# compiled Document seals. No AIMOB output is read.
+import scipy, statsmodels, statsmodels.api as sm
+from scipy import stats as sps
+from statsmodels.stats.diagnostic import het_breuschpagan, het_white
+from statsmodels.stats.stattools import durbin_watson
+from statsmodels.stats.outliers_influence import OLSInfluence, variance_inflation_factor
+assert (scipy.__version__, statsmodels.__version__) == ('1.17.1', '0.14.6'), 'Versões de referência divergentes.'
+policy = json.loads(Path('assurance/policies/statistical-policy/1.2.0.json').read_text(encoding='utf8'))['thresholds']
+ALPHA = policy['diagnosticSignificanceLevel']['value']
+OUTLIER = policy['residualOutlier']['value']        # absolute_at_least
+INFLUENCE = policy['influentialPoint']['numerator']  # greater_than numerator/n
+VIF_LIMIT = policy['multicollinearity']['value']     # less_than
+assert (policy['residualOutlier']['comparison'], policy['influentialPoint']['comparison'], policy['multicollinearity']['comparison']) == ('absolute_at_least', 'greater_than', 'less_than')
+def close(a, b, what, tolerance=1e-9):
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    assert np.allclose(a, b, rtol=tolerance, atol=tolerance), f'Fórmula fechada diverge da referência: {what}'
+def r2(target, design):
+    fitted = design @ np.linalg.lstsq(design, target, rcond=None)[0]
+    return 1 - float((target - fitted) @ (target - fitted)) / float(((target - target.mean()) ** 2).sum())
+def margin(values, limit, what):
+    # Counts compared exactly must not hinge on roundoff at the threshold.
+    assert np.all(np.abs(np.abs(values) - limit) > 1e-6), f'Valor próximo demais do limiar: {what}'
+def diagnostics(X, y, names, dependent, ids, original):
+    """Result-shaped expectations for one fit. X holds the intercept first; names exclude it."""
+    n, p = X.shape
+    df = n - p
+    fit = sm.OLS(y, X).fit()
+    e, fitted = np.asarray(fit.resid), np.asarray(fit.fittedvalues)
+    mse = float(e @ e) / df
+    inverse = np.linalg.inv(X.T @ X)
+    # Influence (Cook 1977; Belsley-Kuh-Welsch 1980).
+    influence = OLSInfluence(fit)
+    h = influence.hat_matrix_diag
+    internal = influence.resid_studentized_internal
+    external = influence.resid_studentized_external
+    cook = influence.cooks_distance[0]
+    dffits = influence.dffits[0]
+    close(h, np.einsum('ij,jk,ik->i', X, inverse, X), 'alavancagem')
+    close(internal, e / np.sqrt(mse * (1 - h)), 'resíduo studentizado interno')
+    close(external, e / np.sqrt((df * mse - e ** 2 / (1 - h)) / (df - 1) * (1 - h)), 'resíduo studentizado externo')
+    close(cook, internal ** 2 / p * h / (1 - h), 'distância de Cook')
+    close(dffits, external * np.sqrt(h / (1 - h)), 'DFFITS')
+    # Breusch-Pagan studentized (Koenker 1981): n·R² of e² on the regressors.
+    bp, bp_p, _, _ = het_breuschpagan(e, X, robust=True)
+    close(bp, n * r2(e ** 2, X), 'Breusch-Pagan/Koenker')
+    close(bp_p, sps.chi2.sf(bp, p - 1), 'valor-p Breusch-Pagan')
+    # White (1980): n·R² of e² on regressors, squares and cross products; df = rank - 1.
+    white, white_p, _, _ = het_white(e, X)
+    i0, i1 = np.triu_indices(p)
+    products = X[:, i0] * X[:, i1]
+    white_rank = int(np.linalg.matrix_rank(products))
+    close(white, n * r2(e ** 2, products), 'White')
+    close(white_p, sps.chi2.sf(white, white_rank - 1), 'valor-p White')
+    # Durbin-Watson (1950) as published by the engine: residuals ordered by fitted value, ties by ID.
+    order = sorted(range(n), key=lambda i: (fitted[i], ids[i]))
+    assert len({round(float(v), 9) for v in fitted}) == n, 'Ajustados empatados mudariam a ordem DW.'
+    dw = durbin_watson(e[order])
+    close(dw, float((np.diff(e[order]) ** 2).sum() / (e @ e)), 'Durbin-Watson')
+    # Variance inflation (Marquardt 1970): 1 / (1 - R²_j) with the other regressors and intercept.
+    vif = {name: float(variance_inflation_factor(X, j + 1)) for j, name in enumerate(names)}
+    for j, name in enumerate(names):
+        close(vif[name], 1 / (1 - r2(X[:, j + 1], np.delete(X, j + 1, axis=1))), f'VIF {name}')
+    # Robust Wald F (White 1980; MacKinnon-White 1985): W/q against F(q, n-p).
+    restriction = np.eye(p)[1:]
+    q = p - 1
+    beta = np.asarray(fit.params)
+    joint = {}
+    for kind in ['HC0', 'HC1', 'HC2', 'HC3']:
+        robust = sm.OLS(y, X).fit(cov_type=kind)
+        test = robust.f_test(restriction)
+        weight = {'HC0': e ** 2, 'HC1': e ** 2 * n / df, 'HC2': e ** 2 / (1 - h), 'HC3': e ** 2 / (1 - h) ** 2}[kind]
+        covariance = inverse @ (X.T * weight) @ X @ inverse
+        close(robust.cov_params(), covariance, f'covariância {kind}')
+        rb = restriction @ beta
+        wald = float(rb @ np.linalg.solve(restriction @ covariance @ restriction.T, rb))
+        close(float(np.squeeze(test.fvalue)), wald / q, f'Wald F {kind}')
+        assert (int(test.df_num), int(test.df_denom)) == (q, df)
+        p_value = float(sps.f.sf(wald / q, q, df))
+        close(float(test.pvalue), p_value, f'valor-p Wald {kind}', 1e-8)
+        joint[kind] = {'jointTest': {'executionStatus': 'completed', 'statistic': wald / q, 'waldStatistic': wald, 'pValue': p_value, 'dfNumerator': q, 'dfDenominator': df}}
+    # D'Agostino-Pearson K² (D'Agostino 1971; Anscombe-Glynn 1983; D'Agostino-Belanger-D'Agostino 1990).
+    if n >= 8:
+        k2, k2_p = sps.normaltest(e)
+        k2, k2_p = float(k2), float(k2_p)
+        close(k2_p, np.exp(-k2 / 2), 'valor-p K² (qui-quadrado com 2 gl)')
+        normality = {'statistic': k2, 'p_value': k2_p, 'execution_status': 'completed', 'status': 'met' if k2_p >= ALPHA else 'warning'}
+    else:
+        normality = {'statistic': None, 'p_value': None, 'execution_status': 'skipped', 'status': 'manual'}
+    # Complementary readings: normality bands on e/s, Pearson and partial correlations, Y-scale fit.
+    s = np.sqrt(mse)
+    # A band whose limit coincides with some |e/s| (worked-student: e = ±1, s = 1) hinges on
+    # roundoff; its count is left out instead of guessing the engine's side of the tie.
+    bands = {str(i): limit for i, limit in enumerate([1.0, 1.64, 1.96]) if np.all(np.abs(np.abs(e / s) - limit) > 1e-6)}
+    margin(internal, OUTLIER, 'resíduo discrepante')
+    margin(cook, INFLUENCE / n, 'distância de Cook')
+    columns = np.column_stack([y, X[:, 1:]])
+    labels = [dependent] + names
+    isolated = np.corrcoef(columns, rowvar=False)
+    partial = np.eye(len(labels))
+    for a in range(len(labels)):
+        for b in range(a + 1, len(labels)):
+            # Partial correlation as the correlation of residuals after removing the other variables.
+            rest = np.column_stack([np.ones(n)] + [columns[:, c] for c in range(len(labels)) if c not in (a, b)])
+            ra = columns[:, a] - rest @ np.linalg.lstsq(rest, columns[:, a], rcond=None)[0]
+            rb_ = columns[:, b] - rest @ np.linalg.lstsq(rest, columns[:, b], rcond=None)[0]
+            partial[a, b] = partial[b, a] = float(ra @ rb_ / np.sqrt((ra @ ra) * (rb_ @ rb_)))
+    observed, estimated = original
+    y_r2 = 1 - float(((observed - estimated) ** 2).sum()) / float(((observed - observed.mean()) ** 2).sum())
+    matrix = lambda m: {labels[a]: {labels[b]: float(m[a, b]) for b in range(len(labels))} for a in range(len(labels))}
+    outliers = [i for i in range(n) if abs(internal[i]) >= OUTLIER]
+    influential = [i for i in range(n) if cook[i] > INFLUENCE / n]
+    return {
+        'observations': [{'element_id': ids[i], 'leverage': float(h[i]), 'studentized_internal': float(internal[i]), 'studentized_external': float(external[i]), 'cooks_distance': float(cook[i]), 'dffits': float(dffits[i])} for i in range(n)],
+        'diagnostics': {
+            'normality': normality,
+            'homoscedasticity': {'statistic': float(bp), 'p_value': float(bp_p), 'execution_status': 'completed', 'status': 'met' if bp_p >= ALPHA else 'warning',
+                'details': {'tests': {
+                    'breusch_pagan': {'variant': 'studentized_koenker', 'statistic': float(bp), 'p_value': float(bp_p), 'degrees_of_freedom': p - 1},
+                    'white': {'execution_status': 'completed', 'statistic': float(white), 'p_value': float(white_p), 'raw_terms_count': len(i0), 'auxiliary_rank': white_rank, 'degrees_of_freedom': white_rank - 1, 'auxiliary_residual_df': n - white_rank}}}},
+            'autocorrelation': {'statistic': float(dw), 'details': {'tests': {'durbin_watson': {'statistic': float(dw), 'ordering': 'fitted_values_ascending', 'ordered_element_ids': [ids[i] for i in order]}}}},
+            'multicollinearity': {'statistic': max(vif.values()), 'status': 'met' if max(vif.values()) < VIF_LIMIT else 'warning', 'details': {'vif': {name: {'value': value} for name, value in vif.items()}}},
+            'outliers': {'statistic': len(outliers), 'status': 'warning' if outliers else 'met', 'details': {'occurrences': [{'position': i + 1, 'element_id': ids[i], 'statistic': float(internal[i])} for i in outliers]}},
+            'influence': {'statistic': len(influential), 'status': 'warning' if influential else 'met', 'details': {'threshold': INFLUENCE / n, 'occurrences': [{'position': i + 1, 'element_id': ids[i], 'statistic': float(cook[i])} for i in influential]}},
+        },
+        'robust_inference': {'estimators': joint},
+        'complementary_diagnostics': {
+            'normality_bands': {'total': n, 'bands': {i: {'limit': limit, 'count': int((np.abs(e / s) <= limit).sum())} for i, limit in bands.items()}},
+            'correlations': {'isolated': matrix(isolated)},
+            'estimate_scale_fit': {'r_squared': y_r2, 'correlation': float(np.sqrt(y_r2)), 'standard_deviation': float(np.sqrt(((observed - estimated) ** 2).sum() / df)), 'degrees_of_freedom': df},
+        },
+        'partial_correlation_matrix': matrix(partial),
+    }
+def worked(x, y, extra=None):
+    columns = [np.ones(len(x)), np.array(x, float)] + ([np.array(extra, float)] if extra is not None else [])
+    X, y = np.column_stack(columns), np.array(y, float)
+    names = ['x'] + (['d'] if extra is not None else [])
+    fitted = X @ np.linalg.lstsq(X, y, rcond=None)[0]
+    return diagnostics(X, y, names, 'y', [f'WORKED-{i + 1}' for i in range(len(x))], (y, fitted))
+# worked-diagnostics: binary d makes square(d) = d, so the White auxiliary loses one rank.
+DIAGNOSTIC_X = list(range(1, 13))
+DIAGNOSTIC_D = [0, 1] * 6
+DIAGNOSTIC_Y = [5.3, 10.5, 9.8, 13.9, 13.2, 19.6, 15.0, 22.9, 18.6, 25.8, 27.9, 24.3]
+diagnostic_out = {
+    'provenance': 'SciPy 1.17.1 and statsmodels 0.14.6 reference implementations, each cross-checked against its published closed form in NumPy; thresholds from statistical-policy 1.2.0. No AIMOB output used.',
+    'worked-student': worked(range(6), [2, 2, 5, 7, 8, 12]),
+    'worked-hc': worked(range(1, 6), [2, 4, 5, 4, 5]),
+    'worked-diagnostics': worked(DIAGNOSTIC_X, DIAGNOSTIC_Y, DIAGNOSTIC_D),
+}
+for power, key in [(2, 'reference-original'), (1, 'reference-native')]:
+    used = [r for r in fixture['sample'] if not r['excluded']]
+    rows = [r['values'] for r in used]
+    X = np.array([[1, np.sqrt(r['area']), 1 / r['topografia'] ** power, r['localizacao'] ** 2] for r in rows])
+    y = np.sqrt([r['valor_total'] for r in rows])
+    fitted = X @ np.linalg.lstsq(X, y, rcond=None)[0]
+    names = ['area', 'topografia_inv2' if power == 2 else 'topografia', 'localizacao']
+    diagnostic_out[key] = diagnostics(X, y, names, 'valor_total', [r['id'] for r in used], (np.array([r['valor_total'] for r in rows], float), fitted ** 2))
+Path('test/reference/diagnostics.v1.json').write_text(json.dumps(diagnostic_out, indent=2) + '\n', encoding='utf8', newline='\n')
