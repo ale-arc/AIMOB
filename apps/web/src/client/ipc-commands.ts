@@ -188,6 +188,7 @@ export const ipcCommands = {
   income_dcf: command(Schema.Struct({ appraisalId: uuid, revision }), 'incomeDcf'),
   involutive: command(Schema.Struct({ appraisalId: uuid, revision }), 'involutive'),
   cost_reproduction: command(Schema.Struct({ appraisalId: uuid, revision }), 'costReproduction'),
+  cost_reedition: command(Schema.Struct({ appraisalId: uuid, revision }), 'costReedition'),
   preview_cost_source_import: command(
     Schema.Struct({ request: costImportRequestSchema }),
     'costImportPreview',

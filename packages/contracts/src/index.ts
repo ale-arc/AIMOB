@@ -22,3 +22,4 @@ export * from './income-capitalization.js';
 export * from './income-dcf.js';
 export * from './involutive.js';
 export * from './cost-composition.js';
+export * from './cost-depreciation.js';
