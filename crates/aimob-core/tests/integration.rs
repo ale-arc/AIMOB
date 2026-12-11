@@ -23,6 +23,7 @@ mod income_capitalization_integration;
 mod income_dcf_integration;
 mod income_schedule_integration;
 mod inference_scope_integration;
+mod involutive_integration;
 mod model_behavior_integration;
 mod model_search_cancellation_integration;
 mod model_search_configuration_integration;

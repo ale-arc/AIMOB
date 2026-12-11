@@ -18,8 +18,8 @@ use super::capitalization::{CapitalizedValue, DeclaredRate, capitalized};
 use super::dcf_numeric::{self as numeric, Discounter, Fraction, Interval, Kind, MonthlyGrowth};
 use super::schedule::{self, Amount, PeriodKind, Precision, Schedule};
 use super::{
-    CapitalizationRate, MonetaryBasis, RatePeriod, Regime, Result, SourceEvidence, SourceState,
-    invalid, text,
+    CapitalizationRate, DiscountRate, MonetaryBasis, RatePeriod, Result, SourceEvidence,
+    SourceState, invalid, text,
 };
 use crate::financial::decimal::{self, Contract};
 use rust_decimal::Decimal;
@@ -285,84 +285,127 @@ impl Residual {
         }
         match self {
             Self::Sale { gross_sale_price, exit_expenses, .. } => {
-                if exit_expenses.len() > MAX_EXIT_EXPENSES {
-                    return Err(invalid("Declare no máximo 1000 despesas de saída."));
-                }
-                let gross = nonnegative(gross_sale_price, "O preço de venda")?;
-                let mut ids = BTreeSet::new();
-                let mut total = Decimal::ZERO;
-                let mut lines = Vec::with_capacity(exit_expenses.len());
-                for expense in exit_expenses {
-                    text(&expense.id, "Despesas de saída exigem identificador não vazio.")?;
-                    if !ids.insert(&expense.id) {
-                        return Err(invalid("Despesa de saída repetida."));
-                    }
-                    let amount = nonnegative(&expense.amount, "A despesa de saída")?;
-                    total = decimal::add(total, amount)?;
-                    lines.push(ExitExpenseLine {
-                        id: expense.id.clone(),
-                        amount: Amount::of(amount)?,
-                    });
-                }
-                let net = decimal::sub(gross, total)?;
-                Ok((
-                    ResidualFormation::Sale {
-                        gross_sale_price: Amount::of(gross)?,
-                        exit_expenses: lines,
-                        exit_expense_total: Amount::of(total)?,
-                        net_sale: Amount::of(net)?,
-                    },
-                    Fraction::decimal(net),
-                ))
+                sale(nonnegative(gross_sale_price, "O preço de venda")?, exit_expenses)
             }
             Self::PostHorizonCapitalization {
                 monthly_net_income,
                 exit_capitalization_rate,
                 ..
-            } => {
-                if monthly_net_income.len() != POST_HORIZON_MONTHS as usize {
-                    return Err(invalid(
-                        "A capitalização de saída exige a renda líquida dos 12 meses posteriores a H.",
-                    ));
-                }
-                let rate = exit_capitalization_rate.validate(basis)?;
-                let declared = &exit_capitalization_rate.0;
-                if declared.period != RatePeriod::Annual {
-                    return Err(invalid("A taxa de capitalização de saída é anual."));
-                }
-                let mut annual = Decimal::ZERO;
-                let mut months = Vec::with_capacity(monthly_net_income.len());
-                for income in monthly_net_income {
-                    let value = decimal::parse(income)?;
-                    annual = decimal::add(annual, value)?;
-                    months.push(Amount::of(value)?);
-                }
-                let value = Fraction::decimal(annual).div(&Fraction::decimal(rate))?;
-                Ok((
-                    ResidualFormation::PostHorizonCapitalization {
-                        first_month: horizon + 1,
-                        last_month: horizon + POST_HORIZON_MONTHS,
-                        monthly_net_income: months,
-                        annual_net_income: Amount::of(annual)?,
-                        exit_capitalization_rate: DeclaredRate {
-                            value: declared.value.clone(),
-                            period: declared.period,
-                            regime: declared.regime,
-                        },
-                        capitalized: capitalized(annual, rate)?,
-                    },
-                    value,
-                ))
-            }
-            Self::NoneJustified { justification } => Ok((
-                ResidualFormation::NoneJustified { statement: justification.statement.clone() },
-                Fraction::zero(),
-            )),
+            } => post_horizon(monthly_net_income, exit_capitalization_rate, basis, horizon),
+            Self::NoneJustified { justification } => Ok(none_justified(justification)),
         }
     }
 }
 
-fn display_sum(mut lines: impl Iterator<Item = Option<String>>) -> Result<Decimal> {
+/// Venda residual: preço bruto menos as despesas de saída discriminadas, com o sinal preservado.
+/// Comum ao DCF (preço declarado) e ao involutivo (estoque remanescente aos preços do projeto).
+pub(super) fn sale(
+    gross: Decimal,
+    exit_expenses: &[ExitExpense],
+) -> Result<(ResidualFormation, Fraction)> {
+    if exit_expenses.len() > MAX_EXIT_EXPENSES {
+        return Err(invalid("Declare no máximo 1000 despesas de saída."));
+    }
+    let mut ids = BTreeSet::new();
+    let mut total = Decimal::ZERO;
+    let mut lines = Vec::with_capacity(exit_expenses.len());
+    for expense in exit_expenses {
+        text(&expense.id, "Despesas de saída exigem identificador não vazio.")?;
+        if !ids.insert(&expense.id) {
+            return Err(invalid("Despesa de saída repetida."));
+        }
+        let amount = nonnegative(&expense.amount, "A despesa de saída")?;
+        total = decimal::add(total, amount)?;
+        lines.push(ExitExpenseLine { id: expense.id.clone(), amount: Amount::of(amount)? });
+    }
+    let net = decimal::sub(gross, total)?;
+    Ok((
+        ResidualFormation::Sale {
+            gross_sale_price: Amount::of(gross)?,
+            exit_expenses: lines,
+            exit_expense_total: Amount::of(total)?,
+            net_sale: Amount::of(net)?,
+        },
+        Fraction::decimal(net),
+    ))
+}
+
+/// Capitalização da renda líquida dos 12 meses posteriores a H pela taxa anual de saída.
+pub(super) fn post_horizon(
+    monthly_net_income: &[String],
+    exit_capitalization_rate: &CapitalizationRate,
+    basis: &MonetaryBasis,
+    horizon: u32,
+) -> Result<(ResidualFormation, Fraction)> {
+    if monthly_net_income.len() != POST_HORIZON_MONTHS as usize {
+        return Err(invalid(
+            "A capitalização de saída exige a renda líquida dos 12 meses posteriores a H.",
+        ));
+    }
+    let rate = exit_capitalization_rate.validate(basis)?;
+    let declared = &exit_capitalization_rate.0;
+    if declared.period != RatePeriod::Annual {
+        return Err(invalid("A taxa de capitalização de saída é anual."));
+    }
+    let mut annual = Decimal::ZERO;
+    let mut months = Vec::with_capacity(monthly_net_income.len());
+    for income in monthly_net_income {
+        let value = decimal::parse(income)?;
+        annual = decimal::add(annual, value)?;
+        months.push(Amount::of(value)?);
+    }
+    let value = Fraction::decimal(annual).div(&Fraction::decimal(rate))?;
+    Ok((
+        ResidualFormation::PostHorizonCapitalization {
+            first_month: horizon + 1,
+            last_month: horizon + POST_HORIZON_MONTHS,
+            monthly_net_income: months,
+            annual_net_income: Amount::of(annual)?,
+            exit_capitalization_rate: DeclaredRate {
+                value: declared.value.clone(),
+                period: declared.period,
+                regime: declared.regime,
+            },
+            capitalized: capitalized(annual, rate)?,
+        },
+        value,
+    ))
+}
+
+/// Ausência de residual expressamente justificada; o zero é a ausência declarada.
+pub(super) fn none_justified(justification: &SourceEvidence) -> (ResidualFormation, Fraction) {
+    (
+        ResidualFormation::NoneJustified { statement: justification.statement.clone() },
+        Fraction::zero(),
+    )
+}
+
+/// Confere a taxa de desconto no regime dos valores e a leva ao crescimento mensal equivalente.
+pub(super) fn monthly_growth(
+    rate: &DiscountRate,
+    basis: &MonetaryBasis,
+) -> Result<(Decimal, MonthlyGrowth)> {
+    let declared = rate.validate(basis)?;
+    let growth = match rate.period {
+        RatePeriod::Monthly => MonthlyGrowth::monthly(declared)?,
+        RatePeriod::Annual => MonthlyGrowth::annual(declared)?,
+    };
+    Ok((declared, growth))
+}
+
+impl DcfPrecision {
+    /// Política numérica do desconto mensal racional.
+    pub fn current() -> Self {
+        Self {
+            income: Precision::income(),
+            rational: RATIONAL_POLICY.into(),
+            root_scale: numeric::ROOT_SCALE,
+            max_intermediate_bits: numeric::MAX_BITS,
+        }
+    }
+}
+
+pub(super) fn display_sum(mut lines: impl Iterator<Item = Option<String>>) -> Result<Decimal> {
     lines.try_fold(Decimal::ZERO, |sum, display| {
         let display = display.ok_or_else(|| invalid("Linha monetária sem apresentação."))?;
         decimal::add(sum, decimal::parse(&display)?)
@@ -383,11 +426,7 @@ impl Dcf {
             .discount_rate
             .as_ref()
             .ok_or_else(|| invalid("O DCF exige a taxa de desconto do cronograma."))?;
-        let declared = rate.validate(basis)?;
-        let growth = match rate.period {
-            RatePeriod::Monthly => MonthlyGrowth::monthly(declared)?,
-            RatePeriod::Annual => MonthlyGrowth::annual(declared)?,
-        };
+        let (declared, growth) = monthly_growth(rate, basis)?;
         let mut discounter = Discounter::new(&growth);
         let mut periods = Vec::with_capacity(projection.periods.len());
         for period in &projection.periods {
@@ -455,21 +494,10 @@ impl Dcf {
         Ok(Valuation {
             contract: contract(),
             schedule_contract: schedule::contract(),
-            precision: DcfPrecision {
-                income: Precision::income(),
-                rational: RATIONAL_POLICY.into(),
-                root_scale: numeric::ROOT_SCALE,
-                max_intermediate_bits: numeric::MAX_BITS,
-            },
+            precision: DcfPrecision::current(),
             monetary_basis: basis.clone(),
             horizon_months: projection.horizon_months,
-            discount_rate: rate_view(
-                rate.value.clone(),
-                rate.period,
-                rate.regime,
-                declared,
-                &growth,
-            )?,
+            discount_rate: DiscountRateView::of(rate, declared, &growth)?,
             periods,
             residual,
             reconciliation,
@@ -481,24 +509,29 @@ impl Dcf {
     }
 }
 
-fn rate_view(
-    value: String,
-    period: RatePeriod,
-    regime: Regime,
-    declared: Decimal,
-    growth: &MonthlyGrowth,
-) -> Result<DiscountRateView> {
-    let effective = |interval: Interval| numeric::publish(&interval, Kind::Rate);
-    Ok(DiscountRateView {
-        declared: DeclaredRate { value, period, regime },
-        nonpositive: declared <= Decimal::ZERO,
-        effective_monthly: effective(growth.monthly_rate()?)?,
-        effective_annual: effective(growth.annual_rate()?)?,
-        conversion: if growth.exact {
-            Conversion::ExactRational
-        } else {
-            Conversion::AlgebraicRootBracket
-        },
-        root_scale: if growth.exact { 0 } else { numeric::ROOT_SCALE },
-    })
+impl DiscountRateView {
+    /// A taxa como declarada e suas equivalentes efetivas mensal e anual.
+    pub(super) fn of(
+        rate: &DiscountRate,
+        declared: Decimal,
+        growth: &MonthlyGrowth,
+    ) -> Result<Self> {
+        let effective = |interval: Interval| numeric::publish(&interval, Kind::Rate);
+        Ok(Self {
+            declared: DeclaredRate {
+                value: rate.value.clone(),
+                period: rate.period,
+                regime: rate.regime,
+            },
+            nonpositive: declared <= Decimal::ZERO,
+            effective_monthly: effective(growth.monthly_rate()?)?,
+            effective_annual: effective(growth.annual_rate()?)?,
+            conversion: if growth.exact {
+                Conversion::ExactRational
+            } else {
+                Conversion::AlgebraicRootBracket
+            },
+            root_scale: if growth.exact { 0 } else { numeric::ROOT_SCALE },
+        })
+    }
 }

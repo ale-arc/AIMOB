@@ -180,6 +180,10 @@ pub struct Document {
     /// casos sem DCF.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub income_dcf: Option<aimob_engine::financial::income::dcf::Dcf>,
+    /// Aproveitamento hipotético e aquisição linear do método involutivo (R4); ausente nos casos
+    /// sem involutivo.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub involutive: Option<aimob_engine::financial::income::involutive::Involutive>,
     /// Fontes, áreas e composição do custo de reprodução das benfeitorias (C1); ausente nos
     /// casos sem custo.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -266,6 +270,7 @@ impl Document {
         crate::income_schedule::validate(self)?;
         crate::income_capitalization::validate(self)?;
         crate::income_dcf::validate(self)?;
+        crate::involutive::validate(self)?;
         crate::cost_composition::validate(self)?;
         if self.variables.len() > 250 || self.subjects.len() > 100 || self.sample.len() > 20000 {
             return Err(CoreError::invalid(

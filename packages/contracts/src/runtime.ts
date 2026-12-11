@@ -10,6 +10,7 @@ import { runtimeSampleImportRecordSchema } from './runtime-import-mapping.js';
 import { incomeScheduleSchema } from './income-schedule.js';
 import { incomeCapitalizationSchema } from './income-capitalization.js';
 import { incomeDcfSchema } from './income-dcf.js';
+import { involutiveSchema } from './involutive.js';
 import { costCompositionSchema } from './cost-composition.js';
 import {runtimeRequesterSchema,runtimeStatementSchema,runtimeSubjectDossierSchema,runtimeEvidenceSchema,runtimeScaleSchema} from './runtime-dossier.js';
 
@@ -80,6 +81,7 @@ export const runtimeDocumentSchema = Schema.Struct({
   incomeSchedule:Schema.optionalKey(incomeScheduleSchema),
   incomeCapitalization:Schema.optionalKey(incomeCapitalizationSchema),
   incomeDcf:Schema.optionalKey(incomeDcfSchema),
+  involutive:Schema.optionalKey(involutiveSchema),
   costComposition:Schema.optionalKey(costCompositionSchema),
 });
 /** Complemento total/unitário derivado na leitura da execução; informativo, nunca adotado. */

@@ -5,6 +5,7 @@ use crate::{diagnostics::traced, error::DesktopResult, state::DesktopState};
 use aimob_core::income_capitalization::Valuation as IncomeCapitalization;
 use aimob_core::income_dcf::Valuation as IncomeDcf;
 use aimob_core::income_schedule::Projection as IncomeSchedule;
+use aimob_core::involutive::Valuation as Involutive;
 use aimob_core::{
     Appraisal, AppraisalDeletionImpact, AppraisalListItem, AppraisalRevision, domain::Document,
 };
@@ -107,6 +108,17 @@ pub mod ops {
         let id = parse_uuid(appraisal_id, "avaliação")?;
         let revision = validate_revision(revision)?;
         state.run_blocking(move |service| service.income_dcf(id, revision)).await
+    }
+
+    /// Solves the involutive land value of an exact sealed revision; nothing is stored.
+    pub async fn involutive(
+        state: &DesktopState,
+        appraisal_id: &str,
+        revision: i32,
+    ) -> DesktopResult<Involutive> {
+        let id = parse_uuid(appraisal_id, "avaliação")?;
+        let revision = validate_revision(revision)?;
+        state.run_blocking(move |service| service.involutive(id, revision)).await
     }
 }
 
@@ -216,6 +228,18 @@ pub async fn income_dcf(
 ) -> DesktopResult<IncomeDcf> {
     traced("income_dcf", Some(&appraisal_id), async {
         ops::income_dcf(&state, &appraisal_id, revision).await
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn involutive(
+    state: State<'_, DesktopState>,
+    appraisal_id: String,
+    revision: i32,
+) -> DesktopResult<Involutive> {
+    traced("involutive", Some(&appraisal_id), async {
+        ops::involutive(&state, &appraisal_id, revision).await
     })
     .await
 }
