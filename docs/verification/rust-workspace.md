@@ -20,11 +20,11 @@ e o mesmo `Cargo.lock`. O lint de workspace proíbe `unsafe` próprio.
 
 ## Rastreabilidade
 
-Esta entrega implementa a fundação da [#443](https://github.com/ale-arc/AIMOB/issues/443)
-e o controlador de ativação W0-X da [#460](https://github.com/ale-arc/AIMOB/issues/460),
-e mantém o encadeamento declarado na [decisão #433](https://github.com/ale-arc/AIMOB/issues/433),
-na [especificação #439](https://github.com/ale-arc/AIMOB/issues/439) e na
-[ADR 0039](https://github.com/ale-arc/AIMOB/blob/main/docs/adr/0039-ordem-das-ondas-de-migracao-e-retirada-dos-runtimes.md).
+Esta entrega implementa a fundação da [#443](https://github.com/ale-arc/aimob-privado/issues/443)
+e o controlador de ativação W0-X da [#460](https://github.com/ale-arc/aimob-privado/issues/460),
+e mantém o encadeamento declarado na [decisão #433](https://github.com/ale-arc/aimob-privado/issues/433),
+na [especificação #439](https://github.com/ale-arc/aimob-privado/issues/439) e na
+[ADR 0039](https://github.com/ale-arc/aimob-privado/blob/main/docs/adr/0039-ordem-das-ondas-de-migracao-e-retirada-dos-runtimes.md).
 As [ADRs 0032](../adr/0032-rust-como-runtime-alvo-do-backend-e-do-motor.md),
 [0033](../adr/0033-protocolo-de-equivalencia-e-promocao-do-motor-rust.md),
 [0034](../adr/0034-topologia-de-execucao-e-isolamento-dos-executaveis-rust.md),
@@ -169,7 +169,7 @@ comando também não autoriza por si só cutover, release, retirement, deploy ou
 limpeza: a execução depende do plano assinado e de autorização operacional
 explícita. O runner shell continua preservado apenas como predecessor offline,
 recuperável e coberto pelo corpus histórico até o recibo de retirement da
-[issue #461](https://github.com/ale-arc/AIMOB/issues/461).
+[issue #461](https://github.com/ale-arc/aimob-privado/issues/461).
 
 `--retire` é o atuador manual e fail-closed de W0-R. Ele aceita somente
 `CG-MIGRATIONS`/`migrations.apply` e exige dois artefatos distintos: o plano

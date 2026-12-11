@@ -6,9 +6,9 @@
 
 ## Contexto
 
-As decisões da [#98](https://github.com/ale-arc/AIMOB/issues/98) criaram um documento novo: o **relatório da projeção do avaliando**, em DOCX e PDF, nas 13 seções da ordem única crescente, cobrindo os itens 10.1 a–m. Ele é **evidência de apoio à decisão profissional**: não é laudo, não declara grau final e não constitui claim de conformidade. Existe justamente *antes* de o laudo ser possível — enquanto pendências profissionais ainda bloqueiam a conclusão.
+As decisões da [#98](https://github.com/ale-arc/aimob-privado/issues/98) criaram um documento novo: o **relatório da projeção do avaliando**, em DOCX e PDF, nas 13 seções da ordem única crescente, cobrindo os itens 10.1 a–m. Ele é **evidência de apoio à decisão profissional**: não é laudo, não declara grau final e não constitui claim de conformidade. Existe justamente *antes* de o laudo ser possível — enquanto pendências profissionais ainda bloqueiam a conclusão.
 
-A implementação ([#135](https://github.com/ale-arc/AIMOB/issues/135)) tinha de decidir onde ele mora.
+A implementação ([#135](https://github.com/ale-arc/aimob-privado/issues/135)) tinha de decidir onde ele mora.
 
 ## Conflito explícito com a ADR 0005
 

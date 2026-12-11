@@ -10,7 +10,7 @@ O protocolo de homologação independente do AIMOB Urbano já determinou que uma
 
 Ainda faltava uma regra operacional para responder quando a evidência de um método está completa. Sem essa regra, “método homologado” poderia significar apenas que existe código, que uma amostra produziu resultado, que um profissional revisou um laudo ou que a organização publicou um release. Também seria possível extrapolar uma validação de uma tipologia, cenário, versão ou ambiente para outro sem evidência.
 
-A decisão da issue [Definir a evidência que encerra a homologação de cada método](https://github.com/ale-arc/AIMOB/issues/9) foi tomada em sessão humana síncrona. Ela define a unidade, o contrato, a matriz de evidências, os bloqueadores, os papéis e a separação entre homologabilidade, aprovação, release e claim. Não declara que qualquer método atual já satisfaça esses requisitos.
+A decisão da issue [Definir a evidência que encerra a homologação de cada método](https://github.com/ale-arc/aimob-privado/issues/9) foi tomada em sessão humana síncrona. Ela define a unidade, o contrato, a matriz de evidências, os bloqueadores, os papéis e a separação entre homologabilidade, aprovação, release e claim. Não declara que qualquer método atual já satisfaça esses requisitos.
 
 ## Decisão
 
@@ -228,7 +228,7 @@ Esta ADR é uma decisão de wayfinding. Ela não altera contratos, banco, APIs, 
 
 ## Evidências e limites
 
-- A decisão humana foi confirmada item a item e em síntese na sessão de wayfinding da issue [Definir a evidência que encerra a homologação de cada método](https://github.com/ale-arc/AIMOB/issues/9).
+- A decisão humana foi confirmada item a item e em síntese na sessão de wayfinding da issue [Definir a evidência que encerra a homologação de cada método](https://github.com/ale-arc/aimob-privado/issues/9).
 - `packages/contracts/src/normative-governance.ts` preserva hoje o perfil normativo, o escopo, as promessas e sua ordem, mas não contém o contrato por método, a matriz de evidências ou o release separado.
 - A [ADR 0001](0001-normative-claim-taxonomy-and-profile-governance.md) fornece a taxonomia de promessas e a governança da linhagem normativa.
 - A [ADR 0003](0003-professional-appraisal-aggregate.md) separa conclusão profissional, assinatura, revisão e aprovação institucional por avaliando.

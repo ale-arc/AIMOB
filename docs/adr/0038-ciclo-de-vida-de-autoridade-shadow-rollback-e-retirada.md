@@ -10,7 +10,7 @@ A [ADR 0032](0032-rust-como-runtime-alvo-do-backend-e-do-motor.md) tornou Rust o
 
 Faltava um protocolo operacional comum para mover autoridade sem confundir presença, release, qualificação e poder de produzir fatos. Os controles atuais não satisfazem esse papel: `linear-migration-shadow` recebe comparações calculadas pelo chamador em vez de executar duas implementações isoladas; `executeRollback` registra intenção e auditoria sem realizar a troca; o overlay Bun para Node recupera o mesmo host NestJS, não a autoridade entre implementações; e worker e migrador legados não distinguem gerações concorrentes por um fence comum.
 
-A decisão foi confirmada em sessão HITL de wayfinding em [Definir shadow, promoção, rollback e retirada dos runtimes antigos](https://github.com/ale-arc/AIMOB/issues/432). Ela especifica o lifecycle e seus invariantes. Não promove runtime, não executa corte ou rollback e não escolhe a ordem das ondas.
+A decisão foi confirmada em sessão HITL de wayfinding em [Definir shadow, promoção, rollback e retirada dos runtimes antigos](https://github.com/ale-arc/aimob-privado/issues/432). Ela especifica o lifecycle e seus invariantes. Não promove runtime, não executa corte ou rollback e não escolhe a ordem das ondas.
 
 ## Decisão
 
@@ -243,4 +243,4 @@ Esta ADR não define:
 - jobs, perfis, leitores, cápsulas e contrações alcançados por cada onda;
 - retenção jurídica das cápsulas ou eliminação de evidência.
 
-Esses itens pertencem aos manifests concretos e a [Definir a ordem das ondas de migração e a retirada de NestJS e Python](https://github.com/ale-arc/AIMOB/issues/433). Esta ADR registra a política; não implementa controlador, tabela, script, runtime, shadow, promoção, rollback ou retirada.
+Esses itens pertencem aos manifests concretos e a [Definir a ordem das ondas de migração e a retirada de NestJS e Python](https://github.com/ale-arc/aimob-privado/issues/433). Esta ADR registra a política; não implementa controlador, tabela, script, runtime, shadow, promoção, rollback ou retirada.

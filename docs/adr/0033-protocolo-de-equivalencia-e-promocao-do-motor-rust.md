@@ -8,7 +8,7 @@
 
 A ADR 0032 tornou Rust o runtime-alvo do backend e do motor, condicionando qualquer substituição à paridade comprovada. A pilha numérica escolhida combina `faer`, `statrs` e semântica estatística própria do AIMOB; ela não promete igualdade bit a bit entre plataformas. O protótipo do seam demonstrou que o Rust consegue verificar o comando canônico, executar um núcleo sem efeitos e comparar resultados sem assumir autoridade, mas não definiu o que conta como equivalência nem quais evidências permitem promoção.
 
-O motor Python atual é uma referência diferencial útil, não um oráculo independente. Usar sua saída como verdade única copiaria defeitos e faria duas implementações concordantes parecerem corretas. Exigir identidade binária de todos os números, por outro lado, confundiria variação legítima de ponto flutuante com erro. A decisão foi confirmada em sessão HITL de wayfinding em [Definir o protocolo de equivalência e promoção do motor Rust](https://github.com/ale-arc/AIMOB/issues/427).
+O motor Python atual é uma referência diferencial útil, não um oráculo independente. Usar sua saída como verdade única copiaria defeitos e faria duas implementações concordantes parecerem corretas. Exigir identidade binária de todos os números, por outro lado, confundiria variação legítima de ponto flutuante com erro. A decisão foi confirmada em sessão HITL de wayfinding em [Definir o protocolo de equivalência e promoção do motor Rust](https://github.com/ale-arc/aimob-privado/issues/427).
 
 ## Decisão
 

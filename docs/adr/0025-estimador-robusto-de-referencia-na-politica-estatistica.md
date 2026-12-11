@@ -6,13 +6,13 @@
 
 ## Contexto
 
-A implementação do bloco de inferência robusta ([#127](https://github.com/ale-arc/AIMOB/issues/127)) elegeu a matriz HC3 como estimador de referência: é a divergência de conclusão de significância sob HC3 (em relação à inferência clássica nos itens 5 e 6 da Tabela 1 da NBR 14653-2) que leva o bloco paralelo ao status `manual`. Pela [ADR 0024](0024-pendencias-do-motor-na-regua-do-laudo.md), essa condição é uma pendência do motor com impacto de laudo que exige justificativa profissional explícita na régua de conformidade documental.
+A implementação do bloco de inferência robusta ([#127](https://github.com/ale-arc/aimob-privado/issues/127)) elegeu a matriz HC3 como estimador de referência: é a divergência de conclusão de significância sob HC3 (em relação à inferência clássica nos itens 5 e 6 da Tabela 1 da NBR 14653-2) que leva o bloco paralelo ao status `manual`. Pela [ADR 0024](0024-pendencias-do-motor-na-regua-do-laudo.md), essa condição é uma pendência do motor com impacto de laudo que exige justificativa profissional explícita na régua de conformidade documental.
 
 A [ADR 0008](0008-politica-estatistica-como-dado-verificado.md) estabeleceu a fronteira de governança:
 - Limiar que classifica, alerta ou sinaliza $\rightarrow$ política estatística verificada por hash;
 - Constante matemática ou guarda computacional transparente $\rightarrow$ motor, documentada em código.
 
-O estimador robusto de referência não é um limiar numérico escalar simples (como $|t| \ge 2$ ou Cook $> 4/n$), mas sim a seleção de qual matriz de covariância heterocedástica lê o mesmo ajuste para governar o disparo de um alerta metodológico. Tratava-se de zona cinzenta levantada na issue [#311](https://github.com/ale-arc/AIMOB/issues/311) que demandava deliberação formal de arquitetura.
+O estimador robusto de referência não é um limiar numérico escalar simples (como $|t| \ge 2$ ou Cook $> 4/n$), mas sim a seleção de qual matriz de covariância heterocedástica lê o mesmo ajuste para governar o disparo de um alerta metodológico. Tratava-se de zona cinzenta levantada na issue [#311](https://github.com/ale-arc/aimob-privado/issues/311) que demandava deliberação formal de arquitetura.
 
 ## Decisão
 

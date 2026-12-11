@@ -28,7 +28,7 @@ Três defeitos vinham juntos:
    `dependentVariableDefinitionSchema` e lançaria se alcançado.
 
 A decisão foi tomada em sessão humana síncrona (grilling + domain modeling) na
-issue [Religar o ComparativeLinearCompiler com falha fechada](https://github.com/ale-arc/AIMOB/issues/87).
+issue [Religar o ComparativeLinearCompiler com falha fechada](https://github.com/ale-arc/aimob-privado/issues/87).
 
 ## Decisão
 

@@ -17,7 +17,7 @@ Quando as identidades `NBR14653-2@2011.v2` (introdução do método de fatores c
 
 Essa contradição documental comprometia a proveniência: o registro de linhagem afirmava a existência de eventos da norma inexistentes, enquanto o [CONTEXT.md](file:///c:/Users/alexa/Documents/Extras/AIMOB/CONTEXT.md) e a ADR 0019 reconheciam que a ampliação de cobertura e a dissolução de lacuna por conferência permitem a criação de identidades ativas paralelas.
 
-A issue [#387](https://github.com/ale-arc/AIMOB/issues/387) foi aberta para sanar definitivamente essa dívida de vocabulário e governança.
+A issue [#387](https://github.com/ale-arc/aimob-privado/issues/387) foi aberta para sanar definitivamente essa dívida de vocabulário e governança.
 
 ## Decisão
 

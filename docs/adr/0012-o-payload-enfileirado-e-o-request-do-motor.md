@@ -26,7 +26,7 @@ conferiam o payload contra si mesmo e os do worker montavam payloads mínimos
 escritos à mão.
 
 A decisão foi tomada na issue [O envelope do payload compilado que o motor
-recusa](https://github.com/ale-arc/AIMOB/issues/292).
+recusa](https://github.com/ale-arc/aimob-privado/issues/292).
 
 ## Decisão
 

@@ -6,7 +6,7 @@
 
 ## Contexto
 
-A [#104](https://github.com/ale-arc/AIMOB/issues/104) particionou a amostra auditada por organização. Dentro de uma organização, porém, todas as avaliações continuaram compartilhando uma amostra só: listar comparáveis, exportar em CSV ou JSON e congelar o snapshot recebiam a avaliação no caminho da requisição e a ignoravam, e a rota de criação recebia o identificador do avaliando sem que o serviço o usasse ([#113](https://github.com/ale-arc/AIMOB/issues/113)).
+A [#104](https://github.com/ale-arc/aimob-privado/issues/104) particionou a amostra auditada por organização. Dentro de uma organização, porém, todas as avaliações continuaram compartilhando uma amostra só: listar comparáveis, exportar em CSV ou JSON e congelar o snapshot recebiam a avaliação no caminho da requisição e a ignoravam, e a rota de criação recebia o identificador do avaliando sem que o serviço o usasse ([#113](https://github.com/ale-arc/aimob-privado/issues/113)).
 
 Nas exportações a consequência é uma leitura larga demais. No congelamento ela é durável: o conjunto congelado é imutável, `calculateAuditedDatasetSnapshotHash` cobre esse conjunto e ele passa a ser a proveniência declarada de uma execução. Um avaliador com dois casos abertos congelava, para o primeiro, um conjunto que incluía os comparáveis do segundo.
 
@@ -44,7 +44,7 @@ Duas decisões aceitas dizem que a amostra é compartilhável entre avaliandos d
 
 O conflito é real e fica registrado em vez de silenciado. Ele é parcial, não total: as duas ADRs falam do trabalho comum — amostra, ajuste, modelo, diagnósticos — e do que a saída precisa distinguir. Nenhuma delas exige que **um mesmo objeto snapshot** sirva a vários avaliandos, e o contrato do snapshot já dizia o contrário.
 
-O que esta decisão de fato estreita é a ergonomia do compartilhamento: uma observação comum a dois avaliandos precisa ser declarada para cada um, e passa então a integrar os dois snapshots. É a mesma semântica de cópia que a §3 descreve para a biblioteca, aplicada um nível abaixo. O custo — declarar duas vezes — é conhecido e cabe rever se o uso mostrar que pesa; a alternativa (congelar o caso inteiro) foi descartada porque devolveria ao snapshot de um avaliando os comparáveis do vizinho, que é exatamente o defeito que a [#113](https://github.com/ale-arc/AIMOB/issues/113) existe para fechar.
+O que esta decisão de fato estreita é a ergonomia do compartilhamento: uma observação comum a dois avaliandos precisa ser declarada para cada um, e passa então a integrar os dois snapshots. É a mesma semântica de cópia que a §3 descreve para a biblioteca, aplicada um nível abaixo. O custo — declarar duas vezes — é conhecido e cabe rever se o uso mostrar que pesa; a alternativa (congelar o caso inteiro) foi descartada porque devolveria ao snapshot de um avaliando os comparáveis do vizinho, que é exatamente o defeito que a [#113](https://github.com/ale-arc/aimob-privado/issues/113) existe para fechar.
 
 ### 3. A biblioteca institucional continua organizacional; entrar num caso é copiar
 

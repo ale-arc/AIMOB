@@ -17,12 +17,12 @@ publicação de pacote documental — a cadeia inteira de responsabilidade técn
 repousava sobre uma afirmação de quem tinha interesse nela. A seção 2 da ADR 0005
 já dizia que este módulo verifica "junto ao conselho competente por ports
 externos"; o código nunca teve o port, e a lacuna só ficou visível ao construir a
-[#316](https://github.com/ale-arc/AIMOB/issues/316), que fez um pacote publicado
+[#316](https://github.com/ale-arc/aimob-privado/issues/316), que fez um pacote publicado
 relatar quando a credencial deixa de sustentá-lo: o relato depende de a credencial
 mudar de estado, e a plataforma não perguntava nada a ninguém.
 
 A decisão foi tomada na issue [A consulta ao conselho é ato da plataforma, não
-campo de quem chama](https://github.com/ale-arc/AIMOB/issues/331).
+campo de quem chama](https://github.com/ale-arc/aimob-privado/issues/331).
 
 ## Decisão
 

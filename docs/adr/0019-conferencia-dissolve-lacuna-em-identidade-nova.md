@@ -6,7 +6,7 @@
 
 ## Contexto
 
-O perfil `NBR14653-2@2011.v2` publicou `rules.factorTreatment.factorLimits` com a lacuna declarada: `perFactor: null` e `perFactorPendingConference: true`, porque o intervalo de ajuste por fator do Anexo B só tinha respaldo de fonte secundária. A conferência no texto integral ([#240](https://github.com/ale-arc/AIMOB/issues/240)) apurou os fatos que faltavam:
+O perfil `NBR14653-2@2011.v2` publicou `rules.factorTreatment.factorLimits` com a lacuna declarada: `perFactor: null` e `perFactorPendingConference: true`, porque o intervalo de ajuste por fator do Anexo B só tinha respaldo de fonte secundária. A conferência no texto integral ([#240](https://github.com/ale-arc/aimob-privado/issues/240)) apurou os fatos que faltavam:
 
 - o item exato é **B.2.2**, subitem de B.2 dentro de anexo normativo, e o intervalo é **0,50 a 2,00** por fator isolado;
 - é **critério definitório**, não obrigação nem recomendação — quem recomenda é o item pai B.2/B.2.1;
@@ -32,7 +32,7 @@ O motor já compara `lower <= valor <= upper` — nos intervalos da Tabela 3 (`a
 
 **1. Conferência que dissolve lacuna cria identidade nova, sem supersessão.** Adotamos a forma 3. A `2011.v4` nasce com o conteúdo íntegro da identidade publicada anterior mais o limite por fator conferido e a referência descida ao item B.2.2. As anteriores permanecem byte a byte como estão — mesmo arquivo, mesmo hash, mesma entrada de manifesto, ciclo de vida `active` — e continuam fundamentando as execuções que fundamentaram. Nenhum consumidor migra sozinho: quem quiser o número conferido declara a `2011.v4`.
 
-**1b. A identidade que a conferência ia usar nasceu antes, por outra frente.** Esta decisão foi escrita para a `2011.v3`, e a `2011.v3` foi publicada no intervalo pela [#137](https://github.com/ale-arc/AIMOB/issues/137), com a nota da Tabela 5. Na integração, o número conferido seguiu para a `2011.v4` — superconjunto exato da `2011.v3` —, e não reescreveu o que já estava publicado. É a própria regra desta ADR aplicada a ela mesma: o que decide não é quem escreveu primeiro, é quem publicou primeiro.
+**1b. A identidade que a conferência ia usar nasceu antes, por outra frente.** Esta decisão foi escrita para a `2011.v3`, e a `2011.v3` foi publicada no intervalo pela [#137](https://github.com/ale-arc/aimob-privado/issues/137), com a nota da Tabela 5. Na integração, o número conferido seguiu para a `2011.v4` — superconjunto exato da `2011.v3` —, e não reescreveu o que já estava publicado. É a própria regra desta ADR aplicada a ela mesma: o que decide não é quem escreveu primeiro, é quem publicou primeiro.
 
 As duas adições eram disjuntas (`rules.precision.unclassified` de um lado, `factorTreatment.factorLimits` do outro), e por isso a integração foi soma e não escolha. Não é garantia: duas frentes que tocassem o mesmo bloco não teriam essa saída. O que faltou foi reserva — o README passa a registrar a próxima identidade livre, e reservá-la ali é o passo que impede a colisão em vez de remediá-la.
 

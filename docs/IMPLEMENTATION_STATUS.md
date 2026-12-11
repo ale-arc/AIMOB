@@ -1,6 +1,6 @@
 # Estado da implementação do AIMOB
 
-Data: 2026-11-21. Fonte vigente: [ADR 0042](adr/0042-arquitetura-offline-tauri-sqlite.md) (trilha [#684](https://github.com/ale-arc/AIMOB/issues/684)). A arquitetura cliente-servidor anterior ([ADR 0040](adr/0040-reconstrucao-rust-supabase.md)) permanece preservada na branch `agents/arquitetura-execucao-congelada` para futura retomada online/multi-empresa.
+Data: 2026-11-21. Fonte vigente: [ADR 0042](adr/0042-arquitetura-offline-tauri-sqlite.md) (trilha [#684](https://github.com/ale-arc/aimob-privado/issues/684)). A arquitetura cliente-servidor anterior ([ADR 0040](adr/0040-reconstrucao-rust-supabase.md)) permanece preservada na branch `agents/arquitetura-execucao-congelada` para futura retomada online/multi-empresa.
 
 | Área | Implementado na edição offline-first | Limite |
 |---|---|---|

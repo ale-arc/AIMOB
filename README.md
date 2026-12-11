@@ -1,6 +1,6 @@
 # AIMOB (Edição Offline-First)
 
-Plataforma de avaliação de imóveis urbanos em reformulação para operar como aplicativo desktop **offline-first** em **Tauri v2 + Rust + SQLite**, sem depender de Docker, Supabase ou serviços externos. Decisão arquitetural: [ADR 0042](docs/adr/0042-arquitetura-offline-tauri-sqlite.md) (trilha [#684](https://github.com/ale-arc/AIMOB/issues/684)).
+Plataforma de avaliação de imóveis urbanos em reformulação para operar como aplicativo desktop **offline-first** em **Tauri v2 + Rust + SQLite**, sem depender de Docker, Supabase ou serviços externos. Decisão arquitetural: [ADR 0042](docs/adr/0042-arquitetura-offline-tauri-sqlite.md) (trilha [#684](https://github.com/ale-arc/aimob-privado/issues/684)).
 
 > **Preservação para retorno online/multi-empresa:** A arquitetura anterior (Rust + Supabase self-hosted, [ADR 0040](docs/adr/0040-reconstrucao-rust-supabase.md)) permanece preservada na branch `agents/arquitetura-execucao-congelada`. Esta branch isola o núcleo matemático, o domínio e a interface por fronteiras limpas (`aimob-engine`, traits em `aimob-core` e `AimobClient` em `apps/web`) para viabilizar a retomada futura.
 
@@ -64,7 +64,7 @@ A refatoração offline preserva fronteiras estáveis para retomar a arquitetura
 - **`crates/aimob-engine`**: núcleo matemático e montagem DOCX 100% puros, sem dependência de SQLite, HTTP ou WebView;
 - **Traits em `crates/aimob-core`**: `AppraisalStore` e `BlobStore` desacoplam as regras de domínio do SQLite/disco local;
 - **Porta `AimobClient` em `apps/web`**: a interface depende apenas do contrato `AimobClient` (plugada a `TauriClient` via IPC), permitindo conectar um futuro cliente HTTP/Supabase sem reescrever a bancada;
-- **Suítes de conformidade das portas**: cada costura tem uma régua que todo adaptador novo precisa passar antes de entrar ([#809](https://github.com/ale-arc/AIMOB/issues/809)):
+- **Suítes de conformidade das portas**: cada costura tem uma régua que todo adaptador novo precisa passar antes de entrar ([#809](https://github.com/ale-arc/aimob-privado/issues/809)):
   - `AppraisalStore` e `BlobStore`: `aimob_core::conformance`, atrás da feature Cargo `conformance`. O adaptador ativa a feature nas suas dev-dependencies e invoca `aimob_core::appraisal_store_conformance!(fábrica)` ou `aimob_core::blob_store_conformance!(fábrica)`, que geram um `#[test]` por garantia. `SqliteStore` e `LocalFsBlobStore` rodam as suítes em `crates/aimob-core/tests/port_conformance.rs`;
   - `AimobClient`: os casos de comportamento ficam em `apps/web/src/client/contract/cases.ts`, e `describeAimobClientContract(nome, fábrica)` os registra no `bun test`. Rodam contra o `MemoryAimobClient` em `bun run test` e contra o `TauriClient` do aplicativo empacotado em `bun run test:e2e`, de modo que o fake não diverge do núcleo sem que um dos dois reprove;
 - **Formato de backup portável**: `manifest.json` + UUIDs estáveis + snapshots congelados + hashes canônicos SHA-256 viabilizam futura importação/sincronização de casos offline em organizações no backend online.

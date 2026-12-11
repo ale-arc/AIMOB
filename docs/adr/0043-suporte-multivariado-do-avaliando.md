@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Data: 2026-12-10
-- Issue: [#676](https://github.com/ale-arc/AIMOB/issues/676)
+- Issue: [#676](https://github.com/ale-arc/aimob-privado/issues/676)
 
 ## Contexto
 

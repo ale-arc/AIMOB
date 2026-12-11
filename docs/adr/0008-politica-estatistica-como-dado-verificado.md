@@ -10,7 +10,7 @@ O motor aplicava limiares de classificação e alerta hardcoded (outlier |t|≥2
 
 Esses limiares práticos não são prescritos pela NBR 14653-2 — são prática estatística consagrada. Migrá-los para o perfil normativo oficial exigiria `referenceId` fabricado, atribuindo à norma o que a norma não prescreve. Mantê-los em código os deixaria invisíveis ao contrato e fora de qualquer linhagem.
 
-A decisão foi tomada em sessão humana síncrona na issue [Decidir a fonte única dos limiares estatísticos](https://github.com/ale-arc/AIMOB/issues/90).
+A decisão foi tomada em sessão humana síncrona na issue [Decidir a fonte única dos limiares estatísticos](https://github.com/ale-arc/aimob-privado/issues/90).
 
 ## Decisão
 

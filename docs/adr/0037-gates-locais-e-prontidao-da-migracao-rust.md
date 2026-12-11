@@ -4,7 +4,7 @@
 - Data: 2026-08-30
 - Escopo: verificação local, qualificação técnica, evidências, segurança, desempenho e handoff para promoção das ondas que substituem NestJS/Python por Rust
 
-> Atualização (2026-12-11, [#841](https://github.com/ale-arc/AIMOB/issues/841)): a migração descrita aqui foi concluída e a [ADR 0042](0042-arquitetura-offline-tauri-sqlite.md) suspendeu a topologia que ela qualificava. A pasta `quality/` e os relatórios `docs/verification/rust-migration-*` citados abaixo saíram da `main`; estão preservados na branch `agents/arquitetura-execucao-congelada`. O texto da decisão segue como foi registrado.
+> Atualização (2026-12-11, [#841](https://github.com/ale-arc/aimob-privado/issues/841)): a migração descrita aqui foi concluída e a [ADR 0042](0042-arquitetura-offline-tauri-sqlite.md) suspendeu a topologia que ela qualificava. A pasta `quality/` e os relatórios `docs/verification/rust-migration-*` citados abaixo saíram da `main`; estão preservados na branch `agents/arquitetura-execucao-congelada`. O texto da decisão segue como foi registrado.
 
 ## Contexto
 
@@ -21,7 +21,7 @@ Faltava transformar essas obrigações em um sistema local executável. O reposi
 
 GitHub Actions permanece desabilitado por política do repositório. Uma aprovação remota, um resumo manual ou uma execução verde isolada não pode substituir a prova local. Ao mesmo tempo, executar todas as integrações, documentos e benchmarks em toda pequena alteração tornaria o ciclo lento sem ampliar a certeza do escopo efetivamente modificado.
 
-A decisão foi confirmada em sessão HITL de wayfinding em [Definir os gates locais e o critério de prontidão da migração](https://github.com/ale-arc/AIMOB/issues/431). Ela define a forma executável dos gates e da evidência; não implementa o runner, não qualifica qualquer build e não decide shadow, cutover, rollback ou autoridade.
+A decisão foi confirmada em sessão HITL de wayfinding em [Definir os gates locais e o critério de prontidão da migração](https://github.com/ale-arc/aimob-privado/issues/431). Ela define a forma executável dos gates e da evidência; não implementa o runner, não qualifica qualquer build e não decide shadow, cutover, rollback ou autoridade.
 
 ## Decisão
 
@@ -439,7 +439,7 @@ Esta ADR define os inputs, a atualidade e a integridade que o protocolo de promo
 - critérios de retirada definitiva do runtime anterior;
 - ato institucional que cria `promotion_ready`, `released` ou `authoritative`.
 
-Essas decisões pertencem a [Definir shadow, promoção, rollback e retirada dos runtimes antigos](https://github.com/ale-arc/AIMOB/issues/432).
+Essas decisões pertencem a [Definir shadow, promoção, rollback e retirada dos runtimes antigos](https://github.com/ale-arc/aimob-privado/issues/432).
 
 Esse protocolo também decidirá se release e ativação de autoridade ocorrerão em atos temporais separados ou em um único ato atômico com dois predicados explícitos. Até lá, um não é consequência automática do outro.
 

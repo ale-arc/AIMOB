@@ -6,11 +6,11 @@
 
 ## Contexto
 
-A conferência no texto integral da NBR 14653-2:2011 ([#240](https://github.com/ale-arc/AIMOB/issues/240), [ADR 0019](file:///c:/Users/alexa/Documents/Extras/AIMOB/docs/adr/0019-conferencia-dissolve-lacuna-em-identidade-nova.md)) apurou que o item B.2.2 fixa o intervalo 0,50 a 2,00 por fator isolado como critério definitório de dado de mercado com atributos semelhantes (`nature: "definitional"`). Apurou também que a norma **não prescreve consequência**: não manda excluir o dado que fique fora desse intervalo (`consequencePrescribed: false`).
+A conferência no texto integral da NBR 14653-2:2011 ([#240](https://github.com/ale-arc/aimob-privado/issues/240), [ADR 0019](file:///c:/Users/alexa/Documents/Extras/AIMOB/docs/adr/0019-conferencia-dissolve-lacuna-em-identidade-nova.md)) apurou que o item B.2.2 fixa o intervalo 0,50 a 2,00 por fator isolado como critério definitório de dado de mercado com atributos semelhantes (`nature: "definitional"`). Apurou também que a norma **não prescreve consequência**: não manda excluir o dado que fique fora desse intervalo (`consequencePrescribed: false`).
 
 O motor de tratamento por fatores, contudo, emitia `status: "blocked"` quando um fator violava o intervalo. Esse crivo, que já existia atrás da guarda da lacuna declarada, passou a valer na identidade conferida (`NBR14653-2@2011.v4`). Ao emitir `blocked`, o produto bloqueava a execução por um critério que a norma define sem mandar aplicar, incorrendo no defeito que a [ADR 0008](file:///c:/Users/alexa/Documents/Extras/AIMOB/docs/adr/0008-politica-estatistica-como-dado-verificado.md) nomeia: atribuir à norma um critério ou sanção que ela não prescreve.
 
-A decisão foi alinhada em sessão síncrona na issue [#385](https://github.com/ale-arc/AIMOB/issues/385) para resolver o veredito, definir a governança da consequência, autorizar a vertical a declarar a identidade `2011.v4` e blindar a relação entre o Anexo B.2.2 e a Tabela 3.
+A decisão foi alinhada em sessão síncrona na issue [#385](https://github.com/ale-arc/aimob-privado/issues/385) para resolver o veredito, definir a governança da consequência, autorizar a vertical a declarar a identidade `2011.v4` e blindar a relação entre o Anexo B.2.2 e a Tabela 3.
 
 ## Decisão
 

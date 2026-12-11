@@ -6,9 +6,9 @@
 
 ## Contexto
 
-Uma pessoa tem uma credencial e N vínculos: o mesmo usuário pode ser membro de várias organizações, com um papel em cada ([#154](https://github.com/ale-arc/AIMOB/issues/154)). Até aqui a organização vinha assinada no token, num claim `organization_id` produzido por um client scope do realm, e o verifier recusava token sem ele. Um token carrega uma organização só, e trocar de organização exigiria nova autorização — o que fecha a porta ao vínculo múltiplo.
+Uma pessoa tem uma credencial e N vínculos: o mesmo usuário pode ser membro de várias organizações, com um papel em cada ([#154](https://github.com/ale-arc/aimob-privado/issues/154)). Até aqui a organização vinha assinada no token, num claim `organization_id` produzido por um client scope do realm, e o verifier recusava token sem ele. Um token carrega uma organização só, e trocar de organização exigiria nova autorização — o que fecha a porta ao vínculo múltiplo.
 
-O dossiê [`docs/research/2026-08-13-keycloak-organizacao-por-sessao.md`](../research/2026-08-13-keycloak-organizacao-por-sessao.md) levantou quatro caminhos contra as fontes primárias do Keycloak 26.6 e do oidc-client-ts ([#166](https://github.com/ale-arc/AIMOB/issues/166)):
+O dossiê [`docs/research/2026-08-13-keycloak-organizacao-por-sessao.md`](../research/2026-08-13-keycloak-organizacao-por-sessao.md) levantou quatro caminhos contra as fontes primárias do Keycloak 26.6 e do oidc-client-ts ([#166](https://github.com/ale-arc/aimob-privado/issues/166)):
 
 1. **Recurso Organizations nativo** com scope `organization:<alias>`. Cobre o caso, mas espelha organizações no Keycloak (passam a existir em dois lugares), muda o browser flow para identity-first, e a troca silenciosa exige `signinSilent({forceIframeAuth})` — upgrade do oidc-client-ts e IdP no mesmo site que o app, sob pena de bloqueio de cookie de terceiros.
 2. **Protocol mapper custom** lendo session note: reimplementa o mapper nativo com SPI própria dentro do container. Custo alto, ganho nenhum.
@@ -17,7 +17,7 @@ O dossiê [`docs/research/2026-08-13-keycloak-organizacao-por-sessao.md`](../res
 
 ## Decisão
 
-Adotamos a forma 4 ([#167](https://github.com/ale-arc/AIMOB/issues/167), implementada em [#183](https://github.com/ale-arc/AIMOB/issues/183)). O token prova **identidade**: credencial (`sub`) e papéis reivindicados. A **organização da sessão** viaja no header `x-selected-organization` e só vale depois de conferida contra os vínculos no banco.
+Adotamos a forma 4 ([#167](https://github.com/ale-arc/aimob-privado/issues/167), implementada em [#183](https://github.com/ale-arc/aimob-privado/issues/183)). O token prova **identidade**: credencial (`sub`) e papéis reivindicados. A **organização da sessão** viaja no header `x-selected-organization` e só vale depois de conferida contra os vínculos no banco.
 
 O fundamento é que a fronteira de segurança real não muda. O claim assinado nunca autorizou nada sozinho: o resolver sempre o re-validou contra `role_assignments` antes de qualquer acesso, e o RLS só enxerga o que o banco aprovou. O que sai é uma redundância, não uma checagem.
 
