@@ -1106,6 +1106,31 @@ async fn full_offline_journey_through_backup_and_clean_directory_restore() {
         }))
         .expect("income schedule"),
     );
+    doc.income_capitalization = Some(
+        serde_json::from_value(json!({
+            "monetaryBasis": {"currency": "BRL", "baseDate": "2026-11-21", "regime": "nominal"},
+            "income": {
+                "rentalBasis": "contract", "grossMonthlyRent": "3200.10",
+                "rentSource": {"state": "declared", "statement": "Contrato de locação vigente.",
+                    "ascertainedAt": "2026-11-20", "evidenceIds": [evidence_id]},
+                "vacancyRate": "0.05",
+                "vacancySource": {"state": "pending", "statement": "Vacância da região a apurar."},
+                "defaultRate": "0",
+                "defaultSource": {"state": "declared", "statement": "Histórico de pagamentos.",
+                    "ascertainedAt": "2026-11-20"},
+                "expenses": [{"id": "iptu", "kind": "operation_tax", "amount": "200.10",
+                    "payer": "owner", "includedInNetIncome": true,
+                    "source": {"state": "declared", "statement": "Carnê do IPTU.",
+                        "ascertainedAt": "2026-11-20"}}],
+                "recoveries": []
+            },
+            "stabilization": {"state": "pending", "statement": "Ocupação estável a demonstrar."},
+            "capitalizationRate": {"value": "0.07", "period": "annual", "regime": "nominal",
+                "source": {"state": "declared", "statement": "Taxas de mercado da região.",
+                    "ascertainedAt": "2026-11-15"}}
+        }))
+        .expect("income capitalization"),
+    );
     wire.command(
         "update_appraisal",
         json!({
@@ -1136,6 +1161,21 @@ async fn full_offline_journey_through_backup_and_clean_directory_restore() {
     wire.record_probed("incomeSchedule", &schedule);
     let refused = ops::income_schedule(&state, &appraisal_id, 2).await;
     assert!(refused.is_err(), "revisão sem cronograma não projeta nada");
+    wire.command(
+        "income_capitalization",
+        json!({ "appraisalId": appraisal_id, "revision": 3 }),
+        "incomeCapitalization",
+    );
+    let capitalized =
+        ops::income_capitalization(&state, &appraisal_id, 3).await.expect("income capitalization");
+    // À mão: 3200,10 − 160,005 de vacância − 200,10 de IPTU = 2839,995; × 12 = 34079,94;
+    // ÷ 0,07 = 486856,2857142857… (não terminante, oito casas).
+    assert_eq!(capitalized.formation.net_monthly_income.exact, "2839.995");
+    assert_eq!(capitalized.value.amount, "486856.28571429");
+    assert_eq!(capitalized.value.display2, "486856.29");
+    assert_eq!(capitalized.pending_premises, vec!["vacancy", "stabilization"]);
+    wire.record_probed("incomeCapitalization", &capitalized);
+    assert!(ops::income_capitalization(&state, &appraisal_id, 2).await.is_err());
 
     // 5. Run model-search, as the client does: through its own command, with a progress channel
     // (`__CHANNEL__:<id>` is how the webview serializes a `Channel` argument).

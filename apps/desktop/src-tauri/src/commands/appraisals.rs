@@ -2,6 +2,7 @@
 
 use super::{parse_uuid, validate_revision};
 use crate::{diagnostics::traced, error::DesktopResult, state::DesktopState};
+use aimob_core::income_capitalization::Valuation as IncomeCapitalization;
 use aimob_core::income_schedule::Projection as IncomeSchedule;
 use aimob_core::{
     Appraisal, AppraisalDeletionImpact, AppraisalListItem, AppraisalRevision, domain::Document,
@@ -83,6 +84,17 @@ pub mod ops {
         let id = parse_uuid(appraisal_id, "avaliação")?;
         let revision = validate_revision(revision)?;
         state.run_blocking(move |service| service.income_schedule(id, revision)).await
+    }
+
+    /// Capitalizes the stabilized income of an exact sealed revision; nothing is stored.
+    pub async fn income_capitalization(
+        state: &DesktopState,
+        appraisal_id: &str,
+        revision: i32,
+    ) -> DesktopResult<IncomeCapitalization> {
+        let id = parse_uuid(appraisal_id, "avaliação")?;
+        let revision = validate_revision(revision)?;
+        state.run_blocking(move |service| service.income_capitalization(id, revision)).await
     }
 }
 
@@ -168,6 +180,18 @@ pub async fn income_schedule(
 ) -> DesktopResult<IncomeSchedule> {
     traced("income_schedule", Some(&appraisal_id), async {
         ops::income_schedule(&state, &appraisal_id, revision).await
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn income_capitalization(
+    state: State<'_, DesktopState>,
+    appraisal_id: String,
+    revision: i32,
+) -> DesktopResult<IncomeCapitalization> {
+    traced("income_capitalization", Some(&appraisal_id), async {
+        ops::income_capitalization(&state, &appraisal_id, revision).await
     })
     .await
 }

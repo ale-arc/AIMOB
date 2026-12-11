@@ -1,0 +1,59 @@
+{
+  "id": "urban-income-capitalization",
+  "version": "1.0.0",
+  "classification": "stabilized_income_direct_capitalization_candidate",
+  "monetaryBasis": "urban-income-schedule@1.0.0_currency_base_date_and_regime_shared_by_every_value_and_rate",
+  "formation": {
+    "rentalBasis": ["market", "contract"],
+    "grossMonthlyRent": "nonnegative_exact_decimal_per_month",
+    "vacancyLoss": "vacancy_rate_between_zero_and_one_times_gross_rent",
+    "defaultLoss": "default_rate_between_zero_and_one_times_income_after_vacancy_never_gross_rent_again",
+    "expenses": {
+      "kinds": ["owner_expense", "operation_tax", "reinvestment"],
+      "excluded": "investor_personal_income_tax_is_not_a_kind",
+      "payer": ["owner", "tenant"],
+      "deduction": "amount_when_included_in_net_income_else_zero",
+      "tenantPaid": "never_included_in_owner_net_income",
+      "amount": "nonnegative_exact_decimal_per_month",
+      "ids": "unique"
+    },
+    "recoveries": {
+      "link": "exactly_one_recovery_per_owner_paid_expense_included_in_net_income",
+      "limit": "recovery_never_exceeds_its_expense",
+      "ids": "unique"
+    },
+    "absence": "expenses_and_recoveries_are_required_empty_list_is_explicit_zero_missing_is_refused",
+    "netMonthlyIncome": "gross_minus_vacancy_minus_default_minus_included_expenses_plus_recoveries_sign_preserved",
+    "limits": { "expenses": 1000, "recoveries": 1000 }
+  },
+  "stabilization": {
+    "source": "explicit_declaration_with_its_own_source",
+    "inference": "never_inferred_from_repeated_numbers_schedule_flows_or_current_receipts",
+    "pending": "value_computed_and_adoption_refused"
+  },
+  "temporalBasis": {
+    "annual": "net_monthly_income_times_12_over_annual_rate",
+    "monthly": "net_monthly_income_over_monthly_rate",
+    "rate": "urban-income-schedule@1.0.0_capitalization_rate_strictly_positive_same_regime_never_converted_never_a_discount_rate"
+  },
+  "precision": {
+    "arithmetic": "financial-terminating-decimal@1.0.0",
+    "division": "income-rational-8@1.0.0_exact_when_terminating_else_eight_places_midpoint_away_from_zero_error_bound_0.000000005",
+    "display": "two_places_rounded_from_the_original_rational",
+    "evidence": "original_numerator_and_denominator_representation_and_error_bound",
+    "unrepresentable": "refuse_without_rounding_truncation_or_imputed_zero"
+  },
+  "result": {
+    "sign": ["positive", "zero", "negative"],
+    "nonpositive": "kept_visible_as_diagnostic_and_refuses_adoption_never_turned_into_zero",
+    "refusals": [
+      "contract_not_qualified",
+      "stabilization_not_demonstrated",
+      "pending_premises",
+      "nonpositive_value"
+    ],
+    "valueAndRefusals": "independent_value_is_reported_with_every_refusal_that_applies"
+  },
+  "outOfScope": "scenario_catalog_sensitivity_adoption_and_report_belong_to_r5",
+  "qualification": "capitalization_contract_is_not_source_family_case_or_professional_qualification_and_never_enables_adoption"
+}

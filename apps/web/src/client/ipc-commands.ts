@@ -180,6 +180,10 @@ export const ipcCommands = {
     Schema.Struct({ appraisalId: uuid, revision }),
     'incomeSchedule',
   ),
+  income_capitalization: command(
+    Schema.Struct({ appraisalId: uuid, revision }),
+    'incomeCapitalization',
+  ),
 
   generate_factor_document: command(
     Schema.Struct({ executionId: uuid, subjectId: uuid, idempotencyKey: Schema.String }),

@@ -29,6 +29,16 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
         crate::income_schedule::projection(&document)
     }
 
+    /// Capitalizes the stabilized income declared in an exact sealed revision; nothing is stored.
+    pub fn income_capitalization(
+        &self,
+        id: Uuid,
+        revision: i32,
+    ) -> Result<crate::income_capitalization::Valuation> {
+        let document = self.load_sealed_document(id, revision)?;
+        crate::income_capitalization::valuation(&document)
+    }
+
     /// Compiles, executes directly against `aimob-engine`, and seals a local calculation run.
     pub fn run_method(
         &self,

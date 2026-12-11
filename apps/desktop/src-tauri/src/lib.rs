@@ -59,6 +59,7 @@ pub fn invoke_handler<R: tauri::Runtime>()
         commands::appraisals::delete_appraisal,
         commands::appraisals::list_appraisal_history,
         commands::appraisals::income_schedule,
+        commands::appraisals::income_capitalization,
         commands::sample::preview_sample_import,
         commands::sample::confirm_sample_import,
         commands::sample::read_workbook,

@@ -172,6 +172,10 @@ pub struct Document {
     /// Premissas monetárias e cronograma de renda (R1); ausente nos casos sem renda.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub income_schedule: Option<aimob_engine::financial::income::schedule::Schedule>,
+    /// Premissas da capitalização direta da renda estabilizada (R2); ausente nos casos sem ela.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub income_capitalization:
+        Option<aimob_engine::financial::income::capitalization::Capitalization>,
 }
 
 fn identity() -> String {
@@ -252,6 +256,7 @@ impl Document {
         crate::calendar::CivilDate::parse(&self.base_date)
             .ok_or_else(|| CoreError::invalid("Data-base inválida."))?;
         crate::income_schedule::validate(self)?;
+        crate::income_capitalization::validate(self)?;
         if self.variables.len() > 250 || self.subjects.len() > 100 || self.sample.len() > 20000 {
             return Err(CoreError::invalid(
                 "Documento excede os limites de variáveis, avaliandos ou amostra.",

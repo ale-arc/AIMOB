@@ -18,3 +18,4 @@ export * from './factor-documentary-framing.js';
 export * from './factor-value-conversion.js';
 export * from './factor-document.js';
 export * from './income-schedule.js';
+export * from './income-capitalization.js';

@@ -571,6 +571,13 @@
       "args": {},
       "response": "updatePreferences"
     },
+    "income_capitalization": {
+      "args": {
+        "appraisalId": "00000000-0000-4000-8000-000000000003",
+        "revision": 3
+      },
+      "response": "incomeCapitalization"
+    },
     "income_schedule": {
       "args": {
         "appraisalId": "00000000-0000-4000-8000-000000000003",
@@ -1023,6 +1030,65 @@
             }
           ],
           "factors": null,
+          "incomeCapitalization": {
+            "capitalizationRate": {
+              "period": "annual",
+              "regime": "nominal",
+              "source": {
+                "ascertainedAt": "2026-11-15",
+                "state": "declared",
+                "statement": "Taxas de mercado da região."
+              },
+              "value": "0.07"
+            },
+            "income": {
+              "defaultRate": "0",
+              "defaultSource": {
+                "ascertainedAt": "2026-11-20",
+                "state": "declared",
+                "statement": "Histórico de pagamentos."
+              },
+              "expenses": [
+                {
+                  "amount": "200.10",
+                  "id": "iptu",
+                  "includedInNetIncome": true,
+                  "kind": "operation_tax",
+                  "payer": "owner",
+                  "source": {
+                    "ascertainedAt": "2026-11-20",
+                    "state": "declared",
+                    "statement": "Carnê do IPTU."
+                  }
+                }
+              ],
+              "grossMonthlyRent": "3200.10",
+              "recoveries": [],
+              "rentSource": {
+                "ascertainedAt": "2026-11-20",
+                "evidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "state": "declared",
+                "statement": "Contrato de locação vigente."
+              },
+              "rentalBasis": "contract",
+              "vacancyRate": "0.05",
+              "vacancySource": {
+                "state": "pending",
+                "statement": "Vacância da região a apurar."
+              }
+            },
+            "monetaryBasis": {
+              "baseDate": "2026-11-21",
+              "currency": "BRL",
+              "regime": "nominal"
+            },
+            "stabilization": {
+              "state": "pending",
+              "statement": "Ocupação estável a demonstrar."
+            }
+          },
           "incomeSchedule": {
             "capitalizationRate": {
               "period": "annual",
@@ -1977,6 +2043,65 @@
             }
           ],
           "factors": null,
+          "incomeCapitalization": {
+            "capitalizationRate": {
+              "period": "annual",
+              "regime": "nominal",
+              "source": {
+                "ascertainedAt": "2026-11-15",
+                "state": "declared",
+                "statement": "Taxas de mercado da região."
+              },
+              "value": "0.07"
+            },
+            "income": {
+              "defaultRate": "0",
+              "defaultSource": {
+                "ascertainedAt": "2026-11-20",
+                "state": "declared",
+                "statement": "Histórico de pagamentos."
+              },
+              "expenses": [
+                {
+                  "amount": "200.10",
+                  "id": "iptu",
+                  "includedInNetIncome": true,
+                  "kind": "operation_tax",
+                  "payer": "owner",
+                  "source": {
+                    "ascertainedAt": "2026-11-20",
+                    "state": "declared",
+                    "statement": "Carnê do IPTU."
+                  }
+                }
+              ],
+              "grossMonthlyRent": "3200.10",
+              "recoveries": [],
+              "rentSource": {
+                "ascertainedAt": "2026-11-20",
+                "evidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "state": "declared",
+                "statement": "Contrato de locação vigente."
+              },
+              "rentalBasis": "contract",
+              "vacancyRate": "0.05",
+              "vacancySource": {
+                "state": "pending",
+                "statement": "Vacância da região a apurar."
+              }
+            },
+            "monetaryBasis": {
+              "baseDate": "2026-11-21",
+              "currency": "BRL",
+              "regime": "nominal"
+            },
+            "stabilization": {
+              "state": "pending",
+              "statement": "Ocupação estável a demonstrar."
+            }
+          },
           "incomeSchedule": {
             "capitalizationRate": {
               "period": "annual",
@@ -4274,6 +4399,65 @@
               }
             ],
             "factors": null,
+            "incomeCapitalization": {
+              "capitalizationRate": {
+                "period": "annual",
+                "regime": "nominal",
+                "source": {
+                  "ascertainedAt": "2026-11-15",
+                  "state": "declared",
+                  "statement": "Taxas de mercado da região."
+                },
+                "value": "0.07"
+              },
+              "income": {
+                "defaultRate": "0",
+                "defaultSource": {
+                  "ascertainedAt": "2026-11-20",
+                  "state": "declared",
+                  "statement": "Histórico de pagamentos."
+                },
+                "expenses": [
+                  {
+                    "amount": "200.10",
+                    "id": "iptu",
+                    "includedInNetIncome": true,
+                    "kind": "operation_tax",
+                    "payer": "owner",
+                    "source": {
+                      "ascertainedAt": "2026-11-20",
+                      "state": "declared",
+                      "statement": "Carnê do IPTU."
+                    }
+                  }
+                ],
+                "grossMonthlyRent": "3200.10",
+                "recoveries": [],
+                "rentSource": {
+                  "ascertainedAt": "2026-11-20",
+                  "evidenceIds": [
+                    "00000000-0000-4000-8000-000000000008"
+                  ],
+                  "state": "declared",
+                  "statement": "Contrato de locação vigente."
+                },
+                "rentalBasis": "contract",
+                "vacancyRate": "0.05",
+                "vacancySource": {
+                  "state": "pending",
+                  "statement": "Vacância da região a apurar."
+                }
+              },
+              "monetaryBasis": {
+                "baseDate": "2026-11-21",
+                "currency": "BRL",
+                "regime": "nominal"
+              },
+              "stabilization": {
+                "state": "pending",
+                "statement": "Ocupação estável a demonstrar."
+              }
+            },
             "incomeSchedule": {
               "capitalizationRate": {
                 "period": "annual",
@@ -16161,6 +16345,65 @@
             }
           ],
           "factors": null,
+          "incomeCapitalization": {
+            "capitalizationRate": {
+              "period": "annual",
+              "regime": "nominal",
+              "source": {
+                "ascertainedAt": "2026-11-15",
+                "state": "declared",
+                "statement": "Taxas de mercado da região."
+              },
+              "value": "0.07"
+            },
+            "income": {
+              "defaultRate": "0",
+              "defaultSource": {
+                "ascertainedAt": "2026-11-20",
+                "state": "declared",
+                "statement": "Histórico de pagamentos."
+              },
+              "expenses": [
+                {
+                  "amount": "200.10",
+                  "id": "iptu",
+                  "includedInNetIncome": true,
+                  "kind": "operation_tax",
+                  "payer": "owner",
+                  "source": {
+                    "ascertainedAt": "2026-11-20",
+                    "state": "declared",
+                    "statement": "Carnê do IPTU."
+                  }
+                }
+              ],
+              "grossMonthlyRent": "3200.10",
+              "recoveries": [],
+              "rentSource": {
+                "ascertainedAt": "2026-11-20",
+                "evidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "state": "declared",
+                "statement": "Contrato de locação vigente."
+              },
+              "rentalBasis": "contract",
+              "vacancyRate": "0.05",
+              "vacancySource": {
+                "state": "pending",
+                "statement": "Vacância da região a apurar."
+              }
+            },
+            "monetaryBasis": {
+              "baseDate": "2026-11-21",
+              "currency": "BRL",
+              "regime": "nominal"
+            },
+            "stabilization": {
+              "state": "pending",
+              "statement": "Ocupação estável a demonstrar."
+            }
+          },
           "incomeSchedule": {
             "capitalizationRate": {
               "period": "annual",
@@ -16547,6 +16790,65 @@
             }
           ],
           "factors": null,
+          "incomeCapitalization": {
+            "capitalizationRate": {
+              "period": "annual",
+              "regime": "nominal",
+              "source": {
+                "ascertainedAt": "2026-11-15",
+                "state": "declared",
+                "statement": "Taxas de mercado da região."
+              },
+              "value": "0.07"
+            },
+            "income": {
+              "defaultRate": "0",
+              "defaultSource": {
+                "ascertainedAt": "2026-11-20",
+                "state": "declared",
+                "statement": "Histórico de pagamentos."
+              },
+              "expenses": [
+                {
+                  "amount": "200.10",
+                  "id": "iptu",
+                  "includedInNetIncome": true,
+                  "kind": "operation_tax",
+                  "payer": "owner",
+                  "source": {
+                    "ascertainedAt": "2026-11-20",
+                    "state": "declared",
+                    "statement": "Carnê do IPTU."
+                  }
+                }
+              ],
+              "grossMonthlyRent": "3200.10",
+              "recoveries": [],
+              "rentSource": {
+                "ascertainedAt": "2026-11-20",
+                "evidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "state": "declared",
+                "statement": "Contrato de locação vigente."
+              },
+              "rentalBasis": "contract",
+              "vacancyRate": "0.05",
+              "vacancySource": {
+                "state": "pending",
+                "statement": "Vacância da região a apurar."
+              }
+            },
+            "monetaryBasis": {
+              "baseDate": "2026-11-21",
+              "currency": "BRL",
+              "regime": "nominal"
+            },
+            "stabilization": {
+              "state": "pending",
+              "statement": "Ocupação estável a demonstrar."
+            }
+          },
           "incomeSchedule": {
             "capitalizationRate": {
               "period": "annual",
@@ -17343,6 +17645,129 @@
       }
     ],
     "importMapping": null,
+    "incomeCapitalization": {
+      "adoptionEligible": false,
+      "contract": {
+        "sha256": "473ade099d428232d27fb9aacfd7661b04b8dc06622da4320b7be8587ba7b6de",
+        "version": "1.0.0"
+      },
+      "formation": {
+        "defaultLoss": {
+          "display2": "0.00",
+          "exact": "0"
+        },
+        "defaultRate": "0",
+        "expenseTotal": {
+          "display2": "200.10",
+          "exact": "200.1"
+        },
+        "expenses": [
+          {
+            "declared": {
+              "display2": "200.10",
+              "exact": "200.1"
+            },
+            "deduction": {
+              "display2": "200.10",
+              "exact": "200.1"
+            },
+            "id": "iptu",
+            "includedInNetIncome": true,
+            "kind": "operation_tax",
+            "netExpense": {
+              "display2": "200.10",
+              "exact": "200.1"
+            },
+            "payer": "owner",
+            "recovery": {
+              "display2": "0.00",
+              "exact": "0"
+            }
+          }
+        ],
+        "grossMonthlyRent": {
+          "display2": "3200.10",
+          "exact": "3200.1"
+        },
+        "incomeAfterLosses": {
+          "display2": "3040.10",
+          "exact": "3040.095"
+        },
+        "incomeAfterVacancy": {
+          "display2": "3040.10",
+          "exact": "3040.095"
+        },
+        "netMonthlyIncome": {
+          "display2": "2840.00",
+          "exact": "2839.995"
+        },
+        "recoveryTotal": {
+          "display2": "0.00",
+          "exact": "0"
+        },
+        "rentalBasis": "contract",
+        "vacancyLoss": {
+          "display2": "160.01",
+          "exact": "160.005"
+        },
+        "vacancyRate": "0.05"
+      },
+      "monetaryBasis": {
+        "baseDate": "2026-11-21",
+        "currency": "BRL",
+        "regime": "nominal"
+      },
+      "pendingPremises": [
+        "vacancy",
+        "stabilization"
+      ],
+      "precision": {
+        "arithmetic": {
+          "sha256": "bdf8550fe0954a0cddd7ad5f81a6e02637cb13349f629c883edf1d8bb816ade3",
+          "version": "1.0.0"
+        },
+        "authoritative": "exact_terminating_decimal",
+        "display": "two_places_midpoint_away_from_zero",
+        "divisionPolicy": "income-rational-8@1.0.0"
+      },
+      "refusals": [
+        "contract_not_qualified",
+        "stabilization_not_demonstrated",
+        "pending_premises"
+      ],
+      "scheduleContract": {
+        "sha256": "5d4c3781dee4f7379ccdea8775cb23833fae586c31dbf3dd3ee03fe4ad243c0d",
+        "version": "1.0.0"
+      },
+      "stabilization": {
+        "state": "pending",
+        "statement": "Ocupação estável a demonstrar."
+      },
+      "temporalBasis": {
+        "capitalizedIncome": {
+          "display2": "34079.94",
+          "exact": "34079.94"
+        },
+        "monthsCapitalized": 12,
+        "rate": {
+          "period": "annual",
+          "regime": "nominal",
+          "value": "0.07"
+        }
+      },
+      "value": {
+        "absoluteErrorBound": "0.000000005",
+        "amount": "486856.28571429",
+        "display2": "486856.29",
+        "ratio": {
+          "denominator": "0.07",
+          "numerator": "34079.94",
+          "policy": "income-rational-8@1.0.0"
+        },
+        "representation": "rounded_decimal",
+        "sign": "positive"
+      }
+    },
     "incomeSchedule": {
       "adoptionEligible": false,
       "contract": {
@@ -57368,6 +57793,61 @@
               }
             ],
             "factors": null,
+            "incomeCapitalization": {
+              "capitalizationRate": {
+                "period": "annual",
+                "regime": "nominal",
+                "source": {
+                  "state": "declared",
+                  "statement": "Taxas de mercado da região."
+                },
+                "value": "0.07"
+              },
+              "income": {
+                "defaultRate": "0",
+                "defaultSource": {
+                  "state": "declared",
+                  "statement": "Histórico de pagamentos."
+                },
+                "expenses": [
+                  {
+                    "amount": "200.10",
+                    "id": "iptu",
+                    "includedInNetIncome": true,
+                    "kind": "operation_tax",
+                    "payer": "owner",
+                    "source": {
+                      "state": "declared",
+                      "statement": "Carnê do IPTU."
+                    }
+                  }
+                ],
+                "grossMonthlyRent": "3200.10",
+                "recoveries": [],
+                "rentSource": {
+                  "evidenceIds": [
+                    "00000000-0000-4000-8000-000000000008"
+                  ],
+                  "state": "declared",
+                  "statement": "Contrato de locação vigente."
+                },
+                "rentalBasis": "contract",
+                "vacancyRate": "0.05",
+                "vacancySource": {
+                  "state": "pending",
+                  "statement": "Vacância da região a apurar."
+                }
+              },
+              "monetaryBasis": {
+                "baseDate": "2026-11-21",
+                "currency": "BRL",
+                "regime": "nominal"
+              },
+              "stabilization": {
+                "state": "pending",
+                "statement": "Ocupação estável a demonstrar."
+              }
+            },
             "incomeSchedule": {
               "capitalizationRate": {
                 "period": "annual",
@@ -57725,6 +58205,65 @@
               }
             ],
             "factors": null,
+            "incomeCapitalization": {
+              "capitalizationRate": {
+                "period": "annual",
+                "regime": "nominal",
+                "source": {
+                  "ascertainedAt": "2026-11-15",
+                  "state": "declared",
+                  "statement": "Taxas de mercado da região."
+                },
+                "value": "0.07"
+              },
+              "income": {
+                "defaultRate": "0",
+                "defaultSource": {
+                  "ascertainedAt": "2026-11-20",
+                  "state": "declared",
+                  "statement": "Histórico de pagamentos."
+                },
+                "expenses": [
+                  {
+                    "amount": "200.10",
+                    "id": "iptu",
+                    "includedInNetIncome": true,
+                    "kind": "operation_tax",
+                    "payer": "owner",
+                    "source": {
+                      "ascertainedAt": "2026-11-20",
+                      "state": "declared",
+                      "statement": "Carnê do IPTU."
+                    }
+                  }
+                ],
+                "grossMonthlyRent": "3200.10",
+                "recoveries": [],
+                "rentSource": {
+                  "ascertainedAt": "2026-11-20",
+                  "evidenceIds": [
+                    "00000000-0000-4000-8000-000000000008"
+                  ],
+                  "state": "declared",
+                  "statement": "Contrato de locação vigente."
+                },
+                "rentalBasis": "contract",
+                "vacancyRate": "0.05",
+                "vacancySource": {
+                  "state": "pending",
+                  "statement": "Vacância da região a apurar."
+                }
+              },
+              "monetaryBasis": {
+                "baseDate": "2026-11-21",
+                "currency": "BRL",
+                "regime": "nominal"
+              },
+              "stabilization": {
+                "state": "pending",
+                "statement": "Ocupação estável a demonstrar."
+              }
+            },
             "incomeSchedule": {
               "capitalizationRate": {
                 "period": "annual",
@@ -58900,6 +59439,65 @@
               }
             ],
             "factors": null,
+            "incomeCapitalization": {
+              "capitalizationRate": {
+                "period": "annual",
+                "regime": "nominal",
+                "source": {
+                  "ascertainedAt": "2026-11-15",
+                  "state": "declared",
+                  "statement": "Taxas de mercado da região."
+                },
+                "value": "0.07"
+              },
+              "income": {
+                "defaultRate": "0",
+                "defaultSource": {
+                  "ascertainedAt": "2026-11-20",
+                  "state": "declared",
+                  "statement": "Histórico de pagamentos."
+                },
+                "expenses": [
+                  {
+                    "amount": "200.10",
+                    "id": "iptu",
+                    "includedInNetIncome": true,
+                    "kind": "operation_tax",
+                    "payer": "owner",
+                    "source": {
+                      "ascertainedAt": "2026-11-20",
+                      "state": "declared",
+                      "statement": "Carnê do IPTU."
+                    }
+                  }
+                ],
+                "grossMonthlyRent": "3200.10",
+                "recoveries": [],
+                "rentSource": {
+                  "ascertainedAt": "2026-11-20",
+                  "evidenceIds": [
+                    "00000000-0000-4000-8000-000000000008"
+                  ],
+                  "state": "declared",
+                  "statement": "Contrato de locação vigente."
+                },
+                "rentalBasis": "contract",
+                "vacancyRate": "0.05",
+                "vacancySource": {
+                  "state": "pending",
+                  "statement": "Vacância da região a apurar."
+                }
+              },
+              "monetaryBasis": {
+                "baseDate": "2026-11-21",
+                "currency": "BRL",
+                "regime": "nominal"
+              },
+              "stabilization": {
+                "state": "pending",
+                "statement": "Ocupação estável a demonstrar."
+              }
+            },
             "incomeSchedule": {
               "capitalizationRate": {
                 "period": "annual",
@@ -59731,6 +60329,65 @@
               }
             ],
             "factors": null,
+            "incomeCapitalization": {
+              "capitalizationRate": {
+                "period": "annual",
+                "regime": "nominal",
+                "source": {
+                  "ascertainedAt": "2026-11-15",
+                  "state": "declared",
+                  "statement": "Taxas de mercado da região."
+                },
+                "value": "0.07"
+              },
+              "income": {
+                "defaultRate": "0",
+                "defaultSource": {
+                  "ascertainedAt": "2026-11-20",
+                  "state": "declared",
+                  "statement": "Histórico de pagamentos."
+                },
+                "expenses": [
+                  {
+                    "amount": "200.10",
+                    "id": "iptu",
+                    "includedInNetIncome": true,
+                    "kind": "operation_tax",
+                    "payer": "owner",
+                    "source": {
+                      "ascertainedAt": "2026-11-20",
+                      "state": "declared",
+                      "statement": "Carnê do IPTU."
+                    }
+                  }
+                ],
+                "grossMonthlyRent": "3200.10",
+                "recoveries": [],
+                "rentSource": {
+                  "ascertainedAt": "2026-11-20",
+                  "evidenceIds": [
+                    "00000000-0000-4000-8000-000000000008"
+                  ],
+                  "state": "declared",
+                  "statement": "Contrato de locação vigente."
+                },
+                "rentalBasis": "contract",
+                "vacancyRate": "0.05",
+                "vacancySource": {
+                  "state": "pending",
+                  "statement": "Vacância da região a apurar."
+                }
+              },
+              "monetaryBasis": {
+                "baseDate": "2026-11-21",
+                "currency": "BRL",
+                "regime": "nominal"
+              },
+              "stabilization": {
+                "state": "pending",
+                "statement": "Ocupação estável a demonstrar."
+              }
+            },
             "independentVariables": [
               "area"
             ],
@@ -60077,6 +60734,65 @@
               }
             ],
             "factors": null,
+            "incomeCapitalization": {
+              "capitalizationRate": {
+                "period": "annual",
+                "regime": "nominal",
+                "source": {
+                  "ascertainedAt": "2026-11-15",
+                  "state": "declared",
+                  "statement": "Taxas de mercado da região."
+                },
+                "value": "0.07"
+              },
+              "income": {
+                "defaultRate": "0",
+                "defaultSource": {
+                  "ascertainedAt": "2026-11-20",
+                  "state": "declared",
+                  "statement": "Histórico de pagamentos."
+                },
+                "expenses": [
+                  {
+                    "amount": "200.10",
+                    "id": "iptu",
+                    "includedInNetIncome": true,
+                    "kind": "operation_tax",
+                    "payer": "owner",
+                    "source": {
+                      "ascertainedAt": "2026-11-20",
+                      "state": "declared",
+                      "statement": "Carnê do IPTU."
+                    }
+                  }
+                ],
+                "grossMonthlyRent": "3200.10",
+                "recoveries": [],
+                "rentSource": {
+                  "ascertainedAt": "2026-11-20",
+                  "evidenceIds": [
+                    "00000000-0000-4000-8000-000000000008"
+                  ],
+                  "state": "declared",
+                  "statement": "Contrato de locação vigente."
+                },
+                "rentalBasis": "contract",
+                "vacancyRate": "0.05",
+                "vacancySource": {
+                  "state": "pending",
+                  "statement": "Vacância da região a apurar."
+                }
+              },
+              "monetaryBasis": {
+                "baseDate": "2026-11-21",
+                "currency": "BRL",
+                "regime": "nominal"
+              },
+              "stabilization": {
+                "state": "pending",
+                "statement": "Ocupação estável a demonstrar."
+              }
+            },
             "incomeSchedule": {
               "capitalizationRate": {
                 "period": "annual",
@@ -60908,6 +61624,65 @@
               }
             ],
             "factors": null,
+            "incomeCapitalization": {
+              "capitalizationRate": {
+                "period": "monthly",
+                "regime": "real",
+                "source": {
+                  "ascertainedAt": "2026-11-15",
+                  "state": "pending",
+                  "statement": "Taxas de mercado da região."
+                },
+                "value": "0.07"
+              },
+              "income": {
+                "defaultRate": "0",
+                "defaultSource": {
+                  "ascertainedAt": "2026-11-20",
+                  "state": "pending",
+                  "statement": "Histórico de pagamentos."
+                },
+                "expenses": [
+                  {
+                    "amount": "200.10",
+                    "id": "iptu",
+                    "includedInNetIncome": true,
+                    "kind": "owner_expense",
+                    "payer": "tenant",
+                    "source": {
+                      "ascertainedAt": "2026-11-20",
+                      "state": "pending",
+                      "statement": "Carnê do IPTU."
+                    }
+                  }
+                ],
+                "grossMonthlyRent": "3200.10",
+                "recoveries": [],
+                "rentSource": {
+                  "ascertainedAt": "2026-11-20",
+                  "evidenceIds": [
+                    "00000000-0000-4000-8000-000000000008"
+                  ],
+                  "state": "pending",
+                  "statement": "Contrato de locação vigente."
+                },
+                "rentalBasis": "market",
+                "vacancyRate": "0.05",
+                "vacancySource": {
+                  "state": "declared",
+                  "statement": "Vacância da região a apurar."
+                }
+              },
+              "monetaryBasis": {
+                "baseDate": "2026-11-21",
+                "currency": "BRL",
+                "regime": "real"
+              },
+              "stabilization": {
+                "state": "declared",
+                "statement": "Ocupação estável a demonstrar."
+              }
+            },
             "incomeSchedule": {
               "capitalizationRate": {
                 "period": "monthly",
@@ -61294,6 +62069,65 @@
               }
             ],
             "factors": null,
+            "incomeCapitalization": {
+              "capitalizationRate": {
+                "period": "annual",
+                "regime": "nominal",
+                "source": {
+                  "ascertainedAt": "2026-11-15",
+                  "state": "declared",
+                  "statement": "Taxas de mercado da região."
+                },
+                "value": "0.07"
+              },
+              "income": {
+                "defaultRate": "0",
+                "defaultSource": {
+                  "ascertainedAt": "2026-11-20",
+                  "state": "declared",
+                  "statement": "Histórico de pagamentos."
+                },
+                "expenses": [
+                  {
+                    "amount": "200.10",
+                    "id": "iptu",
+                    "includedInNetIncome": true,
+                    "kind": "operation_tax",
+                    "payer": "owner",
+                    "source": {
+                      "ascertainedAt": "2026-11-20",
+                      "state": "declared",
+                      "statement": "Carnê do IPTU."
+                    }
+                  }
+                ],
+                "grossMonthlyRent": "3200.10",
+                "recoveries": [],
+                "rentSource": {
+                  "ascertainedAt": "2026-11-20",
+                  "evidenceIds": [
+                    "00000000-0000-4000-8000-000000000008"
+                  ],
+                  "state": "declared",
+                  "statement": "Contrato de locação vigente."
+                },
+                "rentalBasis": "contract",
+                "vacancyRate": "0.05",
+                "vacancySource": {
+                  "state": "pending",
+                  "statement": "Vacância da região a apurar."
+                }
+              },
+              "monetaryBasis": {
+                "baseDate": "2026-11-21",
+                "currency": "BRL",
+                "regime": "nominal"
+              },
+              "stabilization": {
+                "state": "pending",
+                "statement": "Ocupação estável a demonstrar."
+              }
+            },
             "incomeSchedule": {
               "capitalizationRate": {
                 "period": "annual",
@@ -62125,6 +62959,65 @@
               }
             ],
             "factors": null,
+            "incomeCapitalization": {
+              "capitalizationRate": {
+                "period": "annual",
+                "regime": "nominal",
+                "source": {
+                  "ascertainedAt": "2026-11-15",
+                  "state": "declared",
+                  "statement": "Taxas de mercado da região."
+                },
+                "value": "0.07"
+              },
+              "income": {
+                "defaultRate": "0",
+                "defaultSource": {
+                  "ascertainedAt": "2026-11-20",
+                  "state": "declared",
+                  "statement": "Histórico de pagamentos."
+                },
+                "expenses": [
+                  {
+                    "amount": "200.10",
+                    "id": "iptu",
+                    "includedInNetIncome": true,
+                    "kind": "reinvestment",
+                    "payer": "owner",
+                    "source": {
+                      "ascertainedAt": "2026-11-20",
+                      "state": "declared",
+                      "statement": "Carnê do IPTU."
+                    }
+                  }
+                ],
+                "grossMonthlyRent": "3200.10",
+                "recoveries": [],
+                "rentSource": {
+                  "ascertainedAt": "2026-11-20",
+                  "evidenceIds": [
+                    "00000000-0000-4000-8000-000000000008"
+                  ],
+                  "state": "declared",
+                  "statement": "Contrato de locação vigente."
+                },
+                "rentalBasis": "contract",
+                "vacancyRate": "0.05",
+                "vacancySource": {
+                  "state": "pending",
+                  "statement": "Vacância da região a apurar."
+                }
+              },
+              "monetaryBasis": {
+                "baseDate": "2026-11-21",
+                "currency": "BRL",
+                "regime": "nominal"
+              },
+              "stabilization": {
+                "state": "pending",
+                "statement": "Ocupação estável a demonstrar."
+              }
+            },
             "incomeSchedule": {
               "capitalizationRate": {
                 "period": "annual",
@@ -62511,6 +63404,65 @@
               }
             ],
             "factors": null,
+            "incomeCapitalization": {
+              "capitalizationRate": {
+                "period": "annual",
+                "regime": "nominal",
+                "source": {
+                  "ascertainedAt": "2026-11-15",
+                  "state": "declared",
+                  "statement": "Taxas de mercado da região."
+                },
+                "value": "0.07"
+              },
+              "income": {
+                "defaultRate": "0",
+                "defaultSource": {
+                  "ascertainedAt": "2026-11-20",
+                  "state": "declared",
+                  "statement": "Histórico de pagamentos."
+                },
+                "expenses": [
+                  {
+                    "amount": "200.10",
+                    "id": "iptu",
+                    "includedInNetIncome": true,
+                    "kind": "operation_tax",
+                    "payer": "owner",
+                    "source": {
+                      "ascertainedAt": "2026-11-20",
+                      "state": "declared",
+                      "statement": "Carnê do IPTU."
+                    }
+                  }
+                ],
+                "grossMonthlyRent": "3200.10",
+                "recoveries": [],
+                "rentSource": {
+                  "ascertainedAt": "2026-11-20",
+                  "evidenceIds": [
+                    "00000000-0000-4000-8000-000000000008"
+                  ],
+                  "state": "declared",
+                  "statement": "Contrato de locação vigente."
+                },
+                "rentalBasis": "contract",
+                "vacancyRate": "0.05",
+                "vacancySource": {
+                  "state": "pending",
+                  "statement": "Vacância da região a apurar."
+                }
+              },
+              "monetaryBasis": {
+                "baseDate": "2026-11-21",
+                "currency": "BRL",
+                "regime": "nominal"
+              },
+              "stabilization": {
+                "state": "pending",
+                "statement": "Ocupação estável a demonstrar."
+              }
+            },
             "incomeSchedule": {
               "capitalizationRate": {
                 "period": "annual",
@@ -63342,6 +64294,65 @@
               }
             ],
             "factors": null,
+            "incomeCapitalization": {
+              "capitalizationRate": {
+                "period": "annual",
+                "regime": "nominal",
+                "source": {
+                  "ascertainedAt": "2026-11-15",
+                  "state": "declared",
+                  "statement": "Taxas de mercado da região."
+                },
+                "value": "0.07"
+              },
+              "income": {
+                "defaultRate": "0",
+                "defaultSource": {
+                  "ascertainedAt": "2026-11-20",
+                  "state": "declared",
+                  "statement": "Histórico de pagamentos."
+                },
+                "expenses": [
+                  {
+                    "amount": "200.10",
+                    "id": "iptu",
+                    "includedInNetIncome": true,
+                    "kind": "operation_tax",
+                    "payer": "owner",
+                    "source": {
+                      "ascertainedAt": "2026-11-20",
+                      "state": "declared",
+                      "statement": "Carnê do IPTU."
+                    }
+                  }
+                ],
+                "grossMonthlyRent": "3200.10",
+                "recoveries": [],
+                "rentSource": {
+                  "ascertainedAt": "2026-11-20",
+                  "evidenceIds": [
+                    "00000000-0000-4000-8000-000000000008"
+                  ],
+                  "state": "declared",
+                  "statement": "Contrato de locação vigente."
+                },
+                "rentalBasis": "contract",
+                "vacancyRate": "0.05",
+                "vacancySource": {
+                  "state": "pending",
+                  "statement": "Vacância da região a apurar."
+                }
+              },
+              "monetaryBasis": {
+                "baseDate": "2026-11-21",
+                "currency": "BRL",
+                "regime": "nominal"
+              },
+              "stabilization": {
+                "state": "pending",
+                "statement": "Ocupação estável a demonstrar."
+              }
+            },
             "incomeSchedule": {
               "capitalizationRate": {
                 "period": "annual",
@@ -63728,6 +64739,65 @@
               }
             ],
             "factors": null,
+            "incomeCapitalization": {
+              "capitalizationRate": {
+                "period": "annual",
+                "regime": "nominal",
+                "source": {
+                  "ascertainedAt": "2026-11-15",
+                  "state": "declared",
+                  "statement": "Taxas de mercado da região."
+                },
+                "value": "0.07"
+              },
+              "income": {
+                "defaultRate": "0",
+                "defaultSource": {
+                  "ascertainedAt": "2026-11-20",
+                  "state": "declared",
+                  "statement": "Histórico de pagamentos."
+                },
+                "expenses": [
+                  {
+                    "amount": "200.10",
+                    "id": "iptu",
+                    "includedInNetIncome": true,
+                    "kind": "operation_tax",
+                    "payer": "owner",
+                    "source": {
+                      "ascertainedAt": "2026-11-20",
+                      "state": "declared",
+                      "statement": "Carnê do IPTU."
+                    }
+                  }
+                ],
+                "grossMonthlyRent": "3200.10",
+                "recoveries": [],
+                "rentSource": {
+                  "ascertainedAt": "2026-11-20",
+                  "evidenceIds": [
+                    "00000000-0000-4000-8000-000000000008"
+                  ],
+                  "state": "declared",
+                  "statement": "Contrato de locação vigente."
+                },
+                "rentalBasis": "contract",
+                "vacancyRate": "0.05",
+                "vacancySource": {
+                  "state": "pending",
+                  "statement": "Vacância da região a apurar."
+                }
+              },
+              "monetaryBasis": {
+                "baseDate": "2026-11-21",
+                "currency": "BRL",
+                "regime": "nominal"
+              },
+              "stabilization": {
+                "state": "pending",
+                "statement": "Ocupação estável a demonstrar."
+              }
+            },
             "incomeSchedule": {
               "capitalizationRate": {
                 "period": "annual",
@@ -64559,6 +65629,65 @@
               }
             ],
             "factors": null,
+            "incomeCapitalization": {
+              "capitalizationRate": {
+                "period": "annual",
+                "regime": "nominal",
+                "source": {
+                  "ascertainedAt": "2026-11-15",
+                  "state": "declared",
+                  "statement": "Taxas de mercado da região."
+                },
+                "value": "0.07"
+              },
+              "income": {
+                "defaultRate": "0",
+                "defaultSource": {
+                  "ascertainedAt": "2026-11-20",
+                  "state": "declared",
+                  "statement": "Histórico de pagamentos."
+                },
+                "expenses": [
+                  {
+                    "amount": "200.10",
+                    "id": "iptu",
+                    "includedInNetIncome": true,
+                    "kind": "operation_tax",
+                    "payer": "owner",
+                    "source": {
+                      "ascertainedAt": "2026-11-20",
+                      "state": "declared",
+                      "statement": "Carnê do IPTU."
+                    }
+                  }
+                ],
+                "grossMonthlyRent": "3200.10",
+                "recoveries": [],
+                "rentSource": {
+                  "ascertainedAt": "2026-11-20",
+                  "evidenceIds": [
+                    "00000000-0000-4000-8000-000000000008"
+                  ],
+                  "state": "declared",
+                  "statement": "Contrato de locação vigente."
+                },
+                "rentalBasis": "contract",
+                "vacancyRate": "0.05",
+                "vacancySource": {
+                  "state": "pending",
+                  "statement": "Vacância da região a apurar."
+                }
+              },
+              "monetaryBasis": {
+                "baseDate": "2026-11-21",
+                "currency": "BRL",
+                "regime": "nominal"
+              },
+              "stabilization": {
+                "state": "pending",
+                "statement": "Ocupação estável a demonstrar."
+              }
+            },
             "incomeSchedule": {
               "capitalizationRate": {
                 "period": "annual",
@@ -64942,6 +66071,61 @@
               }
             ],
             "factors": null,
+            "incomeCapitalization": {
+              "capitalizationRate": {
+                "period": "annual",
+                "regime": "nominal",
+                "source": {
+                  "state": "declared",
+                  "statement": "Taxas de mercado da região."
+                },
+                "value": "0.07"
+              },
+              "income": {
+                "defaultRate": "0",
+                "defaultSource": {
+                  "state": "declared",
+                  "statement": "Histórico de pagamentos."
+                },
+                "expenses": [
+                  {
+                    "amount": "200.10",
+                    "id": "iptu",
+                    "includedInNetIncome": true,
+                    "kind": "operation_tax",
+                    "payer": "owner",
+                    "source": {
+                      "state": "declared",
+                      "statement": "Carnê do IPTU."
+                    }
+                  }
+                ],
+                "grossMonthlyRent": "3200.10",
+                "recoveries": [],
+                "rentSource": {
+                  "evidenceIds": [
+                    "00000000-0000-4000-8000-000000000008"
+                  ],
+                  "state": "declared",
+                  "statement": "Contrato de locação vigente."
+                },
+                "rentalBasis": "contract",
+                "vacancyRate": "0.05",
+                "vacancySource": {
+                  "state": "pending",
+                  "statement": "Vacância da região a apurar."
+                }
+              },
+              "monetaryBasis": {
+                "baseDate": "2026-11-21",
+                "currency": "BRL",
+                "regime": "nominal"
+              },
+              "stabilization": {
+                "state": "pending",
+                "statement": "Ocupação estável a demonstrar."
+              }
+            },
             "incomeSchedule": {
               "capitalizationRate": {
                 "period": "annual",
@@ -65647,6 +66831,65 @@
               }
             ],
             "factors": null,
+            "incomeCapitalization": {
+              "capitalizationRate": {
+                "period": "annual",
+                "regime": "nominal",
+                "source": {
+                  "ascertainedAt": "2026-11-15",
+                  "state": "declared",
+                  "statement": "Taxas de mercado da região."
+                },
+                "value": "0.07"
+              },
+              "income": {
+                "defaultRate": "0",
+                "defaultSource": {
+                  "ascertainedAt": "2026-11-20",
+                  "state": "declared",
+                  "statement": "Histórico de pagamentos."
+                },
+                "expenses": [
+                  {
+                    "amount": "200.10",
+                    "id": "iptu",
+                    "includedInNetIncome": true,
+                    "kind": "operation_tax",
+                    "payer": "owner",
+                    "source": {
+                      "ascertainedAt": "2026-11-20",
+                      "state": "declared",
+                      "statement": "Carnê do IPTU."
+                    }
+                  }
+                ],
+                "grossMonthlyRent": "3200.10",
+                "recoveries": [],
+                "rentSource": {
+                  "ascertainedAt": "2026-11-20",
+                  "evidenceIds": [
+                    "00000000-0000-4000-8000-000000000008"
+                  ],
+                  "state": "declared",
+                  "statement": "Contrato de locação vigente."
+                },
+                "rentalBasis": "contract",
+                "vacancyRate": "0.05",
+                "vacancySource": {
+                  "state": "pending",
+                  "statement": "Vacância da região a apurar."
+                }
+              },
+              "monetaryBasis": {
+                "baseDate": "2026-11-21",
+                "currency": "BRL",
+                "regime": "nominal"
+              },
+              "stabilization": {
+                "state": "pending",
+                "statement": "Ocupação estável a demonstrar."
+              }
+            },
             "independentVariables": [
               "area"
             ],
@@ -65992,6 +67235,65 @@
               }
             ],
             "factors": null,
+            "incomeCapitalization": {
+              "capitalizationRate": {
+                "period": "monthly",
+                "regime": "real",
+                "source": {
+                  "ascertainedAt": "2026-11-15",
+                  "state": "pending",
+                  "statement": "Taxas de mercado da região."
+                },
+                "value": "0.07"
+              },
+              "income": {
+                "defaultRate": "0",
+                "defaultSource": {
+                  "ascertainedAt": "2026-11-20",
+                  "state": "pending",
+                  "statement": "Histórico de pagamentos."
+                },
+                "expenses": [
+                  {
+                    "amount": "200.10",
+                    "id": "iptu",
+                    "includedInNetIncome": true,
+                    "kind": "owner_expense",
+                    "payer": "tenant",
+                    "source": {
+                      "ascertainedAt": "2026-11-20",
+                      "state": "pending",
+                      "statement": "Carnê do IPTU."
+                    }
+                  }
+                ],
+                "grossMonthlyRent": "3200.10",
+                "recoveries": [],
+                "rentSource": {
+                  "ascertainedAt": "2026-11-20",
+                  "evidenceIds": [
+                    "00000000-0000-4000-8000-000000000008"
+                  ],
+                  "state": "pending",
+                  "statement": "Contrato de locação vigente."
+                },
+                "rentalBasis": "market",
+                "vacancyRate": "0.05",
+                "vacancySource": {
+                  "state": "declared",
+                  "statement": "Vacância da região a apurar."
+                }
+              },
+              "monetaryBasis": {
+                "baseDate": "2026-11-21",
+                "currency": "BRL",
+                "regime": "real"
+              },
+              "stabilization": {
+                "state": "declared",
+                "statement": "Ocupação estável a demonstrar."
+              }
+            },
             "incomeSchedule": {
               "capitalizationRate": {
                 "period": "monthly",
@@ -66377,6 +67679,65 @@
               }
             ],
             "factors": null,
+            "incomeCapitalization": {
+              "capitalizationRate": {
+                "period": "annual",
+                "regime": "nominal",
+                "source": {
+                  "ascertainedAt": "2026-11-15",
+                  "state": "declared",
+                  "statement": "Taxas de mercado da região."
+                },
+                "value": "0.07"
+              },
+              "income": {
+                "defaultRate": "0",
+                "defaultSource": {
+                  "ascertainedAt": "2026-11-20",
+                  "state": "declared",
+                  "statement": "Histórico de pagamentos."
+                },
+                "expenses": [
+                  {
+                    "amount": "200.10",
+                    "id": "iptu",
+                    "includedInNetIncome": true,
+                    "kind": "reinvestment",
+                    "payer": "owner",
+                    "source": {
+                      "ascertainedAt": "2026-11-20",
+                      "state": "declared",
+                      "statement": "Carnê do IPTU."
+                    }
+                  }
+                ],
+                "grossMonthlyRent": "3200.10",
+                "recoveries": [],
+                "rentSource": {
+                  "ascertainedAt": "2026-11-20",
+                  "evidenceIds": [
+                    "00000000-0000-4000-8000-000000000008"
+                  ],
+                  "state": "declared",
+                  "statement": "Contrato de locação vigente."
+                },
+                "rentalBasis": "contract",
+                "vacancyRate": "0.05",
+                "vacancySource": {
+                  "state": "pending",
+                  "statement": "Vacância da região a apurar."
+                }
+              },
+              "monetaryBasis": {
+                "baseDate": "2026-11-21",
+                "currency": "BRL",
+                "regime": "nominal"
+              },
+              "stabilization": {
+                "state": "pending",
+                "statement": "Ocupação estável a demonstrar."
+              }
+            },
             "incomeSchedule": {
               "capitalizationRate": {
                 "period": "annual",
@@ -66762,6 +68123,65 @@
               }
             ],
             "factors": null,
+            "incomeCapitalization": {
+              "capitalizationRate": {
+                "period": "annual",
+                "regime": "nominal",
+                "source": {
+                  "ascertainedAt": "2026-11-15",
+                  "state": "declared",
+                  "statement": "Taxas de mercado da região."
+                },
+                "value": "0.07"
+              },
+              "income": {
+                "defaultRate": "0",
+                "defaultSource": {
+                  "ascertainedAt": "2026-11-20",
+                  "state": "declared",
+                  "statement": "Histórico de pagamentos."
+                },
+                "expenses": [
+                  {
+                    "amount": "200.10",
+                    "id": "iptu",
+                    "includedInNetIncome": true,
+                    "kind": "operation_tax",
+                    "payer": "owner",
+                    "source": {
+                      "ascertainedAt": "2026-11-20",
+                      "state": "declared",
+                      "statement": "Carnê do IPTU."
+                    }
+                  }
+                ],
+                "grossMonthlyRent": "3200.10",
+                "recoveries": [],
+                "rentSource": {
+                  "ascertainedAt": "2026-11-20",
+                  "evidenceIds": [
+                    "00000000-0000-4000-8000-000000000008"
+                  ],
+                  "state": "declared",
+                  "statement": "Contrato de locação vigente."
+                },
+                "rentalBasis": "contract",
+                "vacancyRate": "0.05",
+                "vacancySource": {
+                  "state": "pending",
+                  "statement": "Vacância da região a apurar."
+                }
+              },
+              "monetaryBasis": {
+                "baseDate": "2026-11-21",
+                "currency": "BRL",
+                "regime": "nominal"
+              },
+              "stabilization": {
+                "state": "pending",
+                "statement": "Ocupação estável a demonstrar."
+              }
+            },
             "incomeSchedule": {
               "capitalizationRate": {
                 "period": "annual",
@@ -67111,6 +68531,377 @@
           "revision": 4
         }
       ]
+    ],
+    "incomeCapitalization": [
+      {
+        "adoptionEligible": false,
+        "contract": {
+          "sha256": "473ade099d428232d27fb9aacfd7661b04b8dc06622da4320b7be8587ba7b6de",
+          "version": "1.0.0"
+        },
+        "formation": {
+          "defaultLoss": {
+            "display2": "0.00",
+            "exact": "0"
+          },
+          "defaultRate": "0",
+          "expenseTotal": {
+            "display2": "200.10",
+            "exact": "200.1"
+          },
+          "expenses": [
+            {
+              "declared": {
+                "display2": "200.10",
+                "exact": "200.1"
+              },
+              "deduction": {
+                "display2": "200.10",
+                "exact": "200.1"
+              },
+              "id": "iptu",
+              "includedInNetIncome": true,
+              "kind": "owner_expense",
+              "netExpense": {
+                "display2": "200.10",
+                "exact": "200.1"
+              },
+              "payer": "tenant",
+              "recovery": {
+                "display2": "0.00",
+                "exact": "0"
+              }
+            }
+          ],
+          "grossMonthlyRent": {
+            "display2": "3200.10",
+            "exact": "3200.1"
+          },
+          "incomeAfterLosses": {
+            "display2": "3040.10",
+            "exact": "3040.095"
+          },
+          "incomeAfterVacancy": {
+            "display2": "3040.10",
+            "exact": "3040.095"
+          },
+          "netMonthlyIncome": {
+            "display2": "2840.00",
+            "exact": "2839.995"
+          },
+          "recoveryTotal": {
+            "display2": "0.00",
+            "exact": "0"
+          },
+          "rentalBasis": "market",
+          "vacancyLoss": {
+            "display2": "160.01",
+            "exact": "160.005"
+          },
+          "vacancyRate": "0.05"
+        },
+        "monetaryBasis": {
+          "baseDate": "2026-11-21",
+          "currency": "BRL",
+          "regime": "real"
+        },
+        "pendingPremises": [
+          "vacancy",
+          "stabilization"
+        ],
+        "precision": {
+          "arithmetic": {
+            "sha256": "bdf8550fe0954a0cddd7ad5f81a6e02637cb13349f629c883edf1d8bb816ade3",
+            "version": "1.0.0"
+          },
+          "authoritative": "exact_terminating_decimal",
+          "display": "two_places_midpoint_away_from_zero",
+          "divisionPolicy": "income-rational-8@1.0.0"
+        },
+        "refusals": [
+          "stabilization_not_demonstrated",
+          "stabilization_not_demonstrated",
+          "pending_premises"
+        ],
+        "scheduleContract": {
+          "sha256": "5d4c3781dee4f7379ccdea8775cb23833fae586c31dbf3dd3ee03fe4ad243c0d",
+          "version": "1.0.0"
+        },
+        "stabilization": {
+          "state": "declared",
+          "statement": "Ocupação estável a demonstrar."
+        },
+        "temporalBasis": {
+          "capitalizedIncome": {
+            "display2": "34079.94",
+            "exact": "34079.94"
+          },
+          "monthsCapitalized": 12,
+          "rate": {
+            "period": "monthly",
+            "regime": "real",
+            "value": "0.07"
+          }
+        },
+        "value": {
+          "absoluteErrorBound": "0.000000005",
+          "amount": "486856.28571429",
+          "display2": "486856.29",
+          "ratio": {
+            "denominator": "0.07",
+            "numerator": "34079.94",
+            "policy": "income-rational-8@1.0.0"
+          },
+          "representation": "exact_terminating",
+          "sign": "zero"
+        }
+      },
+      {
+        "adoptionEligible": false,
+        "contract": {
+          "sha256": "473ade099d428232d27fb9aacfd7661b04b8dc06622da4320b7be8587ba7b6de",
+          "version": "1.0.0"
+        },
+        "formation": {
+          "defaultLoss": {
+            "display2": "0.00",
+            "exact": "0"
+          },
+          "defaultRate": "0",
+          "expenseTotal": {
+            "display2": "200.10",
+            "exact": "200.1"
+          },
+          "expenses": [
+            {
+              "declared": {
+                "display2": "200.10",
+                "exact": "200.1"
+              },
+              "deduction": {
+                "display2": "200.10",
+                "exact": "200.1"
+              },
+              "id": "iptu",
+              "includedInNetIncome": true,
+              "kind": "reinvestment",
+              "netExpense": {
+                "display2": "200.10",
+                "exact": "200.1"
+              },
+              "payer": "owner",
+              "recovery": {
+                "display2": "0.00",
+                "exact": "0"
+              }
+            }
+          ],
+          "grossMonthlyRent": {
+            "display2": "3200.10",
+            "exact": "3200.1"
+          },
+          "incomeAfterLosses": {
+            "display2": "3040.10",
+            "exact": "3040.095"
+          },
+          "incomeAfterVacancy": {
+            "display2": "3040.10",
+            "exact": "3040.095"
+          },
+          "netMonthlyIncome": {
+            "display2": "2840.00",
+            "exact": "2839.995"
+          },
+          "recoveryTotal": {
+            "display2": "0.00",
+            "exact": "0"
+          },
+          "rentalBasis": "contract",
+          "vacancyLoss": {
+            "display2": "160.01",
+            "exact": "160.005"
+          },
+          "vacancyRate": "0.05"
+        },
+        "monetaryBasis": {
+          "baseDate": "2026-11-21",
+          "currency": "BRL",
+          "regime": "nominal"
+        },
+        "pendingPremises": [
+          "vacancy",
+          "stabilization"
+        ],
+        "precision": {
+          "arithmetic": {
+            "sha256": "bdf8550fe0954a0cddd7ad5f81a6e02637cb13349f629c883edf1d8bb816ade3",
+            "version": "1.0.0"
+          },
+          "authoritative": "exact_terminating_decimal",
+          "display": "two_places_midpoint_away_from_zero",
+          "divisionPolicy": "income-rational-8@1.0.0"
+        },
+        "refusals": [
+          "pending_premises",
+          "stabilization_not_demonstrated",
+          "pending_premises"
+        ],
+        "scheduleContract": {
+          "sha256": "5d4c3781dee4f7379ccdea8775cb23833fae586c31dbf3dd3ee03fe4ad243c0d",
+          "version": "1.0.0"
+        },
+        "stabilization": {
+          "state": "pending",
+          "statement": "Ocupação estável a demonstrar."
+        },
+        "temporalBasis": {
+          "capitalizedIncome": {
+            "display2": "34079.94",
+            "exact": "34079.94"
+          },
+          "monthsCapitalized": 12,
+          "rate": {
+            "period": "annual",
+            "regime": "nominal",
+            "value": "0.07"
+          }
+        },
+        "value": {
+          "absoluteErrorBound": "0.000000005",
+          "amount": "486856.28571429",
+          "display2": "486856.29",
+          "ratio": {
+            "denominator": "0.07",
+            "numerator": "34079.94",
+            "policy": "income-rational-8@1.0.0"
+          },
+          "representation": "rounded_decimal",
+          "sign": "negative"
+        }
+      },
+      {
+        "adoptionEligible": false,
+        "contract": {
+          "sha256": "473ade099d428232d27fb9aacfd7661b04b8dc06622da4320b7be8587ba7b6de",
+          "version": "1.0.0"
+        },
+        "formation": {
+          "defaultLoss": {
+            "display2": "0.00",
+            "exact": "0"
+          },
+          "defaultRate": "0",
+          "expenseTotal": {
+            "display2": "200.10",
+            "exact": "200.1"
+          },
+          "expenses": [
+            {
+              "declared": {
+                "display2": "200.10",
+                "exact": "200.1"
+              },
+              "deduction": {
+                "display2": "200.10",
+                "exact": "200.1"
+              },
+              "id": "iptu",
+              "includedInNetIncome": true,
+              "kind": "operation_tax",
+              "netExpense": {
+                "display2": "200.10",
+                "exact": "200.1"
+              },
+              "payer": "owner",
+              "recovery": {
+                "display2": "0.00",
+                "exact": "0"
+              }
+            }
+          ],
+          "grossMonthlyRent": {
+            "display2": "3200.10",
+            "exact": "3200.1"
+          },
+          "incomeAfterLosses": {
+            "display2": "3040.10",
+            "exact": "3040.095"
+          },
+          "incomeAfterVacancy": {
+            "display2": "3040.10",
+            "exact": "3040.095"
+          },
+          "netMonthlyIncome": {
+            "display2": "2840.00",
+            "exact": "2839.995"
+          },
+          "recoveryTotal": {
+            "display2": "0.00",
+            "exact": "0"
+          },
+          "rentalBasis": "contract",
+          "vacancyLoss": {
+            "display2": "160.01",
+            "exact": "160.005"
+          },
+          "vacancyRate": "0.05"
+        },
+        "monetaryBasis": {
+          "baseDate": "2026-11-21",
+          "currency": "BRL",
+          "regime": "nominal"
+        },
+        "pendingPremises": [
+          "vacancy",
+          "stabilization"
+        ],
+        "precision": {
+          "arithmetic": {
+            "sha256": "bdf8550fe0954a0cddd7ad5f81a6e02637cb13349f629c883edf1d8bb816ade3",
+            "version": "1.0.0"
+          },
+          "authoritative": "exact_terminating_decimal",
+          "display": "two_places_midpoint_away_from_zero",
+          "divisionPolicy": "income-rational-8@1.0.0"
+        },
+        "refusals": [
+          "nonpositive_value",
+          "stabilization_not_demonstrated",
+          "pending_premises"
+        ],
+        "scheduleContract": {
+          "sha256": "5d4c3781dee4f7379ccdea8775cb23833fae586c31dbf3dd3ee03fe4ad243c0d",
+          "version": "1.0.0"
+        },
+        "stabilization": {
+          "state": "pending",
+          "statement": "Ocupação estável a demonstrar."
+        },
+        "temporalBasis": {
+          "capitalizedIncome": {
+            "display2": "34079.94",
+            "exact": "34079.94"
+          },
+          "monthsCapitalized": 12,
+          "rate": {
+            "period": "annual",
+            "regime": "nominal",
+            "value": "0.07"
+          }
+        },
+        "value": {
+          "absoluteErrorBound": "0.000000005",
+          "amount": "486856.28571429",
+          "display2": "486856.29",
+          "ratio": {
+            "denominator": "0.07",
+            "numerator": "34079.94",
+            "policy": "income-rational-8@1.0.0"
+          },
+          "representation": "rounded_decimal",
+          "sign": "positive"
+        }
+      }
     ],
     "incomeSchedule": [
       {

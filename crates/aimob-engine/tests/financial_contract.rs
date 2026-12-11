@@ -10,10 +10,9 @@ fn cost_and_evolutive_keep_exact_decimal_components() {
     assert_eq!(evolutive["total_value"], "667800.00");
 }
 #[test]
-fn income_and_cash_flow_match_worked_reference_values() {
-    let income=execute("direct_income_capitalization",&json!({"monthly_gross_income":"6000","vacancy_rate":"0.05","monthly_expenses":"900","annual_cap_rate":"0.08"})).unwrap();
-    assert_eq!(income["total_value"], "720000.00");
-    assert_eq!(income["components"]["net_annual_income"], "57600.00");
+fn cash_flow_matches_worked_reference_values() {
+    // A capitalização direta saiu deste kernel na R2: `income::capitalization` a substitui.
+    assert!(execute("direct_income_capitalization",&json!({"monthly_gross_income":"6000","vacancy_rate":"0.05","monthly_expenses":"900","annual_cap_rate":"0.08"})).is_err());
     let dcf=execute("discounted_cash_flow",&json!({"annual_cash_flows":["50000","53000","56000"],"annual_discount_rate":"0.10","terminal_value":"700000"})).unwrap();
     assert_eq!(dcf["total_value"], "657250.19");
 }

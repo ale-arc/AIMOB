@@ -10,6 +10,7 @@ import type {
   FactorDocumentaryFraming,
   FactorValueConversion,
   IncomeScheduleProjection,
+  IncomeCapitalizationValuation,
   FactorAdoptionDomain,
   FactorAdoptionIntent,
   FactorDocument,
@@ -176,6 +177,13 @@ export class TauriClient implements AimobClient {
 
   incomeSchedule(appraisalId: string, revision: number): Promise<IncomeScheduleProjection> {
     return this.call('income_schedule', { appraisalId, revision });
+  }
+
+  incomeCapitalization(
+    appraisalId: string,
+    revision: number,
+  ): Promise<IncomeCapitalizationValuation> {
+    return this.call('income_capitalization', { appraisalId, revision });
   }
 
   previewSampleImport(

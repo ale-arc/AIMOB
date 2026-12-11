@@ -8,8 +8,31 @@ use crate::{CoreError, Result, domain::Document};
 /// Tipos do contrato, reexportados para os adapters de transporte.
 pub use aimob_engine::financial::income::schedule::{Projection, Schedule};
 
-use aimob_engine::financial::income::SourceEvidence;
+use aimob_engine::financial::income::{MonetaryBasis, SourceEvidence};
 use std::collections::BTreeSet;
+
+/// Confere o que o motor não vê nas premissas de renda: a data-base do caso e as evidências do
+/// próprio caso citadas pelas fontes. Comum a todas as famílias de renda.
+pub(crate) fn bind_to_case<'a>(
+    document: &Document,
+    basis: &MonetaryBasis,
+    sources: impl IntoIterator<Item = &'a SourceEvidence>,
+) -> Result<()> {
+    if basis.base_date != document.base_date {
+        return Err(CoreError::invalid(
+            "A data-base das premissas de renda deve ser a data-base do caso.",
+        ));
+    }
+    let evidence: BTreeSet<String> =
+        document.evidence.iter().map(|item| item.id.to_string()).collect();
+    if sources.into_iter().flat_map(|source| &source.evidence_ids).any(|id| !evidence.contains(id))
+    {
+        return Err(CoreError::invalid(
+            "A fonte de uma premissa de renda cita evidência que não está neste caso.",
+        ));
+    }
+    Ok(())
+}
 
 fn sources(schedule: &Schedule) -> impl Iterator<Item = &SourceEvidence> {
     std::iter::once(&schedule.flows_source)
@@ -25,18 +48,7 @@ fn sources(schedule: &Schedule) -> impl Iterator<Item = &SourceEvidence> {
 
 /// Confere e projeta o cronograma declarado no documento.
 pub fn project(document: &Document, schedule: &Schedule) -> Result<Projection> {
-    if schedule.monetary_basis.base_date != document.base_date {
-        return Err(CoreError::invalid(
-            "A data-base do cronograma de renda deve ser a data-base do caso.",
-        ));
-    }
-    let evidence: BTreeSet<String> =
-        document.evidence.iter().map(|item| item.id.to_string()).collect();
-    if sources(schedule).flat_map(|source| &source.evidence_ids).any(|id| !evidence.contains(id)) {
-        return Err(CoreError::invalid(
-            "A fonte de uma premissa de renda cita evidência que não está neste caso.",
-        ));
-    }
+    bind_to_case(document, &schedule.monetary_basis, sources(schedule))?;
     schedule.project().map_err(|error| CoreError::invalid(error.to_string()))
 }
 
