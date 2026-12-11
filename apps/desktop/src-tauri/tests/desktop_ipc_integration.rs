@@ -148,16 +148,19 @@ fn sample_document(subject_id: Uuid) -> Document {
 }
 
 #[test]
-fn open_in_dir_removes_files_no_record_references() {
+fn opening_leaves_the_orphan_sweep_to_the_background() {
     let dir = tempdir().expect("tempdir");
     let state = DesktopState::open_in_dir(dir.path()).expect("first open");
     let orphan = state.blobs_dir().join("sha256").join(format!("{}.png", sha256_hex(b"orfao")));
     fs::write(&orphan, b"orfao").expect("orphan left by an interrupted deletion");
     drop(state);
 
-    DesktopState::open_in_dir(dir.path()).expect("reopen");
+    let state = DesktopState::open_in_dir(dir.path()).expect("reopen");
+    assert!(orphan.exists(), "a abertura não espera a varredura");
 
-    assert!(!orphan.exists(), "a abertura deveria remover o arquivo sem referência");
+    state.sweep_orphans_in_background();
+    state.service().wait_for_orphan_sweep();
+    assert!(!orphan.exists(), "a varredura depois da abertura deveria remover o arquivo");
 }
 
 #[test]

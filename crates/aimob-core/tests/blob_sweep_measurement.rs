@@ -129,6 +129,7 @@ fn sweep_on_a_large_database() {
         .map(|id| {
             let start = Instant::now();
             service.delete_appraisal(*id).expect("delete");
+            service.wait_for_orphan_sweep();
             start.elapsed()
         })
         .collect();

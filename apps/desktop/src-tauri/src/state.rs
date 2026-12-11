@@ -51,18 +51,19 @@ impl DesktopState {
         if let Err(err) = blobs.collect_abandoned_temporaries() {
             tracing::warn!(error = %err, "falha ao remover temporários abandonados");
         }
-        let service = AppraisalService::new(store, blobs);
-        // Files a deletion could not remove (a crash after the commit) go now; a failure here
-        // must not keep the application from opening, and the next start tries again.
-        if let Err(err) = service.sweep_orphan_blobs() {
-            tracing::warn!(error = %err, "falha ao remover arquivos sem referência");
-        }
         Ok(Self {
-            service: Arc::new(service),
+            service: Arc::new(AppraisalService::new(store, blobs)),
             data_dir,
             converters: Arc::new(SystemConverters),
             searches: Arc::default(),
         })
+    }
+
+    /// Removes, on a thread of its own, the files a deletion could not (a crash after the
+    /// commit); the opening does not wait for it (#72). A failure goes to the log, and the next
+    /// deletion or start tries again.
+    pub fn sweep_orphans_in_background(&self) {
+        self.service.request_orphan_sweep();
     }
 
     /// Replaces how PDF converters are found (a double in tests).

@@ -4,7 +4,9 @@ use super::*;
 
 impl AppraisalService<SqliteStore, LocalFsBlobStore> {
     /// Exports an atomic ZIP backup containing a `VACUUM INTO` SQLite snapshot, referenced blobs, and SHA-256 manifest.
+    /// Holds the blob gate shared, so a background sweep cannot remove a file the snapshot cites.
     pub fn export_backup(&self, destination: &Path) -> Result<BackupExportSummary> {
+        let _shared = self.blob_gate.read().unwrap_or_else(std::sync::PoisonError::into_inner);
         backup::export_backup(&self.store, &self.blobs, destination)
     }
 
@@ -23,6 +25,9 @@ impl AppraisalService<SqliteStore, LocalFsBlobStore> {
         source: &Path,
         safety_backup_dir: Option<&Path>,
     ) -> Result<BackupRestoreSummary> {
+        // Exclusive: restored files land before the database that cites them, and a background
+        // sweep reading the old database in between would remove them (ADR 0046, #72).
+        let _exclusive = self.blob_gate.write().unwrap_or_else(std::sync::PoisonError::into_inner);
         backup::restore_backup(&self.store, &self.blobs, source, safety_backup_dir)
     }
 }
