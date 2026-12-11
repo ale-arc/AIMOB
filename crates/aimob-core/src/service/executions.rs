@@ -19,6 +19,16 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
         dossier::projection(&document, subject_id)
     }
 
+    /// Projects the income schedule declared in an exact sealed revision; nothing is stored.
+    pub fn income_schedule(
+        &self,
+        id: Uuid,
+        revision: i32,
+    ) -> Result<aimob_engine::financial::income::schedule::Projection> {
+        let document = self.load_sealed_document(id, revision)?;
+        crate::income_schedule::projection(&document)
+    }
+
     /// Compiles, executes directly against `aimob-engine`, and seals a local calculation run.
     pub fn run_method(
         &self,

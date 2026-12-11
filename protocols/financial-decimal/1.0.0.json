@@ -1,0 +1,30 @@
+{
+  "id": "financial-terminating-decimal",
+  "version": "1.0.0",
+  "classification": "bounded_exact_arithmetic",
+  "input": {
+    "syntax": "^-?(0|[1-9][0-9]*)(\\.[0-9]{1,28})?$",
+    "maximumTextualScale": 28,
+    "normalizedMantissaBits": 96,
+    "fractionalTrailingZeros": "remove_for_storage_check_only_without_changing_numeric_value",
+    "originalInputWire": "caller_preserves_original_decimal_string",
+    "moneyThroughBinaryFloat": false
+  },
+  "operations": {
+    "add": "align_normalized_mantissas_then_exact_sum",
+    "sub": "align_normalized_mantissas_then_exact_difference",
+    "mul": "cancel_cross_operand_factors_two_and_five_before_exact_product",
+    "intermediateSignedBits": 128,
+    "maximumResultScale": 28,
+    "normalizedResultMantissaBits": 96,
+    "unrepresentable": "refuse_without_rounding_truncation_or_underflow_zero",
+    "explicitZero": "preserve_true_zero_from_zero_operand_or_exact_cancellation"
+  },
+  "display": {
+    "money2": "two_decimal_places_midpoint_away_from_zero",
+    "authority": "original_unrounded_value",
+    "signClassification": "original_unrounded_value_before_display_rounding"
+  },
+  "unsupported": ["division", "powers", "roots", "rate_equivalence"],
+  "qualification": "arithmetic_contract_is_not_source_model_case_or_professional_qualification"
+}

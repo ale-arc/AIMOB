@@ -169,6 +169,9 @@ pub struct Document {
     /// Provenance of each confirmed sample import: file, sheet, column mapping and units.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub sample_imports: Vec<crate::sample_import::SampleImportRecord>,
+    /// Premissas monetárias e cronograma de renda (R1); ausente nos casos sem renda.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub income_schedule: Option<aimob_engine::financial::income::schedule::Schedule>,
 }
 
 fn identity() -> String {
@@ -248,6 +251,7 @@ impl Document {
         }
         crate::calendar::CivilDate::parse(&self.base_date)
             .ok_or_else(|| CoreError::invalid("Data-base inválida."))?;
+        crate::income_schedule::validate(self)?;
         if self.variables.len() > 250 || self.subjects.len() > 100 || self.sample.len() > 20000 {
             return Err(CoreError::invalid(
                 "Documento excede os limites de variáveis, avaliandos ou amostra.",

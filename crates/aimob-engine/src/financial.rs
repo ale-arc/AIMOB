@@ -1,5 +1,9 @@
 //! Decimal valuation formulas retained from the previous analytical implementation.
 //! Values are transported as strings; arithmetic never passes through IEEE-754 money.
+//! `decimal` and `income` hold the exact contracts that replace these kernels stage by stage.
+pub mod decimal;
+pub mod income;
+
 use rust_decimal::{Decimal, RoundingStrategy};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
