@@ -173,6 +173,34 @@ fn rational_division_is_exact_when_terminating_and_explicitly_rounded_otherwise(
     assert_eq!(divide(rust_decimal_zero(), decimal::parse("7").unwrap()).unwrap().display, "0.00");
 }
 
+/// Numerador com mais casas que o denominador: `rounded` corta potências de dez do quociente
+/// inteiro e descarta o resto `n mod d`. Isso só é correto porque meia potência de dez é inteira:
+/// `q mod 10^k + r/d ≥ 10^k/2` equivale a `q mod 10^k ≥ 10^k/2`. Os valores esperados vêm da
+/// divisão longa à mão.
+#[test]
+fn rational_division_rounds_correctly_when_the_numerator_carries_more_places() {
+    let three = decimal::parse("3").unwrap();
+    let case = |numerator: &str| divide(decimal::parse(numerator).unwrap(), three).unwrap();
+    // 0.3703703551 / 3 = 0.123456785033…: o corte vê exatamente 50 e sobe.
+    let tie = case("0.3703703551");
+    assert!(!tie.exact);
+    assert_eq!((tie.value.to_string(), tie.display.as_str()), ("0.12345679".into(), "0.12"));
+    // 0.3703703549 / 3 = 0.1234567849666…: o corte vê 49 e o resto 2/3 não leva ao meio.
+    let below = case("0.3703703549");
+    assert_eq!(below.value.to_string(), "0.12345678");
+    // 1.2345678916 / 3 = 0.4115226305333…
+    assert_eq!(case("1.2345678916").value.to_string(), "0.41152263");
+    // O sinal não muda a magnitude: meio para longe do zero.
+    let negative = case("-0.3703703551");
+    assert_eq!(
+        (negative.value.to_string(), negative.display.as_str()),
+        ("-0.12345679".into(), "-0.12")
+    );
+    // Display com expoente negativo: 0.0149999999 / 3 = 0.00499999996…, abaixo do meio centavo.
+    assert_eq!(case("0.0149999999").display, "0.00");
+    assert_eq!(case("0.015").display, "0.01", "0.005 exato arredonda para longe do zero");
+}
+
 fn rust_decimal_zero() -> rust_decimal::Decimal {
     decimal::parse("0").unwrap()
 }
