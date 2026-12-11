@@ -211,7 +211,7 @@ fn mixed(code_of: impl Fn(f64) -> f64, codes: &[(f64, &str)], subjects: Vec<Valu
 }
 
 /// Fixture compartilhado com o contrato TypeScript: a forma publicada é conferida nos dois lados.
-/// Regerar com `AIMOB_WRITE_FIXTURES=1 cargo test -p aimob-engine --test multivariate_support`.
+/// Regerar com `AIMOB_WRITE_FIXTURES=1 cargo test -p aimob-engine --test integration multivariate_support`.
 #[test]
 fn fixture_do_contrato_corresponde_a_saida_do_motor() {
     let codes = [(1.0, "Padrão baixo"), (2.0, "Padrão alto")];

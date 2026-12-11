@@ -1,7 +1,7 @@
 //! F5 (#707): candidate magnitudes are read from a sealed IC80 execution only, with the origin
 //! verified by the documentary plan. Nothing is stored and the case does not change.
 
-mod factor_case;
+use crate::factor_case;
 
 use aimob_core::{domain::Document, factor_mean_interval::Selection};
 use aimob_engine::factors::mean_interval;

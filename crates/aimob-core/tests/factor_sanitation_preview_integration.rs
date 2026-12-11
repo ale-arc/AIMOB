@@ -1,7 +1,7 @@
 //! F3 (#707): read-only Chauvenet preview over the current homogenization, started explicitly
 //! with the contract and criterion the professional names.
 
-mod factor_case;
+use crate::factor_case;
 
 use aimob_core::{
     domain::Document,

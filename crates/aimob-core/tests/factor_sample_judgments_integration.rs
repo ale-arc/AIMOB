@@ -1,7 +1,7 @@
 //! F4 (#707): individual exclusion, retention and reintroduction acts over a recognized
 //! Chauvenet preview. Each command writes its acts, one receipt and one appraisal revision.
 
-mod factor_case;
+use crate::factor_case;
 
 use aimob_core::{
     Appraisal, CoreError, LocalProfileInput, domain::Document, factor_sanitation_preview::Selection,

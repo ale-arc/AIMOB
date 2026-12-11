@@ -59,9 +59,12 @@ try {
         campaignFiles,
         adapterSha256: sha256(readFileSync('crates/aimob-core/examples/reference-command.rs')),
     };
+    // Sem `-p`: o Cargo seleciona os membros padrão do workspace e unifica as features como o build
+    // dos testes. Com `-p aimob-core` as dependências compartilhadas mudariam de features e
+    // recompilariam, mais de um minuto a cada gate.
     const execution = spawnSync(
         'cargo',
-        ['run', '--quiet', '--locked', '-p', 'aimob-core', '--example', 'reference-command'],
+        ['run', '--quiet', '--locked', '--example', 'reference-command'],
         {
             input: JSON.stringify(corpus.cases.map(({ id, method, document }) => ({ id, method, document }))),
             encoding: 'utf8',
