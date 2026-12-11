@@ -9,6 +9,7 @@ import type {
   FactorMeanIntervalSelection,
   FactorDocumentaryFraming,
   FactorValueConversion,
+  IncomeScheduleProjection,
   FactorAdoptionDomain,
   FactorAdoptionIntent,
   FactorDocument,
@@ -170,6 +171,10 @@ export class TauriClient implements AimobClient {
 
   listAppraisalHistory(appraisalId: string): Promise<AppraisalRevision[]> {
     return this.call('list_appraisal_history', { appraisalId });
+  }
+
+  incomeSchedule(appraisalId: string, revision: number): Promise<IncomeScheduleProjection> {
+    return this.call('income_schedule', { appraisalId, revision });
   }
 
   previewSampleImport(

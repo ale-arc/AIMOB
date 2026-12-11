@@ -126,6 +126,23 @@
 - **Memória de tratamento por fatores** é o rascunho de evidências (DOCX) que transcreve um IC80 selado, com o plano documental, a conversão de magnitude e os atos F4 que o escopo cita. É imutável e idempotente por chave (`factor_documents`), relida contra os próprios selos, e nunca é laudo: a prontidão fica bloqueada e o domínio de adoção central responde sem valor, intervalo ou probabilidade (ADR 0045).
 - O saneamento da vertical de fatores é a retirada um-a-um do mais distante da média, com reavaliação a cada retirada, pelo critério consagrado que o profissional escolhe. Não há critério por omissão: oferecer um seria decidir no lugar de quem assina.
 
+## Renda e método involutivo
+
+- **Capitalização direta da renda** é a identificação do valor de um imóvel a partir de sua renda líquida estabilizada e de uma taxa de capitalização fundamentada.
+- **Fluxo de caixa descontado da renda** é a identificação do valor de um imóvel a partir das receitas e despesas distribuídas no tempo, trazidas à data-base pelas taxas declaradas, e do valor residual quando aplicável.
+- **Aproveitamento hipotético no involutivo** é o desenvolvimento considerado para identificar o valor de um imóvel ou terreno pelas receitas, custos e prazos do projeto. No recorte urbano, ele integra a avaliação do imóvel ou terreno; a análise econômica autônoma de empreendimentos tem escopo próprio.
+- **Base real do fluxo** é a expressão das receitas e despesas em moeda do poder de compra da data-base. Sua taxa de desconto também é real; mudanças reais de preços e de operação são premissas distintas da inflação.
+- **Base nominal do fluxo** é a expressão das receitas e despesas em moeda dos períodos projetados, com inflação explicitamente considerada. Sua taxa de desconto também é nominal.
+- **Taxa de capitalização** é a relação fundamentada entre a renda líquida estabilizada e o valor do imóvel. **Taxa de desconto** é o retorno requerido para trazer os fluxos futuros à data-base; as duas taxas não são intercambiáveis.
+- **Base monetária** é a moeda, a data-base e o regime (real ou nominal) que todos os valores e taxas de um cenário de renda compartilham. Taxa em regime diferente do dos valores é recusada, nunca convertida em silêncio (`urban-income-schedule@1.0.0`).
+- **Cronograma de renda** é a sequência de instantes contados da data-base do caso: o período 0 é a própria data-base e leva o fluxo inicial, sem desconto; o período *k* termina *k* meses civis depois (no último dia do mês quando o dia não existe) e leva o fluxo do fim desse mês, com expoente de desconto de *k* meses. Todo oráculo usa os mesmos instantes. A consolidação anual é só consulta: soma meses, não desconta e não é valor.
+- **Valor monetário exato** é o decimal em texto que atravessa o fio e a aritmética sem ponto flutuante (`financial-terminating-decimal@1.0.0`). A apresentação em duas casas arredonda o meio centavo para longe do zero e nunca substitui o valor exato; divisão segue política própria declarada, e resultado não representável é recusado, nunca arredondado a zero.
+- **Fluxo do projeto sem financiamento específico** é o conjunto de receitas e despesas do desenvolvimento sem entradas de empréstimos, amortizações ou juros da dívida de um investidor particular. No involutivo, a remuneração exigida do empreendedor integra a taxa de desconto e não reaparece como dedução percentual pelo mesmo retorno ou risco.
+- **Renda líquida estabilizada** é a renda sustentável do imóvel na condição de exploração fundamentada, após as perdas e despesas atribuídas ao proprietário. Ela distingue a condição estabilizada dos recebimentos atuais ou transitórios e sustenta a capitalização direta.
+- **Valor residual do fluxo** é o valor atribuível ao imóvel ou ao estoque remanescente no término do horizonte, segundo a alternativa fundamentada de realização ou continuidade. Não repete receitas de unidades já vendidas nem fluxos já considerados.
+- **Cenário determinístico** é um conjunto identificado e fundamentado de premissas usado para examinar uma condição de exploração ou desenvolvimento. Base, adverso e favorável não expressam probabilidades de ocorrência.
+- **Sensibilidade** é a alteração dos resultados diante da variação identificada de premissas, mantendo explícitas as demais condições. Sua faixa de resultados não constitui intervalo de confiança nem autoriza atribuir probabilidade.
+
 ## Identidade da execução
 
 - **Comando de execução** é a ordem completa e autocontida de calcular um método sobre um escopo congelado: rascunho confirmado, amostra congelada, contrato do método, perfil normativo, avaliandos, declarações técnicas e versão do motor. Ele é o que permite reproduzir e auditar uma execução sem recompilá-la.

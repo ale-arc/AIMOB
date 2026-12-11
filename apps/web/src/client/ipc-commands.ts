@@ -176,6 +176,10 @@ export const ipcCommands = {
   ),
   factor_documentary_framing: command(byExecution, 'factorDocumentaryFraming'),
   factor_value_conversion: command(byExecution, 'factorValueConversion'),
+  income_schedule: command(
+    Schema.Struct({ appraisalId: uuid, revision }),
+    'incomeSchedule',
+  ),
 
   generate_factor_document: command(
     Schema.Struct({ executionId: uuid, subjectId: uuid, idempotencyKey: Schema.String }),

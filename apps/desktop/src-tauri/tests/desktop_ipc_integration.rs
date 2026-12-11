@@ -1056,6 +1056,22 @@ async fn full_offline_journey_through_backup_and_clean_directory_restore() {
         }
     }
     complete_report_fields(&mut doc);
+    doc.income_schedule = Some(
+        serde_json::from_value(json!({
+            "monetaryBasis": {"currency": "BRL", "baseDate": "2026-11-21", "regime": "nominal"},
+            "horizonMonths": 2,
+            "initialFlow": "-1500.005",
+            "monthlyFlows": ["3200.10", "3200.10"],
+            "flowsSource": {"state": "declared", "statement": "Contrato de locação vigente.",
+                "ascertainedAt": "2026-11-20", "evidenceIds": [evidence_id]},
+            "discountRate": {"value": "0.009", "period": "monthly", "regime": "nominal",
+                "source": {"state": "pending", "statement": "Pesquisa de taxas em curso."}},
+            "capitalizationRate": {"value": "0.08", "period": "annual", "regime": "nominal",
+                "source": {"state": "declared", "statement": "Taxas de mercado da região.",
+                    "ascertainedAt": "2026-11-15"}}
+        }))
+        .expect("income schedule"),
+    );
     wire.command(
         "update_appraisal",
         json!({
@@ -1074,6 +1090,18 @@ async fn full_offline_journey_through_backup_and_clean_directory_restore() {
     .await
     .expect("update appraisal with evidence");
     assert_eq!(ready_case.revision, 3);
+    wire.command(
+        "income_schedule",
+        json!({ "appraisalId": appraisal_id, "revision": 3 }),
+        "incomeSchedule",
+    );
+    let schedule = ops::income_schedule(&state, &appraisal_id, 3).await.expect("income schedule");
+    assert_eq!(schedule.periods[2].instant, "2027-01-21");
+    assert_eq!(schedule.totals.undiscounted.exact, "4900.195");
+    assert_eq!(schedule.pending_premises, vec!["discountRate"]);
+    wire.record_probed("incomeSchedule", &schedule);
+    let refused = ops::income_schedule(&state, &appraisal_id, 2).await;
+    assert!(refused.is_err(), "revisão sem cronograma não projeta nada");
 
     // 5. Run model-search, as the client does: through its own command, with a progress channel
     // (`__CHANNEL__:<id>` is how the webview serializes a `Channel` argument).

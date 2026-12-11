@@ -7,6 +7,7 @@ import type {
   FactorMeanIntervalSelection,
   FactorDocumentaryFraming,
   FactorValueConversion,
+  IncomeScheduleProjection,
   FactorAdoptionDomain,
   FactorAdoptionIntent,
   FactorDocument,
@@ -689,6 +690,16 @@ export class MemoryAimobClient implements AimobClient {
     }
     throw new AimobClientError(
       'Plano documental indisponível sem motor conectado no cliente em memória.',
+      'unavailable',
+    );
+  }
+
+  async incomeSchedule(appraisalId: string, revision: number): Promise<IncomeScheduleProjection> {
+    if (this.overrides.incomeSchedule) {
+      return this.overrides.incomeSchedule(appraisalId, revision);
+    }
+    throw new AimobClientError(
+      'Cronograma de renda indisponível sem motor conectado no cliente em memória.',
       'unavailable',
     );
   }

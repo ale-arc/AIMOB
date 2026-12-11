@@ -17,3 +17,4 @@ export * from './factor-sample-judgments.js';
 export * from './factor-documentary-framing.js';
 export * from './factor-value-conversion.js';
 export * from './factor-document.js';
+export * from './income-schedule.js';

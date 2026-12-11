@@ -2,6 +2,7 @@
 
 use super::{parse_uuid, validate_revision};
 use crate::{diagnostics::traced, error::DesktopResult, state::DesktopState};
+use aimob_core::income_schedule::Projection as IncomeSchedule;
 use aimob_core::{Appraisal, AppraisalDeletionImpact, AppraisalRevision, domain::Document};
 use tauri::State;
 
@@ -69,6 +70,17 @@ pub mod ops {
     ) -> DesktopResult<Vec<AppraisalRevision>> {
         let id = parse_uuid(appraisal_id, "avaliação")?;
         state.run_blocking(move |service| service.list_appraisal_history(id)).await
+    }
+
+    /// Projects the income schedule of an exact sealed revision; nothing is stored.
+    pub async fn income_schedule(
+        state: &DesktopState,
+        appraisal_id: &str,
+        revision: i32,
+    ) -> DesktopResult<IncomeSchedule> {
+        let id = parse_uuid(appraisal_id, "avaliação")?;
+        let revision = validate_revision(revision)?;
+        state.run_blocking(move |service| service.income_schedule(id, revision)).await
     }
 }
 
@@ -140,6 +152,18 @@ pub async fn list_appraisal_history(
 ) -> DesktopResult<Vec<AppraisalRevision>> {
     traced("list_appraisal_history", Some(&appraisal_id), async {
         ops::list_appraisal_history(&state, &appraisal_id).await
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn income_schedule(
+    state: State<'_, DesktopState>,
+    appraisal_id: String,
+    revision: i32,
+) -> DesktopResult<IncomeSchedule> {
+    traced("income_schedule", Some(&appraisal_id), async {
+        ops::income_schedule(&state, &appraisal_id, revision).await
     })
     .await
 }

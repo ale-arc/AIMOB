@@ -12,7 +12,8 @@ export type RemovableField =
   | 'requester'
   | 'inferenceScope'
   | 'retransformation'
-  | 'modelSearch';
+  | 'modelSearch'
+  | 'incomeSchedule';
 
 export type DocumentChange = (patch: DocumentPatch, remove?: RemovableField) => void;
 

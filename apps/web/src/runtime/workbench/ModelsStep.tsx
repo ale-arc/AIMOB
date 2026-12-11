@@ -6,6 +6,7 @@ import {
 import type { ExecutionMethod } from '../api';
 import { FactorPreparationEditor } from '../FactorPreparation';
 import { FactorSourceLibrary } from '../FactorSources';
+import { IncomeScheduleEditor, IncomeScheduleRead } from '../IncomeSchedule';
 import { InferenceScopeEditor } from '../InferenceScope';
 import { ModelSearchConfigEditor } from '../ModelSearchConfig';
 import { ModelSearchRun } from '../ModelSearchRun';
@@ -237,6 +238,18 @@ export function ModelsStep({
             </button>
           )}
         </details>
+      </section>
+      <section className="runtime-card">
+        <h2>Renda</h2>
+        <IncomeScheduleEditor
+          key={`${appraisal.id}:${appraisal.revision}`}
+          value={document.incomeSchedule}
+          document={document}
+          disabled={!canEdit}
+          onChange={incomeSchedule => change({ incomeSchedule })}
+          onRemove={() => change({}, 'incomeSchedule')}
+        />
+        <IncomeScheduleRead client={client} appraisal={appraisal} dirty={dirty} />
       </section>
     </>
   );

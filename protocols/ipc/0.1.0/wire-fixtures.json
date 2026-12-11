@@ -571,6 +571,13 @@
       "args": {},
       "response": "updatePreferences"
     },
+    "income_schedule": {
+      "args": {
+        "appraisalId": "00000000-0000-4000-8000-000000000003",
+        "revision": 3
+      },
+      "response": "incomeSchedule"
+    },
     "inspect_backup": {
       "args": {
         "sourcePath": "<tmp>/jornada-completa-backup.zip"
@@ -1016,6 +1023,46 @@
             }
           ],
           "factors": null,
+          "incomeSchedule": {
+            "capitalizationRate": {
+              "period": "annual",
+              "regime": "nominal",
+              "source": {
+                "ascertainedAt": "2026-11-15",
+                "state": "declared",
+                "statement": "Taxas de mercado da região."
+              },
+              "value": "0.08"
+            },
+            "discountRate": {
+              "period": "monthly",
+              "regime": "nominal",
+              "source": {
+                "state": "pending",
+                "statement": "Pesquisa de taxas em curso."
+              },
+              "value": "0.009"
+            },
+            "flowsSource": {
+              "ascertainedAt": "2026-11-20",
+              "evidenceIds": [
+                "00000000-0000-4000-8000-000000000008"
+              ],
+              "state": "declared",
+              "statement": "Contrato de locação vigente."
+            },
+            "horizonMonths": 2,
+            "initialFlow": "-1500.005",
+            "monetaryBasis": {
+              "baseDate": "2026-11-21",
+              "currency": "BRL",
+              "regime": "nominal"
+            },
+            "monthlyFlows": [
+              "3200.10",
+              "3200.10"
+            ]
+          },
           "independentVariables": [
             "area"
           ],
@@ -1927,6 +1974,46 @@
             }
           ],
           "factors": null,
+          "incomeSchedule": {
+            "capitalizationRate": {
+              "period": "annual",
+              "regime": "nominal",
+              "source": {
+                "ascertainedAt": "2026-11-15",
+                "state": "declared",
+                "statement": "Taxas de mercado da região."
+              },
+              "value": "0.08"
+            },
+            "discountRate": {
+              "period": "monthly",
+              "regime": "nominal",
+              "source": {
+                "state": "pending",
+                "statement": "Pesquisa de taxas em curso."
+              },
+              "value": "0.009"
+            },
+            "flowsSource": {
+              "ascertainedAt": "2026-11-20",
+              "evidenceIds": [
+                "00000000-0000-4000-8000-000000000008"
+              ],
+              "state": "declared",
+              "statement": "Contrato de locação vigente."
+            },
+            "horizonMonths": 2,
+            "initialFlow": "-1500.005",
+            "monetaryBasis": {
+              "baseDate": "2026-11-21",
+              "currency": "BRL",
+              "regime": "nominal"
+            },
+            "monthlyFlows": [
+              "3200.10",
+              "3200.10"
+            ]
+          },
           "independentVariables": [
             "area"
           ],
@@ -4185,6 +4272,46 @@
               }
             ],
             "factors": null,
+            "incomeSchedule": {
+              "capitalizationRate": {
+                "period": "annual",
+                "regime": "nominal",
+                "source": {
+                  "ascertainedAt": "2026-11-15",
+                  "state": "declared",
+                  "statement": "Taxas de mercado da região."
+                },
+                "value": "0.08"
+              },
+              "discountRate": {
+                "period": "monthly",
+                "regime": "nominal",
+                "source": {
+                  "state": "pending",
+                  "statement": "Pesquisa de taxas em curso."
+                },
+                "value": "0.009"
+              },
+              "flowsSource": {
+                "ascertainedAt": "2026-11-20",
+                "evidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "state": "declared",
+                "statement": "Contrato de locação vigente."
+              },
+              "horizonMonths": 2,
+              "initialFlow": "-1500.005",
+              "monetaryBasis": {
+                "baseDate": "2026-11-21",
+                "currency": "BRL",
+                "regime": "nominal"
+              },
+              "monthlyFlows": [
+                "3200.10",
+                "3200.10"
+              ]
+            },
             "independentVariables": [
               "area"
             ],
@@ -15987,6 +16114,46 @@
             }
           ],
           "factors": null,
+          "incomeSchedule": {
+            "capitalizationRate": {
+              "period": "annual",
+              "regime": "nominal",
+              "source": {
+                "ascertainedAt": "2026-11-15",
+                "state": "declared",
+                "statement": "Taxas de mercado da região."
+              },
+              "value": "0.08"
+            },
+            "discountRate": {
+              "period": "monthly",
+              "regime": "nominal",
+              "source": {
+                "state": "pending",
+                "statement": "Pesquisa de taxas em curso."
+              },
+              "value": "0.009"
+            },
+            "flowsSource": {
+              "ascertainedAt": "2026-11-20",
+              "evidenceIds": [
+                "00000000-0000-4000-8000-000000000008"
+              ],
+              "state": "declared",
+              "statement": "Contrato de locação vigente."
+            },
+            "horizonMonths": 2,
+            "initialFlow": "-1500.005",
+            "monetaryBasis": {
+              "baseDate": "2026-11-21",
+              "currency": "BRL",
+              "regime": "nominal"
+            },
+            "monthlyFlows": [
+              "3200.10",
+              "3200.10"
+            ]
+          },
           "independentVariables": [
             "area"
           ],
@@ -16333,6 +16500,46 @@
             }
           ],
           "factors": null,
+          "incomeSchedule": {
+            "capitalizationRate": {
+              "period": "annual",
+              "regime": "nominal",
+              "source": {
+                "ascertainedAt": "2026-11-15",
+                "state": "declared",
+                "statement": "Taxas de mercado da região."
+              },
+              "value": "0.08"
+            },
+            "discountRate": {
+              "period": "monthly",
+              "regime": "nominal",
+              "source": {
+                "state": "pending",
+                "statement": "Pesquisa de taxas em curso."
+              },
+              "value": "0.009"
+            },
+            "flowsSource": {
+              "ascertainedAt": "2026-11-20",
+              "evidenceIds": [
+                "00000000-0000-4000-8000-000000000008"
+              ],
+              "state": "declared",
+              "statement": "Contrato de locação vigente."
+            },
+            "horizonMonths": 2,
+            "initialFlow": "-1500.005",
+            "monetaryBasis": {
+              "baseDate": "2026-11-21",
+              "currency": "BRL",
+              "regime": "nominal"
+            },
+            "monthlyFlows": [
+              "3200.10",
+              "3200.10"
+            ]
+          },
           "independentVariables": [
             "area"
           ],
@@ -17089,6 +17296,103 @@
       }
     ],
     "importMapping": null,
+    "incomeSchedule": {
+      "adoptionEligible": false,
+      "contract": {
+        "sha256": "5d4c3781dee4f7379ccdea8775cb23833fae586c31dbf3dd3ee03fe4ad243c0d",
+        "version": "1.0.0"
+      },
+      "horizonMonths": 2,
+      "monetaryBasis": {
+        "baseDate": "2026-11-21",
+        "currency": "BRL",
+        "regime": "nominal"
+      },
+      "pendingPremises": [
+        "discountRate"
+      ],
+      "periods": [
+        {
+          "amount": {
+            "display2": "-1500.01",
+            "exact": "-1500.005"
+          },
+          "discountExponentMonths": 0,
+          "instant": "2026-11-21",
+          "kind": "initial",
+          "month": 0
+        },
+        {
+          "amount": {
+            "display2": "3200.10",
+            "exact": "3200.1"
+          },
+          "discountExponentMonths": 1,
+          "instant": "2026-12-21",
+          "kind": "end_of_month",
+          "month": 1
+        },
+        {
+          "amount": {
+            "display2": "3200.10",
+            "exact": "3200.1"
+          },
+          "discountExponentMonths": 2,
+          "instant": "2027-01-21",
+          "kind": "end_of_month",
+          "month": 2
+        }
+      ],
+      "precision": {
+        "arithmetic": {
+          "sha256": "bdf8550fe0954a0cddd7ad5f81a6e02637cb13349f629c883edf1d8bb816ade3",
+          "version": "1.0.0"
+        },
+        "authoritative": "exact_terminating_decimal",
+        "display": "two_places_midpoint_away_from_zero",
+        "divisionPolicy": "income-rational-8@1.0.0"
+      },
+      "rates": {
+        "capitalization": {
+          "nonpositive": false,
+          "period": "annual",
+          "regime": "nominal",
+          "value": "0.08"
+        },
+        "discount": {
+          "nonpositive": false,
+          "period": "monthly",
+          "regime": "nominal",
+          "value": "0.009"
+        }
+      },
+      "totals": {
+        "initial": {
+          "display2": "-1500.01",
+          "exact": "-1500.005"
+        },
+        "monthly": {
+          "display2": "6400.20",
+          "exact": "6400.2"
+        },
+        "undiscounted": {
+          "display2": "4900.20",
+          "exact": "4900.195"
+        }
+      },
+      "years": [
+        {
+          "complete": false,
+          "firstMonth": 1,
+          "lastMonth": 2,
+          "total": {
+            "display2": "6400.20",
+            "exact": "6400.2"
+          },
+          "year": 1
+        }
+      ]
+    },
     "inspectBackupResult": {
       "manifest": {
         "appVersion": "0.1.0",
@@ -56697,6 +57001,35 @@
               }
             ],
             "factors": null,
+            "incomeSchedule": {
+              "capitalizationRate": {
+                "period": "annual",
+                "regime": "nominal",
+                "source": {
+                  "state": "declared",
+                  "statement": "Taxas de mercado da região."
+                },
+                "value": "0.08"
+              },
+              "flowsSource": {
+                "evidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "state": "declared",
+                "statement": "Contrato de locação vigente."
+              },
+              "horizonMonths": 2,
+              "initialFlow": "-1500.005",
+              "monetaryBasis": {
+                "baseDate": "2026-11-21",
+                "currency": "BRL",
+                "regime": "nominal"
+              },
+              "monthlyFlows": [
+                "3200.10",
+                "3200.10"
+              ]
+            },
             "independentVariables": [
               "area"
             ],
@@ -57025,6 +57358,46 @@
               }
             ],
             "factors": null,
+            "incomeSchedule": {
+              "capitalizationRate": {
+                "period": "annual",
+                "regime": "nominal",
+                "source": {
+                  "ascertainedAt": "2026-11-15",
+                  "state": "declared",
+                  "statement": "Taxas de mercado da região."
+                },
+                "value": "0.08"
+              },
+              "discountRate": {
+                "period": "monthly",
+                "regime": "nominal",
+                "source": {
+                  "state": "pending",
+                  "statement": "Pesquisa de taxas em curso."
+                },
+                "value": "0.009"
+              },
+              "flowsSource": {
+                "ascertainedAt": "2026-11-20",
+                "evidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "state": "declared",
+                "statement": "Contrato de locação vigente."
+              },
+              "horizonMonths": 2,
+              "initialFlow": "-1500.005",
+              "monetaryBasis": {
+                "baseDate": "2026-11-21",
+                "currency": "BRL",
+                "regime": "nominal"
+              },
+              "monthlyFlows": [
+                "3200.10",
+                "3200.10"
+              ]
+            },
             "independentVariables": [
               "area"
             ],
@@ -57816,6 +58189,36 @@
               }
             ],
             "factors": null,
+            "incomeSchedule": {
+              "discountRate": {
+                "period": "monthly",
+                "regime": "nominal",
+                "source": {
+                  "state": "pending",
+                  "statement": "Pesquisa de taxas em curso."
+                },
+                "value": "0.009"
+              },
+              "flowsSource": {
+                "ascertainedAt": "2026-11-20",
+                "evidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "state": "declared",
+                "statement": "Contrato de locação vigente."
+              },
+              "horizonMonths": 2,
+              "initialFlow": "-1500.005",
+              "monetaryBasis": {
+                "baseDate": "2026-11-21",
+                "currency": "BRL",
+                "regime": "nominal"
+              },
+              "monthlyFlows": [
+                "3200.10",
+                "3200.10"
+              ]
+            },
             "independentVariables": [
               "area"
             ],
@@ -58130,6 +58533,46 @@
               }
             ],
             "factors": null,
+            "incomeSchedule": {
+              "capitalizationRate": {
+                "period": "annual",
+                "regime": "nominal",
+                "source": {
+                  "ascertainedAt": "2026-11-15",
+                  "state": "declared",
+                  "statement": "Taxas de mercado da região."
+                },
+                "value": "0.08"
+              },
+              "discountRate": {
+                "period": "monthly",
+                "regime": "nominal",
+                "source": {
+                  "state": "pending",
+                  "statement": "Pesquisa de taxas em curso."
+                },
+                "value": "0.009"
+              },
+              "flowsSource": {
+                "ascertainedAt": "2026-11-20",
+                "evidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "state": "declared",
+                "statement": "Contrato de locação vigente."
+              },
+              "horizonMonths": 2,
+              "initialFlow": "-1500.005",
+              "monetaryBasis": {
+                "baseDate": "2026-11-21",
+                "currency": "BRL",
+                "regime": "nominal"
+              },
+              "monthlyFlows": [
+                "3200.10",
+                "3200.10"
+              ]
+            },
             "independentVariables": [
               "area"
             ],
@@ -58921,6 +59364,1223 @@
               }
             ],
             "factors": null,
+            "independentVariables": [
+              "area"
+            ],
+            "marketDiagnosis": {
+              "recordedAt": "2026-01-01T00:01:00+00:00",
+              "subjectIds": [
+                "00000000-0000-4000-8000-000000000002"
+              ],
+              "text": "Mercado residencial com liquidez regular e demanda estável na Asa Norte."
+            },
+            "methodJustification": "Mercado com dados homogêneos suficientes para inferência.",
+            "modelCoherence": [
+              {
+                "executionId": "00000000-0000-4000-8000-000000000006",
+                "justification": "Sinal e elasticidade da área coerentes com o mercado local.",
+                "resultHash": "0000000000000000000000000000000000000000000000000000000000000004",
+                "variable": "area",
+                "verdict": "coherent"
+              }
+            ],
+            "objective": "Avaliação judicial de imóvel urbano",
+            "purpose": "Determinação de valor de mercado",
+            "requester": {
+              "contact": "pericias@example.com",
+              "identification": "Processo 0000000-00.2026.0.00.0000",
+              "name": "Vara Cível de Exemplo"
+            },
+            "sample": [
+              {
+                "address": "Quadra SQN 210, elemento E-13",
+                "excluded": false,
+                "id": "E-13",
+                "justification": "",
+                "observedLocally": true,
+                "photoEvidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "source": "Imobiliária Modelo 13",
+                "values": {
+                  "area": 120.0,
+                  "unit_price": 8600.0
+                }
+              },
+              {
+                "address": "Quadra SQN 210, elemento E-1",
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-1",
+                "justification": "",
+                "observedLocally": true,
+                "photoEvidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "source": "Imobiliária Modelo 1",
+                "values": {
+                  "area": 60.0,
+                  "unit_price": 6808.0
+                }
+              },
+              {
+                "address": "Quadra SQN 210, elemento E-2",
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-2",
+                "justification": "",
+                "observedLocally": true,
+                "photoEvidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "source": "Imobiliária Modelo 2",
+                "values": {
+                  "area": 65.0,
+                  "unit_price": 6942.0
+                }
+              },
+              {
+                "address": "Quadra SQN 210, elemento E-3",
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-3",
+                "justification": "",
+                "observedLocally": true,
+                "photoEvidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "source": "Imobiliária Modelo 3",
+                "values": {
+                  "area": 70.0,
+                  "unit_price": 7108.0
+                }
+              },
+              {
+                "address": "Quadra SQN 210, elemento E-4",
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-4",
+                "justification": "",
+                "observedLocally": true,
+                "photoEvidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "source": "Imobiliária Modelo 4",
+                "values": {
+                  "area": 75.0,
+                  "unit_price": 7242.0
+                }
+              },
+              {
+                "address": "Quadra SQN 210, elemento E-5",
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-5",
+                "justification": "",
+                "observedLocally": true,
+                "photoEvidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "source": "Imobiliária Modelo 5",
+                "values": {
+                  "area": 80.0,
+                  "unit_price": 7408.0
+                }
+              },
+              {
+                "address": "Quadra SQN 210, elemento E-6",
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-6",
+                "justification": "",
+                "observedLocally": true,
+                "photoEvidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "source": "Imobiliária Modelo 6",
+                "values": {
+                  "area": 85.0,
+                  "unit_price": 7542.0
+                }
+              },
+              {
+                "address": "Quadra SQN 210, elemento E-7",
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-7",
+                "justification": "",
+                "observedLocally": true,
+                "photoEvidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "source": "Imobiliária Modelo 7",
+                "values": {
+                  "area": 90.0,
+                  "unit_price": 7708.0
+                }
+              },
+              {
+                "address": "Quadra SQN 210, elemento E-8",
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-8",
+                "justification": "",
+                "observedLocally": true,
+                "photoEvidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "source": "Imobiliária Modelo 8",
+                "values": {
+                  "area": 95.0,
+                  "unit_price": 7842.0
+                }
+              },
+              {
+                "address": "Quadra SQN 210, elemento E-9",
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-9",
+                "justification": "",
+                "observedLocally": true,
+                "photoEvidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "source": "Imobiliária Modelo 9",
+                "values": {
+                  "area": 100.0,
+                  "unit_price": 8008.0
+                }
+              },
+              {
+                "address": "Quadra SQN 210, elemento E-10",
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-10",
+                "justification": "",
+                "observedLocally": true,
+                "photoEvidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "source": "Imobiliária Modelo 10",
+                "values": {
+                  "area": 105.0,
+                  "unit_price": 8142.0
+                }
+              },
+              {
+                "address": "Quadra SQN 210, elemento E-11",
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-11",
+                "justification": "",
+                "observedLocally": true,
+                "photoEvidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "source": "Imobiliária Modelo 11",
+                "values": {
+                  "area": 110.0,
+                  "unit_price": 8308.0
+                }
+              },
+              {
+                "address": "Quadra SQN 210, elemento E-12",
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-12",
+                "justification": "",
+                "observedLocally": true,
+                "photoEvidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "source": "Imobiliária Modelo 12",
+                "values": {
+                  "area": 115.0,
+                  "unit_price": 8442.0
+                }
+              }
+            ],
+            "sampleImports": [
+              {
+                "mapping": {
+                  "idColumn": "id",
+                  "justificationColumn": null,
+                  "stateColumn": null,
+                  "stateEncoding": "canonical"
+                },
+                "mode": "merge",
+                "proposalHash": "0000000000000000000000000000000000000000000000000000000000000005"
+              }
+            ],
+            "subjects": [
+              {
+                "designation": "Apartamento 302",
+                "dossier": {
+                  "assumptions": "Presume-se regularidade dominial da matrícula.",
+                  "characterization": {
+                    "address": "SQN 210 Bloco A Ap 302, Brasília/DF",
+                    "documentaryDescription": "Apartamento residencial de 87,50 m² privativos.",
+                    "occupation": "Ocupado pelo proprietário",
+                    "physicalDescription": "Três quartos, sala, cozinha, dois banheiros e vaga.",
+                    "registration": "Matrícula 12.345 — 2º Ofício",
+                    "valueOrigins": {
+                      "area": "inspection"
+                    }
+                  },
+                  "inspection": {
+                    "evidenceIds": [
+                      "00000000-0000-4000-8000-000000000008"
+                    ],
+                    "limitations": "Sem acesso à cobertura.",
+                    "performedAt": "2026-11-20",
+                    "reason": "",
+                    "responsible": "Ana Mendes",
+                    "status": "performed"
+                  },
+                  "limitations": "Vistoria visual sem ensaios destrutivos.",
+                  "recordedAt": "2026-01-01T00:04:00+00:00"
+                },
+                "id": "00000000-0000-4000-8000-000000000002",
+                "values": {
+                  "area": 87.5
+                }
+              }
+            ],
+            "title": "Apartamento SQN 210 Asa Norte",
+            "transformations": {
+              "area": "identity"
+            },
+            "variables": [
+              {
+                "key": "area",
+                "label": "Área privativa",
+                "representation": "quantitative",
+                "unit": "m²"
+              }
+            ]
+          },
+          "documentHash": "000000000000000000000000000000000000000000000000000000000000003f",
+          "justification": "Coerência do modelo registrada.",
+          "revision": 4
+        },
+        {
+          "appraisalId": "00000000-0000-4000-8000-000000000003",
+          "createdAt": "2026-01-01T00:21:00+00:00",
+          "document": {
+            "baseDate": "2026-11-21",
+            "baseVariable": "area",
+            "confidenceLevel": 0.8,
+            "dependent": {
+              "key": "unit_price",
+              "label": "Valor unitário",
+              "representation": "quantitative",
+              "unit": "R$/m²"
+            },
+            "dependentCategory": "unit",
+            "dependentTransformation": "identity",
+            "evidence": [
+              {
+                "appraisalId": "00000000-0000-4000-8000-000000000003",
+                "artifact": {
+                  "mediaType": "image/png",
+                  "path": "sha256/0000000000000000000000000000000000000000000000000000000000000003.png",
+                  "sha256": "0000000000000000000000000000000000000000000000000000000000000003",
+                  "sizeBytes": 1
+                },
+                "createdRevision": 3,
+                "id": "00000000-0000-4000-8000-000000000008",
+                "origin": "Vistoria presencial com registro fotográfico",
+                "originalName": "fachada-local.png",
+                "recordedAt": "2026-01-01T00:03:00+00:00",
+                "subjectIds": [
+                  "00000000-0000-4000-8000-000000000002"
+                ]
+              }
+            ],
+            "factors": null,
+            "incomeSchedule": {
+              "capitalizationRate": {
+                "period": "annual",
+                "regime": "nominal",
+                "source": {
+                  "ascertainedAt": "2026-11-15",
+                  "state": "declared",
+                  "statement": "Taxas de mercado da região."
+                },
+                "value": "0.08"
+              },
+              "discountRate": {
+                "period": "monthly",
+                "regime": "nominal",
+                "source": {
+                  "state": "pending",
+                  "statement": "Pesquisa de taxas em curso."
+                },
+                "value": "0.009"
+              },
+              "flowsSource": {
+                "ascertainedAt": "2026-11-20",
+                "evidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "state": "declared",
+                "statement": "Contrato de locação vigente."
+              },
+              "horizonMonths": 2,
+              "initialFlow": "-1500.005",
+              "monetaryBasis": {
+                "baseDate": "2026-11-21",
+                "currency": "BRL",
+                "regime": "nominal"
+              },
+              "monthlyFlows": [
+                "3200.10",
+                "3200.10"
+              ]
+            },
+            "independentVariables": [
+              "area"
+            ],
+            "marketDiagnosis": {
+              "recordedAt": "2026-01-01T00:01:00+00:00",
+              "subjectIds": [
+                "00000000-0000-4000-8000-000000000002"
+              ],
+              "text": "Mercado residencial com liquidez regular e demanda estável na Asa Norte."
+            },
+            "methodJustification": "Mercado com dados homogêneos suficientes para inferência.",
+            "objective": "Avaliação judicial de imóvel urbano",
+            "purpose": "Determinação de valor de mercado",
+            "requester": {
+              "contact": "pericias@example.com",
+              "identification": "Processo 0000000-00.2026.0.00.0000",
+              "name": "Vara Cível de Exemplo"
+            },
+            "sample": [
+              {
+                "address": "Quadra SQN 210, elemento E-13",
+                "excluded": false,
+                "id": "E-13",
+                "justification": "",
+                "observedLocally": true,
+                "photoEvidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "source": "Imobiliária Modelo 13",
+                "values": {
+                  "area": 120.0,
+                  "unit_price": 8600.0
+                }
+              },
+              {
+                "address": "Quadra SQN 210, elemento E-1",
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-1",
+                "justification": "",
+                "observedLocally": true,
+                "photoEvidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "source": "Imobiliária Modelo 1",
+                "values": {
+                  "area": 60.0,
+                  "unit_price": 6808.0
+                }
+              },
+              {
+                "address": "Quadra SQN 210, elemento E-2",
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-2",
+                "justification": "",
+                "observedLocally": true,
+                "photoEvidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "source": "Imobiliária Modelo 2",
+                "values": {
+                  "area": 65.0,
+                  "unit_price": 6942.0
+                }
+              },
+              {
+                "address": "Quadra SQN 210, elemento E-3",
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-3",
+                "justification": "",
+                "observedLocally": true,
+                "photoEvidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "source": "Imobiliária Modelo 3",
+                "values": {
+                  "area": 70.0,
+                  "unit_price": 7108.0
+                }
+              },
+              {
+                "address": "Quadra SQN 210, elemento E-4",
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-4",
+                "justification": "",
+                "observedLocally": true,
+                "photoEvidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "source": "Imobiliária Modelo 4",
+                "values": {
+                  "area": 75.0,
+                  "unit_price": 7242.0
+                }
+              },
+              {
+                "address": "Quadra SQN 210, elemento E-5",
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-5",
+                "justification": "",
+                "observedLocally": true,
+                "photoEvidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "source": "Imobiliária Modelo 5",
+                "values": {
+                  "area": 80.0,
+                  "unit_price": 7408.0
+                }
+              },
+              {
+                "address": "Quadra SQN 210, elemento E-6",
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-6",
+                "justification": "",
+                "observedLocally": true,
+                "photoEvidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "source": "Imobiliária Modelo 6",
+                "values": {
+                  "area": 85.0,
+                  "unit_price": 7542.0
+                }
+              },
+              {
+                "address": "Quadra SQN 210, elemento E-7",
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-7",
+                "justification": "",
+                "observedLocally": true,
+                "photoEvidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "source": "Imobiliária Modelo 7",
+                "values": {
+                  "area": 90.0,
+                  "unit_price": 7708.0
+                }
+              },
+              {
+                "address": "Quadra SQN 210, elemento E-8",
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-8",
+                "justification": "",
+                "observedLocally": true,
+                "photoEvidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "source": "Imobiliária Modelo 8",
+                "values": {
+                  "area": 95.0,
+                  "unit_price": 7842.0
+                }
+              },
+              {
+                "address": "Quadra SQN 210, elemento E-9",
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-9",
+                "justification": "",
+                "observedLocally": true,
+                "photoEvidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "source": "Imobiliária Modelo 9",
+                "values": {
+                  "area": 100.0,
+                  "unit_price": 8008.0
+                }
+              },
+              {
+                "address": "Quadra SQN 210, elemento E-10",
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-10",
+                "justification": "",
+                "observedLocally": true,
+                "photoEvidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "source": "Imobiliária Modelo 10",
+                "values": {
+                  "area": 105.0,
+                  "unit_price": 8142.0
+                }
+              },
+              {
+                "address": "Quadra SQN 210, elemento E-11",
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-11",
+                "justification": "",
+                "observedLocally": true,
+                "photoEvidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "source": "Imobiliária Modelo 11",
+                "values": {
+                  "area": 110.0,
+                  "unit_price": 8308.0
+                }
+              },
+              {
+                "address": "Quadra SQN 210, elemento E-12",
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-12",
+                "justification": "",
+                "observedLocally": true,
+                "photoEvidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "source": "Imobiliária Modelo 12",
+                "values": {
+                  "area": 115.0,
+                  "unit_price": 8442.0
+                }
+              }
+            ],
+            "sampleImports": [
+              {
+                "mapping": {
+                  "idColumn": "id",
+                  "justificationColumn": null,
+                  "stateColumn": null,
+                  "stateEncoding": "canonical"
+                },
+                "mode": "merge",
+                "proposalHash": "0000000000000000000000000000000000000000000000000000000000000005"
+              }
+            ],
+            "subjects": [
+              {
+                "designation": "Apartamento 302",
+                "dossier": {
+                  "assumptions": "Presume-se regularidade dominial da matrícula.",
+                  "characterization": {
+                    "address": "SQN 210 Bloco A Ap 302, Brasília/DF",
+                    "documentaryDescription": "Apartamento residencial de 87,50 m² privativos.",
+                    "occupation": "Ocupado pelo proprietário",
+                    "physicalDescription": "Três quartos, sala, cozinha, dois banheiros e vaga.",
+                    "registration": "Matrícula 12.345 — 2º Ofício",
+                    "valueOrigins": {
+                      "area": "inspection"
+                    }
+                  },
+                  "inspection": {
+                    "evidenceIds": [
+                      "00000000-0000-4000-8000-000000000008"
+                    ],
+                    "limitations": "Sem acesso à cobertura.",
+                    "performedAt": "2026-11-20",
+                    "reason": "",
+                    "responsible": "Ana Mendes",
+                    "status": "performed"
+                  },
+                  "limitations": "Vistoria visual sem ensaios destrutivos.",
+                  "recordedAt": "2026-01-01T00:04:00+00:00"
+                },
+                "id": "00000000-0000-4000-8000-000000000002",
+                "values": {
+                  "area": 87.5
+                }
+              }
+            ],
+            "title": "Apartamento SQN 210 Asa Norte",
+            "transformations": {
+              "area": "identity"
+            },
+            "variables": [
+              {
+                "key": "area",
+                "label": "Área privativa",
+                "representation": "quantitative",
+                "unit": "m²"
+              }
+            ]
+          },
+          "documentHash": "0000000000000000000000000000000000000000000000000000000000000040",
+          "justification": "Registro de vistoria e fotografia da fachada.",
+          "revision": 3
+        },
+        {
+          "appraisalId": "00000000-0000-4000-8000-000000000003",
+          "createdAt": "2026-01-01T00:22:00+00:00",
+          "document": {
+            "baseDate": "2026-11-21",
+            "confidenceLevel": 0.8,
+            "dependent": {
+              "key": "unit_price",
+              "label": "Valor unitário",
+              "representation": "quantitative",
+              "unit": "R$/m²"
+            },
+            "dependentTransformation": "identity",
+            "factors": null,
+            "independentVariables": [
+              "area"
+            ],
+            "marketDiagnosis": {
+              "recordedAt": "2026-01-01T00:01:00+00:00",
+              "subjectIds": [
+                "00000000-0000-4000-8000-000000000002"
+              ],
+              "text": "Mercado residencial com liquidez regular e demanda estável na Asa Norte."
+            },
+            "objective": "Avaliação judicial de imóvel urbano",
+            "purpose": "Determinação de valor de mercado",
+            "requester": {
+              "contact": "pericias@example.com",
+              "identification": "Processo 0000000-00.2026.0.00.0000",
+              "name": "Vara Cível de Exemplo"
+            },
+            "sample": [
+              {
+                "excluded": false,
+                "id": "E-13",
+                "justification": "",
+                "source": "Imobiliária Modelo 13",
+                "values": {
+                  "area": 120.0,
+                  "unit_price": 8600.0
+                }
+              },
+              {
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-1",
+                "justification": "",
+                "source": "Imobiliária Modelo 1",
+                "values": {
+                  "area": 60.0,
+                  "unit_price": 6808.0
+                }
+              },
+              {
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-2",
+                "justification": "",
+                "source": "Imobiliária Modelo 2",
+                "values": {
+                  "area": 65.0,
+                  "unit_price": 6942.0
+                }
+              },
+              {
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-3",
+                "justification": "",
+                "source": "Imobiliária Modelo 3",
+                "values": {
+                  "area": 70.0,
+                  "unit_price": 7108.0
+                }
+              },
+              {
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-4",
+                "justification": "",
+                "source": "Imobiliária Modelo 4",
+                "values": {
+                  "area": 75.0,
+                  "unit_price": 7242.0
+                }
+              },
+              {
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-5",
+                "justification": "",
+                "source": "Imobiliária Modelo 5",
+                "values": {
+                  "area": 80.0,
+                  "unit_price": 7408.0
+                }
+              },
+              {
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-6",
+                "justification": "",
+                "source": "Imobiliária Modelo 6",
+                "values": {
+                  "area": 85.0,
+                  "unit_price": 7542.0
+                }
+              },
+              {
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-7",
+                "justification": "",
+                "source": "Imobiliária Modelo 7",
+                "values": {
+                  "area": 90.0,
+                  "unit_price": 7708.0
+                }
+              },
+              {
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-8",
+                "justification": "",
+                "source": "Imobiliária Modelo 8",
+                "values": {
+                  "area": 95.0,
+                  "unit_price": 7842.0
+                }
+              },
+              {
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-9",
+                "justification": "",
+                "source": "Imobiliária Modelo 9",
+                "values": {
+                  "area": 100.0,
+                  "unit_price": 8008.0
+                }
+              },
+              {
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-10",
+                "justification": "",
+                "source": "Imobiliária Modelo 10",
+                "values": {
+                  "area": 105.0,
+                  "unit_price": 8142.0
+                }
+              },
+              {
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-11",
+                "justification": "",
+                "source": "Imobiliária Modelo 11",
+                "values": {
+                  "area": 110.0,
+                  "unit_price": 8308.0
+                }
+              },
+              {
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-12",
+                "justification": "",
+                "source": "Imobiliária Modelo 12",
+                "values": {
+                  "area": 115.0,
+                  "unit_price": 8442.0
+                }
+              }
+            ],
+            "sampleImports": [
+              {
+                "mapping": {
+                  "idColumn": "id",
+                  "justificationColumn": null,
+                  "stateColumn": null,
+                  "stateEncoding": "canonical"
+                },
+                "mode": "merge",
+                "proposalHash": "0000000000000000000000000000000000000000000000000000000000000005"
+              }
+            ],
+            "subjects": [
+              {
+                "designation": "Apartamento 302",
+                "dossier": {
+                  "assumptions": "Presume-se regularidade dominial da matrícula.",
+                  "characterization": {
+                    "address": "SQN 210 Bloco A Ap 302, Brasília/DF",
+                    "documentaryDescription": "Apartamento residencial de 87,50 m² privativos.",
+                    "occupation": "Ocupado pelo proprietário",
+                    "physicalDescription": "Três quartos, sala, cozinha, dois banheiros e vaga.",
+                    "registration": "Matrícula 12.345 — 2º Ofício"
+                  },
+                  "limitations": "Vistoria visual sem ensaios destrutivos.",
+                  "recordedAt": "2026-01-01T00:01:00+00:00"
+                },
+                "id": "00000000-0000-4000-8000-000000000002",
+                "values": {
+                  "area": 87.5
+                }
+              }
+            ],
+            "title": "Apartamento SQN 210 Asa Norte",
+            "transformations": {
+              "area": "identity"
+            },
+            "variables": [
+              {
+                "key": "area",
+                "label": "Área privativa",
+                "representation": "quantitative",
+                "unit": "m²"
+              }
+            ]
+          },
+          "documentHash": "0000000000000000000000000000000000000000000000000000000000000041",
+          "justification": "Inclusão de elemento amostral adicional para jornada ponta a ponta.",
+          "revision": 2
+        },
+        {
+          "appraisalId": "00000000-0000-4000-8000-000000000003",
+          "createdAt": "2026-01-01T00:00:00+00:00",
+          "document": {
+            "baseDate": "2026-11-21",
+            "confidenceLevel": 0.8,
+            "dependent": {
+              "key": "unit_price",
+              "label": "Valor unitário",
+              "representation": "quantitative",
+              "unit": "R$/m²"
+            },
+            "dependentTransformation": "identity",
+            "factors": null,
+            "independentVariables": [
+              "area"
+            ],
+            "marketDiagnosis": {
+              "recordedAt": "2026-01-01T00:01:00+00:00",
+              "subjectIds": [
+                "00000000-0000-4000-8000-000000000002"
+              ],
+              "text": "Mercado residencial com liquidez regular e demanda estável na Asa Norte."
+            },
+            "objective": "Avaliação judicial de imóvel urbano",
+            "purpose": "Determinação de valor de mercado",
+            "requester": {
+              "contact": "pericias@example.com",
+              "identification": "Processo 0000000-00.2026.0.00.0000",
+              "name": "Vara Cível de Exemplo"
+            },
+            "sample": [
+              {
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-1",
+                "justification": "",
+                "source": "Imobiliária Modelo 1",
+                "values": {
+                  "area": 60.0,
+                  "unit_price": 6808.0
+                }
+              },
+              {
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-2",
+                "justification": "",
+                "source": "Imobiliária Modelo 2",
+                "values": {
+                  "area": 65.0,
+                  "unit_price": 6942.0
+                }
+              },
+              {
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-3",
+                "justification": "",
+                "source": "Imobiliária Modelo 3",
+                "values": {
+                  "area": 70.0,
+                  "unit_price": 7108.0
+                }
+              },
+              {
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-4",
+                "justification": "",
+                "source": "Imobiliária Modelo 4",
+                "values": {
+                  "area": 75.0,
+                  "unit_price": 7242.0
+                }
+              },
+              {
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-5",
+                "justification": "",
+                "source": "Imobiliária Modelo 5",
+                "values": {
+                  "area": 80.0,
+                  "unit_price": 7408.0
+                }
+              },
+              {
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-6",
+                "justification": "",
+                "source": "Imobiliária Modelo 6",
+                "values": {
+                  "area": 85.0,
+                  "unit_price": 7542.0
+                }
+              },
+              {
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-7",
+                "justification": "",
+                "source": "Imobiliária Modelo 7",
+                "values": {
+                  "area": 90.0,
+                  "unit_price": 7708.0
+                }
+              },
+              {
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-8",
+                "justification": "",
+                "source": "Imobiliária Modelo 8",
+                "values": {
+                  "area": 95.0,
+                  "unit_price": 7842.0
+                }
+              },
+              {
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-9",
+                "justification": "",
+                "source": "Imobiliária Modelo 9",
+                "values": {
+                  "area": 100.0,
+                  "unit_price": 8008.0
+                }
+              },
+              {
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-10",
+                "justification": "",
+                "source": "Imobiliária Modelo 10",
+                "values": {
+                  "area": 105.0,
+                  "unit_price": 8142.0
+                }
+              },
+              {
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-11",
+                "justification": "",
+                "source": "Imobiliária Modelo 11",
+                "values": {
+                  "area": 110.0,
+                  "unit_price": 8308.0
+                }
+              },
+              {
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-12",
+                "justification": "",
+                "source": "Imobiliária Modelo 12",
+                "values": {
+                  "area": 115.0,
+                  "unit_price": 8442.0
+                }
+              }
+            ],
+            "subjects": [
+              {
+                "designation": "Apartamento 302",
+                "dossier": {
+                  "assumptions": "Presume-se regularidade dominial da matrícula.",
+                  "characterization": {
+                    "address": "SQN 210 Bloco A Ap 302, Brasília/DF",
+                    "documentaryDescription": "Apartamento residencial de 87,50 m² privativos.",
+                    "occupation": "Ocupado pelo proprietário",
+                    "physicalDescription": "Três quartos, sala, cozinha, dois banheiros e vaga.",
+                    "registration": "Matrícula 12.345 — 2º Ofício"
+                  },
+                  "limitations": "Vistoria visual sem ensaios destrutivos.",
+                  "recordedAt": "2026-01-01T00:01:00+00:00"
+                },
+                "id": "00000000-0000-4000-8000-000000000002",
+                "values": {
+                  "area": 87.5
+                }
+              }
+            ],
+            "title": "Apartamento SQN 210 Asa Norte",
+            "transformations": {
+              "area": "identity"
+            },
+            "variables": [
+              {
+                "key": "area",
+                "label": "Área privativa",
+                "representation": "quantitative",
+                "unit": "m²"
+              }
+            ]
+          },
+          "documentHash": "0000000000000000000000000000000000000000000000000000000000000001",
+          "justification": "Criação da avaliação.",
+          "revision": 1
+        }
+      ],
+      [
+        {
+          "appraisalId": "00000000-0000-4000-8000-000000000003",
+          "createdAt": "2026-01-01T00:20:00+00:00",
+          "document": {
+            "baseDate": "2026-11-21",
+            "baseVariable": "area",
+            "confidenceLevel": 0.8,
+            "dependent": {
+              "key": "unit_price",
+              "label": "Valor unitário",
+              "representation": "quantitative",
+              "unit": "R$/m²"
+            },
+            "dependentCategory": "unit",
+            "dependentTransformation": "identity",
+            "evidence": [
+              {
+                "appraisalId": "00000000-0000-4000-8000-000000000003",
+                "artifact": {
+                  "mediaType": "image/png",
+                  "path": "sha256/0000000000000000000000000000000000000000000000000000000000000003.png",
+                  "sha256": "0000000000000000000000000000000000000000000000000000000000000003",
+                  "sizeBytes": 1
+                },
+                "createdRevision": 3,
+                "id": "00000000-0000-4000-8000-000000000008",
+                "origin": "Vistoria presencial com registro fotográfico",
+                "originalName": "fachada-local.png",
+                "recordedAt": "2026-01-01T00:03:00+00:00",
+                "subjectIds": [
+                  "00000000-0000-4000-8000-000000000002"
+                ]
+              }
+            ],
+            "factors": null,
+            "incomeSchedule": {
+              "capitalizationRate": {
+                "period": "monthly",
+                "regime": "real",
+                "source": {
+                  "ascertainedAt": "2026-11-15",
+                  "state": "pending",
+                  "statement": "Taxas de mercado da região."
+                },
+                "value": "0.08"
+              },
+              "discountRate": {
+                "period": "annual",
+                "regime": "real",
+                "source": {
+                  "state": "declared",
+                  "statement": "Pesquisa de taxas em curso."
+                },
+                "value": "0.009"
+              },
+              "flowsSource": {
+                "ascertainedAt": "2026-11-20",
+                "evidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "state": "pending",
+                "statement": "Contrato de locação vigente."
+              },
+              "horizonMonths": 2,
+              "initialFlow": "-1500.005",
+              "monetaryBasis": {
+                "baseDate": "2026-11-21",
+                "currency": "BRL",
+                "regime": "real"
+              },
+              "monthlyFlows": [
+                "3200.10",
+                "3200.10"
+              ]
+            },
             "independentVariables": [
               "area"
             ],
@@ -59267,6 +60927,46 @@
               }
             ],
             "factors": null,
+            "incomeSchedule": {
+              "capitalizationRate": {
+                "period": "annual",
+                "regime": "nominal",
+                "source": {
+                  "ascertainedAt": "2026-11-15",
+                  "state": "declared",
+                  "statement": "Taxas de mercado da região."
+                },
+                "value": "0.08"
+              },
+              "discountRate": {
+                "period": "monthly",
+                "regime": "nominal",
+                "source": {
+                  "state": "pending",
+                  "statement": "Pesquisa de taxas em curso."
+                },
+                "value": "0.009"
+              },
+              "flowsSource": {
+                "ascertainedAt": "2026-11-20",
+                "evidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "state": "declared",
+                "statement": "Contrato de locação vigente."
+              },
+              "horizonMonths": 2,
+              "initialFlow": "-1500.005",
+              "monetaryBasis": {
+                "baseDate": "2026-11-21",
+                "currency": "BRL",
+                "regime": "nominal"
+              },
+              "monthlyFlows": [
+                "3200.10",
+                "3200.10"
+              ]
+            },
             "independentVariables": [
               "area"
             ],
@@ -60058,6 +61758,46 @@
               }
             ],
             "factors": null,
+            "incomeSchedule": {
+              "capitalizationRate": {
+                "period": "annual",
+                "regime": "nominal",
+                "source": {
+                  "ascertainedAt": "2026-11-15",
+                  "state": "declared",
+                  "statement": "Taxas de mercado da região."
+                },
+                "value": "0.08"
+              },
+              "discountRate": {
+                "period": "monthly",
+                "regime": "nominal",
+                "source": {
+                  "state": "pending",
+                  "statement": "Pesquisa de taxas em curso."
+                },
+                "value": "0.009"
+              },
+              "flowsSource": {
+                "ascertainedAt": "2026-11-20",
+                "evidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "state": "declared",
+                "statement": "Contrato de locação vigente."
+              },
+              "horizonMonths": 2,
+              "initialFlow": "-1500.005",
+              "monetaryBasis": {
+                "baseDate": "2026-11-21",
+                "currency": "BRL",
+                "regime": "nominal"
+              },
+              "monthlyFlows": [
+                "3200.10",
+                "3200.10"
+              ]
+            },
             "independentVariables": [
               "area"
             ],
@@ -60404,6 +62144,46 @@
               }
             ],
             "factors": null,
+            "incomeSchedule": {
+              "capitalizationRate": {
+                "period": "annual",
+                "regime": "nominal",
+                "source": {
+                  "ascertainedAt": "2026-11-15",
+                  "state": "declared",
+                  "statement": "Taxas de mercado da região."
+                },
+                "value": "0.08"
+              },
+              "discountRate": {
+                "period": "monthly",
+                "regime": "nominal",
+                "source": {
+                  "state": "pending",
+                  "statement": "Pesquisa de taxas em curso."
+                },
+                "value": "0.009"
+              },
+              "flowsSource": {
+                "ascertainedAt": "2026-11-20",
+                "evidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "state": "declared",
+                "statement": "Contrato de locação vigente."
+              },
+              "horizonMonths": 2,
+              "initialFlow": "-1500.005",
+              "monetaryBasis": {
+                "baseDate": "2026-11-21",
+                "currency": "BRL",
+                "regime": "nominal"
+              },
+              "monthlyFlows": [
+                "3200.10",
+                "3200.10"
+              ]
+            },
             "independentVariables": [
               "area"
             ],
@@ -61195,6 +62975,46 @@
               }
             ],
             "factors": null,
+            "incomeSchedule": {
+              "capitalizationRate": {
+                "period": "annual",
+                "regime": "nominal",
+                "source": {
+                  "ascertainedAt": "2026-11-15",
+                  "state": "declared",
+                  "statement": "Taxas de mercado da região."
+                },
+                "value": "0.08"
+              },
+              "discountRate": {
+                "period": "monthly",
+                "regime": "nominal",
+                "source": {
+                  "state": "pending",
+                  "statement": "Pesquisa de taxas em curso."
+                },
+                "value": "0.009"
+              },
+              "flowsSource": {
+                "ascertainedAt": "2026-11-20",
+                "evidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "state": "declared",
+                "statement": "Contrato de locação vigente."
+              },
+              "horizonMonths": 2,
+              "initialFlow": "-1500.005",
+              "monetaryBasis": {
+                "baseDate": "2026-11-21",
+                "currency": "BRL",
+                "regime": "nominal"
+              },
+              "monthlyFlows": [
+                "3200.10",
+                "3200.10"
+              ]
+            },
             "independentVariables": [
               "area"
             ],
@@ -61541,6 +63361,46 @@
               }
             ],
             "factors": null,
+            "incomeSchedule": {
+              "capitalizationRate": {
+                "period": "annual",
+                "regime": "nominal",
+                "source": {
+                  "ascertainedAt": "2026-11-15",
+                  "state": "declared",
+                  "statement": "Taxas de mercado da região."
+                },
+                "value": "0.08"
+              },
+              "discountRate": {
+                "period": "monthly",
+                "regime": "nominal",
+                "source": {
+                  "state": "pending",
+                  "statement": "Pesquisa de taxas em curso."
+                },
+                "value": "0.009"
+              },
+              "flowsSource": {
+                "ascertainedAt": "2026-11-20",
+                "evidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "state": "declared",
+                "statement": "Contrato de locação vigente."
+              },
+              "horizonMonths": 2,
+              "initialFlow": "-1500.005",
+              "monetaryBasis": {
+                "baseDate": "2026-11-21",
+                "currency": "BRL",
+                "regime": "nominal"
+              },
+              "monthlyFlows": [
+                "3200.10",
+                "3200.10"
+              ]
+            },
             "independentVariables": [
               "area"
             ],
@@ -62332,6 +64192,46 @@
               }
             ],
             "factors": null,
+            "incomeSchedule": {
+              "capitalizationRate": {
+                "period": "annual",
+                "regime": "nominal",
+                "source": {
+                  "ascertainedAt": "2026-11-15",
+                  "state": "declared",
+                  "statement": "Taxas de mercado da região."
+                },
+                "value": "0.08"
+              },
+              "discountRate": {
+                "period": "monthly",
+                "regime": "nominal",
+                "source": {
+                  "state": "pending",
+                  "statement": "Pesquisa de taxas em curso."
+                },
+                "value": "0.009"
+              },
+              "flowsSource": {
+                "ascertainedAt": "2026-11-20",
+                "evidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "state": "declared",
+                "statement": "Contrato de locação vigente."
+              },
+              "horizonMonths": 2,
+              "initialFlow": "-1500.005",
+              "monetaryBasis": {
+                "baseDate": "2026-11-21",
+                "currency": "BRL",
+                "regime": "nominal"
+              },
+              "monthlyFlows": [
+                "3200.10",
+                "3200.10"
+              ]
+            },
             "independentVariables": [
               "area"
             ],
@@ -62675,6 +64575,35 @@
               }
             ],
             "factors": null,
+            "incomeSchedule": {
+              "capitalizationRate": {
+                "period": "annual",
+                "regime": "nominal",
+                "source": {
+                  "state": "declared",
+                  "statement": "Taxas de mercado da região."
+                },
+                "value": "0.08"
+              },
+              "flowsSource": {
+                "evidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "state": "declared",
+                "statement": "Contrato de locação vigente."
+              },
+              "horizonMonths": 2,
+              "initialFlow": "-1500.005",
+              "monetaryBasis": {
+                "baseDate": "2026-11-21",
+                "currency": "BRL",
+                "regime": "nominal"
+              },
+              "monthlyFlows": [
+                "3200.10",
+                "3200.10"
+              ]
+            },
             "independentVariables": [
               "area"
             ],
@@ -63005,6 +64934,36 @@
               }
             ],
             "factors": null,
+            "incomeSchedule": {
+              "discountRate": {
+                "period": "monthly",
+                "regime": "nominal",
+                "source": {
+                  "state": "pending",
+                  "statement": "Pesquisa de taxas em curso."
+                },
+                "value": "0.009"
+              },
+              "flowsSource": {
+                "ascertainedAt": "2026-11-20",
+                "evidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "state": "declared",
+                "statement": "Contrato de locação vigente."
+              },
+              "horizonMonths": 2,
+              "initialFlow": "-1500.005",
+              "monetaryBasis": {
+                "baseDate": "2026-11-21",
+                "currency": "BRL",
+                "regime": "nominal"
+              },
+              "monthlyFlows": [
+                "3200.10",
+                "3200.10"
+              ]
+            },
             "independentVariables": [
               "area"
             ],
@@ -63321,6 +65280,391 @@
               }
             ],
             "factors": null,
+            "independentVariables": [
+              "area"
+            ],
+            "marketDiagnosis": {
+              "recordedAt": "2026-01-01T00:01:00+00:00",
+              "subjectIds": [
+                "00000000-0000-4000-8000-000000000002"
+              ],
+              "text": "Mercado residencial com liquidez regular e demanda estável na Asa Norte."
+            },
+            "methodJustification": "Mercado com dados homogêneos suficientes para inferência.",
+            "modelCoherence": [
+              {
+                "executionId": "00000000-0000-4000-8000-000000000006",
+                "justification": "Sinal e elasticidade da área coerentes com o mercado local.",
+                "resultHash": "0000000000000000000000000000000000000000000000000000000000000004",
+                "variable": "area",
+                "verdict": "coherent"
+              }
+            ],
+            "objective": "Avaliação judicial de imóvel urbano",
+            "purpose": "Determinação de valor de mercado",
+            "requester": {
+              "contact": "pericias@example.com",
+              "identification": "Processo 0000000-00.2026.0.00.0000",
+              "name": "Vara Cível de Exemplo"
+            },
+            "sample": [
+              {
+                "address": "Quadra SQN 210, elemento E-13",
+                "excluded": false,
+                "id": "E-13",
+                "justification": "",
+                "observedLocally": true,
+                "photoEvidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "source": "Imobiliária Modelo 13",
+                "values": {
+                  "area": 120.0,
+                  "unit_price": 8600.0
+                }
+              },
+              {
+                "address": "Quadra SQN 210, elemento E-1",
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-1",
+                "justification": "",
+                "observedLocally": true,
+                "photoEvidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "source": "Imobiliária Modelo 1",
+                "values": {
+                  "area": 60.0,
+                  "unit_price": 6808.0
+                }
+              },
+              {
+                "address": "Quadra SQN 210, elemento E-2",
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-2",
+                "justification": "",
+                "observedLocally": true,
+                "photoEvidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "source": "Imobiliária Modelo 2",
+                "values": {
+                  "area": 65.0,
+                  "unit_price": 6942.0
+                }
+              },
+              {
+                "address": "Quadra SQN 210, elemento E-3",
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-3",
+                "justification": "",
+                "observedLocally": true,
+                "photoEvidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "source": "Imobiliária Modelo 3",
+                "values": {
+                  "area": 70.0,
+                  "unit_price": 7108.0
+                }
+              },
+              {
+                "address": "Quadra SQN 210, elemento E-4",
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-4",
+                "justification": "",
+                "observedLocally": true,
+                "photoEvidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "source": "Imobiliária Modelo 4",
+                "values": {
+                  "area": 75.0,
+                  "unit_price": 7242.0
+                }
+              },
+              {
+                "address": "Quadra SQN 210, elemento E-5",
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-5",
+                "justification": "",
+                "observedLocally": true,
+                "photoEvidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "source": "Imobiliária Modelo 5",
+                "values": {
+                  "area": 80.0,
+                  "unit_price": 7408.0
+                }
+              },
+              {
+                "address": "Quadra SQN 210, elemento E-6",
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-6",
+                "justification": "",
+                "observedLocally": true,
+                "photoEvidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "source": "Imobiliária Modelo 6",
+                "values": {
+                  "area": 85.0,
+                  "unit_price": 7542.0
+                }
+              },
+              {
+                "address": "Quadra SQN 210, elemento E-7",
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-7",
+                "justification": "",
+                "observedLocally": true,
+                "photoEvidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "source": "Imobiliária Modelo 7",
+                "values": {
+                  "area": 90.0,
+                  "unit_price": 7708.0
+                }
+              },
+              {
+                "address": "Quadra SQN 210, elemento E-8",
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-8",
+                "justification": "",
+                "observedLocally": true,
+                "photoEvidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "source": "Imobiliária Modelo 8",
+                "values": {
+                  "area": 95.0,
+                  "unit_price": 7842.0
+                }
+              },
+              {
+                "address": "Quadra SQN 210, elemento E-9",
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-9",
+                "justification": "",
+                "observedLocally": true,
+                "photoEvidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "source": "Imobiliária Modelo 9",
+                "values": {
+                  "area": 100.0,
+                  "unit_price": 8008.0
+                }
+              },
+              {
+                "address": "Quadra SQN 210, elemento E-10",
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-10",
+                "justification": "",
+                "observedLocally": true,
+                "photoEvidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "source": "Imobiliária Modelo 10",
+                "values": {
+                  "area": 105.0,
+                  "unit_price": 8142.0
+                }
+              },
+              {
+                "address": "Quadra SQN 210, elemento E-11",
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-11",
+                "justification": "",
+                "observedLocally": true,
+                "photoEvidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "source": "Imobiliária Modelo 11",
+                "values": {
+                  "area": 110.0,
+                  "unit_price": 8308.0
+                }
+              },
+              {
+                "address": "Quadra SQN 210, elemento E-12",
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer",
+                "excluded": false,
+                "id": "E-12",
+                "justification": "",
+                "observedLocally": true,
+                "photoEvidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "source": "Imobiliária Modelo 12",
+                "values": {
+                  "area": 115.0,
+                  "unit_price": 8442.0
+                }
+              }
+            ],
+            "sampleImports": [
+              {
+                "mapping": {
+                  "idColumn": "id",
+                  "justificationColumn": null,
+                  "stateColumn": null,
+                  "stateEncoding": "canonical"
+                },
+                "mode": "merge",
+                "proposalHash": "0000000000000000000000000000000000000000000000000000000000000005"
+              }
+            ],
+            "subjects": [
+              {
+                "designation": "Apartamento 302",
+                "dossier": {
+                  "assumptions": "Presume-se regularidade dominial da matrícula.",
+                  "characterization": {
+                    "address": "SQN 210 Bloco A Ap 302, Brasília/DF",
+                    "documentaryDescription": "Apartamento residencial de 87,50 m² privativos.",
+                    "occupation": "Ocupado pelo proprietário",
+                    "physicalDescription": "Três quartos, sala, cozinha, dois banheiros e vaga.",
+                    "registration": "Matrícula 12.345 — 2º Ofício",
+                    "valueOrigins": {
+                      "area": "inspection"
+                    }
+                  },
+                  "inspection": {
+                    "evidenceIds": [],
+                    "limitations": "Caracterização baseada apenas na documentação.",
+                    "reason": "Acesso ao imóvel negado pelo ocupante.",
+                    "responsible": "Ana Mendes",
+                    "status": "not_performed"
+                  },
+                  "limitations": "Vistoria visual sem ensaios destrutivos.",
+                  "recordedAt": "2026-01-01T00:04:00+00:00"
+                },
+                "id": "00000000-0000-4000-8000-000000000002",
+                "values": {
+                  "area": 87.5
+                }
+              }
+            ],
+            "title": "Apartamento SQN 210 Asa Norte",
+            "transformations": {
+              "area": "identity"
+            },
+            "variables": [
+              {
+                "key": "area",
+                "label": "Área privativa",
+                "representation": "quantitative",
+                "unit": "m²"
+              }
+            ]
+          },
+          "documentHash": "000000000000000000000000000000000000000000000000000000000000003f",
+          "justification": "Coerência do modelo registrada.",
+          "revision": 4
+        }
+      ],
+      [
+        {
+          "appraisalId": "00000000-0000-4000-8000-000000000003",
+          "createdAt": "2026-01-01T00:20:00+00:00",
+          "document": {
+            "baseDate": "2026-11-21",
+            "baseVariable": "area",
+            "confidenceLevel": 0.8,
+            "dependent": {
+              "key": "unit_price",
+              "label": "Valor unitário",
+              "representation": "quantitative",
+              "unit": "R$/m²"
+            },
+            "dependentCategory": "unit",
+            "dependentTransformation": "identity",
+            "evidence": [
+              {
+                "appraisalId": "00000000-0000-4000-8000-000000000003",
+                "artifact": {
+                  "mediaType": "image/png",
+                  "path": "sha256/0000000000000000000000000000000000000000000000000000000000000003.png",
+                  "sha256": "0000000000000000000000000000000000000000000000000000000000000003",
+                  "sizeBytes": 1
+                },
+                "createdRevision": 3,
+                "id": "00000000-0000-4000-8000-000000000008",
+                "origin": "Vistoria presencial com registro fotográfico",
+                "originalName": "fachada-local.png",
+                "recordedAt": "2026-01-01T00:03:00+00:00",
+                "subjectIds": [
+                  "00000000-0000-4000-8000-000000000002"
+                ]
+              }
+            ],
+            "factors": null,
+            "incomeSchedule": {
+              "capitalizationRate": {
+                "period": "monthly",
+                "regime": "real",
+                "source": {
+                  "ascertainedAt": "2026-11-15",
+                  "state": "pending",
+                  "statement": "Taxas de mercado da região."
+                },
+                "value": "0.08"
+              },
+              "discountRate": {
+                "period": "annual",
+                "regime": "real",
+                "source": {
+                  "state": "declared",
+                  "statement": "Pesquisa de taxas em curso."
+                },
+                "value": "0.009"
+              },
+              "flowsSource": {
+                "ascertainedAt": "2026-11-20",
+                "evidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "state": "pending",
+                "statement": "Contrato de locação vigente."
+              },
+              "horizonMonths": 2,
+              "initialFlow": "-1500.005",
+              "monetaryBasis": {
+                "baseDate": "2026-11-21",
+                "currency": "BRL",
+                "regime": "real"
+              },
+              "monthlyFlows": [
+                "3200.10",
+                "3200.10"
+              ]
+            },
             "independentVariables": [
               "area"
             ],
@@ -63666,6 +66010,46 @@
               }
             ],
             "factors": null,
+            "incomeSchedule": {
+              "capitalizationRate": {
+                "period": "annual",
+                "regime": "nominal",
+                "source": {
+                  "ascertainedAt": "2026-11-15",
+                  "state": "declared",
+                  "statement": "Taxas de mercado da região."
+                },
+                "value": "0.08"
+              },
+              "discountRate": {
+                "period": "monthly",
+                "regime": "nominal",
+                "source": {
+                  "state": "pending",
+                  "statement": "Pesquisa de taxas em curso."
+                },
+                "value": "0.009"
+              },
+              "flowsSource": {
+                "ascertainedAt": "2026-11-20",
+                "evidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "state": "declared",
+                "statement": "Contrato de locação vigente."
+              },
+              "horizonMonths": 2,
+              "initialFlow": "-1500.005",
+              "monetaryBasis": {
+                "baseDate": "2026-11-21",
+                "currency": "BRL",
+                "regime": "nominal"
+              },
+              "monthlyFlows": [
+                "3200.10",
+                "3200.10"
+              ]
+            },
             "independentVariables": [
               "area"
             ],
@@ -64011,6 +66395,46 @@
               }
             ],
             "factors": null,
+            "incomeSchedule": {
+              "capitalizationRate": {
+                "period": "annual",
+                "regime": "nominal",
+                "source": {
+                  "ascertainedAt": "2026-11-15",
+                  "state": "declared",
+                  "statement": "Taxas de mercado da região."
+                },
+                "value": "0.08"
+              },
+              "discountRate": {
+                "period": "monthly",
+                "regime": "nominal",
+                "source": {
+                  "state": "pending",
+                  "statement": "Pesquisa de taxas em curso."
+                },
+                "value": "0.009"
+              },
+              "flowsSource": {
+                "ascertainedAt": "2026-11-20",
+                "evidenceIds": [
+                  "00000000-0000-4000-8000-000000000008"
+                ],
+                "state": "declared",
+                "statement": "Contrato de locação vigente."
+              },
+              "horizonMonths": 2,
+              "initialFlow": "-1500.005",
+              "monetaryBasis": {
+                "baseDate": "2026-11-21",
+                "currency": "BRL",
+                "regime": "nominal"
+              },
+              "monthlyFlows": [
+                "3200.10",
+                "3200.10"
+              ]
+            },
             "independentVariables": [
               "area"
             ],
@@ -64320,6 +66744,192 @@
           "revision": 4
         }
       ]
+    ],
+    "incomeSchedule": [
+      {
+        "adoptionEligible": false,
+        "contract": {
+          "sha256": "5d4c3781dee4f7379ccdea8775cb23833fae586c31dbf3dd3ee03fe4ad243c0d",
+          "version": "1.0.0"
+        },
+        "horizonMonths": 2,
+        "monetaryBasis": {
+          "baseDate": "2026-11-21",
+          "currency": "BRL",
+          "regime": "nominal"
+        },
+        "pendingPremises": [
+          "discountRate"
+        ],
+        "periods": [
+          {
+            "amount": {
+              "display2": "-1500.01",
+              "exact": "-1500.005"
+            },
+            "discountExponentMonths": 0,
+            "instant": "2026-11-21",
+            "kind": "initial",
+            "month": 0
+          },
+          {
+            "amount": {
+              "display2": "3200.10",
+              "exact": "3200.1"
+            },
+            "discountExponentMonths": 1,
+            "instant": "2026-12-21",
+            "kind": "end_of_month",
+            "month": 1
+          },
+          {
+            "amount": {
+              "display2": "3200.10",
+              "exact": "3200.1"
+            },
+            "discountExponentMonths": 2,
+            "instant": "2027-01-21",
+            "kind": "end_of_month",
+            "month": 2
+          }
+        ],
+        "precision": {
+          "arithmetic": {
+            "sha256": "bdf8550fe0954a0cddd7ad5f81a6e02637cb13349f629c883edf1d8bb816ade3",
+            "version": "1.0.0"
+          },
+          "authoritative": "exact_terminating_decimal",
+          "display": "two_places_midpoint_away_from_zero",
+          "divisionPolicy": "income-rational-8@1.0.0"
+        },
+        "rates": {
+          "capitalization": null,
+          "discount": null
+        },
+        "totals": {
+          "initial": {
+            "display2": "-1500.01",
+            "exact": "-1500.005"
+          },
+          "monthly": {
+            "display2": "6400.20",
+            "exact": "6400.2"
+          },
+          "undiscounted": {
+            "display2": "4900.20",
+            "exact": "4900.195"
+          }
+        },
+        "years": [
+          {
+            "complete": false,
+            "firstMonth": 1,
+            "lastMonth": 2,
+            "total": {
+              "display2": "6400.20",
+              "exact": "6400.2"
+            },
+            "year": 1
+          }
+        ]
+      },
+      {
+        "adoptionEligible": false,
+        "contract": {
+          "sha256": "5d4c3781dee4f7379ccdea8775cb23833fae586c31dbf3dd3ee03fe4ad243c0d",
+          "version": "1.0.0"
+        },
+        "horizonMonths": 2,
+        "monetaryBasis": {
+          "baseDate": "2026-11-21",
+          "currency": "BRL",
+          "regime": "real"
+        },
+        "pendingPremises": [
+          "discountRate"
+        ],
+        "periods": [
+          {
+            "amount": {
+              "display2": "-1500.01",
+              "exact": "-1500.005"
+            },
+            "discountExponentMonths": 0,
+            "instant": "2026-11-21",
+            "kind": "end_of_month",
+            "month": 0
+          },
+          {
+            "amount": {
+              "display2": "3200.10",
+              "exact": "3200.1"
+            },
+            "discountExponentMonths": 1,
+            "instant": "2026-12-21",
+            "kind": "end_of_month",
+            "month": 1
+          },
+          {
+            "amount": {
+              "display2": "3200.10",
+              "exact": "3200.1"
+            },
+            "discountExponentMonths": 2,
+            "instant": "2027-01-21",
+            "kind": "end_of_month",
+            "month": 2
+          }
+        ],
+        "precision": {
+          "arithmetic": {
+            "sha256": "bdf8550fe0954a0cddd7ad5f81a6e02637cb13349f629c883edf1d8bb816ade3",
+            "version": "1.0.0"
+          },
+          "authoritative": "exact_terminating_decimal",
+          "display": "two_places_midpoint_away_from_zero",
+          "divisionPolicy": "income-rational-8@1.0.0"
+        },
+        "rates": {
+          "capitalization": {
+            "nonpositive": false,
+            "period": "monthly",
+            "regime": "real",
+            "value": "0.08"
+          },
+          "discount": {
+            "nonpositive": false,
+            "period": "annual",
+            "regime": "real",
+            "value": "0.009"
+          }
+        },
+        "totals": {
+          "initial": {
+            "display2": "-1500.01",
+            "exact": "-1500.005"
+          },
+          "monthly": {
+            "display2": "6400.20",
+            "exact": "6400.2"
+          },
+          "undiscounted": {
+            "display2": "4900.20",
+            "exact": "4900.195"
+          }
+        },
+        "years": [
+          {
+            "complete": false,
+            "firstMonth": 1,
+            "lastMonth": 2,
+            "total": {
+              "display2": "6400.20",
+              "exact": "6400.2"
+            },
+            "year": 1
+          }
+        ]
+      }
     ],
     "inspectBackupResult": [
       {
