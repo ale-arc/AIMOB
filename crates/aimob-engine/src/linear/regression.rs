@@ -452,6 +452,7 @@ pub fn fit_linear_regression(request: &RegressionRequest) -> Result<RegressionRe
         fitted_transformed: fitted_trans,
         influence: &influence,
         has_residual_variance,
+        screening,
     };
 
     // Diagnostics

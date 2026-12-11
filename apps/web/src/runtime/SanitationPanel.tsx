@@ -10,7 +10,12 @@ import {
 import { formatNumeric } from './numeric-format';
 import { ElementScatter } from './ElementScatter';
 import { ExclusionDialog } from './ExclusionDialog';
-import { isStale, suggestedJustification, type ElementDecision } from './sanitation';
+import {
+  isStale,
+  studentizedGuides,
+  suggestedJustification,
+  type ElementDecision,
+} from './sanitation';
 
 const format = (value: number | null | undefined, digits = 4) => formatNumeric(value ?? null, digits);
 const percent = (value: number | null | undefined) =>
@@ -289,10 +294,7 @@ export function SanitationPanel({
             x: point.fitted,
             y: point.studentized_internal ?? point.residual,
           }))}
-          guides={[
-            { kind: 'horizontal', y: plots.studentized_band.high, label: '+2' },
-            { kind: 'horizontal', y: plots.studentized_band.low, label: '−2' },
-          ]}
+          guides={studentizedGuides(plots.studentized_band)}
           {...chartProps}
         />
         {plots.normal_qq.length > 0 ? (

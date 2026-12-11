@@ -19,14 +19,23 @@ pub fn reproduce(document: &Document, composition: &Composition) -> Result<Repro
             "A data-base da composição do custo deve ser a data-base do caso.",
         ));
     }
+    check_evidence(document, composition.evidence_ids())?;
+    composition.reproduce().map_err(|error| CoreError::invalid(error.to_string()))
+}
+
+/// Recusa a declaração do custo que cita evidência de fora do caso.
+pub(crate) fn check_evidence<'a>(
+    document: &Document,
+    mut ids: impl Iterator<Item = &'a String>,
+) -> Result<()> {
     let evidence: BTreeSet<String> =
         document.evidence.iter().map(|item| item.id.to_string()).collect();
-    if composition.evidence_ids().any(|id| !evidence.contains(id)) {
+    if ids.any(|id| !evidence.contains(id)) {
         return Err(CoreError::invalid(
             "Uma declaração do custo cita evidência que não está neste caso.",
         ));
     }
-    composition.reproduce().map_err(|error| CoreError::invalid(error.to_string()))
+    Ok(())
 }
 
 /// Valida a composição do documento, quando houver, antes de gravar a revisão.

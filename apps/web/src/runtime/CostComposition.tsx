@@ -243,7 +243,7 @@ function SourceFields({
   );
 }
 
-function BudgetFields({
+export function BudgetFields({
   component,
   sources,
   evidence,

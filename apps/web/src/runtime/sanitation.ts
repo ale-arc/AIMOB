@@ -15,6 +15,15 @@ export interface ElementDecision {
   origin?: SanitationOrigin | undefined;
 }
 
+/** Linhas da faixa do resíduo studentizado, rotuladas pelo limiar efetivo que o motor publica. */
+export function studentizedGuides(band: { readonly low: number; readonly high: number }) {
+  const label = (value: number) => value.toLocaleString('pt-BR', { maximumFractionDigits: 4 });
+  return [
+    { kind: 'horizontal', y: band.high, label: `+${label(band.high)}` },
+    { kind: 'horizontal', y: band.low, label: `−${label(Math.abs(band.low))}` },
+  ] as const;
+}
+
 export function nonWhitespaceLength(text: string): number {
   return [...text].filter(character => !/\s/u.test(character)).length;
 }
