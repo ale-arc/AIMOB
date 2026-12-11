@@ -46,11 +46,11 @@ export function RecordedDecisions({
           <table aria-label="Decisões e base para adoção">
             <thead>
               <tr>
-                <th>Avaliando</th>
-                <th>Valor adotado</th>
-                <th>Estimativa</th>
-                <th>Campo de arbítrio</th>
-                <th>Justificativa</th>
+                <th scope="col">Avaliando</th>
+                <th scope="col">Valor adotado</th>
+                <th scope="col">Estimativa</th>
+                <th scope="col">Campo de arbítrio</th>
+                <th scope="col">Justificativa</th>
               </tr>
             </thead>
             <tbody>

@@ -121,7 +121,7 @@ export function SampleImport({document,editable,onPrepare,onConfirm,onReadWorkbo
       <p>Depois das decisões apresentadas: {preview.after.active} ativos · {preview.after.excluded} excluídos · {preview.after.preserved} preservados · {preview.after.unresolved} estados desconhecidos.</p>
       {!reviewed&&<p className="runtime-notice">Atualize a prévia para conferir as contagens das decisões escolhidas.</p>}
       <p>Novos: {preview.newIds.length} · Alterados: {preview.changedIds.length} · Removidos nesta revisão: {preview.removedIds.join(', ')||'nenhum'}.</p>
-      <div className="runtime-table-wrap"><table><thead><tr><th>Linha / ID</th><th>Dados importados</th><th>Decisão local</th><th>Estado importado</th><th>Decisão da importação</th></tr></thead><tbody>{preview.rows.map(row=>{
+      <div className="runtime-table-wrap"><table><thead><tr><th scope="col">Linha / ID</th><th scope="col">Dados importados</th><th scope="col">Decisão local</th><th scope="col">Estado importado</th><th scope="col">Decisão da importação</th></tr></thead><tbody>{preview.rows.map(row=>{
         const id=row.incoming.id;const stateDecision=(row.conflict||row.missingOriginalReason)&&!row.issue;const duplicateOf=row.duplicateOf??null;
         return <tr key={id}>
         <td>{row.line} / {id} · {newIds.has(id)?'Novo':changedIds.has(id)?'Alterado':'Existente'}</td>

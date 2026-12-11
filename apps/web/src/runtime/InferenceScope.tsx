@@ -228,14 +228,14 @@ function SerialScopeEditor({
             <table aria-label="Posições seriais declaradas">
               <thead>
                 <tr>
-                  <th>Elemento ativo</th>
-                  <th>Posição na chave declarada</th>
+                  <th scope="col">Elemento ativo</th>
+                  <th scope="col">Posição na chave declarada</th>
                 </tr>
               </thead>
               <tbody>
                 {activeIds.map(id => (
                   <tr key={id}>
-                    <th>{id}</th>
+                    <th scope="row">{id}</th>
                     <td>
                       <input
                         aria-label={`Posição serial de ${id}`}

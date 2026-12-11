@@ -35,7 +35,7 @@ export function ColumnMappingEditor({document,table,draft,disabled,confirmed,onC
   return <section aria-label="Mapeamento das colunas"><h3>Mapeamento das colunas</h3>
     <p className="runtime-notice">{notices[draft.source]}</p>
     {draft.source==='profile'&&<button disabled={disabled} onClick={onForget}>Esquecer mapeamento memorizado</button>}
-    <div className="runtime-table-wrap"><table><thead><tr><th>Coluna</th><th>Primeiros valores</th><th>Destino</th><th>Unidade declarada</th></tr></thead><tbody>
+    <div className="runtime-table-wrap"><table><thead><tr><th scope="col">Coluna</th><th scope="col">Primeiros valores</th><th scope="col">Destino</th><th scope="col">Unidade declarada</th></tr></thead><tbody>
       {table.headers.map((header,index)=>{const entry=draft.columns[header];const unit=defaultUnit(document,entry?.target??'');return <tr key={header}>
         <td>{header}{entry?.hint&&<p><small>{entry.hint}</small></p>}</td>
         <td>{table.rows.slice(0,PREVIEW_ROWS).map(row=>row[index]).filter(Boolean).join(' · ')}</td>
