@@ -8,6 +8,9 @@ import { spawn, spawnSync } from 'node:child_process';
 // Cada caso sobe bun e git; sob carga (pre-push com outras worktrees compilando) os 5 s padrão
 // estouram. Vale também para `bun test scripts/agents` sem o --timeout do script test.
 setDefaultTimeout(30000);
+// Um gate inteiro sobe uma dezena de processos bun. Com os testes do gate simultâneos num runner
+// Windows de poucos núcleos, cada um levou até 66 s (CI da main em dac8652c); 30 s estouravam.
+const GATE_TIMEOUT = 120000;
 // Dentro de um hook o Git exporta GIT_DIR e afins; o git das fixtures não pode herdá-los,
 // ou passa a agir sobre o repositório real. Os scripts testados recebem o ambiente herdado
 // de propósito: assim a suíte, rodando pelo pre-push, também cobre esse cenário.
@@ -38,7 +41,7 @@ if (process.argv[2] === ${JSON.stringify(failingGate)}) {
   return root;
 }
 function run(root, script, args = []) {
-  return spawnSync(process.execPath, [join(root, 'scripts/agents', script), ...args], { cwd: root, encoding: 'utf8', timeout: 30000 });
+  return spawnSync(process.execPath, [join(root, 'scripts/agents', script), ...args], { cwd: root, encoding: 'utf8', timeout: GATE_TIMEOUT - 5000 });
 }
 // Versão assíncrona para os testes do gate, que rodam ao mesmo tempo (`test.concurrent`): cada um
 // sobe uma dezena de processos bun e passa quase todo o tempo esperando por eles.
@@ -48,7 +51,7 @@ function runGate(root, args = []) {
     const output = { stdout: '', stderr: '' };
     child.stdout.on('data', chunk => (output.stdout += chunk));
     child.stderr.on('data', chunk => (output.stderr += chunk));
-    const timer = setTimeout(() => child.kill(), 30000);
+    const timer = setTimeout(() => child.kill(), GATE_TIMEOUT - 5000);
     child.on('close', status => {
       clearTimeout(timer);
       done({ status, ...output });
@@ -81,7 +84,7 @@ test.concurrent('sem Git, o gate roda o version:check e as duas trilhas completa
   assert.deepEqual(only(steps, rustLane), rustLane);
   assert.equal(steps.length, 1 + jsLane.length + rustLane.length);
   assert.match(result.stdout, /Escopo: gate completo \(sem diff/);
-});
+}, GATE_TIMEOUT);
 test.concurrent('falha numa trilha interrompe só ela, preserva o código de saída e mostra a saída do passo', async () => {
   const root = fixture('js:typecheck');
   const result = await runGate(root, ['--e2e']);
@@ -91,14 +94,14 @@ test.concurrent('falha numa trilha interrompe só ela, preserva o código de sa�
   assert.deepEqual(only(steps, rustLane), rustLane);
   assert.equal(steps.includes('test:e2e'), false);
   assert.match(result.stdout, /saída de js:typecheck/);
-});
+}, GATE_TIMEOUT);
 for (const [failing, expected] of [['version:check', ['version:check']], ['contracts:build', ['version:check', 'contracts:build']]]) {
   test.concurrent(`falha em ${failing} não inicia as trilhas`, async () => {
     const root = fixture(failing);
     const result = await runGate(root);
     assert.equal(result.status, 7, result.stderr);
     assert.deepEqual(trace(root), expected);
-  });
+  }, GATE_TIMEOUT);
 }
 // Repositório com origin/main no commit inicial e as mudanças dadas por cima, sem commit.
 function scopedFixture(changes) {
@@ -127,21 +130,21 @@ for (const [title, changes, args, expected] of [
     assert.equal(result.status, 0, result.stderr);
     if (expected) assert.deepEqual(trace(root), expected);
     else assert.deepEqual(trace(root).sort(), ['version:check', ...jsLane, ...rustLane].sort());
-  });
+  }, GATE_TIMEOUT);
 }
 test.concurrent('gate inclui o build de release e o teste de fumaça só quando pedidos, depois das trilhas', async () => {
   const root = fixture();
   const result = await runGate(root, ['--e2e', '--release']);
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(trace(root).slice(-2), ['rust:build', 'test:e2e']);
-});
+}, GATE_TIMEOUT);
 test.concurrent('gate recusa opção desconhecida sem executar nada', async () => {
   const root = fixture();
   const result = await runGate(root, ['--e2', 'x']);
   assert.equal(result.status, 1);
   assert.match(result.stderr, /Opção desconhecida: --e2 x/);
   assert.equal(existsSync(join(root, 'trace.txt')), false);
-});
+}, GATE_TIMEOUT);
 function git(root, args) {
   const result = spawnSync('git', args, { cwd: root, encoding: 'utf8', env: fixtureGitEnv });
   assert.equal(result.status, 0, result.stderr);
@@ -179,7 +182,7 @@ test('hook opcional executa o gate e remove somente o arquivo instalado, conserv
   assert.equal(existsSync(join(hooks, 'pre-push')), false);
   assert.equal(readFileSync(join(hooks, 'pre-commit'), 'utf8'), '# outro hook\n');
   assert.equal(git(root, ['config', 'core.hooksPath']), 'custom hooks');
-});
+}, GATE_TIMEOUT);
 test('instalação e remoção recusam sobrescrever um pre-push de outra origem', () => {
   const root = fixture();
   git(root, ['init', '-q']);
