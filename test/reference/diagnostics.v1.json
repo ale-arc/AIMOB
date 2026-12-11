@@ -188,6 +188,10 @@
       "normality_bands": {
         "total": 6,
         "bands": {
+          "0": {
+            "limit": 1.0,
+            "count": 6
+          },
           "1": {
             "limit": 1.64,
             "count": 6

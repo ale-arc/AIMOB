@@ -1193,6 +1193,42 @@ async fn full_offline_journey_through_backup_and_clean_directory_restore() {
         }))
         .expect("cost composition"),
     );
+    let foundation_items = [1, 2, 3].map(|item| {
+        json!({"item": item, "state": "declared", "proposedGrade": 2, "componentIds": ["casa"],
+            "statement": "Julgamento sobre o escopo completo."})
+    });
+    doc.cost_depreciation = Some(
+        serde_json::from_value(json!({
+            "treatments": [{
+                "id": "t-casa", "componentIds": ["casa"],
+                "memory": {
+                    "homogeneity": {"state": "not_applicable", "statement": "Componente único."},
+                    "cause": {"state": "declared", "statement": "Desgaste físico.",
+                        "evidenceIds": [evidence_id]},
+                    "inspection": {"state": "declared", "statement": "Vistoria da fachada."},
+                    "age": {"state": "declared", "value": "20", "unit": "years",
+                        "statement": "Habite-se de 2006."},
+                    "usefulLife": {"state": "not_applicable",
+                        "statement": "O coeficiente documentado não usa vida útil."},
+                    "condition": {"state": "declared", "statement": "Reparos simples."},
+                    "hypotheses": {"state": "declared", "statement": "Sem obsolescência."},
+                    "basis": {"state": "declared", "statement": "Memória técnica anexa."}
+                },
+                "approach": {"method": "documented_coefficient",
+                    "residual": {"amount": {"state": "declared", "value": "26800"},
+                        "basis": {"state": "declared", "statement": "Parcela preservada medida."}},
+                    "coefficient": {"kind": "loss_rate", "amount": {"state": "declared", "value": "0.2"},
+                        "source": {"state": "declared", "statement": "Tabela documentada."}}}
+            }],
+            "recompositions": [],
+            "foundation": {
+                "items": foundation_items,
+                "completeReport": {"state": "declared", "statement": "Laudo completo."},
+                "nonFramingReview": {"state": "not_applicable", "statement": "Enquadrado."}
+            }
+        }))
+        .expect("cost depreciation"),
+    );
     wire.command(
         "update_appraisal",
         json!({
@@ -1280,6 +1316,22 @@ async fn full_offline_journey_through_backup_and_clean_directory_restore() {
     assert!(!reproduction.adoption_eligible);
     wire.record_probed("costReproduction", &reproduction);
     assert!(ops::cost_reproduction(&state, &appraisal_id, 2).await.is_err());
+    wire.command(
+        "cost_reedition",
+        json!({ "appraisalId": appraisal_id, "revision": 3 }),
+        "costReedition",
+    );
+    let reedition = ops::cost_reedition(&state, &appraisal_id, 3).await.expect("cost reedition");
+    // À mão: D = 226800 − 26800 = 200000; P = 0,2 × D = 40000; CB = 186800.
+    assert_eq!(reedition.total.as_ref().expect("total").exact, "186800");
+    assert!(!reedition.adoption_eligible);
+    wire.record_probed("costReedition", &reedition);
+    let (repair_composition, repair_depreciation) = analytical_cost();
+    wire.add_variants(
+        "costReedition",
+        &repair_depreciation.reedit(&repair_composition).expect("analytical reedition"),
+    );
+    assert!(ops::cost_reedition(&state, &appraisal_id, 2).await.is_err());
     let import_request: aimob_core::cost_import::ImportRequest = serde_json::from_value(json!({
         "kind": "budget", "locale": "pt_br",
         "rows": [["Código", "Serviço", "Descrição", "Unid", "Custo"],
@@ -1502,6 +1554,9 @@ async fn full_offline_journey_through_backup_and_clean_directory_restore() {
         wire.add_variants("history", &verified(vec![revision]));
     }
     for variant in with_budget_cost(&revisions) {
+        wire.add_variants("history", &verified(vec![variant]));
+    }
+    for variant in with_analytical_depreciation(&revisions) {
         wire.add_variants("history", &verified(vec![variant]));
     }
     // The incident is the core's own item for a revision diverging from its seal, listed beside
@@ -1910,6 +1965,105 @@ fn with_budget_cost(
             variant
         })
         .collect()
+}
+
+/// A budget composition depreciated by the analytical path with a pending inclusion and a
+/// pending repair price: the shapes the CUB journey does not show (recomposition budget,
+/// analytical detail, pending data). Wire samples only; the engine validates them.
+fn analytical_cost()
+-> (aimob_core::cost_composition::Composition, aimob_core::cost_depreciation::Depreciation) {
+    let declared = json!({"state": "declared", "statement": "Levantamento."});
+    let line = |service: &str, quantity: &str| {
+        json!([{"id": "l1", "serviceKey": service, "quantity": quantity,
+            "quantityBasis": declared, "unit": "m2", "sourceId": "tabela", "rowId": service}])
+    };
+    let row = |service: &str, unit_cost: serde_json::Value| {
+        json!({"id": service, "serviceKey": service, "code": "1", "description": service,
+            "unit": "m2", "unitCost": unit_cost})
+    };
+    let composition = json!({
+        "currency": "BRL", "baseDate": "2026-11-21",
+        "sources": [{
+            "id": "tabela", "title": "Tabela sintética", "issuer": "Emissor sintético",
+            "publication": "DEMO 2026-10", "competence": "2026-10",
+            "dateStatement": "Competência mensal.", "region": {"state": "RS"},
+            "chargeRegime": declared, "conditionsOfUse": "Teste.",
+            "data": {"kind": "budget", "rows": [
+                row("muro", json!({"state": "declared", "value": "120"})),
+                row("reboco", json!({"state": "pending", "reason": "Preço ausente."}))
+            ]},
+            "coverage": []
+        }],
+        "components": [{"method": "budget", "id": "muro", "designation": "Muro",
+            "scopeKeys": ["muro"], "lines": line("muro", "100"),
+            "incidence": {"state": "not_applicable", "statement": "Preço com incidências."},
+            "coverage": []}]
+    });
+    let pending = json!({"state": "pending", "statement": "A conferir."});
+    let depreciation = json!({
+        "treatments": [{
+            "id": "t-muro", "componentIds": ["muro"],
+            "memory": {"homogeneity": {"state": "not_applicable", "statement": "Único."},
+                "cause": declared, "inspection": declared,
+                "age": {"state": "pending", "statement": "Idade a apurar."},
+                "usefulLife": {"state": "declared", "value": "40", "unit": "years",
+                    "statement": "Vida útil de referência."},
+                "condition": declared, "hypotheses": declared, "basis": declared},
+            "approach": {"method": "analytical", "recompositionIds": ["reparo"],
+                "inclusion": {"state": "pending", "statement": "Conciliação a fazer."},
+                "scopeMap": [{"recompositionId": "reparo", "reproductionScopeKeys": ["muro"],
+                    "basis": pending}]}
+        }],
+        "recompositions": [{"id": "reparo", "designation": "Reboco do muro",
+            "scopeKeys": ["reboco"], "lines": line("reboco", "50"),
+            "incidence": {"state": "declared", "rates": [{"role": "bdi", "base": "direct",
+                "term": {"state": "pending", "coverageKey": "bdi", "statement": "BDI a compor."}}]},
+            "coverage": [{"key": "bdi", "treatment": "pending", "statement": "BDI a conferir."}]}],
+        "foundation": {
+            "items": [
+                {"item": 1, "state": "not_met", "componentIds": ["muro"], "statement": "Sem orçamento detalhado."},
+                {"item": 2, "state": "not_applicable", "componentIds": ["muro"], "statement": "Sem BDI."},
+                {"item": 3, "state": "pending", "componentIds": [], "statement": "Aguardando reparo."}
+            ],
+            "completeReport": pending,
+            "nonFramingReview": pending
+        }
+    });
+    (
+        serde_json::from_value(composition).expect("budget composition"),
+        serde_json::from_value(depreciation).expect("analytical depreciation"),
+    )
+}
+
+/// The analytical depreciation (with each recomposition incidence) and a coefficient with
+/// pending residual and rate, as document fields. Wire samples only.
+fn with_analytical_depreciation(
+    history: &[aimob_core::AppraisalRevision],
+) -> Vec<aimob_core::AppraisalRevision> {
+    let mut revision = history
+        .iter()
+        .find(|revision| revision.document.cost_depreciation.is_some())
+        .expect("revision with depreciation")
+        .clone();
+    let mut pending = revision.clone();
+    let (composition, depreciation) = analytical_cost();
+    revision.document.cost_composition = Some(composition);
+    revision.document.cost_depreciation = Some(depreciation);
+    let mut coefficient = serde_json::to_value(&pending.document.cost_depreciation).expect("dep");
+    let absent = json!({"state": "pending", "reason": "A apurar."});
+    coefficient["treatments"][0]["approach"]["residual"]["amount"] = absent.clone();
+    coefficient["treatments"][0]["approach"]["coefficient"]["amount"] = absent;
+    pending.document.cost_depreciation = serde_json::from_value(coefficient).expect("pending");
+    let mut variants = vec![revision.clone(), pending];
+    for state in ["not_applicable", "pending"] {
+        let mut other = revision.clone();
+        let mut value = serde_json::to_value(&other.document.cost_depreciation).expect("dep");
+        value["recompositions"][0]["incidence"] =
+            json!({"state": state, "statement": "Incidência da recomposição."});
+        other.document.cost_depreciation = serde_json::from_value(value).expect("incidence");
+        variants.push(other);
+    }
+    variants
 }
 
 const FAKE_PDF: &[u8] = b"%PDF-1.7\n1 0 obj << >> endobj\ntrailer\n%%EOF\n";
