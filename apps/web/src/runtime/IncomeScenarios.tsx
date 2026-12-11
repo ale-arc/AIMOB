@@ -450,7 +450,7 @@ const shown = (value: { amount: string; display2?: string | undefined }) =>
   formatExact(value.display2 ?? value.amount);
 
 function difference(value: ScenarioDifference | undefined) {
-  if (!value) return '—';
+  if (!value) return 'Não se aplica: é o próprio cenário base';
   const sign = value.sign === null ? ' (sinal não sustentado)' : '';
   return `${shown(value)} ± ${formatExact(value.absoluteErrorBound)}${sign}`;
 }
@@ -487,8 +487,8 @@ export function IncomeScenariosView({ report }: { report: IncomeScenarioReport }
               </th>
               <td>{published(scenario.value)}</td>
               <td>{difference(scenario.differenceFromBase)}</td>
-              <td>{scenario.changedPremises.join(', ') || '—'}</td>
-              <td>{scenario.refusals.join(', ') || '—'}</td>
+              <td>{scenario.changedPremises.join(', ') || 'Nenhuma: são as premissas do base'}</td>
+              <td>{scenario.refusals.join(', ') || 'Nenhuma'}</td>
             </tr>
           ))}
         </tbody>
