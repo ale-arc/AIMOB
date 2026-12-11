@@ -3,11 +3,11 @@
 - Status: Proposed
 - Data: 2026-12-11
 - Issue: [#63](https://github.com/ale-arc/AIMOB/issues/63)
-- Substitui em parte: [ADR 0044](0044-pdf-do-laudo-por-conversor-local.md) (itens 2 e 3; e o item 1 do adendo de PDF/A, se ele entrar pelo [#52](https://github.com/ale-arc/AIMOB/pull/52))
+- Substitui em parte: [ADR 0044](0044-pdf-do-laudo-por-conversor-local.md) (itens 2 e 3)
 
 ## Contexto
 
-Pela [ADR 0044](0044-pdf-do-laudo-por-conversor-local.md), o PDF do laudo é derivado do DOCX por um conversor já instalado na máquina do avaliador, o Microsoft Word ou o LibreOffice. O PR [#52](https://github.com/ale-arc/AIMOB/pull/52), ainda aberto, estende esse caminho ao PDF/A e à validação pelo veraPDF, num adendo à mesma ADR. Isso traz três custos:
+Pela [ADR 0044](0044-pdf-do-laudo-por-conversor-local.md), o PDF do laudo é derivado do DOCX por um conversor já instalado na máquina do avaliador, o Microsoft Word ou o LibreOffice. O PR [#52](https://github.com/ale-arc/AIMOB/pull/52) estendia esse caminho ao PDF/A, com adaptadores próprios no Word e no LibreOffice, e foi fechado em favor desta ADR. Isso traz três custos:
 
 - **Sem conversor, não há PDF.** A máquina sem Word nem LibreOffice fica só com o DOCX. Com só o Word, o máximo é PDF/A-1b, e não o PDF/A-2b que a [ADR 0036](0036-fronteira-documental-rust-e-adapters-externos.md) pede.
 - **Mesma entrada, resultados diferentes.** O resultado depende do programa e da versão instalados. O PDF muda de uma máquina para outra, e por isso a ADR 0044 registra o conversor em cada PDF.
@@ -45,7 +45,7 @@ As alternativas consideradas:
 4. **Layout próprio, restrito ao vocabulário da montagem.** Título, campos rotulados, seções, parágrafos com quebra de linha, tabelas com borda que quebram entre páginas repetindo o cabeçalho, figuras com legenda e rodapé "página / total". O título de seção fica sempre na mesma página que o bloco seguinte. Palavra mais larga que a coluna é quebrada. O layout não promete paridade visual com o DOCX aberto no Word: promete o mesmo conteúdo, na mesma ordem.
 5. **Fontes embutidas e abertas.** A família é a Carlito (SIL OFL 1.1), que tem as mesmas métricas da Calibri usada no DOCX. Regular e negrito ficam embutidas no binário, com o texto da licença distribuído junto. Nenhuma fonte do sistema entra no PDF.
 6. **O que sai.** Saem a porta `PdfConverter`, os adaptadores do Word e do LibreOffice, a detecção de conversores e a geração de PDF/A por conversor. A interface deixa de explicar a falta de conversor: o PDF fica sempre disponível.
-7. **O que fica da ADR 0044 e do adendo do #52.** Ficam a tabela `report_pdfs`, o armazenamento endereçado por conteúdo, o backup e a validação pelo veraPDF instalado. O veraPDF passa a validar o PDF do motor e continua sendo evidência externa opcional: sem ele, o resultado é `não validado`. O executor de processo limitado fica só para o veraPDF.
+7. **O que fica da ADR 0044.** Ficam a tabela `report_pdfs`, o armazenamento endereçado por conteúdo e o backup. A validação pelo veraPDF instalado ([#48](https://github.com/ale-arc/AIMOB/issues/48)) passa a validar o PDF do motor e será evidência externa opcional: sem ela, o resultado é `não validado`. O executor de processo limitado só continua se essa validação o usar.
 8. **PDFs já gerados continuam válidos.** As linhas de `report_pdfs` geradas por conversor continuam legíveis e rotuladas com o conversor e a versão que tiverem. O PDF novo registra o renderizador como `aimob-engine` com a versão do layout. O renderizador entra na identidade do registro, como o conversor entrava.
 9. **Dependências.** `krilla` e `skrifa` com versão fixa, no `aimob-engine`. Precisam de ajuste no `deny.toml`: o `base64` 0.22 seria uma terceira versão no grafo, e o `miniz_oxide` 0.8, que já vem pelo Tauri, passa a vir também pelo `png` do krilla.
 
@@ -56,4 +56,4 @@ As alternativas consideradas:
 - O binário cresce cerca de 4 MB, contando as duas fontes.
 - A tipografia é a do nosso layout, não a do Word. Não há hifenização nem justificação, e a largura do texto é medida pelos avanços da fonte, sem kerning.
 - O layout passa a ser código nosso, com testes próprios: quebra de página da tabela, título junto do bloco seguinte, palavra longa e paginação.
-- Itens da ADR 0044 superados: 2 (conversor já instalado) e 3 (processo externo limitado, que fica só para o veraPDF). Do adendo do #52, se entrar, fica superado o item 1 (geração de PDF/A pelos conversores). Os demais continuam valendo.
+- Itens da ADR 0044 superados: 2 (conversor já instalado) e 3 (processo externo limitado, que só fica se o veraPDF o usar). Os demais continuam valendo.
