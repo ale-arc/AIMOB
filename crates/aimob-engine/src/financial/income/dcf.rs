@@ -511,7 +511,11 @@ impl Dcf {
 
 impl DiscountRateView {
     /// A taxa como declarada e suas equivalentes efetivas mensal e anual.
-    pub(super) fn of(rate: &DiscountRate, declared: Decimal, growth: &MonthlyGrowth) -> Result<Self> {
+    pub(super) fn of(
+        rate: &DiscountRate,
+        declared: Decimal,
+        growth: &MonthlyGrowth,
+    ) -> Result<Self> {
         let effective = |interval: Interval| numeric::publish(&interval, Kind::Rate);
         Ok(Self {
             declared: DeclaredRate {

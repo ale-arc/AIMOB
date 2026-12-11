@@ -151,12 +151,14 @@ fn zero_and_negative_land_values_stay_visible_and_refuse_adoption() {
 #[test]
 fn annual_rate_is_bracketed_and_a_long_horizon_stays_within_the_bit_budget() {
     let mut input = q2();
-    input["discountRate"] = json!({"value":"0.12","period":"annual","regime":"real","source":declared()});
+    input["discountRate"] =
+        json!({"value":"0.12","period":"annual","regime":"real","source":declared()});
     input["horizonMonths"] = json!(1200);
     input["acquisitionCharges"][1]["month"] = json!(1200);
-    input["acquisitionCharges"].as_array_mut().unwrap().push(
-        json!({"id":"meio","month":600,"coefficient":"0.0123456789","source":pending()}),
-    );
+    input["acquisitionCharges"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({"id":"meio","month":600,"coefficient":"0.0123456789","source":pending()}));
     // Pior caso do orçamento de bits: desembolso em todos os meses, receita no último e residual
     // capitalizado a taxa que não termina.
     input["project"]["products"][0]["totalQuantity"] = json!("3");
@@ -201,7 +203,9 @@ fn nonpositive_discount_rate_needs_its_own_justification_and_refuses_adoption() 
     input["discountRate"]["nonpositiveJustification"] = pending();
     let result = wire(&input);
     assert!(refusals(&result).contains(&"nonpositive_discount_rate"));
-    assert!(result["pendingPremises"].as_array().unwrap().contains(&json!("discountRateJustification")));
+    assert!(
+        result["pendingPremises"].as_array().unwrap().contains(&json!("discountRateJustification"))
+    );
 }
 
 #[test]

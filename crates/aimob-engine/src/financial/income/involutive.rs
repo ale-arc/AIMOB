@@ -20,9 +20,7 @@
 //! Diferenças em relação à origem: catálogo de cenários, natureza econômica, adoção e envelope de
 //! execução do servidor são da R5 (#46); vendas e desembolsos são listas com o mês, em vez de um
 //! cronograma com uma entrada por mês; as fontes citam evidências do caso, conferidas no núcleo.
-use super::dcf::{
-    self, DcfPrecision, DiscountRateView, ExitExpense, Refusal, ResidualLine,
-};
+use super::dcf::{self, DcfPrecision, DiscountRateView, ExitExpense, Refusal, ResidualLine};
 use super::dcf_numeric::{self as numeric, Discounter, Fraction, Interval, Kind, Published, Sign};
 use super::schedule::{self, Amount, PeriodKind};
 use super::{
@@ -320,9 +318,8 @@ impl Involutive {
         if let Some(justification) = &rate.nonpositive_justification {
             named.push(("discountRateJustification".into(), justification));
         }
-        named.extend(
-            self.project.products.iter().map(|p| (format!("product:{}", p.id), &p.source)),
-        );
+        named
+            .extend(self.project.products.iter().map(|p| (format!("product:{}", p.id), &p.source)));
         named.extend(self.project.budgets.iter().map(|b| (format!("budget:{}", b.id), &b.source)));
         named.extend(self.sales.iter().map(|s| (format!("sale:{}", s.id), &s.source)));
         named.extend(self.payments.iter().map(|p| (format!("payment:{}", p.id), &p.source)));
