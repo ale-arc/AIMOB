@@ -188,17 +188,13 @@ pub fn effective_profiles(frozen: &FrozenCalculation) -> Result<EffectiveProfile
         && frozen.input.get("mean_interval_contract").is_some()
     {
         // O IC80 de fatores (#47) lê o perfil que a homogeneização selou no próprio resultado.
-        let wire = frozen.recognized.clone().into_wire();
-        aimob_engine::normative::resolve_reference(
-            &wire["homogenizationEvidence"]["normativeComponents"]["profile"],
-            None,
-        )
-        .map_err(CoreError::integrity)?
+        // A referência é lida no próprio wire, sem cloná-lo (#62).
+        let reference = frozen.recognized.factor_mean_interval_profile().unwrap_or(&Value::Null);
+        aimob_engine::normative::resolve_reference(reference, None).map_err(CoreError::integrity)?
     } else if frozen.execution.method == ExecutionMethod::Factors {
         // O pedido de fatores traz a referência do perfil (com o padrão do motor quando omitida)
         // e, se personalizado, o próprio documento.
-        let request: aimob_engine::factors::FactorTreatmentRequest =
-            serde_json::from_value(frozen.input.clone())?;
+        let request = aimob_engine::factors::FactorTreatmentRequest::deserialize(&frozen.input)?;
         let version = request.profile["profileVersion"].as_str().unwrap_or_default();
         aimob_engine::normative::resolve(request.profile_document.as_ref(), version)
             .map_err(CoreError::integrity)?
