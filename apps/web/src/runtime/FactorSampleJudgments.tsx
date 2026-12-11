@@ -356,7 +356,8 @@ function Reintroduction(props: FormProps & { acts: readonly FactorSampleActFact[
     enabled: !!element,
   });
   const row = appraisal.document.sample.find(item => item.id === element && item.excluded);
-  const revisions = history.data ?? [];
+  // Só a revisão conferida tem documento para servir de referência; o incidente fica de fora.
+  const revisions = (history.data ?? []).filter(item => item.kind === 'verified');
   const excludedIn = (revision: number) =>
     revisions
       .find(item => item.revision === revision)

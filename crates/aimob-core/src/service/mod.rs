@@ -12,9 +12,9 @@ use crate::{
     import_mappings::{self, MappingProfile},
     model_behavior,
     models::{
-        Appraisal, AppraisalDeletionImpact, AppraisalListItem, AppraisalRevision,
-        AttachEvidenceInput, Decision, Execution, FramingReview, FrozenCalculation, LocalProfile,
-        LocalProfileInput, NewExecutionRecord, Report,
+        Appraisal, AppraisalDeletionImpact, AppraisalHistoryItem, AppraisalListItem,
+        AppraisalRevision, AttachEvidenceInput, Decision, Execution, FramingReview,
+        FrozenCalculation, LocalProfile, LocalProfileInput, NewExecutionRecord, Report,
     },
     ports::{AppraisalStore, BlobStore},
     report_requirements::{Readiness, ReportModality},

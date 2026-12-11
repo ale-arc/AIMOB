@@ -1,6 +1,7 @@
 use aimob_core::models::{ExecutionMethod, ExecutionStatus};
 use aimob_core::{
-    AppraisalListItem, BACKUP_FORMAT_VERSION, DecisionInput, FramingReviewInput, LocalProfileInput,
+    AppraisalHistoryItem, AppraisalListItem, AppraisalRevision, BACKUP_FORMAT_VERSION,
+    DecisionInput, FramingReviewInput, LocalProfileInput,
     backup::BackupEntryKind,
     domain::Document,
     dossier::{Inspection, InspectionStatus},
@@ -1569,19 +1570,35 @@ async fn full_offline_journey_through_backup_and_clean_directory_restore() {
     let history = ops::list_appraisal_history(&state, &appraisal_id).await.expect("history");
     wire.command("list_appraisal_history", json!({ "appraisalId": appraisal_id }), "history");
     wire.record_probed("history", &history);
-    wire.add_variants("history", &without_inspection(&history));
-    for revision in with_other_closings(&history) {
-        wire.add_variants("history", &vec![revision]);
+    let revisions: Vec<AppraisalRevision> =
+        history.iter().filter_map(AppraisalHistoryItem::verified).cloned().collect();
+    assert_eq!(revisions.len(), history.len(), "the journey never tampers with a revision");
+    let verified = |revisions: Vec<AppraisalRevision>| -> Vec<AppraisalHistoryItem> {
+        revisions
+            .into_iter()
+            .map(|revision| AppraisalHistoryItem::Verified(Box::new(revision)))
+            .collect()
+    };
+    wire.add_variants("history", &verified(without_inspection(&revisions)));
+    for revision in with_other_closings(&revisions) {
+        wire.add_variants("history", &verified(vec![revision]));
     }
-    for variant in with_budget_cost(&history) {
-        wire.add_variants("history", &vec![variant]);
+    for variant in with_budget_cost(&revisions) {
+        wire.add_variants("history", &verified(vec![variant]));
     }
-    for revision in with_other_scenario_families(&history) {
-        wire.add_variants("history", &vec![revision]);
+    for revision in with_other_scenario_families(&revisions) {
+        wire.add_variants("history", &verified(vec![revision]));
     }
-    for variant in with_analytical_depreciation(&history) {
-        wire.add_variants("history", &vec![variant]);
+    for variant in with_analytical_depreciation(&revisions) {
+        wire.add_variants("history", &verified(vec![variant]));
     }
+    // The incident is the core's own item for a revision diverging from its seal, listed beside
+    // the verified ones (#74). Incident first: the probe reads the first element of a list.
+    let incident = AppraisalHistoryItem::IntegrityIncident {
+        revision: 1,
+        reason: "Integridade da revisão 1 divergente do selo.".into(),
+    };
+    wire.add_variants("history", &vec![incident, history[0].clone()]);
     // Lists reuse the single-record schemas; only the model-search run adds a shape of its own.
     let listed_runs = ops::list_executions(&state, &appraisal_id).await.expect("executions");
     wire.command("list_executions", json!({ "appraisalId": appraisal_id }), "executions");

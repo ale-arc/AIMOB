@@ -48,7 +48,7 @@ import {
   type AdoptionBasis,
   type ConclusionState,
   type AppraisalDeletionImpact,
-  type AppraisalRevision,
+  type AppraisalHistoryItem,
   type CreateFactorSourceInput,
   type DecisionInput,
   type DecisionRecord,
@@ -178,7 +178,7 @@ export class TauriClient implements AimobClient {
     return this.callVoid('delete_appraisal', { appraisalId });
   }
 
-  listAppraisalHistory(appraisalId: string): Promise<AppraisalRevision[]> {
+  listAppraisalHistory(appraisalId: string): Promise<AppraisalHistoryItem[]> {
     return this.call('list_appraisal_history', { appraisalId });
   }
 
