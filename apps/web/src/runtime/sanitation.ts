@@ -17,7 +17,7 @@ export interface ElementDecision {
 
 /** Linhas da faixa do resíduo studentizado, rotuladas pelo limiar efetivo que o motor publica. */
 export function studentizedGuides(band: { readonly low: number; readonly high: number }) {
-  const label = (value: number) => value.toLocaleString('pt-BR', { maximumFractionDigits: 4 });
+  const label = (value: number) => formatNumeric(value, 4);
   return [
     { kind: 'horizontal', y: band.high, label: `+${label(band.high)}` },
     { kind: 'horizontal', y: band.low, label: `−${label(Math.abs(band.low))}` },
