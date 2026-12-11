@@ -1,9 +1,9 @@
 import { afterEach, test } from 'bun:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve, sep } from 'node:path';
+import { runSync, subprocessTest } from '../testing/subprocess.mjs';
 import { bumpVersion, checkVersions, MIRRORS, readWorkspaceVersion } from './version.mjs';
 
 const script = resolve(import.meta.dir, 'version.mjs');
@@ -80,7 +80,7 @@ function fixture(versions = {}, tauriConf = { productName: 'AIMOB' }) {
 }
 
 function run(root, args) {
-  return spawnSync(process.execPath, [script, ...args], { cwd: root, encoding: 'utf8', timeout: 30000 });
+  return runSync(process.execPath, [script, ...args], { cwd: root });
 }
 
 afterEach(() => {
@@ -98,7 +98,7 @@ test('espelhos iguais à fonte não acusam divergência', () => {
   assert.deepEqual(checkVersions(fixture()), []);
 });
 
-test('tauri.conf.json com version própria reprova: o instalador deixaria de herdar a fonte', () => {
+subprocessTest('tauri.conf.json com version própria reprova: o instalador deixaria de herdar a fonte', () => {
   const root = fixture({}, { productName: 'AIMOB', version: '0.1.0' });
   assert.deepEqual(checkVersions(root), [
     { file: 'apps/desktop/src-tauri/tauri.conf.json', expected: '0.1.0', actual: '0.1.0' },
@@ -106,7 +106,7 @@ test('tauri.conf.json com version própria reprova: o instalador deixaria de her
   assert.equal(run(root, ['check']).status, 1);
 });
 
-test('package.json divergente é apontado com o arquivo e as duas versões', () => {
+subprocessTest('package.json divergente é apontado com o arquivo e as duas versões', () => {
   const root = fixture({ 'apps/web/package.json': '0.2.0' });
   assert.deepEqual(checkVersions(root), [
     { file: 'apps/web/package.json', expected: '0.1.0', actual: '0.2.0' },
@@ -117,7 +117,7 @@ test('package.json divergente é apontado com o arquivo e as duas versões', () 
   assert.match(result.stderr, /0\.2\.0/);
 });
 
-test('check passa quando tudo concorda', () => {
+subprocessTest('check passa quando tudo concorda', () => {
   const result = run(fixture(), ['check']);
   assert.equal(result.status, 0, result.stderr);
 });
@@ -141,7 +141,7 @@ test('bump atualiza a fonte, os lockfiles e todos os espelhos de uma vez', () =>
   assert.equal(web, packageJson('1.2.3'));
 });
 
-test('bump recusa versão fora do SemVer simples e não toca em nada', () => {
+subprocessTest('bump recusa versão fora do SemVer simples e não toca em nada', () => {
   const root = fixture();
   for (const invalid of ['1.2', 'v1.2.3', '2026-12-10', '1.2.3+abc', '01.2.3']) {
     const result = run(root, ['bump', invalid]);
@@ -151,14 +151,14 @@ test('bump recusa versão fora do SemVer simples e não toca em nada', () => {
   assert.equal(readWorkspaceVersion(root), '0.1.0');
 });
 
-test('bump aceita pré-lançamento SemVer', () => {
+subprocessTest('bump aceita pré-lançamento SemVer', () => {
   const root = fixture();
   const result = run(root, ['bump', '0.2.0-rc.1']);
   assert.equal(result.status, 0, result.stderr);
   assert.equal(readWorkspaceVersion(root), '0.2.0-rc.1');
 });
 
-test('comando desconhecido explica o uso', () => {
+subprocessTest('comando desconhecido explica o uso', () => {
   const result = run(fixture(), ['publicar']);
   assert.equal(result.status, 1);
   assert.match(result.stderr, /Uso:/);

@@ -1,16 +1,15 @@
-import { test } from 'bun:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { spawnSync } from 'node:child_process';
+import { runSync, subprocessTest } from '../testing/subprocess.mjs';
 import { createHash } from 'node:crypto';
 function runCampaign(output, { args = ['--local-only'], expectedExit = 0, env = process.env } = {}) {
-    const run = spawnSync(process.execPath, ['scripts/runtime/reference-campaign.mjs', ...args, '--output', output], { encoding: 'utf8', timeout: 120000, env });
+    const run = runSync(process.execPath, ['scripts/runtime/reference-campaign.mjs', ...args, '--output', output], { env });
     assert.equal(run.status, expectedExit, run.stderr || run.stdout);
     return JSON.parse(readFileSync(join(output, 'manifest.json'), 'utf8'));
 }
-test('campanha local reexecuta o caso de referência preservando exclusões e evidência numérica', () => {
+subprocessTest('campanha local reexecuta o caso de referência preservando exclusões e evidência numérica', () => {
     const output = mkdtempSync(join(tmpdir(), 'aimob-reference-'));
     const evidence = runCampaign(output);
     assert.equal(evidence.status, 'passed');
@@ -20,8 +19,8 @@ test('campanha local reexecuta o caso de referência preservando exclusões e ev
     assert.ok(Math.abs(original.result.projections[0].point_estimate - 174734.537370467) < 1e-7);
     assert.deepEqual(original.command.element_ids.filter(id => ['A-07', 'A-16'].includes(id)), []);
     assert.ok(original.checks.length > 30);
-}, 120000);
-test('segundo candidato usa transformações nativas e coincide com a referência visível', () => {
+});
+subprocessTest('segundo candidato usa transformações nativas e coincide com a referência visível', () => {
     const output = mkdtempSync(join(tmpdir(), 'aimob-reference-native-'));
     const evidence = runCampaign(output);
     const native = evidence.cases.find(item => item.id === 'reference-native');
@@ -29,8 +28,8 @@ test('segundo candidato usa transformações nativas e coincide com a referênci
     assert.equal(native.status, 'passed');
     assert.equal(native.command.transformations.topografia, 'inverse');
     assert.ok(Math.abs(native.result.projections[0].point_estimate - 175548.33) <= .0051);
-}, 120000);
-test('oráculos independentes qualificam OLS, Student t e as quatro covariâncias HC', () => {
+});
+subprocessTest('oráculos independentes qualificam OLS, Student t e as quatro covariâncias HC', () => {
     const output = mkdtempSync(join(tmpdir(), 'aimob-reference-oracle-'));
     const evidence = runCampaign(output);
     const student = evidence.cases.find(item => item.id === 'worked-student');
@@ -41,8 +40,8 @@ test('oráculos independentes qualificam OLS, Student t e as quatro covariância
     assert.ok(Math.abs(student.result.projections[0].prediction_interval.high - 7.65605204989135) < 1e-7);
     for (const kind of ['HC0', 'HC1', 'HC2', 'HC3'])
         assert.ok(robust.checks.some(check => check.path.includes(`estimators.${kind}.covarianceMatrix`)));
-}, 120000);
-test('oráculo de diagnósticos qualifica normalidade, BP/Koenker, White, DW, influência, VIF e Wald F robusto', () => {
+});
+subprocessTest('oráculo de diagnósticos qualifica normalidade, BP/Koenker, White, DW, influência, VIF e Wald F robusto', () => {
     const output = mkdtempSync(join(tmpdir(), 'aimob-reference-diagnostics-'));
     const evidence = runCampaign(output);
     assert.match(evidence.diagnosticOracleSha256, /^[0-9a-f]{64}$/);
@@ -57,8 +56,8 @@ test('oráculo de diagnósticos qualifica normalidade, BP/Koenker, White, DW, in
             'result.diagnostics.normality.statistic', 'result.observations.0.cooks_distance', ...['HC0', 'HC1', 'HC2', 'HC3'].map(kind => `result.robust_inference.estimators.${kind}.jointTest.pValue`)])
             assert.ok(paths.includes(path), `${id}: ${path}`);
     }
-}, 120000);
-test('oráculo de diagnósticos alterado sem novo hash recusa a campanha', () => {
+});
+subprocessTest('oráculo de diagnósticos alterado sem novo hash recusa a campanha', () => {
     const output = mkdtempSync(join(tmpdir(), 'aimob-reference-diagnostics-hash-'));
     const policy = JSON.parse(readFileSync('test/reference/linear-policy.v1.json', 'utf8'));
     const oracle = JSON.parse(readFileSync(policy.diagnosticOracle, 'utf8'));
@@ -69,8 +68,8 @@ test('oráculo de diagnósticos alterado sem novo hash recusa a campanha', () =>
     writeFileSync(policyPath, JSON.stringify(policy));
     const evidence = runCampaign(output, { args: ['--local-only', '--policy', policyPath], expectedExit: 1 });
     assert.equal(evidence.error, 'O oráculo de diagnósticos não corresponde ao hash pré-registrado.');
-}, 120000);
-test('campanha recusa um diagnóstico perturbado além da tolerância', () => {
+});
+subprocessTest('campanha recusa um diagnóstico perturbado além da tolerância', () => {
     const output = mkdtempSync(join(tmpdir(), 'aimob-reference-diagnostics-negative-'));
     const policy = JSON.parse(readFileSync('test/reference/linear-policy.v1.json', 'utf8'));
     const oracle = JSON.parse(readFileSync(policy.diagnosticOracle, 'utf8'));
@@ -84,8 +83,8 @@ test('campanha recusa um diagnóstico perturbado além da tolerância', () => {
     const evidence = runCampaign(output, { args: ['--local-only', '--policy', policyPath], expectedExit: 1 });
     const failed = evidence.cases.find(item => item.id === 'reference-original').checks.filter(check => !check.passed).map(check => check.path);
     assert.deepEqual(failed, ['result.diagnostics.homoscedasticity.details.tests.white.statistic']);
-}, 120000);
-test('oráculo serial qualifica o BG LM(1) na ordem declarada e preserva a leitura sob permutação', () => {
+});
+subprocessTest('oráculo serial qualifica o BG LM(1) na ordem declarada e preserva a leitura sob permutação', () => {
     const output = mkdtempSync(join(tmpdir(), 'aimob-reference-serial-'));
     const evidence = runCampaign(output);
     assert.match(evidence.serialOracleSha256, /^[0-9a-f]{64}$/);
@@ -96,8 +95,8 @@ test('oráculo serial qualifica o BG LM(1) na ordem declarada e preserva a leitu
     const permutation = evidence.relations.filter(check => check.right === 'worked-serial-permuted');
     assert.equal(permutation.filter(check => check.comparison === 'equal').length, 5);
     assert.ok(permutation.every(check => check.passed));
-}, 120000);
-test('campanha recusa um valor-p BG perturbado além da tolerância', () => {
+});
+subprocessTest('campanha recusa um valor-p BG perturbado além da tolerância', () => {
     const output = mkdtempSync(join(tmpdir(), 'aimob-reference-serial-negative-'));
     const policy = JSON.parse(readFileSync('test/reference/linear-policy.v1.json', 'utf8'));
     const oracle = JSON.parse(readFileSync(policy.serialOracle, 'utf8'));
@@ -111,8 +110,8 @@ test('campanha recusa um valor-p BG perturbado além da tolerância', () => {
     const evidence = runCampaign(output, { args: ['--local-only', '--policy', policyPath], expectedExit: 1 });
     const failed = evidence.cases.find(item => item.id === 'worked-serial-diagnostics').checks.filter(check => !check.passed).map(check => check.path);
     assert.deepEqual(failed, ['result.diagnostics.autocorrelation.details.tests.breusch_godfrey.p_value']);
-}, 120000);
-test('campanha distingue degeneração, falhas de domínio e identidade exata', () => {
+});
+subprocessTest('campanha distingue degeneração, falhas de domínio e identidade exata', () => {
     const output = mkdtempSync(join(tmpdir(), 'aimob-reference-domain-'));
     const evidence = runCampaign(output);
     for (const id of ['perfect-fit', 'constant-y', 'inverse-zero', 'singular', 'duplicate-id'])
@@ -120,8 +119,8 @@ test('campanha distingue degeneração, falhas de domínio e identidade exata', 
     const perfect = evidence.cases.find(item => item.id === 'perfect-fit');
     assert.equal(perfect.result.f_statistic, null);
     assert.equal(perfect.result.diagnostics.numeric_availability.unavailable_reason, 'Variância residual nula ou abaixo da resolução numérica.');
-}, 120000);
-test('busca seleciona a raiz do caso trabalhado e mudanças de exclusão, confiança e IDs mudam a prova', () => {
+});
+subprocessTest('busca seleciona a raiz do caso trabalhado e mudanças de exclusão, confiança e IDs mudam a prova', () => {
     const output = mkdtempSync(join(tmpdir(), 'aimob-reference-search-'));
     const evidence = runCampaign(output);
     const search = evidence.cases.find(item => item.id === 'worked-search');
@@ -131,8 +130,8 @@ test('busca seleciona a raiz do caso trabalhado e mudanças de exclusão, confia
     assert.ok(evidence.relations.length >= 6);
     assert.ok(evidence.relations.every(check => check.passed));
     assert.equal(evidence.cases.find(item => item.id === 'reference-all-rows').result.observation_count, 30);
-}, 120000);
-test('oráculo publicado com LF mantém o hash pré-registrado em Windows', () => {
+});
+subprocessTest('oráculo publicado com LF mantém o hash pré-registrado em Windows', () => {
     const output = mkdtempSync(join(tmpdir(), 'aimob-reference-lf-'));
     const policy = JSON.parse(readFileSync('test/reference/linear-policy.v1.json', 'utf8'));
     const bytes = readFileSync(policy.independentOracle, 'utf8').replaceAll('\r\n', '\n');
@@ -141,8 +140,8 @@ test('oráculo publicado com LF mantém o hash pré-registrado em Windows', () =
     const policyPath = join(output, 'policy.json');
     writeFileSync(policyPath, JSON.stringify(policy));
     runCampaign(output, { args: ['--local-only', '--policy', policyPath] });
-}, 120000);
-test('trocar um ID da amostra não pode preservar o aceite da referência', () => {
+});
+subprocessTest('trocar um ID da amostra não pode preservar o aceite da referência', () => {
     const output = mkdtempSync(join(tmpdir(), 'aimob-reference-id-'));
     const policy = JSON.parse(readFileSync('test/reference/linear-policy.v1.json', 'utf8'));
     const fixture = JSON.parse(readFileSync(policy.fixture, 'utf8'));
@@ -155,8 +154,8 @@ test('trocar um ID da amostra não pode preservar o aceite da referência', () =
     writeFileSync(policyPath, JSON.stringify(policy));
     const evidence = runCampaign(output, { args: ['--local-only', '--policy', policyPath], expectedExit: 1 });
     assert.ok(evidence.cases.find(item => item.id === 'reference-original').checks.some(check => check.path === 'result.observations.0.element_id' && !check.passed));
-}, 120000);
-test('campanha recusa uma referência monetária perturbada além da tolerância', () => {
+});
+subprocessTest('campanha recusa uma referência monetária perturbada além da tolerância', () => {
     const output = mkdtempSync(join(tmpdir(), 'aimob-reference-negative-'));
     const policy = JSON.parse(readFileSync('test/reference/linear-policy.v1.json', 'utf8'));
     const fixture = JSON.parse(readFileSync(policy.fixture, 'utf8'));
@@ -170,4 +169,4 @@ test('campanha recusa uma referência monetária perturbada além da tolerância
     const evidence = runCampaign(output, { args: ['--local-only', '--policy', policyPath], expectedExit: 1 });
     assert.equal(evidence.status, 'failed');
     assert.ok(evidence.cases[0].checks.some(check => check.path === 'result.projections.0.point_estimate' && !check.passed));
-}, 120000);
+});

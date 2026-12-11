@@ -1,16 +1,11 @@
-import { afterAll, setDefaultTimeout, test } from 'bun:test';
+import { afterAll } from 'bun:test';
 import assert from 'node:assert/strict';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve, sep } from 'node:path';
-import { spawn, spawnSync } from 'node:child_process';
+import { runAsync, runSync, subprocessTest } from '../testing/subprocess.mjs';
 
-// Cada caso sobe bun e git; sob carga (pre-push com outras worktrees compilando) os 5 s padrão
-// estouram. Vale também para `bun test scripts/agents` sem o --timeout do script test.
-setDefaultTimeout(30000);
-// Um gate inteiro sobe uma dezena de processos bun. Com os testes do gate simultâneos num runner
-// Windows de poucos núcleos, cada um levou até 66 s (CI da main em dac8652c); 30 s estouravam.
-const GATE_TIMEOUT = 120000;
+// Cada caso sobe bun e git, e alguns um gate inteiro: todos usam o limite de subprocessTest.
 // Dentro de um hook o Git exporta GIT_DIR e afins; o git das fixtures não pode herdá-los,
 // ou passa a agir sobre o repositório real. Os scripts testados recebem o ambiente herdado
 // de propósito: assim a suíte, rodando pelo pre-push, também cobre esse cenário.
@@ -41,22 +36,12 @@ if (process.argv[2] === ${JSON.stringify(failingGate)}) {
   return root;
 }
 function run(root, script, args = []) {
-  return spawnSync(process.execPath, [join(root, 'scripts/agents', script), ...args], { cwd: root, encoding: 'utf8', timeout: GATE_TIMEOUT - 5000 });
+  return runSync(process.execPath, [join(root, 'scripts/agents', script), ...args], { cwd: root });
 }
 // Versão assíncrona para os testes do gate, que rodam ao mesmo tempo (`test.concurrent`): cada um
 // sobe uma dezena de processos bun e passa quase todo o tempo esperando por eles.
 function runGate(root, args = []) {
-  return new Promise(done => {
-    const child = spawn(process.execPath, [join(root, 'scripts/agents/verify-local.mjs'), ...args], { cwd: root });
-    const output = { stdout: '', stderr: '' };
-    child.stdout.on('data', chunk => (output.stdout += chunk));
-    child.stderr.on('data', chunk => (output.stderr += chunk));
-    const timer = setTimeout(() => child.kill(), GATE_TIMEOUT - 5000);
-    child.on('close', status => {
-      clearTimeout(timer);
-      done({ status, ...output });
-    });
-  });
+  return runAsync(process.execPath, [join(root, 'scripts/agents/verify-local.mjs'), ...args], { cwd: root });
 }
 // No fim do arquivo, e não depois de cada teste: com testes simultâneos, um afterEach apagaria as
 // pastas de testes que ainda estão rodando.
@@ -73,7 +58,7 @@ function trace(root) {
 function only(steps, lane) {
   return steps.filter(step => lane.includes(step));
 }
-test.concurrent('sem Git, o gate roda o version:check e as duas trilhas completas, cada uma na sua ordem', async () => {
+subprocessTest.concurrent('sem Git, o gate roda o version:check e as duas trilhas completas, cada uma na sua ordem', async () => {
   const root = fixture();
   const result = await runGate(root);
   assert.equal(result.status, 0, result.stderr);
@@ -84,8 +69,8 @@ test.concurrent('sem Git, o gate roda o version:check e as duas trilhas completa
   assert.deepEqual(only(steps, rustLane), rustLane);
   assert.equal(steps.length, 1 + jsLane.length + rustLane.length);
   assert.match(result.stdout, /Escopo: gate completo \(sem diff/);
-}, GATE_TIMEOUT);
-test.concurrent('falha numa trilha interrompe só ela, preserva o código de saída e mostra a saída do passo', async () => {
+});
+subprocessTest.concurrent('falha numa trilha interrompe só ela, preserva o código de saída e mostra a saída do passo', async () => {
   const root = fixture('js:typecheck');
   const result = await runGate(root, ['--e2e']);
   assert.equal(result.status, 7, result.stderr);
@@ -94,14 +79,14 @@ test.concurrent('falha numa trilha interrompe só ela, preserva o código de sa�
   assert.deepEqual(only(steps, rustLane), rustLane);
   assert.equal(steps.includes('test:e2e'), false);
   assert.match(result.stdout, /saída de js:typecheck/);
-}, GATE_TIMEOUT);
+});
 for (const [failing, expected] of [['version:check', ['version:check']], ['contracts:build', ['version:check', 'contracts:build']]]) {
-  test.concurrent(`falha em ${failing} não inicia as trilhas`, async () => {
+  subprocessTest.concurrent(`falha em ${failing} não inicia as trilhas`, async () => {
     const root = fixture(failing);
     const result = await runGate(root);
     assert.equal(result.status, 7, result.stderr);
     assert.deepEqual(trace(root), expected);
-  }, GATE_TIMEOUT);
+  });
 }
 // Repositório com origin/main no commit inicial e as mudanças dadas por cima, sem commit.
 function scopedFixture(changes) {
@@ -124,33 +109,33 @@ for (const [title, changes, args, expected] of [
   ['um pacote compartilhado roda as duas trilhas', ['packages/contracts/src/novo.ts'], [], null],
   ['--full ignora o diff e roda as duas trilhas', ['docs/x.md'], ['--full'], null],
 ]) {
-  test.concurrent(`escopo do gate: ${title}`, async () => {
+  subprocessTest.concurrent(`escopo do gate: ${title}`, async () => {
     const root = scopedFixture(changes);
     const result = await runGate(root, args);
     assert.equal(result.status, 0, result.stderr);
     if (expected) assert.deepEqual(trace(root), expected);
     else assert.deepEqual(trace(root).sort(), ['version:check', ...jsLane, ...rustLane].sort());
-  }, GATE_TIMEOUT);
+  });
 }
-test.concurrent('gate inclui o build de release e o teste de fumaça só quando pedidos, depois das trilhas', async () => {
+subprocessTest.concurrent('gate inclui o build de release e o teste de fumaça só quando pedidos, depois das trilhas', async () => {
   const root = fixture();
   const result = await runGate(root, ['--e2e', '--release']);
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(trace(root).slice(-2), ['rust:build', 'test:e2e']);
-}, GATE_TIMEOUT);
-test.concurrent('gate recusa opção desconhecida sem executar nada', async () => {
+});
+subprocessTest.concurrent('gate recusa opção desconhecida sem executar nada', async () => {
   const root = fixture();
   const result = await runGate(root, ['--e2', 'x']);
   assert.equal(result.status, 1);
   assert.match(result.stderr, /Opção desconhecida: --e2 x/);
   assert.equal(existsSync(join(root, 'trace.txt')), false);
-}, GATE_TIMEOUT);
+});
 function git(root, args) {
-  const result = spawnSync('git', args, { cwd: root, encoding: 'utf8', env: fixtureGitEnv });
+  const result = runSync('git', args, { cwd: root, env: fixtureGitEnv });
   assert.equal(result.status, 0, result.stderr);
   return result.stdout.trim();
 }
-test('hook atua no próprio repositório mesmo com GIT_DIR de outro, como dentro de um hook', () => {
+subprocessTest('hook atua no próprio repositório mesmo com GIT_DIR de outro, como dentro de um hook', () => {
   const root = fixture();
   git(root, ['init', '-q']);
   const outer = fixture();
@@ -159,14 +144,14 @@ test('hook atua no próprio repositório mesmo com GIT_DIR de outro, como dentro
   writeFileSync(outerHook, '#!/bin/sh\necho externo\n');
   // Dentro de um pre-push o Git exporta GIT_DIR do repositório que está fazendo o push.
   const env = { ...process.env, GIT_DIR: join(outer, '.git') };
-  const spawn = action => spawnSync(process.execPath, [join(root, 'scripts/agents/hooks.mjs'), action], { cwd: root, encoding: 'utf8', timeout: 30000, env });
+  const spawn = action => runSync(process.execPath, [join(root, 'scripts/agents/hooks.mjs'), action], { cwd: root, env });
   assert.equal(spawn('install').status, 0);
   assert.equal(existsSync(join(root, '.git/hooks/pre-push')), true);
   assert.equal(spawn('remove').status, 0);
   assert.equal(existsSync(join(root, '.git/hooks/pre-push')), false);
   assert.equal(readFileSync(outerHook, 'utf8'), '#!/bin/sh\necho externo\n');
 });
-test('hook opcional executa o gate e remove somente o arquivo instalado, conservando a configuração existente', () => {
+subprocessTest('hook opcional executa o gate e remove somente o arquivo instalado, conservando a configuração existente', () => {
   const root = fixture();
   git(root, ['init', '-q']);
   git(root, ['config', 'core.hooksPath', 'custom hooks']);
@@ -182,8 +167,8 @@ test('hook opcional executa o gate e remove somente o arquivo instalado, conserv
   assert.equal(existsSync(join(hooks, 'pre-push')), false);
   assert.equal(readFileSync(join(hooks, 'pre-commit'), 'utf8'), '# outro hook\n');
   assert.equal(git(root, ['config', 'core.hooksPath']), 'custom hooks');
-}, GATE_TIMEOUT);
-test('instalação e remoção recusam sobrescrever um pre-push de outra origem', () => {
+});
+subprocessTest('instalação e remoção recusam sobrescrever um pre-push de outra origem', () => {
   const root = fixture();
   git(root, ['init', '-q']);
   const path = join(root, '.git/hooks/pre-push');
@@ -194,10 +179,10 @@ test('instalação e remoção recusam sobrescrever um pre-push de outra origem'
     assert.match(result.stderr, /preservado/);
     assert.equal(readFileSync(path, 'utf8'), '#!/bin/sh\nexit 3\n');
   }
-  const config = spawnSync('git', ['config', '--local', '--get', 'core.hooksPath'], { cwd: root, encoding: 'utf8', env: fixtureGitEnv });
+  const config = runSync('git', ['config', '--local', '--get', 'core.hooksPath'], { cwd: root, env: fixtureGitEnv });
   assert.equal(config.status, 1);
 });
-test('remoção preserva mudanças feitas no hook após instalação', () => {
+subprocessTest('remoção preserva mudanças feitas no hook após instalação', () => {
   const root = fixture();
   git(root, ['init', '-q']);
   assert.equal(run(root, 'hooks.mjs', ['install']).status, 0);
@@ -207,7 +192,7 @@ test('remoção preserva mudanças feitas no hook após instalação', () => {
   assert.equal(run(root, 'hooks.mjs', ['remove']).status, 1);
   assert.equal(readFileSync(path, 'utf8'), modified);
 });
-test('instalação branda instala o hook e preserva um hook alheio sem falhar', () => {
+subprocessTest('instalação branda instala o hook e preserva um hook alheio sem falhar', () => {
   const root = fixture();
   git(root, ['init', '-q']);
   const path = join(root, '.git/hooks/pre-push');
@@ -224,7 +209,7 @@ test('instalação branda instala o hook e preserva um hook alheio sem falhar', 
   assert.equal(readFileSync(path, 'utf8'), foreign);
   assert.equal(run(root, 'hooks.mjs', ['install']).status, 1);
 });
-test('instalação branda fora de um repositório Git não falha', () => {
+subprocessTest('instalação branda fora de um repositório Git não falha', () => {
   const root = fixture();
   const result = run(root, 'hooks.mjs', ['install', '--soft']);
   assert.equal(result.status, 0, result.stderr);
@@ -234,7 +219,7 @@ function write(root, path, contents) {
   writeFileSync(join(root, path), contents);
 }
 const skillEntry = { source: 'mattpocock/skills', sourceType: 'github', skillPath: 'skills/valid/SKILL.md', computedHash: '0'.repeat(64) };
-test('verificador aceita skills registradas e conserva skills locais sem registro', () => {
+subprocessTest('verificador aceita skills registradas e conserva skills locais sem registro', () => {
   const root = fixture();
   const lock = JSON.stringify({ version: 1, skills: { valid: skillEntry } });
   write(root, 'skills-lock.json', lock);
@@ -245,7 +230,7 @@ test('verificador aceita skills registradas e conserva skills locais sem registr
   assert.equal(readFileSync(join(root, 'skills-lock.json'), 'utf8'), lock);
   assert.equal(readFileSync(join(root, '.agents/skills/custom/SKILL.md'), 'utf8'), '# personalização');
 });
-test('verificador falha por skill registrada ausente sem modificar o registro', () => {
+subprocessTest('verificador falha por skill registrada ausente sem modificar o registro', () => {
   const root = fixture();
   const lock = JSON.stringify({ version: 1, skills: { valid: skillEntry, missing: skillEntry } });
   write(root, 'skills-lock.json', lock);
@@ -256,7 +241,7 @@ test('verificador falha por skill registrada ausente sem modificar o registro', 
   assert.equal(readFileSync(join(root, 'skills-lock.json'), 'utf8'), lock);
   assert.equal(existsSync(join(root, '.agents/skills/missing')), false);
 });
-test('verificador falha por skill versionada para o Claude fora do registro', () => {
+subprocessTest('verificador falha por skill versionada para o Claude fora do registro', () => {
   const root = fixture();
   const lock = JSON.stringify({ version: 1, skills: { valid: skillEntry } });
   write(root, 'skills-lock.json', lock);
@@ -269,7 +254,7 @@ test('verificador falha por skill versionada para o Claude fora do registro', ()
   assert.doesNotMatch(result.stderr, /valid/);
   assert.equal(readFileSync(join(root, 'skills-lock.json'), 'utf8'), lock);
 });
-test('checkout sem skills recebe erro de preparação sem instalar arquivos', () => {
+subprocessTest('checkout sem skills recebe erro de preparação sem instalar arquivos', () => {
   const root = fixture();
   write(root, 'skills-lock.json', JSON.stringify({ version: 1, skills: { valid: skillEntry } }));
   const result = run(root, 'skills-check.mjs');
@@ -277,7 +262,7 @@ test('checkout sem skills recebe erro de preparação sem instalar arquivos', ()
   assert.match(result.stderr, /Instalação local.*ausente/);
   assert.equal(existsSync(join(root, '.agents')), false);
 });
-test('registro ilegível, JSON inválido e entradas inválidas falham explicitamente', () => {
+subprocessTest('registro ilegível, JSON inválido e entradas inválidas falham explicitamente', () => {
   const root = fixture();
   assert.equal(run(root, 'skills-check.mjs').status, 1);
   write(root, '.agents/skills/valid/SKILL.md', '# valid');
@@ -288,7 +273,7 @@ test('registro ilegível, JSON inválido e entradas inválidas falham explicitam
     assert.equal(readFileSync(join(root, 'skills-lock.json'), 'utf8'), contents);
   }
 });
-test('hook permite instalar e remover repetidamente sem alterar a configuração Git', () => {
+subprocessTest('hook permite instalar e remover repetidamente sem alterar a configuração Git', () => {
   const root = fixture();
   git(root, ['init', '-q']);
   for (const action of ['remove', 'install', 'install', 'remove', 'remove']) {
