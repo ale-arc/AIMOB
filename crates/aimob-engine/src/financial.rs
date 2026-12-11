@@ -36,17 +36,6 @@ fn money(value: Decimal) -> String {
     rounded.rescale(2);
     rounded.to_string()
 }
-fn discount(value: Decimal, rate: Decimal, years: u64) -> Result<Decimal> {
-    if rate <= -Decimal::ONE || years == 0 || years > 1000 {
-        return Err("Taxa de desconto ou horizonte inválido.".into());
-    }
-    let base = checked(Decimal::ONE.checked_add(rate))?;
-    let mut divisor = Decimal::ONE;
-    for _ in 0..years {
-        divisor = checked(divisor.checked_mul(base))?;
-    }
-    checked(value.checked_div(divisor))
-}
 pub fn execute(method: &str, input: &Value) -> Result<Value> {
     let mut components: BTreeMap<&str, String> = BTreeMap::new();
     let total = match method {
@@ -63,25 +52,6 @@ pub fn execute(method: &str, input: &Value) -> Result<Value> {
             components.insert("subtotal", money(subtotal));
             components.insert("commercialization_factor", factor.to_string());
             checked(subtotal.checked_mul(factor))?
-        }
-        "involutive" => {
-            let gross = amount(input, "gross_development_value")?;
-            let costs = amount(input, "development_costs")?;
-            let marketing = amount(input, "marketing_costs")?;
-            let profit = checked(gross.checked_mul(rate(input, "developer_profit_rate")?))?;
-            let residual = checked(
-                checked(checked(gross.checked_sub(costs))?.checked_sub(marketing))?
-                    .checked_sub(profit),
-            )?;
-            let years = input["development_years"]
-                .as_u64()
-                .ok_or("Horizonte deve ser inteiro positivo.")?;
-            components.insert("gross_development_value", money(gross));
-            components.insert("development_costs", money(costs));
-            components.insert("marketing_costs", money(marketing));
-            components.insert("developer_profit", money(profit));
-            components.insert("residual_before_discount", money(residual));
-            discount(residual, amount(input, "discount_rate")?, years)?
         }
         "servitude_compensation" => {
             let base = checked(

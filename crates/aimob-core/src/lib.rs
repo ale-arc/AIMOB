@@ -33,6 +33,7 @@ pub mod income_dcf;
 pub mod income_schedule;
 pub mod inference;
 pub mod inspection;
+pub mod involutive;
 pub mod methods;
 pub mod model_behavior;
 pub mod model_search;

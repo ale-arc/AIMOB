@@ -12,6 +12,7 @@ import type {
   IncomeScheduleProjection,
   IncomeCapitalizationValuation,
   IncomeDcfValuation,
+  InvolutiveValuation,
   CostImportPreview,
   CostImportRequest,
   CostReproduction,
@@ -193,6 +194,10 @@ export class TauriClient implements AimobClient {
 
   incomeDcf(appraisalId: string, revision: number): Promise<IncomeDcfValuation> {
     return this.call('income_dcf', { appraisalId, revision });
+  }
+
+  involutive(appraisalId: string, revision: number): Promise<InvolutiveValuation> {
+    return this.call('involutive', { appraisalId, revision });
   }
 
   costReproduction(appraisalId: string, revision: number): Promise<CostReproduction> {

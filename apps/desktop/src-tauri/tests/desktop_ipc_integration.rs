@@ -1114,6 +1114,7 @@ async fn full_offline_journey_through_backup_and_clean_directory_restore() {
         }))
         .expect("income dcf"),
     );
+    doc.involutive = Some(serde_json::from_value(involutive(evidence_id)).expect("involutive"));
     doc.income_capitalization = Some(
         serde_json::from_value(json!({
             "monetaryBasis": {"currency": "BRL", "baseDate": "2026-11-21", "regime": "nominal"},
@@ -1282,6 +1283,22 @@ async fn full_offline_journey_through_backup_and_clean_directory_restore() {
         wire.add_variants("incomeDcf", &closing.value(schedule).expect("other closing"));
     }
     assert!(ops::income_dcf(&state, &appraisal_id, 2).await.is_err());
+    wire.command("involutive", json!({ "appraisalId": appraisal_id, "revision": 3 }), "involutive");
+    let land = ops::involutive(&state, &appraisal_id, 3).await.expect("involutive");
+    // Fora do motor (Python, Fraction): fluxos −200000, 290000, 272000 e 240000 a 1% ao mês e
+    // residual 12 × 4100 / 0,08 = 615000 no fim do mês 3; P = 1219488800000/1030301
+    // (1183623,81); Σ αt·DFt = 0,03 + 0,01/1,01 = 403/10100; V0 = P/(1 + 403/10100).
+    assert_eq!(land.development.present_value.display2.as_deref(), Some("1183623.81"));
+    assert_eq!(land.value.display2.as_deref(), Some("1138208.18"));
+    assert_eq!(land.acquisition.charges_present_value.display2.as_deref(), Some("45415.63"));
+    assert_eq!(land.stock[1].remaining_quantity, "60.25");
+    wire.record_probed("involutive", &land);
+    for closing in other_involutive_closings() {
+        let mut declared = ready_case.document.involutive.clone().expect("involutive");
+        declared.residual = closing;
+        wire.add_variants("involutive", &declared.value().expect("other closing"));
+    }
+    assert!(ops::involutive(&state, &appraisal_id, 2).await.is_err());
     wire.command(
         "cost_reproduction",
         json!({ "appraisalId": appraisal_id, "revision": 3 }),
@@ -1780,6 +1797,71 @@ fn other_closings() -> Vec<aimob_core::income_dcf::Dcf> {
     .collect()
 }
 
+/// Aproveitamento hipotético da jornada: dois produtos, dois orçamentos, residual pela renda do
+/// estoque mantido e dois encargos de aquisição.
+fn involutive(evidence_id: Uuid) -> serde_json::Value {
+    let cited = json!({"state": "declared", "statement": "Estudo de massa do terreno.",
+        "ascertainedAt": "2026-11-20", "evidenceIds": [evidence_id]});
+    let pending = json!({"state": "pending", "statement": "Pesquisa de preços em curso."});
+    let sale = |id: &str, month: u32, product: &str, quantity: &str| {
+        json!({"id": id, "month": month, "productId": product, "quantity": quantity,
+            "source": pending})
+    };
+    let payment = |id: &str, month: u32, budget: &str, amount: &str| {
+        json!({"id": id, "month": month, "budgetId": budget, "amount": amount,
+            "source": cited})
+    };
+    json!({
+        "monetaryBasis": {"currency": "BRL", "baseDate": "2026-11-21", "regime": "nominal"},
+        "horizonMonths": 3,
+        "discountRate": {"value": "0.01", "period": "monthly", "regime": "nominal",
+            "source": cited},
+        "project": {
+            "declaration": "Edifício misto de quatro apartamentos e uma loja.", "source": cited,
+            "products": [
+                {"id": "apto", "designation": "Apartamento", "unit": "un",
+                    "totalQuantity": "4", "unitPrice": "250000", "source": pending},
+                {"id": "loja", "designation": "Loja térrea", "unit": "m2",
+                    "totalQuantity": "120.5", "unitPrice": "8000", "source": pending}
+            ],
+            "budgets": [
+                {"id": "obra", "kind": "construction", "description": "Obra completa.",
+                    "scopeKeys": ["estrutura", "acabamento"], "amount": "600000",
+                    "source": cited},
+                {"id": "vendas", "kind": "marketing", "description": "Comercialização.",
+                    "scopeKeys": ["corretagem"], "amount": "30000", "source": cited}
+            ]
+        },
+        "sales": [sale("v1", 1, "apto", "2"), sale("v2", 2, "loja", "60.25"),
+            sale("v3", 3, "apto", "1")],
+        "payments": [payment("o0", 0, "obra", "200000"), payment("o1", 1, "obra", "200000"),
+            payment("o2", 2, "obra", "200000"), payment("m1", 1, "vendas", "10000"),
+            payment("m2", 2, "vendas", "10000"), payment("m3", 3, "vendas", "10000")],
+        "residual": {"kind": "post_horizon_capitalization",
+            "retainedProductIds": ["apto", "loja"], "monthlyNetIncome": vec!["4100"; 12],
+            "incomeSource": pending, "stabilization": pending,
+            "exitCapitalizationRate": {"value": "0.08", "period": "annual",
+                "regime": "nominal", "source": cited}},
+        "acquisitionCharges": [
+            {"id": "itbi", "month": 0, "coefficient": "0.03", "source": cited},
+            {"id": "registro", "month": 1, "coefficient": "0.01", "source": cited}
+        ]
+    })
+}
+
+/// Os dois encerramentos do involutivo que a jornada não declara.
+fn other_involutive_closings() -> Vec<aimob_core::involutive::Residual> {
+    let source = json!({"state": "pending", "statement": "Fonte a apurar."});
+    [
+        json!({"kind": "remaining_stock_sale", "source": source,
+            "exitExpenses": [{"id": "corretagem", "amount": "25200", "source": source}]}),
+        json!({"kind": "none_justified", "justification": source}),
+    ]
+    .into_iter()
+    .map(|residual| serde_json::from_value(residual).expect("involutive closing"))
+    .collect()
+}
+
 fn with_other_closings(
     history: &[aimob_core::AppraisalRevision],
 ) -> Vec<aimob_core::AppraisalRevision> {
@@ -1792,6 +1874,13 @@ fn with_other_closings(
             revision.document.income_dcf = Some(dcf);
             revision
         })
+        .chain(other_involutive_closings().into_iter().map(|residual| {
+            let mut revision = latest.clone();
+            if let Some(involutive) = revision.document.involutive.as_mut() {
+                involutive.residual = residual;
+            }
+            revision
+        }))
         .collect()
 }
 
