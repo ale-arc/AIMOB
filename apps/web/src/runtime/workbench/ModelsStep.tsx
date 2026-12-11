@@ -16,6 +16,7 @@ import { ModelSearchRun } from '../ModelSearchRun';
 import { RetransformationEditor } from '../Retransformation';
 import { runtimeTransforms as transforms } from '../transform-labels';
 import type { StepProps } from './shared/step-props';
+import { PublishedFields } from '../PublishedFields';
 
 /** Etapa Modelos: escopo de inferência, retransformação, configuração e execução dos métodos. */
 export function ModelsStep({
@@ -202,7 +203,10 @@ export function ModelsStep({
           {document.factors && !document.factorPreparation && (
             <details>
               <summary>Configuração histórica de fatores (somente leitura)</summary>
-              <pre className="runtime-json">{JSON.stringify(document.factors, null, 2)}</pre>
+              <PublishedFields
+                caption="Configuração histórica de fatores"
+                value={document.factors}
+              />
             </details>
           )}
           <button
