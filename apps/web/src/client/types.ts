@@ -332,15 +332,54 @@ export const pdfConverterKindSchema = Schema.Literals(['word', 'libreoffice']);
 
 export type PdfConverterKind = typeof pdfConverterKindSchema.Type;
 
+/** Parte e nível PDF/A (ISO 19005) declarados pelo conversor: o Word só chega à parte 1. */
+export const pdfaFlavourSchema = Schema.Literals(['1b', '2b']);
+
+export type PdfaFlavour = typeof pdfaFlavourSchema.Type;
+
+/** Resultado da validação PDF/A registrado com o PDF. */
+export const pdfaResultSchema = Schema.Literals(['conforme', 'reprovado', 'nao_validado']);
+
+export type PdfaResult = typeof pdfaResultSchema.Type;
+
+/** Validador PDF/A já instalado (o veraPDF, que roda em Java). */
+export const pdfaValidatorSchema = Schema.Struct({
+  kind: Schema.Literals(['verapdf']),
+  label: Schema.String,
+  version: Schema.String,
+});
+
 export const reportPdfConvertersSchema = Schema.Struct({
   converters: Schema.Array(
     Schema.Struct({ kind: pdfConverterKindSchema, label: Schema.String, version: Schema.String }),
   ),
   /** Presente exatamente quando não há conversor: o laudo fica só em DOCX. */
   unavailableReason: Schema.NullOr(Schema.String),
+  /** O que "Gerar PDF/A" produziria e se seria validado. */
+  pdfa: Schema.Struct({
+    /** Conversor usado no PDF/A; nulo quando nenhum exporta PDF/A. */
+    converter: Schema.NullOr(pdfConverterKindSchema),
+    flavour: Schema.NullOr(pdfaFlavourSchema),
+    /** Por que não há PDF/A, ou por que ele não é o 2b; indica o LibreOffice. */
+    notice: Schema.NullOr(Schema.String),
+    validator: Schema.NullOr(pdfaValidatorSchema),
+    /** Presente exatamente quando não há validador: o PDF/A sai não validado. */
+    validatorNotice: Schema.NullOr(Schema.String),
+  }),
 });
 
 export type ReportPdfConverters = typeof reportPdfConvertersSchema.Type;
+
+/** Declaração PDF/A e evidência de validação de um PDF. */
+export const pdfaEvidenceSchema = Schema.Struct({
+  flavour: pdfaFlavourSchema,
+  result: pdfaResultSchema,
+  /** Presentes exatamente quando há veredito (`conforme` ou `reprovado`). */
+  validator: Schema.NullOr(pdfaValidatorSchema),
+  report: Schema.NullOr(reportArtifactSchema),
+});
+
+export type PdfaEvidence = typeof pdfaEvidenceSchema.Type;
 
 /** PDF derivado do DOCX selado do laudo, vinculado pelo hash do DOCX. */
 export const reportPdfSchema = Schema.Struct({
@@ -351,6 +390,8 @@ export const reportPdfSchema = Schema.Struct({
   converter: pdfConverterKindSchema,
   converterVersion: Schema.String,
   createdAt: Schema.String,
+  /** Nulo no PDF derivado comum e nos PDFs anteriores ao PDF/A: não são PDF/A. */
+  pdfa: Schema.NullOr(pdfaEvidenceSchema),
 });
 
 export type ReportPdf = typeof reportPdfSchema.Type;
@@ -732,8 +773,15 @@ export interface AimobClient {
   reportPdfConverters(): Promise<ReportPdfConverters>;
   /** Gera o PDF a partir do DOCX verificado; não cria versão nova do laudo. */
   generateReportPdf(reportId: string, converter?: PdfConverterKind | null): Promise<ReportPdf>;
+  /**
+   * Gera o PDF/A (2b com o LibreOffice; só com o Word, 1b) e o valida pelo veraPDF quando
+   * instalado; o resultado e o relatório ficam registrados com o PDF.
+   */
+  generateReportPdfa(reportId: string): Promise<ReportPdf>;
   listReportPdfs(reportId: string): Promise<ReportPdf[]>;
   openReportPdf(reportPdfId: string): Promise<OpenedFile>;
+  /** Abre o relatório JSON do veraPDF registrado com o PDF/A. */
+  openReportPdfaReport(reportPdfId: string): Promise<OpenedFile>;
 
   exportBackup(destinationPath?: string | null): Promise<ExportBackupResult>;
   /** Picks (when no path is given) and fully verifies a package, returning its manifest for preview. */

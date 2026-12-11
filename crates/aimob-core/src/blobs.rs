@@ -10,7 +10,8 @@ use std::{
 };
 use tempfile::NamedTempFile;
 
-const ALLOWED_EXTENSIONS: &[&str] = &["pdf", "png", "jpg", "docx"];
+/// File types the content-addressed store keeps; `json` holds PDF/A validation reports (#48).
+pub(crate) const ALLOWED_EXTENSIONS: &[&str] = &["pdf", "png", "jpg", "docx", "json"];
 const MAX_ARTIFACT_BYTES: usize = 100 * 1024 * 1024;
 
 /// Computes lowercase hexadecimal SHA-256 for arbitrary bytes.

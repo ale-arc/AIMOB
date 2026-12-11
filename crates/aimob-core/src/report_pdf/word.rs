@@ -18,6 +18,8 @@ const PID_FILENAME: &str = "word.pid";
 const SOURCE_ENV: &str = "AIMOB_PDF_SOURCE";
 const TARGET_ENV: &str = "AIMOB_PDF_TARGET";
 const PID_ENV: &str = "AIMOB_PDF_PIDFILE";
+/// `1` asks for PDF/A-1b (`UseISO19005_1`), the only PDF/A part Word exports.
+const PDFA_ENV: &str = "AIMOB_PDF_PDFA";
 
 /// `wdExportFormatPDF` = 17; `wdDoNotSaveChanges` = 0. Errors go to stderr as plain text (not
 /// PowerShell's CLIXML) and Word is released on every path out.
@@ -39,7 +41,14 @@ try {
     }
     $doc = $word.Documents.Open($env:AIMOB_PDF_SOURCE, $false, $true, $false)
     try {
-        $doc.ExportAsFixedFormat($env:AIMOB_PDF_TARGET, 17)
+        if ($env:AIMOB_PDF_PDFA -eq '1') {
+            # Positional: OpenAfterExport, OptimizeFor (print), Range (all), From, To, Item
+            # (content), IncludeDocProps, KeepIRM, CreateBookmarks (none), DocStructureTags,
+            # BitmapMissingFonts, UseISO19005_1 (PDF/A-1b).
+            $doc.ExportAsFixedFormat($env:AIMOB_PDF_TARGET, 17, $false, 0, 0, 1, 1, 0, $true, $true, 0, $true, $true, $true)
+        } else {
+            $doc.ExportAsFixedFormat($env:AIMOB_PDF_TARGET, 17)
+        }
     } finally {
         $doc.Close([ref]0)
     }
@@ -106,6 +115,16 @@ impl<R: ProcessRunner> PdfConverter for Word<R> {
     }
 
     fn convert(&self, docx: &[u8]) -> Result<Vec<u8>> {
+        self.export(docx, false)
+    }
+
+    fn convert_pdfa(&self, docx: &[u8]) -> Result<Vec<u8>> {
+        self.export(docx, true)
+    }
+}
+
+impl<R: ProcessRunner> Word<R> {
+    fn export(&self, docx: &[u8], pdfa: bool) -> Result<Vec<u8>> {
         convert_in_scratch(docx, LABEL, |scratch| {
             let pid_file = scratch.dir.join(PID_FILENAME);
             let spec = CommandSpec::new(&self.powershell, CONVERSION_TIMEOUT)
@@ -114,7 +133,8 @@ impl<R: ProcessRunner> PdfConverter for Word<R> {
                 .arg(encode_command(SCRIPT))
                 .env(SOURCE_ENV, scratch.source)
                 .env(TARGET_ENV, scratch.target)
-                .env(PID_ENV, &pid_file);
+                .env(PID_ENV, &pid_file)
+                .env(PDFA_ENV, if pdfa { "1" } else { "0" });
             let outcome = self.runner.run(&spec)?;
             if outcome == Outcome::TimedOut {
                 // Word runs under the COM launcher, outside the PowerShell process tree.
@@ -164,7 +184,7 @@ mod tests {
     use super::*;
     use crate::{
         CoreError,
-        report_pdf::process::tests::{FakeRunner, exited},
+        report_pdf::process::tests::{FakeRunner, exited, failed},
     };
 
     const PDF: &[u8] = b"%PDF-1.7\nconteudo\n%%EOF\n";
@@ -205,9 +225,7 @@ mod tests {
         );
 
         std::fs::write(&powershell, b"").expect("fake powershell");
-        let unregistered = FakeRunner::default().then(|_| {
-            Ok(Outcome::Exited { success: false, stdout: String::new(), stderr: "ERRO".into() })
-        });
+        let unregistered = FakeRunner::default().then(|_| Ok(failed(1, "", "ERRO")));
         assert!(Word::locate(unregistered, "reg.exe".into(), powershell).is_none());
     }
 
@@ -229,6 +247,23 @@ mod tests {
     }
 
     #[test]
+    fn convert_pdfa_asks_word_for_iso_19005_1() {
+        let write_pdf = |spec: &CommandSpec| {
+            std::fs::write(env(spec, TARGET_ENV), PDF).expect("pdf");
+            Ok(exited(true, ""))
+        };
+        let runner = FakeRunner::default().then(write_pdf).then(write_pdf);
+
+        converter(runner.clone()).convert_pdfa(b"DOCX").expect("pdfa");
+        converter(runner.clone()).convert(b"DOCX").expect("plain");
+
+        assert_eq!(env(&runner.call(0), PDFA_ENV), PathBuf::from("1"));
+        assert_eq!(env(&runner.call(1), PDFA_ENV), PathBuf::from("0"));
+        assert!(SCRIPT.contains("AIMOB_PDF_PDFA"));
+        assert_eq!(ConverterKind::Word.pdfa_flavour(), crate::report_pdf::PdfaFlavour::Pdfa1b);
+    }
+
+    #[test]
     fn convert_ends_the_word_instance_it_started_when_time_runs_out() {
         let runner = FakeRunner::default().then(|spec| {
             std::fs::write(env(spec, PID_ENV), "4242\r\n").expect("pid");
@@ -243,13 +278,8 @@ mod tests {
 
     #[test]
     fn convert_reports_a_word_error() {
-        let runner = FakeRunner::default().then(|_| {
-            Ok(Outcome::Exited {
-                success: false,
-                stdout: String::new(),
-                stderr: "Exception calling \"Open\"".into(),
-            })
-        });
+        let runner =
+            FakeRunner::default().then(|_| Ok(failed(1, "", "Exception calling \"Open\"")));
         let err = converter(runner.clone()).convert(b"DOCX").expect_err("failed");
         assert!(matches!(&err, CoreError::Storage(msg) if msg.contains("Open")), "{err}");
         assert!(runner.terminated.lock().expect("terminated").is_empty());
@@ -272,5 +302,24 @@ mod tests {
         };
         let pdf = converter.convert(&crate::report_pdf::tests::sample_docx()).expect("converted");
         crate::report_pdf::validate_pdf(&pdf).expect("valid pdf");
+    }
+
+    /// Real PDF/A-1b checked by a real veraPDF; run with
+    /// `cargo test -p aimob-core -- --ignored word_pdfa_1b`.
+    #[test]
+    #[ignore = "exige o Microsoft Word e o veraPDF (com Java) instalados; avisa e sai sem eles"]
+    fn word_pdfa_1b_is_conforming_for_verapdf() {
+        use crate::report_pdf::{PdfaFlavour, PdfaValidator, VeraPdf};
+        let Some(converter) = Word::detect() else {
+            eprintln!("AVISO: Microsoft Word não encontrado; PDF/A-1b real não testado.");
+            return;
+        };
+        let Some(validator) = VeraPdf::detect() else {
+            eprintln!("AVISO: veraPDF ou Java não encontrado; validação real não testada.");
+            return;
+        };
+        let pdf = converter.convert_pdfa(&crate::report_pdf::tests::sample_docx()).expect("pdfa");
+        let verdict = validator.validate(&pdf, PdfaFlavour::Pdfa1b).expect("verdict");
+        assert!(verdict.compliant, "{}", String::from_utf8_lossy(&verdict.report));
     }
 }

@@ -130,6 +130,8 @@ pub fn verified_extension(media_type: &str) -> DesktopResult<&'static str> {
         "image/png" => Ok("png"),
         "image/jpeg" => Ok("jpg"),
         "application/vnd.openxmlformats-officedocument.wordprocessingml.document" => Ok("docx"),
+        // veraPDF validation report of a PDF/A (#48).
+        "application/json" => Ok("json"),
         _ => Err(DesktopError::invalid("Tipo de arquivo não suportado para abertura local.")),
     }
 }

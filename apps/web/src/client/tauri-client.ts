@@ -513,12 +513,20 @@ export class TauriClient implements AimobClient {
     });
   }
 
+  generateReportPdfa(reportId: string): Promise<ReportPdf> {
+    return this.call('generate_report_pdfa', { reportId });
+  }
+
   listReportPdfs(reportId: string): Promise<ReportPdf[]> {
     return this.call('list_report_pdfs', { reportId });
   }
 
   openReportPdf(reportPdfId: string): Promise<OpenedFile> {
     return this.call('open_report_pdf', { reportPdfId });
+  }
+
+  openReportPdfaReport(reportPdfId: string): Promise<OpenedFile> {
+    return this.call('open_report_pdfa_report', { reportPdfId });
   }
 
   exportBackup(destinationPath?: string | null): Promise<ExportBackupResult> {

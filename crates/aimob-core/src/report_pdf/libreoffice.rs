@@ -45,6 +45,23 @@ impl<R: ProcessRunner> PdfConverter for LibreOffice<R> {
     }
 
     fn convert(&self, docx: &[u8]) -> Result<Vec<u8>> {
+        self.convert_to(docx, PLAIN_FILTER)
+    }
+
+    fn convert_pdfa(&self, docx: &[u8]) -> Result<Vec<u8>> {
+        self.convert_to(docx, PDFA_2B_FILTER)
+    }
+}
+
+/// Plain PDF export, as before #48.
+const PLAIN_FILTER: &str = "pdf";
+/// `writer_pdf_Export` with `SelectPdfVersion` 2, which is PDF/A-2b (LibreOffice PDF export
+/// parameters).
+const PDFA_2B_FILTER: &str =
+    r#"pdf:writer_pdf_Export:{"SelectPdfVersion":{"type":"long","value":"2"}}"#;
+
+impl<R: ProcessRunner> LibreOffice<R> {
+    fn convert_to(&self, docx: &[u8], filter: &str) -> Result<Vec<u8>> {
         convert_in_scratch(docx, LABEL, |scratch| {
             // A profile of its own keeps the conversion apart from a LibreOffice already open.
             let profile = OsString::from(format!(
@@ -54,7 +71,7 @@ impl<R: ProcessRunner> PdfConverter for LibreOffice<R> {
             let spec = CommandSpec::new(&self.program, CONVERSION_TIMEOUT)
                 .arg(profile)
                 .args(["--headless", "--norestore", "--nologo", "--nodefault", "--nolockcheck"])
-                .args(["--convert-to", "pdf", "--outdir"])
+                .args(["--convert-to", filter, "--outdir"])
                 .arg(scratch.dir)
                 .arg(scratch.source);
             require_success(self.runner.run(&spec)?, LABEL)
@@ -138,7 +155,7 @@ mod tests {
     use super::*;
     use crate::{
         CoreError,
-        report_pdf::process::tests::{FakeRunner, exited},
+        report_pdf::process::tests::{FakeRunner, exited, failed},
     };
 
     const PDF: &[u8] = b"%PDF-1.7\nconteudo\n%%EOF\n";
@@ -225,14 +242,33 @@ mod tests {
     }
 
     #[test]
-    fn convert_reports_failure_timeout_and_missing_output() {
-        let failing = FakeRunner::default().then(|_| {
-            Ok(Outcome::Exited {
-                success: false,
-                stdout: String::new(),
-                stderr: "Error: source file could not be loaded".into(),
-            })
+    fn convert_pdfa_exports_pdfa_2b_through_the_pdf_filter() {
+        let runner = FakeRunner::default().then(|spec| {
+            let source = PathBuf::from(spec.args.last().expect("source"));
+            std::fs::write(source.with_extension("pdf"), PDF).expect("pdf");
+            Ok(exited(true, ""))
         });
+
+        let pdf = converter(runner.clone(), "soffice".into()).convert_pdfa(b"DOCX").expect("pdfa");
+
+        assert_eq!(pdf, PDF);
+        let args: Vec<String> =
+            runner.call(0).args.iter().map(|a| a.to_string_lossy().into_owned()).collect();
+        let filter = args.iter().position(|a| a == "--convert-to").map(|i| &args[i + 1]);
+        assert_eq!(
+            filter.map(String::as_str),
+            Some(r#"pdf:writer_pdf_Export:{"SelectPdfVersion":{"type":"long","value":"2"}}"#)
+        );
+        assert_eq!(
+            ConverterKind::LibreOffice.pdfa_flavour(),
+            crate::report_pdf::PdfaFlavour::Pdfa2b
+        );
+    }
+
+    #[test]
+    fn convert_reports_failure_timeout_and_missing_output() {
+        let failing = FakeRunner::default()
+            .then(|_| Ok(failed(1, "", "Error: source file could not be loaded")));
         let err = converter(failing, "soffice".into()).convert(b"DOCX").expect_err("failed");
         assert!(
             matches!(&err, CoreError::Storage(msg) if msg.contains("could not be loaded")),
@@ -278,5 +314,24 @@ mod tests {
         };
         let pdf = converter.convert(&crate::report_pdf::tests::sample_docx()).expect("converted");
         crate::report_pdf::validate_pdf(&pdf).expect("valid pdf");
+    }
+
+    /// Real PDF/A-2b checked by a real veraPDF; run with
+    /// `cargo test -p aimob-core -- --ignored libreoffice_pdfa_2b`.
+    #[test]
+    #[ignore = "exige o LibreOffice e o veraPDF (com Java) instalados; avisa e sai sem eles"]
+    fn libreoffice_pdfa_2b_is_conforming_for_verapdf() {
+        use crate::report_pdf::{PdfaFlavour, PdfaValidator, VeraPdf};
+        let Some(converter) = LibreOffice::detect() else {
+            eprintln!("AVISO: LibreOffice não encontrado; PDF/A-2b real não testado.");
+            return;
+        };
+        let Some(validator) = VeraPdf::detect() else {
+            eprintln!("AVISO: veraPDF ou Java não encontrado; validação real não testada.");
+            return;
+        };
+        let pdf = converter.convert_pdfa(&crate::report_pdf::tests::sample_docx()).expect("pdfa");
+        let verdict = validator.validate(&pdf, PdfaFlavour::Pdfa2b).expect("verdict");
+        assert!(verdict.compliant, "{}", String::from_utf8_lossy(&verdict.report));
     }
 }

@@ -22,11 +22,25 @@ pub struct CommandSpec {
     /// Extra environment variables: how paths reach a script without being spliced into it.
     pub envs: Vec<(String, OsString)>,
     pub timeout: Duration,
+    /// Most bytes kept of each output stream; the rest is dropped.
+    pub capture_limit: u64,
 }
 
 impl CommandSpec {
     pub fn new(program: impl Into<PathBuf>, timeout: Duration) -> Self {
-        Self { program: program.into(), args: Vec::new(), envs: Vec::new(), timeout }
+        Self {
+            program: program.into(),
+            args: Vec::new(),
+            envs: Vec::new(),
+            timeout,
+            capture_limit: MAX_CAPTURED_BYTES,
+        }
+    }
+
+    /// Keeps up to `bytes` of each output stream (a report printed on stdout, for instance).
+    pub fn capture_up_to(mut self, bytes: u64) -> Self {
+        self.capture_limit = bytes;
+        self
     }
 
     pub fn arg(mut self, arg: impl Into<OsString>) -> Self {
@@ -49,6 +63,8 @@ impl CommandSpec {
 pub enum Outcome {
     Exited {
         success: bool,
+        /// Exit code; `None` when the process was ended by a signal.
+        code: Option<i32>,
         stdout: String,
         stderr: String,
     },
@@ -95,8 +111,9 @@ impl ProcessRunner for SystemRunner {
             if let Some(status) = child.try_wait()? {
                 return Ok(Outcome::Exited {
                     success: status.success(),
-                    stdout: read_captured(&mut stdout)?,
-                    stderr: read_captured(&mut stderr)?,
+                    code: status.code(),
+                    stdout: read_captured(&mut stdout, spec.capture_limit)?,
+                    stderr: read_captured(&mut stderr, spec.capture_limit)?,
                 });
             }
             if Instant::now() >= deadline {
@@ -112,10 +129,10 @@ impl ProcessRunner for SystemRunner {
     }
 }
 
-fn read_captured(file: &mut File) -> Result<String> {
+fn read_captured(file: &mut File, limit: u64) -> Result<String> {
     file.seek(SeekFrom::Start(0))?;
     let mut bytes = Vec::new();
-    file.take(MAX_CAPTURED_BYTES).read_to_end(&mut bytes)?;
+    file.take(limit).read_to_end(&mut bytes)?;
     Ok(String::from_utf8_lossy(&bytes).into_owned())
 }
 
@@ -210,9 +227,18 @@ pub(crate) mod tests {
     #[test]
     fn system_runner_reports_a_failing_process() {
         let outcome = SystemRunner.run(&helper("fail", Duration::from_secs(60))).expect("run");
-        let Outcome::Exited { success, stderr, .. } = outcome else { panic!("{outcome:?}") };
+        let Outcome::Exited { success, code, stderr, .. } = outcome else { panic!("{outcome:?}") };
         assert!(!success);
+        assert_eq!(code, Some(3));
         assert!(stderr.contains("erro-do-auxiliar"), "{stderr}");
+    }
+
+    #[test]
+    fn system_runner_keeps_output_up_to_the_capture_limit() {
+        let spec = helper("echo", Duration::from_secs(60)).capture_up_to(4);
+        let outcome = SystemRunner.run(&spec).expect("run");
+        let Outcome::Exited { stdout, .. } = outcome else { panic!("{outcome:?}") };
+        assert!(stdout.len() <= 4, "{stdout}");
     }
 
     #[test]
@@ -267,6 +293,16 @@ pub(crate) mod tests {
     }
 
     pub(crate) fn exited(success: bool, stdout: &str) -> Outcome {
-        Outcome::Exited { success, stdout: stdout.into(), stderr: String::new() }
+        let code = Some(if success { 0 } else { 1 });
+        Outcome::Exited { success, code, stdout: stdout.into(), stderr: String::new() }
+    }
+
+    pub(crate) fn failed(code: i32, stdout: &str, stderr: &str) -> Outcome {
+        Outcome::Exited {
+            success: false,
+            code: Some(code),
+            stdout: stdout.into(),
+            stderr: stderr.into(),
+        }
     }
 }

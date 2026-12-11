@@ -51,7 +51,7 @@ macro_rules! appraisal_store_conformance {
         $crate::__conformance_tests!(
             report_repo,
             $make,
-            [reports_and_pdfs_are_listed_newest_first]
+            [reports_and_pdfs_are_listed_newest_first, pdfa_evidence_round_trips]
         );
         $crate::__conformance_tests!(
             factor_source_repo,

@@ -1,6 +1,6 @@
 use super::schema::{
     MIGRATION_V1, MIGRATION_V2, MIGRATION_V3, MIGRATION_V4, MIGRATION_V5, MIGRATION_V6,
-    MIGRATION_V7,
+    MIGRATION_V7, MIGRATION_V8,
 };
 use crate::{CoreError, Result};
 use rusqlite::{Connection, TransactionBehavior, params};
@@ -17,6 +17,7 @@ const MIGRATIONS: &[(i64, &str)] = &[
     (5, MIGRATION_V5),
     (6, MIGRATION_V6),
     (7, MIGRATION_V7),
+    (8, MIGRATION_V8),
 ];
 
 /// Latest schema version known by this core build.
@@ -109,6 +110,7 @@ mod migration_tests {
         (5, "1bef9f5b85b44815822883bdc9a53e0209a0ac04e9e8c6b3c1cb7bdeef7da9c1"),
         (6, "80f33aeb06de1c6e3d777af0a3b0c229d35c4469f644798a061980e9c38e28e7"),
         (7, "464924292105bdc3087f6d7187c73fff97681deaa98a8c8014e588521e49c7c2"),
+        (8, "0518807e9da79a307afc10449c9b79b46b020ff54b6163c79834caf761724223"),
     ];
 
     const TEST_V3: &str =

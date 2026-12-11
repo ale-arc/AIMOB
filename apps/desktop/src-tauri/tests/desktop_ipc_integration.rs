@@ -6,7 +6,9 @@ use aimob_core::{
     dossier::{Inspection, InspectionStatus},
     framing::{AdditionalRequirement, DiagnosticReview, ItemJudgment, Statement},
     report_pdf::{
-        ConverterDetector, ConverterInfo, ConverterKind, NO_CONVERTER_REASON, PdfConverter,
+        ConverterDetector, ConverterInfo, ConverterKind, NO_CONVERTER_REASON,
+        NO_PDFA_CONVERTER_REASON, PdfConverter, PdfaFlavour, PdfaResult, PdfaValidator,
+        PdfaVerdict, ValidatorInfo, ValidatorKind,
     },
     report_requirements::ReportModality::Full,
     sample_import::{
@@ -1296,8 +1298,27 @@ async fn full_offline_journey_through_backup_and_clean_directory_restore() {
         "reportPdf",
     );
     wire.record_probed("reportPdf", &pdf);
+    assert!(pdf.pdfa.is_none(), "the plain derived PDF is not PDF/A");
+    assert_eq!(converters.pdfa.flavour, Some(PdfaFlavour::Pdfa2b));
+    assert!(converters.pdfa.validator.is_some());
+
+    // 9a'. PDF/A-2b validated by veraPDF (doubles here); this one is rejected, with the report
+    let pdfa = ops::generate_report_pdfa(&state, &report_id).await.expect("generate pdfa");
+    let evidence = pdfa.pdfa.clone().expect("pdfa evidence");
+    assert_eq!(evidence.flavour, PdfaFlavour::Pdfa2b);
+    assert_eq!(evidence.result, PdfaResult::Reprovado);
+    wire.command("generate_report_pdfa", json!({ "reportId": report_id }), "reportPdf");
+    wire.add_variants("reportPdf", &pdfa);
+    let opened_report = ops::prepare_open_report_pdfa_report(&state, &pdfa.id.to_string())
+        .await
+        .expect("open validation report");
+    assert_eq!(fs::read(&opened_report.path).expect("staged report"), FAKE_REJECTION);
+    assert_eq!(opened_report.media_type, "application/json");
+    wire.command("open_report_pdfa_report", json!({ "reportPdfId": pdfa.id }), "openedFile");
+    wire.add_variants("openedFile", &opened_report);
+
     let pdfs = ops::list_report_pdfs(&state, &report_id).await.expect("list pdfs");
-    assert_eq!(pdfs, vec![pdf.clone()]);
+    assert_eq!(pdfs, vec![pdfa.clone(), pdf.clone()]);
     wire.command("list_report_pdfs", json!({ "reportId": report_id }), "reportPdfs");
     wire.record_probed("reportPdfs", &pdfs);
     let opened_pdf =
@@ -1319,7 +1340,7 @@ async fn full_offline_journey_through_backup_and_clean_directory_restore() {
     assert_eq!(impact.framing_reviews, 1);
     assert_eq!(impact.decisions, 1);
     assert_eq!(impact.reports, 1);
-    assert_eq!(impact.report_pdfs, 1);
+    assert_eq!(impact.report_pdfs, 2);
     assert_eq!(ops::list_appraisals(&state).await.expect("still listed").len(), 1);
     wire.command(
         "appraisal_deletion_impact",
@@ -1355,7 +1376,10 @@ async fn full_offline_journey_through_backup_and_clean_directory_restore() {
     assert_eq!(manifest.counts.framing_reviews, 1);
     assert_eq!(manifest.counts.decisions, 1);
     assert_eq!(manifest.counts.reports, 1);
-    assert_eq!(manifest.counts.blobs, 3, "evidence, DOCX and the derived PDF");
+    assert_eq!(
+        manifest.counts.blobs, 4,
+        "evidence, DOCX, the derived PDF (both PDFs share its bytes) and the PDF/A report"
+    );
     assert!(
         manifest.files.iter().any(|f| f.path == "aimob.db" && f.kind == BackupEntryKind::Database)
     );
@@ -1477,6 +1501,10 @@ async fn full_offline_journey_through_backup_and_clean_directory_restore() {
         .await
         .expect("open restored pdf");
     assert_eq!(fs::read(&restored_pdf.path).expect("restored pdf"), FAKE_PDF);
+    let restored_report = ops::prepare_open_report_pdfa_report(&clean_state, &pdfa.id.to_string())
+        .await
+        .expect("open restored validation report");
+    assert_eq!(fs::read(&restored_report.path).expect("restored report"), FAKE_REJECTION);
 
     // 13. Removals answer with no body (`null` on the wire)
     wire.command("delete_import_mapping", json!({ "signature": "id|area" }), "unit");
@@ -1523,13 +1551,39 @@ impl PdfConverter for FakePdfConverter {
         validate_docx_invariants(docx).expect("converter receives the verified DOCX");
         Ok(FAKE_PDF.to_vec())
     }
+
+    fn convert_pdfa(&self, docx: &[u8]) -> aimob_core::Result<Vec<u8>> {
+        self.convert(docx)
+    }
 }
 
+const FAKE_REJECTION: &[u8] =
+    br#"{"report":{"jobs":[{"validationResult":[{"profileName":"PDF/A-2B","compliant":false}]}]}}"#;
+
+/// veraPDF double: rejects every PDF with a fixed report.
+struct FakeValidator;
+
+impl PdfaValidator for FakeValidator {
+    fn info(&self) -> ValidatorInfo {
+        ValidatorInfo::new(ValidatorKind::VeraPdf, "1.26.2")
+    }
+
+    fn validate(&self, pdf: &[u8], _flavour: PdfaFlavour) -> aimob_core::Result<PdfaVerdict> {
+        assert_eq!(pdf, FAKE_PDF);
+        Ok(PdfaVerdict { compliant: false, report: FAKE_REJECTION.to_vec() })
+    }
+}
+
+/// With `true`, LibreOffice and veraPDF doubles; with `false`, nothing installed.
 struct FakeDetector(bool);
 
 impl ConverterDetector for FakeDetector {
     fn detect(&self) -> Vec<Box<dyn PdfConverter>> {
         if self.0 { vec![Box::new(FakePdfConverter)] } else { Vec::new() }
+    }
+
+    fn detect_validator(&self) -> Option<Box<dyn PdfaValidator>> {
+        self.0.then(|| Box::new(FakeValidator) as Box<dyn PdfaValidator>)
     }
 }
 
@@ -1549,6 +1603,15 @@ async fn without_converter_the_pdf_is_explained_and_refused() {
         .expect_err("no converter");
     assert_eq!(err.code, ErrorCode::Invalid);
     assert_eq!(err.message, NO_CONVERTER_REASON);
+
+    assert_eq!(availability.pdfa.converter, None);
+    assert_eq!(availability.pdfa.notice.as_deref(), Some(NO_PDFA_CONVERTER_REASON));
+    assert!(availability.pdfa.validator.is_none());
+    let err = ops::generate_report_pdfa(&state, &Uuid::new_v4().to_string())
+        .await
+        .expect_err("no pdfa converter");
+    assert_eq!(err.code, ErrorCode::Invalid);
+    assert_eq!(err.message, NO_PDFA_CONVERTER_REASON);
 }
 
 /// F5 (#707): the factor memory commands reach the core and refuse what the core refuses.

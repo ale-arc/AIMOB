@@ -224,8 +224,10 @@ export const ipcCommands = {
     Schema.Struct({ reportId: uuid, converter: Schema.NullOr(pdfConverterKindSchema) }),
     'reportPdf',
   ),
+  generate_report_pdfa: command(byReport, 'reportPdf'),
   list_report_pdfs: command(byReport, 'reportPdfs'),
   open_report_pdf: command(Schema.Struct({ reportPdfId: uuid }), 'openedFile'),
+  open_report_pdfa_report: command(Schema.Struct({ reportPdfId: uuid }), 'openedFile'),
 
   export_backup: command(Schema.Struct({ destinationPath: optionalPath }), 'exportBackupResult'),
   inspect_backup: command(Schema.Struct({ sourcePath: optionalPath }), 'inspectBackupResult'),

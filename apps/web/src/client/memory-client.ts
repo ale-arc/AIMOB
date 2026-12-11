@@ -50,6 +50,7 @@ import {
   type LocalProfileInput,
   type OpenedFile,
   type PdfConverterKind,
+  type PdfaEvidence,
   type ReportKind,
   type ReportPdf,
   type ReportPdfConverters,
@@ -1015,6 +1016,17 @@ export class MemoryAimobClient implements AimobClient {
     return {
       converters: [{ kind: 'word', label: 'Microsoft Word', version: '16' }],
       unavailableReason: null,
+      pdfa: {
+        converter: 'word',
+        flavour: '1b',
+        notice:
+          'Só o Microsoft Word foi encontrado: o PDF/A sai como PDF/A-1b, formato de ' +
+          'arquivamento que não é o PDF/A-2b. Instale o LibreOffice para gerar o PDF/A-2b.',
+        validator: null,
+        validatorNotice:
+          'O veraPDF (com Java) não foi encontrado neste computador: o PDF/A sai declarado ' +
+          'pelo conversor, não validado.',
+      },
     };
   }
 
@@ -1025,6 +1037,27 @@ export class MemoryAimobClient implements AimobClient {
     if (this.overrides.generateReportPdf) {
       return this.overrides.generateReportPdf(reportId, converter);
     }
+    return this.storeReportPdf(reportId, converter ?? 'word', null);
+  }
+
+  /** Sem veraPDF no navegador: o PDF/A do Word sai declarado, não validado. */
+  async generateReportPdfa(reportId: string): Promise<ReportPdf> {
+    if (this.overrides.generateReportPdfa) {
+      return this.overrides.generateReportPdfa(reportId);
+    }
+    return this.storeReportPdf(reportId, 'word', {
+      flavour: '1b',
+      result: 'nao_validado',
+      validator: null,
+      report: null,
+    });
+  }
+
+  private storeReportPdf(
+    reportId: string,
+    converter: PdfConverterKind,
+    pdfa: PdfaEvidence | null,
+  ): ReportPdf {
     const report = this.findReport(reportId);
     if (!report?.artifact) {
       throw new AimobClientError('Laudo não encontrado.', 'not_found');
@@ -1040,9 +1073,10 @@ export class MemoryAimobClient implements AimobClient {
         mediaType: 'application/pdf',
         sizeBytes: 2048,
       },
-      converter: converter ?? 'word',
+      converter,
       converterVersion: '16',
       createdAt: nowIso(),
+      pdfa,
     };
     this.reportPdfs.set(reportId, [pdf, ...(this.reportPdfs.get(reportId) ?? [])]);
     return clone(pdf);
@@ -1070,6 +1104,25 @@ export class MemoryAimobClient implements AimobClient {
       mediaType: 'application/pdf',
       sha256: pdf.artifact.sha256,
       sizeBytes: pdf.artifact.sizeBytes,
+    };
+  }
+
+  async openReportPdfaReport(reportPdfId: string): Promise<OpenedFile> {
+    if (this.overrides.openReportPdfaReport) {
+      return this.overrides.openReportPdfaReport(reportPdfId);
+    }
+    const pdf = [...this.reportPdfs.values()].flat().find(item => item.id === reportPdfId);
+    const report = pdf?.pdfa?.report;
+    if (!pdf || !report) {
+      throw new AimobClientError('Este PDF não tem relatório de validação PDF/A.', 'not_found');
+    }
+    const fileName = `aimob-laudo-${pdf.reportId.slice(0, 8)}-validacao-pdfa.json`;
+    return {
+      path: `preview/reports/${fileName}`,
+      fileName,
+      mediaType: 'application/json',
+      sha256: report.sha256,
+      sizeBytes: report.sizeBytes,
     };
   }
 

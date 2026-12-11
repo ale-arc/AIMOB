@@ -4,15 +4,27 @@
 //! producing one creates no assembly version and touches neither the DOCX nor its seal. The
 //! converters (LibreOffice, Microsoft Word) are adapters behind [`PdfConverter`]; nothing is
 //! bundled or downloaded, and their absence only keeps the report in DOCX.
+//!
+//! "Gerar PDF/A" (#48) sits beside it: the same converters export PDF/A (LibreOffice 2b, Word
+//! only 1b) and an installed veraPDF, when there is one, validates the result. The declared
+//! part and level, the verdict and the veraPDF report are recorded with the PDF.
 
 mod detect;
 mod libreoffice;
+mod pdfa;
 pub mod process;
 mod service;
+mod verapdf;
 mod word;
 
 pub use detect::SystemConverters;
 pub use libreoffice::LibreOffice;
+pub use pdfa::{
+    NO_PDFA_CONVERTER_REASON, NO_VALIDATOR_NOTICE, PDFA_REPORT_EXTENSION, PDFA_REPORT_MEDIA_TYPE,
+    PdfaAvailability, PdfaEvidence, PdfaFlavour, PdfaResult, PdfaValidator, PdfaVerdict,
+    VALIDATION_TIMEOUT, ValidatorInfo, ValidatorKind, WORD_ONLY_PDFA_NOTICE, choose_for_pdfa,
+};
+pub use verapdf::VeraPdf;
 pub use word::Word;
 
 use crate::{Artifact, CoreError, Result};
@@ -63,6 +75,14 @@ impl ConverterKind {
             Self::LibreOffice => "LibreOffice",
         }
     }
+
+    /// PDF/A this converter exports: Word's `UseISO19005_1` only reaches part 1.
+    pub fn pdfa_flavour(self) -> PdfaFlavour {
+        match self {
+            Self::Word => PdfaFlavour::Pdfa1b,
+            Self::LibreOffice => PdfaFlavour::Pdfa2b,
+        }
+    }
 }
 
 /// A converter found on this machine, with the version recorded on each PDF it produces.
@@ -87,28 +107,42 @@ pub struct ConverterAvailability {
     pub converters: Vec<ConverterInfo>,
     /// Present exactly when `converters` is empty.
     pub unavailable_reason: Option<String>,
+    /// What "Gerar PDF/A" would produce, and whether it would be validated.
+    pub pdfa: PdfaAvailability,
 }
 
 impl ConverterAvailability {
-    pub fn from_converters(converters: &[Box<dyn PdfConverter>]) -> Self {
+    pub fn new(
+        converters: &[Box<dyn PdfConverter>],
+        validator: Option<&dyn PdfaValidator>,
+    ) -> Self {
+        let pdfa = PdfaAvailability::new(converters, validator);
         let converters: Vec<ConverterInfo> = converters.iter().map(|c| c.info()).collect();
         let unavailable_reason = converters.is_empty().then(|| NO_CONVERTER_REASON.to_string());
-        Self { converters, unavailable_reason }
+        Self { converters, unavailable_reason, pdfa }
     }
 }
 
-/// Adapter of one installed converter. `convert` runs a blocking external process bounded by
-/// [`CONVERSION_TIMEOUT`], inside a temporary directory removed when it returns.
+/// Adapter of one installed converter. Both conversions run a blocking external process bounded
+/// by [`CONVERSION_TIMEOUT`], inside a temporary directory removed when it returns.
 pub trait PdfConverter: Send + Sync {
     fn info(&self) -> ConverterInfo;
 
     /// Converts DOCX bytes into PDF bytes.
     fn convert(&self, docx: &[u8]) -> Result<Vec<u8>>;
+
+    /// Converts DOCX bytes into a PDF that declares the [`ConverterKind::pdfa_flavour`] of this
+    /// converter. The declaration is the converter's; only a validator proves it.
+    fn convert_pdfa(&self, docx: &[u8]) -> Result<Vec<u8>>;
 }
 
-/// Finds the converters installed on this machine, in order of preference.
+/// Finds the converters installed on this machine, in order of preference, and the PDF/A
+/// validator, when one is installed.
 pub trait ConverterDetector: Send + Sync {
     fn detect(&self) -> Vec<Box<dyn PdfConverter>>;
+
+    /// The installed PDF/A validator, with what it needs to run (veraPDF and Java).
+    fn detect_validator(&self) -> Option<Box<dyn PdfaValidator>>;
 }
 
 /// Picks the requested converter, or the preferred one when none is named.
@@ -143,6 +177,10 @@ pub struct ReportPdf {
     pub converter: ConverterKind,
     pub converter_version: String,
     pub created_at: String,
+    /// PDF/A declaration and validation evidence; `None` for the plain derived PDF and for every
+    /// PDF recorded before #48, which is read as not PDF/A.
+    #[serde(default)]
+    pub pdfa: Option<PdfaEvidence>,
 }
 
 impl ReportPdf {
@@ -195,7 +233,7 @@ pub(crate) fn convert_in_scratch(
 pub(crate) fn require_success(outcome: process::Outcome, label: &str) -> Result<()> {
     match outcome {
         process::Outcome::Exited { success: true, .. } => Ok(()),
-        process::Outcome::Exited { success: false, stderr, stdout } => {
+        process::Outcome::Exited { success: false, stderr, stdout, .. } => {
             let detail = if stderr.trim().is_empty() { stdout } else { stderr };
             let detail: String = detail.trim().chars().take(MAX_REPORTED_ERROR_CHARS).collect();
             let suffix = if detail.is_empty() { String::new() } else { format!(": {detail}") };
@@ -243,19 +281,26 @@ pub(crate) mod tests {
         fn convert(&self, _docx: &[u8]) -> Result<Vec<u8>> {
             Ok(Vec::new())
         }
+        fn convert_pdfa(&self, _docx: &[u8]) -> Result<Vec<u8>> {
+            Ok(Vec::new())
+        }
+    }
+
+    pub(crate) fn fixed(kind: ConverterKind) -> Box<dyn PdfConverter> {
+        Box::new(Fixed(kind))
     }
 
     fn both() -> Vec<Box<dyn PdfConverter>> {
-        vec![Box::new(Fixed(ConverterKind::Word)), Box::new(Fixed(ConverterKind::LibreOffice))]
+        vec![fixed(ConverterKind::Word), fixed(ConverterKind::LibreOffice)]
     }
 
     #[test]
     fn availability_explains_the_absence_of_converters() {
-        let none = ConverterAvailability::from_converters(&[]);
+        let none = ConverterAvailability::new(&[], None);
         assert!(none.converters.is_empty());
         assert_eq!(none.unavailable_reason.as_deref(), Some(NO_CONVERTER_REASON));
 
-        let some = ConverterAvailability::from_converters(&both());
+        let some = ConverterAvailability::new(&both(), None);
         assert_eq!(some.converters.len(), 2);
         assert_eq!(some.converters[1].label, "LibreOffice");
         assert!(some.unavailable_reason.is_none());
@@ -267,8 +312,7 @@ pub(crate) mod tests {
         let picked = choose(both(), Some(ConverterKind::LibreOffice)).expect("requested");
         assert_eq!(picked.info().kind, ConverterKind::LibreOffice);
 
-        let missing =
-            choose(vec![Box::new(Fixed(ConverterKind::Word))], Some(ConverterKind::LibreOffice));
+        let missing = choose(vec![fixed(ConverterKind::Word)], Some(ConverterKind::LibreOffice));
         assert!(
             matches!(missing.err(), Some(CoreError::Invalid(msg)) if msg.contains("LibreOffice"))
         );

@@ -10,7 +10,10 @@ use aimob_core::{
         Statement,
     },
     models::Artifact,
-    report_pdf::{ConverterInfo, ConverterKind, PdfConverter},
+    report_pdf::{
+        ConverterInfo, ConverterKind, PdfConverter, PdfaFlavour, PdfaResult, PdfaValidator,
+        PdfaVerdict, ValidatorInfo, ValidatorKind,
+    },
     report_requirements::ReportModality,
     sha256_hex,
     sqlite::{SCHEMA_VERSION, read_schema_version},
@@ -675,12 +678,14 @@ fn restore_checks_the_packaged_schema_version_before_touching_local_data() {
         rewrite_backup(
             &valid_zip_bytes,
             |conn| {
-                // Desfaz o que não é idempotente: a v7 acrescenta uma coluna a `reports`.
-                conn.execute_batch(
-                    "DROP TABLE import_mapping_profiles;
+                // Desfaz o que não é idempotente: a v7 acrescenta uma coluna a `reports` e a v8,
+                // colunas a `report_pdfs`.
+                conn.execute_batch(&format!(
+                    "{DROP_V8}
+                     DROP TABLE import_mapping_profiles;
                      ALTER TABLE reports DROP COLUMN app_version;
-                     DELETE FROM schema_migrations WHERE version > 1;",
-                )
+                     DELETE FROM schema_migrations WHERE version > 1;"
+                ))
                 .expect("downgrade packaged db to v1");
             },
             |manifest| manifest.schema_version = None,
@@ -725,6 +730,10 @@ impl PdfConverter for FakeConverter {
             return Err(CoreError::storage("O LibreOffice falhou ao converter o laudo."));
         }
         Ok(PDF_BYTES.to_vec())
+    }
+
+    fn convert_pdfa(&self, docx: &[u8]) -> aimob_core::Result<Vec<u8>> {
+        self.convert(docx)
     }
 }
 
@@ -913,4 +922,164 @@ fn backup_carries_derived_report_pdfs_through_restore() {
 
     let (restored, bytes) = target.read_report_pdf(pdf.id).expect("restored pdf");
     assert_eq!((restored, bytes.as_slice()), (pdf, PDF_BYTES));
+}
+
+// --- PDF/A validated by veraPDF (#48) ---------------------------------------------------------
+
+/// Removes the v8 columns; the one whose CHECK names the others goes first.
+const DROP_V8: &str = "ALTER TABLE report_pdfs DROP COLUMN pdfa_result;
+     ALTER TABLE report_pdfs DROP COLUMN pdfa_part;
+     ALTER TABLE report_pdfs DROP COLUMN pdfa_level;
+     ALTER TABLE report_pdfs DROP COLUMN pdfa_validator;
+     ALTER TABLE report_pdfs DROP COLUMN pdfa_validator_version;
+     ALTER TABLE report_pdfs DROP COLUMN pdfa_report_sha256;
+     ALTER TABLE report_pdfs DROP COLUMN pdfa_report_size_bytes;";
+
+const VERAPDF_REJECTION: &[u8] =
+    br#"{"report":{"jobs":[{"validationResult":[{"compliant":false}]}]}}"#;
+
+/// Validator double: answers with a fixed verdict and report.
+struct FakeValidator(bool);
+
+impl PdfaValidator for FakeValidator {
+    fn info(&self) -> ValidatorInfo {
+        ValidatorInfo::new(ValidatorKind::VeraPdf, "1.26.2")
+    }
+
+    fn validate(&self, pdf: &[u8], flavour: PdfaFlavour) -> aimob_core::Result<PdfaVerdict> {
+        assert_eq!(pdf, PDF_BYTES);
+        assert_eq!(flavour, PdfaFlavour::Pdfa2b);
+        let report =
+            if self.0 { br#"{"compliant":true}"#.to_vec() } else { VERAPDF_REJECTION.to_vec() };
+        Ok(PdfaVerdict { compliant: self.0, report })
+    }
+}
+
+struct BrokenValidator;
+
+impl PdfaValidator for BrokenValidator {
+    fn info(&self) -> ValidatorInfo {
+        ValidatorInfo::new(ValidatorKind::VeraPdf, "1.26.2")
+    }
+
+    fn validate(&self, _pdf: &[u8], _flavour: PdfaFlavour) -> aimob_core::Result<PdfaVerdict> {
+        Err(CoreError::storage("O veraPDF não concluiu a validação em 120 s e foi encerrado."))
+    }
+}
+
+#[test]
+fn a_rejected_pdfa_is_recorded_with_its_report_and_never_as_conforming() {
+    let dir = tempdir().expect("tempdir");
+    let service = open_file_service(dir.path());
+    let (.., report_id) = populate_complete_case(&service);
+
+    let pdf = service
+        .generate_report_pdfa(report_id, &FakeConverter::new(false), Some(&FakeValidator(false)))
+        .expect("pdfa");
+
+    let evidence = pdf.pdfa.clone().expect("evidence");
+    assert_eq!(evidence.flavour, PdfaFlavour::Pdfa2b);
+    assert_eq!(evidence.result, PdfaResult::Reprovado);
+    assert_eq!(evidence.validator, Some(ValidatorInfo::new(ValidatorKind::VeraPdf, "1.26.2")));
+    let report = evidence.report.clone().expect("report");
+    assert_eq!(report.sha256, sha256_hex(VERAPDF_REJECTION));
+    assert_eq!(service.list_report_pdfs(report_id).expect("pdfs"), vec![pdf.clone()]);
+    let (_, bytes) = service.read_report_pdfa_report(pdf.id).expect("validation report");
+    assert_eq!(bytes, VERAPDF_REJECTION);
+}
+
+#[test]
+fn a_conforming_pdfa_and_one_without_validator_carry_their_result() {
+    let dir = tempdir().expect("tempdir");
+    let service = open_file_service(dir.path());
+    let (.., report_id) = populate_complete_case(&service);
+    let converter = FakeConverter::new(false);
+
+    let conforming = service
+        .generate_report_pdfa(report_id, &converter, Some(&FakeValidator(true)))
+        .expect("ok");
+    let declared = service.generate_report_pdfa(report_id, &converter, None).expect("declared");
+
+    assert_eq!(conforming.pdfa.as_ref().map(|e| e.result), Some(PdfaResult::Conforme));
+    let declared_evidence = declared.pdfa.clone().expect("evidence");
+    assert_eq!(declared_evidence.result, PdfaResult::NaoValidado);
+    assert!(declared_evidence.validator.is_none() && declared_evidence.report.is_none());
+    assert!(matches!(service.read_report_pdfa_report(declared.id), Err(CoreError::NotFound(_))));
+    // The plain derived PDF is not PDF/A.
+    let plain = service.generate_report_pdf(report_id, &converter).expect("plain");
+    assert!(plain.pdfa.is_none());
+    assert_eq!(converter.received.lock().expect("received").len(), 3);
+}
+
+#[test]
+fn a_validator_without_verdict_records_nothing() {
+    let dir = tempdir().expect("tempdir");
+    let service = open_file_service(dir.path());
+    let (.., report_id) = populate_complete_case(&service);
+
+    let err = service
+        .generate_report_pdfa(report_id, &FakeConverter::new(false), Some(&BrokenValidator))
+        .expect_err("no verdict");
+
+    assert!(matches!(&err, CoreError::Storage(msg) if msg.contains("foi encerrado")), "{err}");
+    assert!(service.list_report_pdfs(report_id).expect("pdfs").is_empty());
+}
+
+#[test]
+fn backup_carries_pdfa_validation_reports_through_restore() {
+    let source_dir = tempdir().expect("source tempdir");
+    let source = open_file_service(source_dir.path());
+    let (.., report_id) = populate_complete_case(&source);
+    let pdf = source
+        .generate_report_pdfa(report_id, &FakeConverter::new(false), Some(&FakeValidator(false)))
+        .expect("pdfa");
+    let report = pdf.pdfa.as_ref().and_then(|e| e.report.clone()).expect("report");
+
+    let exported = source.export_backup(&source_dir.path().join("com-pdfa.zip")).expect("export");
+    assert_eq!(exported.manifest.counts.blobs, 4);
+    assert!(exported.manifest.files.iter().any(|f| f.path == format!("blobs/{}", report.path)));
+
+    let target_dir = tempdir().expect("target tempdir");
+    let target = open_file_service(target_dir.path());
+    target
+        .restore_backup(&exported.path, Some(&target_dir.path().join("backups")))
+        .expect("restore");
+
+    assert_eq!(target.list_report_pdfs(report_id).expect("restored"), vec![pdf.clone()]);
+    let (_, bytes) = target.read_report_pdfa_report(pdf.id).expect("restored report");
+    assert_eq!(bytes, VERAPDF_REJECTION);
+}
+
+#[test]
+fn a_package_from_before_v8_restores_and_its_pdfs_read_as_not_pdfa() {
+    let source_dir = tempdir().expect("source tempdir");
+    let source = open_file_service(source_dir.path());
+    let (.., report_id) = populate_complete_case(&source);
+    let pdf = source.generate_report_pdf(report_id, &FakeConverter::new(false)).expect("pdf");
+    let exported = source.export_backup(&source_dir.path().join("v7.zip")).expect("export");
+    let v7_path = source_dir.path().join("v7-rebaixado.zip");
+    fs::write(
+        &v7_path,
+        rewrite_backup(
+            &fs::read(&exported.path).expect("zip"),
+            |conn| {
+                conn.execute_batch(&format!(
+                    "{DROP_V8} DELETE FROM schema_migrations WHERE version > 7;"
+                ))
+                .expect("downgrade packaged db to v7");
+            },
+            |manifest| manifest.schema_version = Some(7),
+        ),
+    )
+    .expect("write v7 backup");
+
+    let target_dir = tempdir().expect("target tempdir");
+    let target = open_file_service(target_dir.path());
+    target.restore_backup(&v7_path, Some(&target_dir.path().join("backups"))).expect("restore");
+
+    let (restored, bytes) = target.read_report_pdf(pdf.id).expect("restored pdf");
+    assert_eq!(bytes, PDF_BYTES);
+    assert!(restored.pdfa.is_none());
+    let conn = target.store().connection().expect("conn");
+    assert_eq!(read_schema_version(&conn).expect("schema version"), Some(SCHEMA_VERSION));
 }

@@ -14,7 +14,7 @@ use crate::{
         Appraisal, Artifact, Decision, ExecutionMethod, ExecutionStatus, FramingReview,
         NewExecutionRecord, Report,
     },
-    report_pdf::{ConverterKind, ReportPdf},
+    report_pdf::{ConverterKind, PdfaEvidence, ReportPdf},
     sealed_read::{RawAppraisal, seal_document},
 };
 use aimob_engine::{
@@ -210,17 +210,29 @@ pub(super) fn artifact(extension: &str, seed: &str) -> Artifact {
 }
 
 pub(super) fn report_pdf<S: AppraisalStore>(store: &S, report: Uuid, created: u32) -> Uuid {
+    report_pdf_with(store, report, created, None).id
+}
+
+/// Stores a PDF carrying `pdfa` and returns it as stored, artifacts in their canonical form.
+pub(super) fn report_pdf_with<S: AppraisalStore>(
+    store: &S,
+    report: Uuid,
+    created: u32,
+    pdfa: Option<PdfaEvidence>,
+) -> ReportPdf {
+    let seed = format!("pdf-{created}");
     let pdf = ReportPdf {
         id: Uuid::new_v4(),
         report_id: report,
         docx_sha256: digest("docx"),
-        artifact: artifact("pdf", &format!("pdf-{created}")),
+        artifact: ReportPdf::pdf_artifact(digest(&seed), seed.len()),
         converter: ConverterKind::Word,
         converter_version: "conformance".into(),
         created_at: at(created),
+        pdfa,
     };
     store.insert_report_pdf(&pdf).expect("gravar PDF");
-    pdf.id
+    pdf
 }
 
 pub(super) fn factor_document(

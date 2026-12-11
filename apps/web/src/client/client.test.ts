@@ -107,8 +107,19 @@ describe('TauriClient', () => {
             sizeBytes: 2048,
           };
         case 'report_pdf_converters':
-          return { converters: [], unavailableReason: 'Nenhum conversor de PDF foi encontrado.' };
+          return {
+            converters: [],
+            unavailableReason: 'Nenhum conversor de PDF foi encontrado.',
+            pdfa: {
+              converter: null,
+              flavour: null,
+              notice: 'Instale o LibreOffice para gerar o laudo em PDF/A-2b.',
+              validator: null,
+              validatorNotice: 'O veraPDF (com Java) não foi encontrado.',
+            },
+          };
         case 'generate_report_pdf':
+        case 'generate_report_pdfa':
         case 'list_report_pdfs': {
           const pdf = {
             id: reportPdfId,
@@ -123,9 +134,21 @@ describe('TauriClient', () => {
             converter: 'libreoffice',
             converterVersion: '24.2.7.2',
             createdAt: '2026-11-21T10:20:00Z',
+            pdfa:
+              command === 'generate_report_pdfa'
+                ? { flavour: '2b', result: 'nao_validado', validator: null, report: null }
+                : null,
           };
-          return command === 'generate_report_pdf' ? pdf : [pdf];
+          return command === 'list_report_pdfs' ? [pdf] : pdf;
         }
+        case 'open_report_pdfa_report':
+          return {
+            path: 'C:/AppData/preview/reports/laudo-validacao-pdfa.json',
+            fileName: 'aimob-laudo-8b80ef69-validacao-pdfa.json',
+            mediaType: 'application/json',
+            sha256: 'c'.repeat(64),
+            sizeBytes: 512,
+          };
         case 'open_report_pdf':
           return {
             path: 'C:/AppData/preview/reports/laudo.pdf',
@@ -317,6 +340,13 @@ describe('TauriClient', () => {
     const openedPdf = await client.openReportPdf(reportPdfId);
     expect(openedPdf.mediaType).toBe('application/pdf');
     expect(invoker).toHaveBeenCalledWith('open_report_pdf', { reportPdfId });
+    expect(converters.pdfa.notice).toContain('LibreOffice');
+    const pdfa = await client.generateReportPdfa(reportId);
+    expect(pdfa.pdfa?.result).toBe('nao_validado');
+    expect(invoker).toHaveBeenCalledWith('generate_report_pdfa', { reportId });
+    const openedReport = await client.openReportPdfaReport(reportPdfId);
+    expect(openedReport.mediaType).toBe('application/json');
+    expect(invoker).toHaveBeenCalledWith('open_report_pdfa_report', { reportPdfId });
 
     const exportedBackup = await client.exportBackup();
     expect(exportedBackup.exported).toBe(true);

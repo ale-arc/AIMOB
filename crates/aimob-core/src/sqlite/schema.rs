@@ -287,3 +287,35 @@ pub(super) const MIGRATION_V7: &str = r#"
 ALTER TABLE reports ADD COLUMN app_version TEXT
     CHECK (app_version IS NULL OR length(app_version) > 0);
 "#;
+
+/// PDF/A evidence of a derived PDF (#48): the declared part and level, the validator and its
+/// version, the result and the content-addressed JSON report (`sha256/<hash>.json`). Rows from
+/// before this migration keep every column NULL and read as not PDF/A. The last column's CHECK
+/// ties them together: no part means nothing else; `nao_validado` carries no validator nor
+/// report; a verdict carries both.
+pub(super) const MIGRATION_V8: &str = r#"
+ALTER TABLE report_pdfs ADD COLUMN pdfa_part INTEGER
+    CHECK (pdfa_part IS NULL OR pdfa_part IN (1, 2));
+ALTER TABLE report_pdfs ADD COLUMN pdfa_level TEXT
+    CHECK (pdfa_level IS NULL OR pdfa_level = 'b');
+ALTER TABLE report_pdfs ADD COLUMN pdfa_validator TEXT
+    CHECK (pdfa_validator IS NULL OR pdfa_validator = 'verapdf');
+ALTER TABLE report_pdfs ADD COLUMN pdfa_validator_version TEXT;
+ALTER TABLE report_pdfs ADD COLUMN pdfa_report_sha256 TEXT
+    CHECK (pdfa_report_sha256 IS NULL OR length(pdfa_report_sha256) = 64);
+ALTER TABLE report_pdfs ADD COLUMN pdfa_report_size_bytes INTEGER
+    CHECK (pdfa_report_size_bytes IS NULL OR pdfa_report_size_bytes > 0);
+ALTER TABLE report_pdfs ADD COLUMN pdfa_result TEXT
+    CHECK (
+        (pdfa_part IS NULL AND pdfa_level IS NULL AND pdfa_result IS NULL
+            AND pdfa_validator IS NULL AND pdfa_validator_version IS NULL
+            AND pdfa_report_sha256 IS NULL AND pdfa_report_size_bytes IS NULL)
+        OR (pdfa_part IS NOT NULL AND pdfa_level IS NOT NULL AND pdfa_result = 'nao_validado'
+            AND pdfa_validator IS NULL AND pdfa_validator_version IS NULL
+            AND pdfa_report_sha256 IS NULL AND pdfa_report_size_bytes IS NULL)
+        OR (pdfa_part IS NOT NULL AND pdfa_level IS NOT NULL
+            AND pdfa_result IN ('conforme', 'reprovado')
+            AND pdfa_validator IS NOT NULL AND pdfa_validator_version IS NOT NULL
+            AND pdfa_report_sha256 IS NOT NULL AND pdfa_report_size_bytes IS NOT NULL)
+    );
+"#;

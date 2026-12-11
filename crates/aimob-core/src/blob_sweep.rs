@@ -23,6 +23,23 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
         record(artifact)
     }
 
+    /// [`Self::store_blob_then`] for a record citing a second, optional blob; both are stored
+    /// under the same hold of the gate (taking it twice could wait on a queued sweep).
+    pub(crate) fn store_blob_pair_then<T>(
+        &self,
+        first: (&str, &str, &[u8]),
+        second: Option<(&str, &str, &[u8])>,
+        record: impl FnOnce(Artifact, Option<Artifact>) -> Result<T>,
+    ) -> Result<T> {
+        let _shared = self.blob_gate.read().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let (extension, media_type, bytes) = first;
+        let first = self.blobs.put(extension, media_type, bytes)?;
+        let second = second
+            .map(|(extension, media_type, bytes)| self.blobs.put(extension, media_type, bytes))
+            .transpose()?;
+        record(first, second)
+    }
+
     /// Removes every stored file whose digest no record cites and returns how many went.
     /// Runs after an appraisal is deleted and when the application opens, which also catches
     /// what a crash between the deletion commit and the removal left behind.

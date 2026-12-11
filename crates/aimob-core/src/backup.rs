@@ -2,12 +2,12 @@
 
 use crate::{
     CoreError, LocalFsBlobStore, Result, SqliteStore,
-    blobs::sha256_hex,
+    blobs::{ALLOWED_EXTENSIONS as ALLOWED_BLOB_EXTENSIONS, sha256_hex},
     domain::Document,
     dossier::EvidenceReference,
     models::Artifact,
     ports::BlobStore,
-    report_pdf::ReportPdf,
+    report_pdf::{PdfaEvidence, ReportPdf},
     sqlite::{ensure_supported_schema_version, read_schema_version},
 };
 use aimob_engine::report::docx::crc32;
@@ -29,7 +29,6 @@ pub const BACKUP_FORMAT_VERSION: u32 = 1;
 const MANIFEST_ENTRY_NAME: &str = "manifest.json";
 const DATABASE_ENTRY_NAME: &str = "aimob.db";
 const BLOBS_ENTRY_PREFIX: &str = "blobs/";
-const ALLOWED_BLOB_EXTENSIONS: &[&str] = &["pdf", "png", "jpg", "docx"];
 const MAX_BACKUP_ZIP_BYTES: usize = 512 * 1024 * 1024;
 const MAX_BACKUP_ENTRIES: usize = 50_000;
 const SQLITE_MAGIC_HEADER: &[u8; 16] = b"SQLite format 3\0";
@@ -170,6 +169,15 @@ fn record_artifact(artifacts: &mut BTreeMap<String, Artifact>, artifact: Artifac
     Ok(())
 }
 
+/// Whether `table` has `column`: packages from older schemas lack columns added since.
+fn has_column(conn: &Connection, table: &str, column: &str) -> Result<bool> {
+    Ok(conn.query_row(
+        "SELECT EXISTS (SELECT 1 FROM pragma_table_info(?1) WHERE name = ?2)",
+        rusqlite::params![table, column],
+        |row| row.get(0),
+    )?)
+}
+
 fn inspect_sqlite_connection(conn: &Connection) -> Result<DbInspection> {
     let mut integrity_stmt = conn.prepare("PRAGMA integrity_check")?;
     let integrity_rows = integrity_stmt
@@ -257,6 +265,23 @@ fn inspect_sqlite_connection(conn: &Connection) -> Result<DbInspection> {
                 CoreError::integrity("Metadado de PDF do laudo corrompido no banco.")
             })?;
             record_artifact(&mut artifacts, ReportPdf::pdf_artifact(sha256, size))?;
+        }
+
+        // PDF/A validation reports (#48); packages written before schema v8 lack the column.
+        if has_column(conn, "report_pdfs", "pdfa_report_sha256")? {
+            let mut stmt = conn.prepare(
+                "SELECT pdfa_report_sha256, pdfa_report_size_bytes FROM report_pdfs
+                 WHERE pdfa_report_sha256 IS NOT NULL",
+            )?;
+            let rows =
+                stmt.query_map([], |row| Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)?)))?;
+            for row in rows {
+                let (sha256, size) = row?;
+                let size = usize::try_from(size).map_err(|_| {
+                    CoreError::integrity("Metadado de relatório de validação PDF/A corrompido.")
+                })?;
+                record_artifact(&mut artifacts, PdfaEvidence::report_artifact(sha256, size))?;
+            }
         }
     }
 
