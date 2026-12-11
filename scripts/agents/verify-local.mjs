@@ -1,8 +1,20 @@
 import { spawn, spawnSync } from 'node:child_process';
+import { constants, setPriority } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { changedFiles, JS, RUST, scopeOf } from './gate-scope.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
+
+// O gate ocupa todos os núcleos. Com prioridade abaixo do normal, que os processos filhos herdam, o
+// resto da máquina continua respondendo e o gate só perde CPU quando outro programa a pede.
+// `AIMOB_GATE_PRIORITY=normal` mantém a prioridade de quem chamou.
+if (process.env.AIMOB_GATE_PRIORITY !== 'normal') {
+  try {
+    setPriority(constants.priority.PRIORITY_BELOW_NORMAL);
+  } catch {
+    // Sem permissão para mudar a prioridade, o gate roda como antes.
+  }
+}
 
 // Roda sempre: confere os espelhos de versão do Cargo e dos package.json, e custa décimos de segundo.
 const always = ['version:check'];

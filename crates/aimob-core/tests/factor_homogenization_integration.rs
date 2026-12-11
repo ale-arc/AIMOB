@@ -3,7 +3,7 @@
 //! The command tracers are the historical runtime ones (#671), on the offline document; the last
 //! tests go through the service and SQLite.
 
-mod factor_case;
+use crate::factor_case;
 
 use aimob_core::models::ExecutionMethod;
 use aimob_core::{domain::Document, factor_homogenization, factor_preparation};

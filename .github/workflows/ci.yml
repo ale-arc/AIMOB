@@ -21,9 +21,6 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
-  # Só tabelas de linha no perfil dev: os backtraces mantêm arquivo e linha, e o link no Windows
-  # deixa de gerar PDBs completos, que pesam no tempo e no cache. Asserções e overflow seguem ligados.
-  CARGO_PROFILE_DEV_DEBUG: line-tables-only
 
 jobs:
   scope:

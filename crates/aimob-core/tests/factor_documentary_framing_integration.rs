@@ -1,7 +1,7 @@
 //! F5 (#707): the documentary plan is read from a sealed IC80 execution only. It binds to that
 //! execution, its revision and its subject, is never stored and never changes the case.
 
-mod factor_case;
+use crate::factor_case;
 
 use aimob_core::{domain::Document, factor_mean_interval::Selection};
 use aimob_engine::factors::mean_interval;

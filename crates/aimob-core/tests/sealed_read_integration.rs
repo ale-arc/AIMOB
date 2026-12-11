@@ -21,7 +21,7 @@ use serde_json::{Value, json};
 use tempfile::{TempDir, tempdir};
 use uuid::Uuid;
 
-mod factor_case;
+use crate::factor_case;
 
 type Service = AppraisalService<SqliteStore, LocalFsBlobStore>;
 

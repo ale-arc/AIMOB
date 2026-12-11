@@ -29,6 +29,11 @@ sha2 = "=0.11.3"
 # Testes e `tauri dev` usam o perfil dev. Dependências otimizadas compilam uma vez só; o engine com
 # opt-level 1 corta à metade os testes de fatores sem tornar a recompilação incremental mais lenta.
 # As asserções de debug e as checagens de overflow continuam ligadas. O release não muda.
+# Só tabelas de linha: os backtraces mantêm arquivo e linha, e a ligação no Windows deixa de gerar
+# PDBs completos, que pesavam no tempo, na CPU e no tamanho da `target` e do cache da CI.
+[profile.dev]
+debug = "line-tables-only"
+
 [profile.dev.package."*"]
 opt-level = 2
 

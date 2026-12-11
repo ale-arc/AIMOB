@@ -2,6 +2,8 @@
 name = "aimob-core"
 version.workspace = true
 edition.workspace = true
+# Os testes de integração ficam num binário só; ver tests/integration.rs.
+autotests = false
 rust-version.workspace = true
 publish.workspace = true
 license.workspace = true
@@ -41,6 +43,10 @@ conformance = []
 aimob-core = { path = ".", features = ["conformance"] }
 # Captures the lock timing events in tests, with the features the desktop already enables.
 tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "std"] }
+
+[[test]]
+name = "integration"
+path = "tests/integration.rs"
 
 [lints]
 workspace = true
