@@ -11,6 +11,7 @@ import type {
   IncomeCapitalizationValuation,
   IncomeDcfValuation,
   InvolutiveValuation,
+  IncomeScenarioReport,
   CostImportPreview,
   CostImportRequest,
   CostReproduction,
@@ -784,6 +785,28 @@ export class MemoryAimobClient implements AimobClient {
     if (this.overrides.involutive) return this.overrides.involutive(appraisalId, revision);
     throw new AimobClientError(
       'Método involutivo indisponível sem motor conectado no cliente em memória.',
+      'unavailable',
+    );
+  }
+
+  async incomeScenarios(appraisalId: string, revision: number): Promise<IncomeScenarioReport> {
+    if (this.overrides.incomeScenarios) return this.overrides.incomeScenarios(appraisalId, revision);
+    throw new AimobClientError(
+      'Cenários de renda indisponíveis sem motor conectado no cliente em memória.',
+      'unavailable',
+    );
+  }
+
+  async exportIncomeScenariosDocx(
+    appraisalId: string,
+    revision: number,
+    destinationPath?: string | null,
+  ): Promise<ExportReportResult> {
+    if (this.overrides.exportIncomeScenariosDocx) {
+      return this.overrides.exportIncomeScenariosDocx(appraisalId, revision, destinationPath);
+    }
+    throw new AimobClientError(
+      'Laudo de cenários indisponível sem motor conectado no cliente em memória.',
       'unavailable',
     );
   }

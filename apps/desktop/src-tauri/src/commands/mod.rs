@@ -21,6 +21,7 @@ pub mod factor_documents;
 pub mod factor_judgments;
 pub mod factor_sources;
 pub mod framing;
+pub mod income_scenarios;
 pub mod profile;
 pub mod report_pdfs;
 pub mod reports;
@@ -41,6 +42,7 @@ pub mod ops {
     pub use super::factor_judgments::ops::*;
     pub use super::factor_sources::ops::*;
     pub use super::framing::ops::*;
+    pub use super::income_scenarios::ops::*;
     pub use super::profile::ops::*;
     pub use super::report_pdfs::ops::*;
     pub use super::reports::ops::*;

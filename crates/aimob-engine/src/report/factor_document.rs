@@ -4,7 +4,7 @@
 //! must be the recognized IC80 result of the sealed execution, the document must be the frozen
 //! head, the F4 acts and receipts must be exactly the ones the scope references, and the plan
 //! and conversion must come from the same origin. Nothing here adopts, signs or qualifies.
-use super::docx::{create_deterministic_zip, escape_xml};
+use super::plain_docx::{decimal, facts, heading, package, paragraph};
 use crate::{
     EngineError,
     canonical::canonical_hash,
@@ -246,76 +246,9 @@ pub fn render(wire: &Value) -> Result<Vec<u8>, EngineError> {
         &mut body,
         "Referências: ABNT NBR 14653-2, B.7, A.10 e Tabelas 3, 4 e 5 do perfil consultado. Cálculo implementado não comprova aplicabilidade ou conformidade integral.",
     );
-    let xml = format!(
-        r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>{body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134"/></w:sectPr></w:body></w:document>"#
-    );
-    if xml.len() > 40 * 1024 * 1024 {
-        return Err(invalid("Memória excede o orçamento documental."));
-    }
-    let types = r#"<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>"#;
-    let root = r#"<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>"#;
-    let rels = r#"<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>"#;
-    let styles = r#"<?xml version="1.0" encoding="UTF-8"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Liberation Sans" w:hAnsi="Liberation Sans"/><w:sz w:val="20"/></w:rPr></w:rPrDefault></w:docDefaults><w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:pPr><w:keepNext/></w:pPr><w:rPr><w:b/><w:sz w:val="26"/></w:rPr></w:style></w:styles>"#;
-    Ok(create_deterministic_zip(&[
-        ("[Content_Types].xml", types.as_bytes()),
-        ("_rels/.rels", root.as_bytes()),
-        ("word/document.xml", xml.as_bytes()),
-        ("word/styles.xml", styles.as_bytes()),
-        ("word/_rels/document.xml.rels", rels.as_bytes()),
-    ]))
+    package(&body, "Memória excede o orçamento documental.")
 }
 
-fn heading(body: &mut String, text: &str) {
-    body.push_str(&format!(
-        "<w:p><w:pPr><w:pStyle w:val=\"Heading1\"/><w:keepNext/></w:pPr><w:r><w:t>{}</w:t></w:r></w:p>",
-        escape_xml(text)
-    ));
-}
-fn paragraph(body: &mut String, text: &str) {
-    body.push_str(&format!(
-        "<w:p><w:r><w:t xml:space=\"preserve\">{}</w:t></w:r></w:p>",
-        escape_xml(text)
-    ));
-}
-/// Every frozen fact is transcribed under its path; nothing is summarized away or recomputed.
-fn facts(body: &mut String, label: &str, value: &Value) {
-    match value {
-        Value::Object(map) => {
-            for (key, value) in map {
-                facts(body, &format!("{label} / {key}"), value)
-            }
-        }
-        Value::Array(rows) => {
-            if rows.is_empty() {
-                paragraph(body, &format!("{label}: coleção vazia, sem inferir suficiência."));
-            }
-            for (index, row) in rows.iter().enumerate() {
-                facts(body, &format!("{label} / {}", index + 1), row)
-            }
-        }
-        Value::Null => paragraph(body, &format!("{label}: indisponível")),
-        Value::String(text) => paragraph(body, &format!("{label}: {text}")),
-        Value::Bool(flag) => {
-            paragraph(body, &format!("{label}: {}", if *flag { "sim" } else { "não" }))
-        }
-        Value::Number(number) => paragraph(
-            body,
-            &format!(
-                "{label}: {}",
-                number.as_f64().map(decimal).unwrap_or_else(|| number.to_string())
-            ),
-        ),
-    }
-}
 fn display(value: &Value) -> String {
     value.as_f64().map(decimal).unwrap_or_else(|| "indisponível".into())
-}
-/// pt-BR decimal with up to eight places, or scientific notation outside the readable range.
-fn decimal(value: f64) -> String {
-    if value != 0.0 && (value.abs() < 1e-8 || value.abs() >= 1e15) {
-        return format!("{value:.12e}").replace('.', ",");
-    }
-    let text = format!("{value:.8}");
-    let text = text.trim_end_matches('0').trim_end_matches('.');
-    text.replace('.', ",")
 }

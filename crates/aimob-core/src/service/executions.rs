@@ -53,6 +53,21 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
         crate::involutive::valuation(&document)
     }
 
+    /// Compares the income scenarios declared in an exact sealed revision and assesses the
+    /// choice, with the seals the scenario report transcribes; nothing is stored.
+    pub fn income_scenarios(
+        &self,
+        id: Uuid,
+        revision: i32,
+    ) -> Result<crate::income_scenarios::ScenarioReport> {
+        crate::income_scenarios::report(&self.sealed_revision(id, revision)?)
+    }
+
+    /// Renders the deterministic scenario report DOCX of an exact sealed revision.
+    pub fn income_scenarios_docx(&self, id: Uuid, revision: i32) -> Result<Vec<u8>> {
+        crate::income_scenarios::docx(&self.sealed_revision(id, revision)?)
+    }
+
     /// Composes the improvement reproduction cost declared in an exact sealed revision; nothing
     /// is stored.
     pub fn cost_reproduction(

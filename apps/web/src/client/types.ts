@@ -15,6 +15,8 @@ import {
   incomeDcfValuationSchema,
   involutiveValuationSchema,
   type InvolutiveValuation,
+  incomeScenarioReportSchema,
+  type IncomeScenarioReport,
   type IncomeCapitalizationValuation,
   type IncomeDcfValuation,
   costImportPreviewSchema,
@@ -558,6 +560,7 @@ export const clientSchemas = {
   incomeCapitalization: incomeCapitalizationValuationSchema,
   incomeDcf: incomeDcfValuationSchema,
   involutive: involutiveValuationSchema,
+  incomeScenarios: incomeScenarioReportSchema,
   costReproduction: costReproductionSchema,
   costReedition: costReeditionSchema,
   costImportPreview: costImportPreviewSchema,
@@ -649,6 +652,14 @@ export interface AimobClient {
   incomeDcf(appraisalId: string, revision: number): Promise<IncomeDcfValuation>;
   /** Valor do terreno pelo involutivo com aquisição linear de uma revisão selada (R4). */
   involutive(appraisalId: string, revision: number): Promise<InvolutiveValuation>;
+  /** Cenários, sensibilidades e escolha de uma revisão selada, com os selos do laudo (R5). */
+  incomeScenarios(appraisalId: string, revision: number): Promise<IncomeScenarioReport>;
+  /** Exporta o laudo de cenários (DOCX) de uma revisão selada; nada é gravado no caso. */
+  exportIncomeScenariosDocx(
+    appraisalId: string,
+    revision: number,
+    destinationPath?: string | null,
+  ): Promise<ExportReportResult>;
   /** Reprodução das benfeitorias composta de uma revisão selada (C1); nada é gravado. */
   costReproduction(appraisalId: string, revision: number): Promise<CostReproduction>;
   /** Custo de reedição de uma revisão selada (C2): reprodução menos depreciação; nada é gravado. */

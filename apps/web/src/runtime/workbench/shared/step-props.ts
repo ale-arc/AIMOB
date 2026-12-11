@@ -17,6 +17,7 @@ export type RemovableField =
   | 'incomeCapitalization'
   | 'incomeDcf'
   | 'involutive'
+  | 'incomeScenarios'
   | 'costComposition'
   | 'costDepreciation';
 
