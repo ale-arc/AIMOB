@@ -4,6 +4,7 @@
 //! entra como `mod` aqui; o teste no fim reprova se faltar algum.
 
 mod backup_integration;
+mod blob_sweep_background;
 mod blob_sweep_measurement;
 mod conclusion_docx_integration;
 mod core_sqlite_integration;

@@ -36,6 +36,7 @@ pub fn build_app() -> tauri::Builder<tauri::Wry> {
                     "falha ao abrir os dados locais do aplicativo"
                 );
             })?;
+            state.sweep_orphans_in_background();
             app.manage(state);
             Ok(())
         })

@@ -24,7 +24,7 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
             owner,
             document,
             |appraisal| Ok(self.get_appraisal(appraisal)?.document),
-            &self.blobs,
+            &*self.blobs,
         )
     }
 
