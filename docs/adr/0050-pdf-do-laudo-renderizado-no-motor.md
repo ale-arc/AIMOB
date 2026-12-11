@@ -1,6 +1,6 @@
 # ADR 0050: PDF/A do laudo renderizado no motor a partir da montagem
 
-- Status: Proposed
+- Status: Accepted
 - Data: 2026-12-11
 - Issue: [#63](https://github.com/ale-arc/AIMOB/issues/63)
 - Substitui em parte: [ADR 0044](0044-pdf-do-laudo-por-conversor-local.md) (itens 2 e 3)
