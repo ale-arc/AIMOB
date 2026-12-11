@@ -1,7 +1,7 @@
 //! Measures the orphan sweep (ADR 0046) on a large local database: it reads every text column
 //! of every table on each appraisal deletion. Ignored by default; run it in release with
 //!
-//! `cargo test --release -p aimob-core --test blob_sweep_measurement -- --ignored --nocapture`
+//! `cargo test --release -p aimob-core --test integration blob_sweep_measurement -- --ignored --nocapture`
 //!
 //! `AIMOB_SWEEP_APPRAISALS` (default 1000) and `AIMOB_SWEEP_REVISIONS` (default 10) size it.
 
