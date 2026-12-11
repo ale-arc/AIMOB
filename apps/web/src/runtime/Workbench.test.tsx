@@ -82,6 +82,54 @@ it('restaura o documento completo pelo histórico, inclusive a ausência dos cam
   });
 });
 
+it('marca a revisão divergente do selo como incidente no histórico e deixa restaurar as outras', async () => {
+  const appraisal: RuntimeAppraisal = {
+    id: 'c66b1bb0-e69c-40c1-974f-af4c116ae59d',
+    revision: 2,
+    documentHash: 'current-hash',
+    updatedAt: '2026-10-03T00:00:00Z',
+    document: { ...newDocument(true), title: 'Apartamento Asa Sul' },
+  };
+  const revision = (number: number, title: string, justification: string) => ({
+    appraisalId: appraisal.id,
+    revision: number,
+    document: { ...newDocument(true), title },
+    documentHash: `hash-${number}`,
+    justification,
+    createdAt: '2026-10-02T00:00:00Z',
+  });
+  const client = createMemoryClient({
+    appraisals: [appraisal],
+    history: {
+      [appraisal.id]: [
+        revision(2, 'Apartamento Asa Sul', 'Título revisto.'),
+        revision(1, 'Casa Adulterada', 'Justificativa adulterada.'),
+      ],
+    },
+    revisionIntegrityIncidents: { [appraisal.id]: [1] },
+  });
+
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <Workbench client={client} appraisal={appraisal} onSaved={() => {}} />
+    </QueryClientProvider>,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Histórico' }));
+
+  const incident = await screen.findByRole('note', { name: 'Incidente de integridade da revisão 1' });
+  expect(incident).toHaveTextContent('Integridade da revisão 1 divergente do selo.');
+  // Nada do conteúdo lido aparece, e o incidente não abre nem restaura.
+  expect(screen.queryByText(/Justificativa adulterada/)).toBeNull();
+  expect(screen.queryByText(/Casa Adulterada/)).toBeNull();
+  expect(within(incident).queryByRole('button')).toBeNull();
+  expect(incident.closest('details')).toBeNull();
+  // A revisão íntegra continua no histórico com a restauração.
+  expect(screen.getByText(/Revisão 2 · Título revisto\./)).toBeInTheDocument();
+  expect(
+    screen.getAllByRole('button', { name: 'Preparar restauração como nova revisão' }),
+  ).toHaveLength(1);
+});
+
 it('registra a justificativa da escolha do método no documento do caso (10.1 g)', async () => {
   const appraisal: RuntimeAppraisal = {
     id: 'c66b1bb0-e69c-40c1-974f-af4c116ae59d',

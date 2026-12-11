@@ -138,6 +138,34 @@ pub struct AppraisalRevision {
     pub created_at: String,
 }
 
+/// Item do histórico de revisões: a revisão conferida contra o seu selo, com o tipo ao lado dos
+/// campos dela, ou o incidente de integridade da que diverge dele (#74). O incidente leva só o
+/// número da revisão e o motivo; o conteúdo lido nunca sai do núcleo (ADR 0049).
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum AppraisalHistoryItem {
+    Verified(Box<AppraisalRevision>),
+    IntegrityIncident { revision: i32, reason: String },
+}
+
+impl AppraisalHistoryItem {
+    /// Número da revisão, conferida ou não.
+    pub fn revision(&self) -> i32 {
+        match self {
+            Self::Verified(revision) => revision.revision,
+            Self::IntegrityIncident { revision, .. } => *revision,
+        }
+    }
+
+    /// A revisão conferida, quando o item não é incidente.
+    pub fn verified(&self) -> Option<&AppraisalRevision> {
+        match self {
+            Self::Verified(revision) => Some(revision.as_ref()),
+            Self::IntegrityIncident { .. } => None,
+        }
+    }
+}
+
 /// Input payload to stage and store an evidence file locally.
 #[derive(Clone, Debug)]
 pub struct AttachEvidenceInput {

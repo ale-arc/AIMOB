@@ -13,8 +13,8 @@ use crate::{
     domain::Document,
     factor_sources::{SourceRecord, Withdrawal},
     models::{
-        Appraisal, AppraisalListItem, AppraisalRevision, Execution, ExecutionStatus,
-        FrozenCalculation,
+        Appraisal, AppraisalHistoryItem, AppraisalListItem, AppraisalRevision, Execution,
+        ExecutionStatus, FrozenCalculation,
     },
 };
 use aimob_engine::{canonical::canonical_hash, factors::source_contract::SourceVersion};
@@ -105,13 +105,25 @@ impl RawAppraisal {
     /// de integridade com a identidade e o motivo, sem o conteúdo lido; os demais erros sobem.
     pub fn verify_listed(self) -> Result<AppraisalListItem> {
         let appraisal_id = self.id;
-        match self.verify() {
-            Ok(appraisal) => Ok(AppraisalListItem::Verified { appraisal: Box::new(appraisal) }),
-            Err(CoreError::Integrity(reason)) => {
-                Ok(AppraisalListItem::IntegrityIncident { appraisal_id, reason })
-            }
-            Err(other) => Err(other),
-        }
+        listed(
+            self.verify(),
+            |appraisal| AppraisalListItem::Verified { appraisal: Box::new(appraisal) },
+            |reason| AppraisalListItem::IntegrityIncident { appraisal_id, reason },
+        )
+    }
+}
+
+/// Leitura selada de um **item de lista**: a divergência do selo vira o incidente que
+/// `incident` monta só com o motivo, para que um item não derrube a lista; os demais erros sobem.
+fn listed<T, Item>(
+    read: Result<T>,
+    verified: impl FnOnce(T) -> Item,
+    incident: impl FnOnce(String) -> Item,
+) -> Result<Item> {
+    match read {
+        Ok(record) => Ok(verified(record)),
+        Err(CoreError::Integrity(reason)) => Ok(incident(reason)),
+        Err(other) => Err(other),
     }
 }
 
@@ -151,6 +163,17 @@ impl RawAppraisalRevision {
             justification: self.justification,
             created_at: self.created_at,
         })
+    }
+
+    /// Leitura selada da revisão **como item do histórico**: a divergência do selo vira incidente
+    /// com o número da revisão e o motivo, sem o conteúdo lido; os demais erros sobem.
+    pub fn verify_listed(self) -> Result<AppraisalHistoryItem> {
+        let revision = self.revision;
+        listed(
+            self.verify(),
+            |verified| AppraisalHistoryItem::Verified(Box::new(verified)),
+            |reason| AppraisalHistoryItem::IntegrityIncident { revision, reason },
+        )
     }
 }
 

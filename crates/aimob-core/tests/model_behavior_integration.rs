@@ -1,7 +1,7 @@
 //! Comportamento do modelo no núcleo (#724): curva de resposta sob demanda sobre a execução
 //! selada e veredito de coerência no documento, com revisão e marca de desatualização.
 
-use aimob_core::models::ExecutionMethod;
+use aimob_core::models::{AppraisalHistoryItem, ExecutionMethod};
 use aimob_core::{
     AppraisalService, LocalFsBlobStore, SqliteStore,
     domain::Document,
@@ -79,8 +79,13 @@ fn veredito_fica_no_documento_com_revisao_e_desatualiza_quando_o_modelo_muda() {
     assert_eq!(saved.revision, 2);
     assert_eq!(saved.document.model_coherence, with_verdict.model_coherence);
     let history = service.list_appraisal_history(appraisal.id).unwrap();
-    assert!(history.iter().any(|revision| revision.revision == 2
-        && revision.justification == "Veredito de coerência da área."));
+    assert!(
+        history
+            .iter()
+            .filter_map(AppraisalHistoryItem::verified)
+            .any(|revision| revision.revision == 2
+                && revision.justification == "Veredito de coerência da área.")
+    );
 
     // Recalcular o mesmo modelo não desatualiza o veredito.
     let same = service.run_method(appraisal.id, ExecutionMethod::Regression, 2).unwrap();
