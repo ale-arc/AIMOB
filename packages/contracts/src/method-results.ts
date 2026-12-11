@@ -48,8 +48,11 @@ export const regressionObservationSchema=openStruct({
   relative_residual:optionalFinite,
   transformed_fitted:Schema.Finite,transformed_residual:Schema.Finite,leverage:Schema.Finite,
   studentized_internal:optionalFinite,studentized_external:optionalFinite,cooks_distance:optionalFinite,dffits:optionalFinite,
+  /** Motivo das medidas de influência indefinidas da observação (alavancagem unitária, #54). */
+  influence_unavailable_reason:Schema.optional(Schema.String.check(Schema.isNonEmpty())),
   variation:Schema.optional(elementVariationSchema),
 });
+const notExaminedSchema=Schema.Array(openStruct({position,element_id:elementId,reason:Schema.String}));
 const sanitationSuggestionSchema=openStruct({
   position,element_id:elementId,statistic:Schema.Finite,threshold:Schema.optional(Schema.Finite),
   automatic_exclusion:Schema.Literal(false),
@@ -57,9 +60,10 @@ const sanitationSuggestionSchema=openStruct({
 const familyIdentity={criterion:Schema.String,label:Schema.String,threshold:Schema.Finite};
 /** Família de critério: examinou a amostra ou declara cada elemento como valor não examinável. */
 export const sanitationFamilySchema=Schema.Union([
-  openStruct({...familyIdentity,status:Schema.Literal('examined'),suggestions:Schema.Array(sanitationSuggestionSchema)}),
+  openStruct({...familyIdentity,status:Schema.Literal('examined'),suggestions:Schema.Array(sanitationSuggestionSchema),
+    not_examined:Schema.optional(notExaminedSchema)}),
   openStruct({...familyIdentity,status:Schema.Literal('not_examinable'),reason:Schema.String.check(Schema.isNonEmpty()),
-    not_examined:Schema.Array(openStruct({position,element_id:elementId,reason:Schema.String})).check(Schema.isMinLength(1))}),
+    not_examined:notExaminedSchema.check(Schema.isMinLength(1))}),
 ]);
 const currentSanitationSchema=openStruct({
   sample_hash:Schema.String.check(Schema.isPattern(/^[0-9a-f]{64}$/)),families:Schema.Array(sanitationFamilySchema),
@@ -511,16 +515,19 @@ export function diagnosticOccurrences(result:RegressionMethodResult,key:'outlier
 }
 const rangeViewSchema=openStruct({minimum:Schema.Finite,maximum:Schema.Finite});
 const vifViewSchema=openStruct({details:openStruct({
-  vif_threshold:Schema.Finite,vif:Schema.Record(Schema.String,openStruct({value:Schema.Finite})),
+  vif_threshold:Schema.Finite,
+  vif:Schema.Record(Schema.String,openStruct({value:nullableFinite,unavailable_reason:optionalString})),
 })});
-/** Faixa amostral e VIF por regressora, prontos para tabela. */
+/** Faixa amostral e VIF por regressora, prontos para tabela; VIF indisponível traz o motivo. */
 export function regressionCoherence(result:RegressionMethodResult){
   const vif=Option.getOrUndefined(Schema.decodeUnknownOption(vifViewSchema)(result.diagnostics.multicollinearity));
   return {
     vifThreshold:vif?.details.vif_threshold??null,
     regressors:Object.keys(result.coefficients).filter(key=>key!=='intercept').map(variable=>{
       const range=Option.getOrUndefined(Schema.decodeUnknownOption(rangeViewSchema)(result.sample_ranges[variable]));
-      return {variable,minimum:range?.minimum??null,maximum:range?.maximum??null,vif:vif?.details.vif[variable]?.value??null};
+      const reading=vif?.details.vif[variable];
+      return {variable,minimum:range?.minimum??null,maximum:range?.maximum??null,vif:reading?.value??null,
+        vifUnavailableReason:reading?.value==null?reading?.unavailable_reason??null:null};
     }),
   };
 }

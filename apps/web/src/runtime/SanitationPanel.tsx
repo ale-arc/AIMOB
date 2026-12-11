@@ -24,6 +24,8 @@ function familyVerdict(family: SanitationFamily, elementId: string) {
     const entry = family.not_examined.find(item => item.element_id === elementId);
     return { text: `Valor não examinável: ${entry?.reason ?? family.reason}`, suggestion: null };
   }
+  const skipped = family.not_examined?.find(item => item.element_id === elementId);
+  if (skipped) return { text: `Valor não examinável: ${skipped.reason}`, suggestion: null };
   const suggestion = family.suggestions.find(item => item.element_id === elementId) ?? null;
   return {
     text: suggestion
@@ -78,7 +80,9 @@ export function SanitationPanel({
                 <td>{format(row.minimum)}</td>
                 <td>{format(row.maximum)}</td>
                 <td>
-                  {format(row.vif, 2)}
+                  {row.vifUnavailableReason
+                    ? `Indisponível: ${row.vifUnavailableReason}`
+                    : format(row.vif, 2)}
                   {row.vif !== null &&
                     coherence.vifThreshold !== null &&
                     row.vif >= coherence.vifThreshold &&
