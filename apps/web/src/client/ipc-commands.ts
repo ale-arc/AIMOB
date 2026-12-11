@@ -187,6 +187,11 @@ export const ipcCommands = {
   ),
   income_dcf: command(Schema.Struct({ appraisalId: uuid, revision }), 'incomeDcf'),
   involutive: command(Schema.Struct({ appraisalId: uuid, revision }), 'involutive'),
+  income_scenarios: command(Schema.Struct({ appraisalId: uuid, revision }), 'incomeScenarios'),
+  export_income_scenarios_docx: command(
+    Schema.Struct({ appraisalId: uuid, revision, destinationPath: optionalPath }),
+    'exportReportResult',
+  ),
   cost_reproduction: command(Schema.Struct({ appraisalId: uuid, revision }), 'costReproduction'),
   preview_cost_source_import: command(
     Schema.Struct({ request: costImportRequestSchema }),

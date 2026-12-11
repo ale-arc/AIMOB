@@ -13,6 +13,7 @@ import type {
   IncomeCapitalizationValuation,
   IncomeDcfValuation,
   InvolutiveValuation,
+  IncomeScenarioReport,
   CostImportPreview,
   CostImportRequest,
   CostReproduction,
@@ -197,6 +198,22 @@ export class TauriClient implements AimobClient {
 
   involutive(appraisalId: string, revision: number): Promise<InvolutiveValuation> {
     return this.call('involutive', { appraisalId, revision });
+  }
+
+  incomeScenarios(appraisalId: string, revision: number): Promise<IncomeScenarioReport> {
+    return this.call('income_scenarios', { appraisalId, revision });
+  }
+
+  exportIncomeScenariosDocx(
+    appraisalId: string,
+    revision: number,
+    destinationPath?: string | null,
+  ): Promise<ExportReportResult> {
+    return this.call('export_income_scenarios_docx', {
+      appraisalId,
+      revision,
+      destinationPath: destinationPath ?? null,
+    });
   }
 
   costReproduction(appraisalId: string, revision: number): Promise<CostReproduction> {
