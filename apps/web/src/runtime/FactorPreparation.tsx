@@ -7,7 +7,9 @@ import {
   type RuntimeDocument,
 } from "@aimob/contracts";
 import { NumberInput } from "./FactorNumberInput";
-import { natureLabel, referenceLabel } from "./factor-labels";
+import { natureLabel, referenceLabel, unitsOf } from "./factor-labels";
+import { FactorPreparationMemory } from "./FactorFrozenMemory";
+import { field } from "./json-read";
 
 /**
  * F1 (#707): preparação dos fatores sobre a amostra auditada, a partir das fontes da biblioteca.
@@ -377,55 +379,10 @@ export function FactorPreparationView({
   return (
     <section aria-label="Preparação de fatores congelada">
       <h3>Preparação de fatores</h3>
-      <p>
-        Referência: {referenceLabel[preparation.reference.kind]} —{" "}
-        {preparation.reference.designation}. Data de referência{" "}
-        {preparation.referenceDate}. Base de preço:{" "}
-        {preparation.priceBasis.label} ({preparation.priceBasis.unit}).
-      </p>
-      <table>
-        <thead>
-          <tr>
-            <th>Elemento</th>
-            <th>Valor observado</th>
-            <th>Natureza</th>
-            <th>Oferta</th>
-            <th>Fatores</th>
-          </tr>
-        </thead>
-        <tbody>
-          {preparation.elements.map((element) => (
-            <tr key={element.id}>
-              <td>
-                {element.id}
-                {element.excluded ? " (excluído)" : ""}
-              </td>
-              <td>{element.observedValue ?? "—"}</td>
-              <td>
-                {element.dataNature ? natureLabel[element.dataNature] : "—"}
-              </td>
-              <td>{element.assignment?.offer.value ?? "—"}</td>
-              <td>
-                {element.assignment?.factors
-                  .map(
-                    (factor) =>
-                      `${factor.characteristicKey} ${factor.value} (v${factor.sourceRef.version})`,
-                  )
-                  .join("; ") || "—"}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <h4>Versões de fonte congeladas</h4>
-      <ul>
-        {preparation.sourceVersions.map((version) => (
-          <li key={`${version.sourceId}:${version.version}`}>
-            {version.document.title} · v{version.version} ·{" "}
-            {version.hash.slice(0, 12)}
-          </li>
-        ))}
-      </ul>
+      <FactorPreparationMemory
+        preparation={preparation}
+        units={unitsOf(field(result, "attribute_units"))}
+      />
       <p role="note">
         Qualificação científica não estabelecida.{" "}
         {result.eligibility.reasons.join(" ")}

@@ -1,8 +1,9 @@
 import type { RegressionMethodResult } from '@aimob/contracts';
 import { field, text, type Json } from './json-read';
+import { formatOrReason } from './numeric-format';
 
-const number = (value: Json) =>
-  typeof value === 'number' ? value.toLocaleString('pt-BR', { maximumFractionDigits: 6 }) : '—';
+const UNPUBLISHED = 'leitura não publicada pelo motor';
+const number = (value: Json, reason = UNPUBLISHED) => formatOrReason(value, reason, 6);
 
 const comparisonLabel: Record<string, string> = {
   agreement: 'Concordância',
@@ -28,13 +29,13 @@ function Reading({
   const numerator = field(test, 'dfNumerator');
   const freedom =
     numerator === undefined
-      ? number(field(test, 'degrees_of_freedom'))
-      : `${number(numerator)}; ${number(field(test, 'dfDenominator'))}`;
+      ? number(field(test, 'degrees_of_freedom'), reason)
+      : `${number(numerator, reason)}; ${number(field(test, 'dfDenominator'), reason)}`;
   return (
     <tr>
       <th scope="row">{title}</th>
-      <td>{number(field(test, 'statistic'))}</td>
-      <td>{number(field(test, pKey))}</td>
+      <td>{number(field(test, 'statistic'), reason)}</td>
+      <td>{number(field(test, pKey), reason)}</td>
       <td>{freedom}</td>
       <td>{completed ? 'Calculado' : (reason ?? 'Não calculado')}</td>
     </tr>
@@ -98,11 +99,11 @@ export function InferenceDiagnosticsPanel({ result }: { result: RegressionMethod
         <table>
           <thead>
             <tr>
-              <th>Leitura</th>
-              <th>Estatística</th>
-              <th>p candidato</th>
-              <th>Graus de liberdade</th>
-              <th>Situação</th>
+              <th scope="col">Leitura</th>
+              <th scope="col">Estatística</th>
+              <th scope="col">p candidato</th>
+              <th scope="col">Graus de liberdade</th>
+              <th scope="col">Situação</th>
             </tr>
           </thead>
           <tbody>

@@ -7,6 +7,19 @@ import { ConversionList } from './ConversionList';
 import { DiagnosticOccurrences } from './DiagnosticOccurrences';
 import { displayDigits, format } from './format';
 import { diagnosticLabel, diagnosticStatus } from './labels';
+import { PublishedFields } from '../../PublishedFields';
+import { formatOrReason } from '../../numeric-format';
+
+/** Seções da memória estatística completa, cada uma em sua tabela rotulada. */
+const statisticalMemory = (result: RegressionMethodResult): [string, unknown][] => [
+  ['ANOVA', result.anova],
+  ['Estatísticas descritivas', result.descriptive_statistics],
+  ['Correlações', result.correlation_matrix],
+  ['Distribuições de frequência', result.frequency_distributions],
+  ['Ajuste', result.fit_statistics],
+  ['Projeções', result.projections],
+  ['Enquadramento', result.compliance],
+];
 
 /** Diagnósticos exibidos em tabela pela área de saneamento, nunca como JSON. */
 const examinedByElement = new Set(['outliers', 'influence', 'multicollinearity']);
@@ -43,14 +56,14 @@ export function RegressionResult({
       </div>
       <h3>Coeficientes e inferência</h3>
       <div className="runtime-table-wrap">
-        <table>
+        <table aria-label="Coeficientes e inferência">
           <thead>
             <tr>
-              <th>Parâmetro</th>
-              <th>Estimativa</th>
-              <th>Erro padrão</th>
-              <th>p</th>
-              <th>Sinal declarado</th>
+              <th scope="col">Parâmetro</th>
+              <th scope="col">Estimativa</th>
+              <th scope="col">Erro padrão</th>
+              <th scope="col">p</th>
+              <th scope="col">Sinal declarado</th>
             </tr>
           </thead>
           <tbody>
@@ -59,12 +72,12 @@ export function RegressionResult({
               const check = signChecks?.find(c => c.variable === coefficient.key);
               return (
                 <tr key={coefficient.key}>
-                  <td>{coefficient.key}</td>
-                  <td>{format(coefficient.estimate)}</td>
-                  <td>{format(coefficient.standardError)}</td>
-                  <td>{format(coefficient.pValue)}</td>
+                  <th scope="row">{coefficient.key}</th>
+                  <td>{formatOrReason(coefficient.estimate, 'estimativa não publicada pelo motor', 4)}</td>
+                  <td>{formatOrReason(coefficient.standardError, 'erro padrão não publicado pelo motor', 4)}</td>
+                  <td>{formatOrReason(coefficient.pValue, 'valor-p não publicado pelo motor', 4)}</td>
                   <td>
-                    {declared ? signLabel[declared] : '—'}
+                    {declared ? signLabel[declared] : 'Sem sinal declarado'}
                     {check && (check.unavailableReason ? ` · indeterminado: ${check.unavailableReason}` : check.agrees ? ' · concorda' : ' · diverge')}
                   </td>
                 </tr>
@@ -113,7 +126,10 @@ export function RegressionResult({
           ) : examinedByElement.has(name) ? (
             <p>VIF por regressora na tabela de coerência da área de saneamento.</p>
           ) : (
-            <pre className="runtime-json">{JSON.stringify(details, null, 2)}</pre>
+            <PublishedFields
+              caption={`Detalhes publicados · ${diagnosticLabel[name] ?? name}`}
+              value={details}
+            />
           )}
         </details>
       ))}
@@ -124,21 +140,9 @@ export function RegressionResult({
       </p>
       <details>
         <summary>Memória estatística completa</summary>
-        <pre className="runtime-json">
-          {JSON.stringify(
-            {
-              anova: result.anova,
-              descriptive: result.descriptive_statistics,
-              correlations: result.correlation_matrix,
-              frequencies: result.frequency_distributions,
-              fit: result.fit_statistics,
-              projections: result.projections,
-              compliance: result.compliance,
-            },
-            null,
-            2,
-          )}
-        </pre>
+        {statisticalMemory(result).map(([caption, value]) => (
+          <PublishedFields key={caption} caption={caption} value={value} />
+        ))}
       </details>
     </>
   );
