@@ -25,6 +25,7 @@ pub mod factor_sources;
 pub mod factor_value_conversion;
 pub mod framing;
 pub mod import_mappings;
+pub mod income_capitalization;
 pub mod income_schedule;
 pub mod inference;
 pub mod inspection;

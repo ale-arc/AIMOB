@@ -4,6 +4,7 @@
 //! Recuperado de `aimob-privado@85cf6cf5` (`financial/income.rs`) e reduzido ao que é comum às
 //! famílias de renda: a formação da renda e a capitalização (R2), o DCF (R3) e o involutivo (R4)
 //! partem destes tipos, sem redefinir moeda, data-base, regime ou taxa.
+pub mod capitalization;
 pub mod ratio;
 pub mod schedule;
 

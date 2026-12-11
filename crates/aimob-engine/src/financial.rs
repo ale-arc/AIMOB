@@ -76,20 +76,6 @@ pub fn execute(method: &str, input: &Value) -> Result<Value> {
             components.insert("commercialization_factor", factor.to_string());
             checked(subtotal.checked_mul(factor))?
         }
-        "direct_income_capitalization" => {
-            let gross = amount(input, "monthly_gross_income")?;
-            let vacancy = rate(input, "vacancy_rate")?;
-            let expenses = amount(input, "monthly_expenses")?;
-            let cap = amount(input, "annual_cap_rate")?;
-            if cap <= Decimal::ZERO {
-                return Err("Taxa de capitalização deve ser positiva.".into());
-            }
-            let net =
-                checked(checked(gross.checked_mul(Decimal::ONE - vacancy))?.checked_sub(expenses))?;
-            let annual = checked(net.checked_mul(Decimal::from(12)))?;
-            components.insert("net_annual_income", money(annual));
-            checked(annual.checked_div(cap))?
-        }
         "discounted_cash_flow" => {
             let flows = input["annual_cash_flows"]
                 .as_array()

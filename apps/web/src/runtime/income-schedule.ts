@@ -8,7 +8,10 @@ export function formatExact(text: string): string {
   return `${negative ? '-' : ''}${grouped}${fraction ? `,${fraction}` : ''}`;
 }
 
-export const pendingSource = (statement: string): IncomeSource => ({ state: 'pending', statement });
+export const regimeLabels = { real: 'Real', nominal: 'Nominal' } as const;
+export const periodLabels = { monthly: 'Mensal', annual: 'Anual' } as const;
+
+export const pendingSource =(statement: string): IncomeSource => ({ state: 'pending', statement });
 
 /** Taxa em texto decimal igual a zero ou negativa. */
 export const nonpositive = (value: string) => /^-/.test(value) || /^0(\.0+)?$/.test(value);

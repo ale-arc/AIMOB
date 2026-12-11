@@ -67,7 +67,7 @@ pub struct Amount {
 }
 
 impl Amount {
-    fn of(value: Decimal) -> Result<Self> {
+    pub(crate) fn of(value: Decimal) -> Result<Self> {
         Ok(Self { exact: value.to_string(), display2: decimal::money2(value)? })
     }
 }
@@ -127,6 +127,18 @@ pub struct Precision {
     pub authoritative: String,
     pub display: String,
     pub division_policy: String,
+}
+
+impl Precision {
+    /// Política comum às famílias de renda: decimal exato, duas casas derivadas, divisão própria.
+    pub fn income() -> Self {
+        Self {
+            arithmetic: decimal::contract(),
+            authoritative: "exact_terminating_decimal".into(),
+            display: "two_places_midpoint_away_from_zero".into(),
+            division_policy: DIVISION_POLICY.into(),
+        }
+    }
 }
 
 /// Cronograma conferido. Não qualifica fontes, família ou caso e não habilita adoção.
@@ -252,12 +264,7 @@ impl Schedule {
         }
         Ok(Projection {
             contract: contract(),
-            precision: Precision {
-                arithmetic: decimal::contract(),
-                authoritative: "exact_terminating_decimal".into(),
-                display: "two_places_midpoint_away_from_zero".into(),
-                division_policy: DIVISION_POLICY.into(),
-            },
+            precision: Precision::income(),
             monetary_basis: basis.clone(),
             horizon_months: self.horizon_months,
             periods,

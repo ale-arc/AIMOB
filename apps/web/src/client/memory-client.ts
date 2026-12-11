@@ -8,6 +8,7 @@ import type {
   FactorDocumentaryFraming,
   FactorValueConversion,
   IncomeScheduleProjection,
+  IncomeCapitalizationValuation,
   FactorAdoptionDomain,
   FactorAdoptionIntent,
   FactorDocument,
@@ -700,6 +701,19 @@ export class MemoryAimobClient implements AimobClient {
     }
     throw new AimobClientError(
       'Cronograma de renda indisponível sem motor conectado no cliente em memória.',
+      'unavailable',
+    );
+  }
+
+  async incomeCapitalization(
+    appraisalId: string,
+    revision: number,
+  ): Promise<IncomeCapitalizationValuation> {
+    if (this.overrides.incomeCapitalization) {
+      return this.overrides.incomeCapitalization(appraisalId, revision);
+    }
+    throw new AimobClientError(
+      'Capitalização da renda indisponível sem motor conectado no cliente em memória.',
       'unavailable',
     );
   }

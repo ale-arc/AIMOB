@@ -8,6 +8,7 @@ import {runtimeRetransformationSchema} from './runtime-retransformation.js';
 import {runtimeModelSearchSchema,runtimeSearchSelectionSchema} from './runtime-model-search.js';
 import { runtimeSampleImportRecordSchema } from './runtime-import-mapping.js';
 import { incomeScheduleSchema } from './income-schedule.js';
+import { incomeCapitalizationSchema } from './income-capitalization.js';
 import {runtimeRequesterSchema,runtimeStatementSchema,runtimeSubjectDossierSchema,runtimeEvidenceSchema,runtimeScaleSchema} from './runtime-dossier.js';
 
 const uuid = Schema.String.check(Schema.isUUID());
@@ -75,6 +76,7 @@ export const runtimeDocumentSchema = Schema.Struct({
   searchSelection:Schema.optionalKey(runtimeSearchSelectionSchema),
   sampleImports:Schema.optionalKey(Schema.Array(runtimeSampleImportRecordSchema)),
   incomeSchedule:Schema.optionalKey(incomeScheduleSchema),
+  incomeCapitalization:Schema.optionalKey(incomeCapitalizationSchema),
 });
 /** Complemento total/unitário derivado na leitura da execução; informativo, nunca adotado. */
 export const runtimeConversionSchema = Schema.Struct({

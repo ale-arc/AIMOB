@@ -11,6 +11,8 @@ import {
   type FactorDocumentaryFraming,
   factorValueConversionSchema,
   incomeScheduleProjectionSchema,
+  incomeCapitalizationValuationSchema,
+  type IncomeCapitalizationValuation,
   type IncomeScheduleProjection,
   type FactorValueConversion,
   responseCurveSchema,
@@ -523,6 +525,7 @@ export const clientSchemas = {
   factorDocumentaryFraming: factorDocumentaryFramingSchema,
   factorValueConversion: factorValueConversionSchema,
   incomeSchedule: incomeScheduleProjectionSchema,
+  incomeCapitalization: incomeCapitalizationValuationSchema,
   factorDocument: factorDocumentSchema,
   factorDocuments: Schema.Array(factorDocumentSchema).pipe(Schema.mutable),
   factorDocumentReadiness: factorDocumentReadinessSchema,
@@ -601,6 +604,11 @@ export interface AimobClient {
   listAppraisalHistory(appraisalId: string): Promise<AppraisalRevision[]>;
   /** Cronograma de renda conferido de uma revisão selada (R1); nada é gravado. */
   incomeSchedule(appraisalId: string, revision: number): Promise<IncomeScheduleProjection>;
+  /** Capitalização da renda estabilizada de uma revisão selada (R2); nada é gravado. */
+  incomeCapitalization(
+    appraisalId: string,
+    revision: number,
+  ): Promise<IncomeCapitalizationValuation>;
 
   previewSampleImport(
     appraisalId: string,
