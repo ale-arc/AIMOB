@@ -4,6 +4,7 @@
 //! entra como `mod` aqui; o teste no fim reprova se faltar algum.
 
 mod backup_integration;
+mod blob_sweep_measurement;
 mod conclusion_docx_integration;
 mod core_sqlite_integration;
 mod executions_integration;
@@ -17,6 +18,7 @@ mod factor_sample_judgments_integration;
 mod factor_sanitation_preview_integration;
 mod factor_sources_integration;
 mod factor_value_conversion_integration;
+mod income_capitalization_integration;
 mod income_dcf_integration;
 mod income_schedule_integration;
 mod inference_scope_integration;
