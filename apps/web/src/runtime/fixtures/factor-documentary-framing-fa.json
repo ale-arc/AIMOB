@@ -1,0 +1,225 @@
+{
+  "classification": "limited_documentary_framing",
+  "contract": {
+    "sha256": "aabd768b1d31a1eded656fa5422e757b7e75ecacc7668f9115c825f248232347",
+    "version": "1.0.0"
+  },
+  "eligibility": {
+    "foundation": false,
+    "intervalAdoption": false,
+    "pointAdoption": false,
+    "precision": false,
+    "reasons": [
+      "Plano documental candidato não qualifica a família, as fontes ou a trajetória; nenhum teto hipotético habilita adoção ou conclusão."
+    ],
+    "reportConclusion": false
+  },
+  "hypothetical": {
+    "assumedPoints": 10,
+    "assumptions": [
+      "Item 1 documentado até o teto declarado, sem presumir comprovação atual.",
+      "Item 3 documentado em III, sem inventar foto, observação ou evidência.",
+      "Requisitos adicionais de III satisfeitos apenas na hipótese, inclusive futura adoção elegível própria coincidente com a média candidata."
+    ],
+    "candidateGrade": "II",
+    "reason": "Somente teto sob condições documentais favoráveis explicitadas; não são pontos nem grau comprovados, e a qualificação continua ausente.",
+    "state": "hypothetical"
+  },
+  "scientificQualification": {
+    "reasons": [
+      "Rastreabilidade e campo declarado não comprovam qualificação científica da fonte, da família ou do caso."
+    ],
+    "status": "not_established"
+  },
+  "source": {
+    "appraisalId": "7a0c6c1e-2f4b-4c3d-8e5f-6a7b8c9d0e1f",
+    "canonicalSampleHash": "d0f87075c1fc9651e23bb7f681c129761b4627b1491bf002fc1aba63c292740d",
+    "documentHash": "8a1ca08381f4b372974cd64cdc1ca92ea371ade0226c07079d877efb8cd33e00",
+    "executionId": "5d1f9a7e-3c2b-4e8a-9f60-1a2b3c4d5e6f",
+    "familyRef": {
+      "familyHash": "3089f4820c118b60007abac6087ef580cb86e2aaf4860e505b9ba2846eb3d52a",
+      "familyId": "student-mean-ic80-candidate",
+      "familyVersion": "1.0.0"
+    },
+    "inputHash": "75ae7cf2fa330d6a681984e870cae70ab043f29a6bc0509ea328dfc19941e5cc",
+    "meanIntervalContract": {
+      "sha256": "6673790e59589fea74975645906c6687ef6bb02a925d4f713c7fe8c3602a44de",
+      "version": "1.0.0"
+    },
+    "profile": {
+      "classification": "official",
+      "label": "ABNT NBR 14653-2:2011",
+      "profileHash": "9b5744046b6b39af46805c43a4ee0f9b696eee9d3eca56f6b74f9c9ad5d9c151",
+      "profileId": "NBR14653-2",
+      "profileVersion": "2011.v5"
+    },
+    "resultHash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "revision": 3,
+    "snapshotHash": "1111111111111111111111111111111111111111111111111111111111111111",
+    "subjectId": "6d7743cd-c1c7-47e4-9535-ee6afb10c60b"
+  },
+  "table3": {
+    "items": [
+      {
+        "candidateGrade": null,
+        "evaluation": "professional",
+        "facts": {
+          "referenceKind": "appraised_property"
+        },
+        "gradeCeiling": null,
+        "id": "1",
+        "key": "characterization",
+        "points": null,
+        "reasons": [
+          "Caracterização exige evidência e revisão próprias; paradigma limita o item a I sem comprovar sua suficiência."
+        ],
+        "state": "pending"
+      },
+      {
+        "candidateGrade": "II",
+        "evaluation": "automatic",
+        "facts": {
+          "count": 6,
+          "priceState": "computed"
+        },
+        "gradeCeiling": null,
+        "id": "2",
+        "key": "effective_data_count",
+        "points": 2,
+        "reasons": [
+          "Contagem dos elementos efetivos congelados; quantidade não qualifica a amostra nem os preços indisponíveis."
+        ],
+        "state": "computed_limited"
+      },
+      {
+        "candidateGrade": null,
+        "evaluation": "professional",
+        "facts": {
+          "activeIds": [
+            "FA-A",
+            "FA-B",
+            "FA-C",
+            "FA-MI-3",
+            "FA-MI-4",
+            "FA-MI-5"
+          ]
+        },
+        "gradeCeiling": null,
+        "id": "3",
+        "key": "market_data_identification",
+        "points": null,
+        "reasons": [
+          "Identificação, características, fotos e observação local exigem evidência e revisão por comparável; nenhuma condição favorável é presumida."
+        ],
+        "state": "pending"
+      },
+      {
+        "candidateGrade": "II",
+        "evaluation": "automatic",
+        "facts": {
+          "I": {
+            "lower": "0.4",
+            "reasons": [],
+            "satisfied": true,
+            "state": "computed",
+            "upper": "2.5",
+            "violatingIds": []
+          },
+          "II": {
+            "lower": "0.5",
+            "reasons": [],
+            "satisfied": true,
+            "state": "computed",
+            "upper": "2",
+            "violatingIds": []
+          },
+          "III": {
+            "lower": "0.8",
+            "reasons": [],
+            "satisfied": false,
+            "state": "computed",
+            "upper": "1.25",
+            "violatingIds": [
+              "FA-C"
+            ]
+          },
+          "itemId": "4",
+          "referenceId": "NBR2-9.2.2-T3",
+          "smallSampleOverride": false
+        },
+        "gradeCeiling": null,
+        "id": "4",
+        "key": "adjustment_interval",
+        "points": 2,
+        "reasons": [
+          "Intervalos de ajuste congelados da homogeneização, parcela aditiva sem oferta e exceção para n<5; alertas B.2.2 isolados continuam alertas, sem exclusão ou bloqueio automático."
+        ],
+        "state": "computed_limited"
+      }
+    ],
+    "referenceId": "NBR2-9.2.2-T3"
+  },
+  "table4": {
+    "finalGrade": null,
+    "gradeIIIRequirements": [
+      {
+        "key": "full_report_modality",
+        "reason": "Exige fato profissional ou documental próprio; rascunho ou média candidata não satisfaz modalidade, identificação ou adoção elegível.",
+        "state": "pending"
+      },
+      {
+        "key": "complete_address_and_source_identification",
+        "reason": "Exige fato profissional ou documental próprio; rascunho ou média candidata não satisfaz modalidade, identificação ou adoção elegível.",
+        "state": "pending"
+      },
+      {
+        "key": "adopted_value_equals_central_tendency_point_estimate",
+        "reason": "Exige fato profissional ou documental próprio; rascunho ou média candidata não satisfaz modalidade, identificação ou adoção elegível.",
+        "state": "pending"
+      }
+    ],
+    "gradeRules": {
+      "I": {
+        "mandatoryItems": [
+          "1",
+          "2",
+          "3",
+          "4"
+        ],
+        "mandatoryMinimumGrade": "I",
+        "minimumPoints": 4,
+        "otherItemsMinimumGrade": "I"
+      },
+      "II": {
+        "mandatoryItems": [
+          "2",
+          "4"
+        ],
+        "mandatoryMinimumGrade": "II",
+        "minimumPoints": 6,
+        "otherItemsMinimumGrade": "I"
+      },
+      "III": {
+        "additionalRequirements": {
+          "items": [
+            "full_report_modality",
+            "complete_address_and_source_identification",
+            "adopted_value_equals_central_tendency_point_estimate"
+          ],
+          "referenceId": "NBR2-9.2.2.1"
+        },
+        "mandatoryItems": [
+          "2",
+          "4"
+        ],
+        "mandatoryMinimumGrade": "III",
+        "minimumPoints": 10,
+        "otherItemsMinimumGrade": "II"
+      }
+    },
+    "reason": "Itens profissionais 1 e 3 e requisitos adicionais continuam pendentes; total e grau efetivos não são preenchidos com hipótese favorável.",
+    "referenceId": "NBR2-9.2.2-T4",
+    "state": "pending",
+    "totalPoints": null
+  }
+}

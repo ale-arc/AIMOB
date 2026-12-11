@@ -1,0 +1,132 @@
+# Rotina local do agente
+
+Decisões definidas na discussão de [Padronizar recuperação de ferramentas, gates locais e integridade das skills](https://github.com/ale-arc/AIMOB/issues/652).
+
+Os controles são executados pelos comandos abaixo. Os comandos individuais continuam disponíveis conforme a [validação local do README](../../README.md#validação-local); suas implementações vivem em [package.json](../../package.json).
+
+
+```sh
+bun run verify:local
+bun run hooks:install
+bun run hooks:remove
+bun run skills:check
+```
+## Gate de código
+
+Antes da publicação de uma mudança de código, executar o gate local completo. O agregador cobre os quatro scripts exigidos por [AGENTS.md](../../AGENTS.md) pelos scripts por linguagem que os compõem: roda o `version:check` e então a trilha JS e a trilha Rust em paralelo, como descreve a [validação local do README](../../README.md#validação-local). Cada trilha só roda se o diff contra `origin/main` tocar algo que ela verifica; `--full` roda as duas de qualquer forma.
+
+As regras de escopo ficam em [`gate-scope.mjs`](../../scripts/agents/gate-scope.mjs), e a primeira que casa decide. Um caminho sem regra roda as duas trilhas. Antes de acrescentar uma pasta à lista que não roda trilha, confira se algum teste a lê. Uma pasta nova lida por testes de uma linguagem só vai para a regra dessa trilha, com um caso em `gate-scope.test.mjs`. Cada trilha para no primeiro passo que falha e mostra só a saída dele; o gate propaga o código de saída da primeira trilha que falhou. Os comandos individuais permanecem disponíveis para diagnóstico.
+
+O gate padrão não roda o `rust:check`, que o `rust:clippy --all-targets` já cobre, nem o build de release (`rust:build`), que só pega erros do próprio perfil e custa mais de um minuto mesmo incremental. Use `bun run verify:local --release` antes de gerar uma versão ou quando a mudança mexer em perfil, `cfg` ou configuração de build. O `--e2e` já compila o app de release.
+
+O comando é obrigatório no fluxo de publicação, e o hook `pre-push` que o executa é padrão. Como o GitHub Actions está desligado, o hook é a única barreira automática antes do push.
+
+- O `postinstall` da raiz roda `hooks.mjs install --soft` a cada `bun install`. A instalação usa o diretório de hooks indicado pelo Git, sem modificar `core.hooksPath`, e por isso vale para a checkout principal e para todas as worktrees.
+- Um `pre-push` existente de outra origem é preservado. A instalação branda só avisa e não reprova o `bun install`; `bun run hooks:install` continua falhando nesse caso, com orientação de integração manual.
+- A remoção (`bun run hooks:remove`) só apaga o arquivo que coincide com o hook AIMOB; personalizações posteriores são preservadas e causam recusa de remoção. Um `bun install` seguinte reinstala o hook.
+- `git push --no-verify` pula o hook uma vez. Isso não dispensa a validação: rode `bun run verify:local` antes de publicar.
+
+Registrar comando, versões das ferramentas, duração e resultado; não declarar aprovação sem executar as verificações. Alterações posteriores no escopo validado exigem validação correspondente antes da publicação.
+
+A implementação é um agregador simples dos comandos atuais. A [ADR 0040](../adr/0040-reconstrucao-rust-supabase.md) substituiu a estratégia anterior de migração; o runner descrito na ADR 0037 não é a base desta melhoria.
+
+### Testes Rust com nextest
+
+O `rust:test` roda `cargo nextest run`, que executa os binários de teste em paralelo e cada teste num processo próprio, e depois `cargo test --doc`, porque o nextest não roda doctests. Instale com `cargo install --locked cargo-nextest`. Para um crate ou um teste só, `cargo nextest run -p aimob-engine <filtro>`; o `cargo test` continua funcionando para diagnóstico.
+
+O perfil dev compila as dependências com `opt-level = 2` e o `aimob-engine` com `opt-level = 1` ([Cargo.toml](../../Cargo.toml)). Os testes de fatores são cálculo puro e ficavam metade do tempo da suíte sem otimização. A troca de perfil recompila as dependências uma vez.
+
+### Testes JS em paralelo
+
+A suíte do `apps/web` roda com `bun test --parallel=4`: quatro processos, cada arquivo num ambiente global novo, de modo que o estado do Happy DOM de um arquivo não chega a outro. Antes era `--parallel=1`, com o mesmo isolamento em um processo só. Com quatro, a suíte cai de 9–11s para 4–5s; oito não acrescenta nada, e no gate a trilha Rust disputa a CPU ao mesmo tempo. A troca foi conferida em cinco rodadas seguidas e três em ordem aleatória (`--randomize`), sem falha.
+
+Em `scripts/agents/controls.test.mjs`, os testes do gate rodam com `test.concurrent`: cada um sobe uma dezena de processos `bun` numa pasta temporária própria e passa quase todo o tempo esperando por eles. As pastas são apagadas no `afterAll`, porque um `afterEach` apagaria as de testes que ainda estão rodando. Um teste novo do gate usa `runGate`, que é assíncrono; o `spawnSync` bloquearia os testes simultâneos.
+
+### Cache de compilação Rust
+
+Cada checkout e cada worktree tem a sua `target`, e sem cache a primeira verificação numa worktree nova recompila Tauri e todas as dependências. O `sccache` guarda as compilações das dependências num diretório só da máquina, e as worktrees seguintes reaproveitam o que outra já compilou. Fica na configuração do Cargo do usuário, não no repositório, para um ambiente sem `sccache` continuar compilando:
+
+```toml
+# ~/.cargo/config.toml
+[build]
+rustc-wrapper = "sccache"
+
+[env]
+SCCACHE_DIR = "C:/Users/<usuário>/.cache/sccache"
+SCCACHE_CACHE_SIZE = "30G"
+```
+
+Grave as mesmas duas variáveis também no ambiente do usuário (`setx SCCACHE_DIR …`, `setx SCCACHE_CACHE_SIZE 30G`). Um `sccache --show-stats` chamado direto do shell inicia o servidor sem passar pelo `[env]` do Cargo, e o servidor fica com o diretório padrão até ser parado. O `SCCACHE_DIR` fica fora do `%LOCALAPPDATA%`, onde o app do Claude enxerga uma cópia própria, para o cache ser um só dentro e fora dele.
+
+O ganho medido é de cerca de 25% num build frio. Clippy mais compilação dos testes, numa `target` vazia, levaram 359s sem cache e 265s com o cache cheio. O que fica de fora: os crates do workspace (incrementais, que o `sccache` não guarda), os crates com build script (o `OUT_DIR` muda com a `target`) e a ligação dos binários. `sccache --show-stats` mostra acertos e falhas. Um compartilhamento da `target` inteira (`CARGO_TARGET_DIR`) foi descartado: o lock da `target` faria cada sessão esperar a outra.
+
+## Contrato de fio do IPC
+
+`protocols/ipc/0.1.0/wire-fixtures.json` guarda argumentos e respostas de cada comando Tauri, e `bun run test` reprova quando o Rust e `@aimob/contracts` divergem. Regenere o arquivo ao mudar um DTO serializado, um comando, seus parâmetros ou algo que altere o conteúdo calculado (como `ASSEMBLY_VERSION`), e de novo depois de atualizar a branch com `origin/main`, antes de abrir o PR. O comando, o que cada teste cobre e como registrar um comando novo estão no [README do protocolo](../../protocols/ipc/0.1.0/README.md#regenerar).
+
+## Teste de fumaça do aplicativo empacotado
+
+`bun run test:e2e` exercita o que as outras camadas não alcançam: o executável real, a WebView2, o bundle de `vite build`, a CSP de `tauri.conf.json` e o diretório de dados. Pré-requisitos (`tauri-driver` e `msedgedriver` casado com a WebView2) no [README](../../README.md#teste-de-fumaça-do-aplicativo-empacotado).
+
+```sh
+bun run test:e2e              # compila e roda
+bun run test:e2e --no-build   # reaproveita o executável já compilado
+bun run verify:local --e2e    # gate completo seguido do teste de fumaça
+```
+
+Não entra no `verify:local` padrão: o build de release leva minutos na primeira vez (cerca de um minuto depois, incremental). O roteiro em si roda em segundos.
+
+Como funciona:
+
+- O build usa a feature Cargo `e2e` e o diretório de destino `target/e2e`, separado do build distribuível. Sem a feature, os ganchos de `apps/desktop/src-tauri/src/e2e.rs` não entram no executável.
+- No build `e2e`, o aplicativo exige `AIMOB_E2E_DATA_DIR` (diretório de dados) e `AIMOB_E2E_DIALOG_DIR` (resposta dos diálogos nativos de salvar e abrir, que o WebDriver não alcança). O script cria ambos num diretório temporário, mais o perfil da WebView2 (`WEBVIEW2_USER_DATA_FOLDER`), e apaga tudo na aprovação. Na reprovação, mantém e informa o caminho.
+- Um script de inicialização do build `e2e` registra erros de console, exceções, rejeições e violações de CSP; o roteiro reprova se houver algum.
+- O roteiro (`scripts/e2e/journey.mjs`) dirige pela interface o perfil, a lista, a exclusão, o backup e a restauração. As etapas técnicas do caso (importação da amostra de `scripts/e2e/fixtures`, regressão, enquadramento, decisão e laudo) passam pela ponte IPC da própria WebView, com os argumentos que a interface usa.
+- No fim, o roteiro roda o contrato de comportamento do `AimobClient` (`apps/web/src/client/contract/cases.ts`) contra o `TauriClient` real, com um invocador que passa pela ponte IPC (`scripts/e2e/client-contract.mjs`). São os mesmos casos que `bun run test` roda contra o `MemoryAimobClient`. Um caso que reprova só aqui indica que o fake diverge do núcleo: corrija o fake, não o caso.
+
+## Suítes de conformidade das portas
+
+Um adaptador novo de `AppraisalStore`, `BlobStore` ou `AimobClient` só entra se passar a suíte da sua porta (#809). Onde mora cada uma e como invocá-la está no [README](../../README.md#costuras-explícitas-para-retorno-online--multi-empresa). Uma garantia nova da porta vai para a suíte, não para um teste do adaptador. O teste do adaptador fica com o que só ele tem, como os triggers do SQLite ou os temporários do disco local.
+
+Variáveis opcionais: `AIMOB_MSEDGEDRIVER` (caminho do `msedgedriver.exe`, se não estiver no `PATH`) e `AIMOB_TAURI_DRIVER` (caminho do `tauri-driver`, padrão `~/.cargo/bin`).
+
+## Integridade das skills
+
+O verificador de skills é estrito e separado do gate de código. Sua entrada é `skills-lock.json`, o registro único das skills do projeto. Para cada registro, ele verifica a presença de `.agents/skills/<nome>/SKILL.md` e informa precisamente quais entradas estão ausentes.
+
+As skills vivem em dois lugares, um por agente, ambos derivados do registro:
+
+- `.agents/skills/`, ignorado pelo Git e instalado a partir do registro. É a pasta que o Codex lê.
+- `.claude/skills/`, versionado. É a pasta que o Claude Code lê. Toda skill dela precisa ter registro; uma skill avulsa reprova a verificação.
+
+Não existe uma terceira cópia: a antiga `agent/skills/` não era lida por nenhum agente e foi removida.
+
+- Registro sem arquivo, registro inválido ou arquivo de registro ilegível resulta em saída não zero.
+- Um checkout sem skills instaladas recebe um erro de instalação ausente com orientação de preparação. Esse resultado não bloqueia o gate de código.
+- Uma skill local sem registro não é removida nem incorporada automaticamente ao registro.
+- A verificação não instala, atualiza, apaga arquivos nem corrige o registro. Uma reconciliação é uma ação explícita.
+
+Essa separação conserva a distinção entre qualidade do código versionado e preparação local do agente: `.agents/` é ignorado pelo Git e não existe necessariamente em um checkout novo.
+
+### Reconciliação identificada
+
+`writing-great-skills` foi renomeada para `writing-for-agents`, sem alias, no [commit de origem 1fc6573](https://github.com/mattpocock/skills/commit/1fc6573e0e300118ce342fb9365521c9c34eefd4). A sucessora já está registrada e instalada neste ambiente.
+
+O registro obsoleto de `writing-great-skills` foi removido. A sucessora e as demais alterações locais foram preservadas; a versão antiga não foi restaurada.
+
+## Recuperação de ferramentas
+
+Usar este procedimento quando uma chamada não retornar ou ficar sem progresso observável. Uma chamada demorada com progresso ou duração esperada conhecida continua sendo acompanhada pelo mecanismo próprio da ferramenta.
+
+1. Identificar o comando, se ele apenas lê ou modifica estado, e qual chamada ou processo ainda pode estar ativo.
+2. Consultar o status disponível com espera progressiva, evitando consultas repetidas a cada segundo. Para uma leitura local curta, aguardar 30 segundos sem resposta e realizar uma última consulta com espera de até 30 segundos antes de tentar a alternativa. Esse orçamento não é um timeout global para comandos demorados.
+3. Encerrar a chamada pendente quando houver mecanismo para isso e registrar o resultado. Encerrar a espera ou a célula de orquestração não prova, sozinho, que um processo filho terminou.
+4. Para uma leitura, tentar uma única alternativa quando ela for permitida e adequada ao erro observado. Um timeout não concede permissões adicionais; seguir o mecanismo de autorização vigente.
+5. Para uma operação que modifica estado, verificar o resultado no destino e o estado da operação anterior antes de repetir. Resultado desconhecido pede reconciliação, não repetição automática.
+6. Registrar a evidência observada e a causa comprovada, se houver. Uma alternativa que funciona demonstra recuperação; não determina por si só a causa da falha original.
+
+Após a alternativa falhar ou uma recuperação permanecer insegura por estado desconhecido, explicar o bloqueio e o que falta para resolvê-lo, sem continuar tentativas equivalentes.
+
+## Verificação da implementação
+
+Os testes de comportamento ficam em `scripts/agents/controls.test.mjs`, usando projetos e repositórios Git temporários para comprovar sucesso, falha e preservação dos arquivos. Execute-os com `bun test scripts/agents/controls.test.mjs`; eles também integram `bun run test`. Executar os gates locais aplicáveis e registrar a evidência antes de concluir a issue.

@@ -1,0 +1,68 @@
+{
+  "methodCode": "direct_comparative_factors",
+  "invariantsVersion": "1.1.0",
+  "title": "Invariantes operacionais do método comparativo direto com tratamento por fatores",
+  "invariants": [
+    {
+      "id": "homogenized-price-follows-the-additive-form",
+      "scope": "engine",
+      "statement": "O preço homogeneizado de cada elemento é o observado multiplicado pelo fator oferta e pelo multiplicador aditivo dos fatores de homogeneização.",
+      "verifiableDefinition": "Em toda execução bem-sucedida do motor e para todo elemento, |homogenized_unit_price − observed_unit_price × offer_factor × adjustment_multiplier| ≤ 1e-9 × homogenized_unit_price."
+    },
+    {
+      "id": "adjustment-multiplier-is-one-plus-the-declared-departures",
+      "scope": "engine",
+      "statement": "O multiplicador aditivo é um somado às partidas do neutro de cada fator declarado, e a nenhuma outra parcela.",
+      "verifiableDefinition": "Em toda execução bem-sucedida do motor e para todo elemento, adjustment_multiplier = 1 + Σ(contribution) e contribution = value − 1 para cada fator declarado, dentro da tolerância do contrato."
+    },
+    {
+      "id": "each-sanitation-round-retires-at-most-one-element",
+      "scope": "engine",
+      "statement": "A retirada é um-a-um: cada rodada do saneamento decide sobre um único candidato, e a amostra ativa da rodada seguinte perde exatamente esse elemento.",
+      "verifiableDefinition": "Em toda execução do motor, as rodadas com decisão `removed` têm candidatos distintos entre si, e a amostra ativa de cada rodada é a da anterior menos o candidato que ela retirou."
+    },
+    {
+      "id": "the-judged-candidate-is-the-farthest-from-the-mean",
+      "scope": "engine",
+      "statement": "O candidato julgado em cada rodada é o elemento cujo preço homogeneizado mais se afasta da média da amostra ativa daquela rodada.",
+      "verifiableDefinition": "Em toda rodada registrada, candidate_deviation = max(|preço − mean|) sobre a amostra ativa da rodada, e candidate_element_id é um elemento que realiza esse máximo."
+    },
+    {
+      "id": "the-active-sample-is-the-declared-sample-minus-the-excluded",
+      "scope": "engine",
+      "statement": "Nenhum elemento é criado nem apagado pelo saneamento: a amostra ativa é a declarada menos as retiradas, e as retiradas conservam sua memória de cálculo.",
+      "verifiableDefinition": "Em toda execução do motor, active_element_ids e excluded_element_ids particionam os identificadores declarados, preservando a ordem da amostra na parte ativa, e todo elemento declarado continua presente em `elements`."
+    },
+    {
+      "id": "the-mean-interval-contains-the-central-estimate",
+      "scope": "engine",
+      "statement": "O intervalo de confiança da média contém a estimativa central que o acompanha e tem limites ordenados.",
+      "verifiableDefinition": "Em toda execução do motor, mean_confidence_interval.low ≤ central_estimate ≤ mean_confidence_interval.high."
+    },
+    {
+      "id": "the-treatment-is-deterministic",
+      "scope": "engine",
+      "statement": "A mesma requisição produz o mesmo tratamento, sem qualquer fonte de aleatoriedade — o tratamento por fatores não é estocástico e não declara semente.",
+      "verifiableDefinition": "Duas execuções do motor sobre a mesma requisição produzem resultados idênticos na forma canônica, byte a byte."
+    },
+    {
+      "id": "the-dossier-frames-the-active-sample-and-the-worst-element-governs",
+      "scope": "engine",
+      "statement": "O item 4 da Tabela 3 é apurado sobre os conjuntos de fatores da amostra ativa, e o seu grau é o menor entre os graus dos elementos — um elemento fora de todo intervalo admissível deixa o item sem grau.",
+      "verifiableDefinition": "Em toda execução do motor, os elementos de factor_set são exatamente os de active_element_ids, na mesma ordem e com o adjustment_multiplier de cada um; factor_set.grade é o de menor posto entre os graus dos elementos quando todos classificam, e é nulo quando algum não classifica."
+    },
+    {
+      "id": "the-admissible-interval-is-the-intersection-of-arbitration-and-the-mean-interval",
+      "scope": "engine",
+      "statement": "O valor admissível é a interseção do campo de arbítrio com o intervalo de confiança da média, e nunca um intervalo mais largo que qualquer um dos dois.",
+      "verifiableDefinition": "Em toda execução com estimativa central positiva, admissible_value_interval = [max(arbitration_interval.low, mean_confidence_interval.low), min(arbitration_interval.high, mean_confidence_interval.high)] quando esse intervalo é não vazio, e nulo quando é vazio."
+    },
+    {
+      "id": "the-dossier-is-always-a-candidate-framing",
+      "scope": "engine",
+      "statement": "O dossiê das Tabelas 3 e 4 jamais é final: o enquadramento permanece candidato, com os itens de avaliação profissional nomeados como pendentes.",
+      "verifiableDefinition": "Em toda execução do motor, compliance.is_final é falso, compliance.foundation_framing.candidate_grade é nulo, compliance.foundation_framing.points é nulo e missing_professional_items nomeia ao menos um item de avaliação profissional da Tabela 3."
+    }
+  ],
+  "documentHash": "a519375cdb966129ef559fcec73e2ddd8c92e64e3b6b7d133d823ea41ffe0da3"
+}

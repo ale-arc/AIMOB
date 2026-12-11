@@ -1,0 +1,165 @@
+{
+  "base": {
+    "key": "area",
+    "label": "Área declarada DEMO",
+    "source": "Base declarada no dicionário e nos dados do caso; comprovação documental específica não estabelecida por esta preparação.",
+    "unit": "m2",
+    "value": 10.0
+  },
+  "classification": "limited_reference_value_conversion",
+  "complementaryMagnitude": {
+    "category": "total",
+    "unit": "BRL"
+  },
+  "contract": {
+    "sha256": "64bee362d901b037eed547eaceddb60ce4df71ddd0c1f46aae62c4cd3293ff52",
+    "version": "1.0.0"
+  },
+  "conversionRef": {
+    "conversionHash": "7af2a8346aa39333200135bc9a3aad458e41af5bf7f22b1700b882412356ad60",
+    "conversionId": "frozen-reference-unit-total-candidate",
+    "conversionVersion": "1.0.0"
+  },
+  "converted": {
+    "candidateInterval": {
+      "estimand": "arithmetic_mean_in_declared_reference",
+      "lower": 1083.4209119766317,
+      "nominalConfidence": 0.8,
+      "reason": null,
+      "state": "computed",
+      "upper": 1366.7790880233683
+    },
+    "center": {
+      "reason": null,
+      "state": "computed",
+      "value": 1225.1000000000001
+    },
+    "halfWidth": {
+      "reason": null,
+      "state": "computed",
+      "value": 141.67908802336837
+    },
+    "intersection": {
+      "inheritsCoverage": false,
+      "lower": 1083.4209119766317,
+      "reason": null,
+      "state": "computed",
+      "upper": 1366.7790880233683
+    },
+    "profileBand": {
+      "lower": 1041.335,
+      "reason": null,
+      "state": "computed",
+      "upper": 1408.8649999999998
+    }
+  },
+  "eligibility": {
+    "intervalAdoption": false,
+    "pointAdoption": false,
+    "precision": false,
+    "reportConclusion": false
+  },
+  "inheritsCoverage": false,
+  "limitations": [
+    "Conversão determinística pela base declarada positiva na mesma referência; não propaga a incerteza desconhecida da base nem confere cobertura de 80%.",
+    "Magnitude complementar não é adoção, intervalo de predição, arbítrio nem passagem qualificada do paradigma ao imóvel; o resultado do IC80 permanece imutável.",
+    "A amplitude publicada pertence ao IC original; limites convertidos indisponíveis não fabricam precisão nem intervalo zero."
+  ],
+  "operation": "multiply_by_base",
+  "original": {
+    "candidateInterval": {
+      "estimand": "arithmetic_mean_in_declared_reference",
+      "lower": 108.34209119766317,
+      "nominalConfidence": 0.8,
+      "reason": null,
+      "state": "computed",
+      "upper": 136.67790880233684
+    },
+    "center": {
+      "reason": null,
+      "state": "computed",
+      "value": 122.51
+    },
+    "halfWidth": {
+      "reason": null,
+      "state": "computed",
+      "value": 14.167908802336836
+    },
+    "intersection": {
+      "inheritsCoverage": false,
+      "lower": 108.34209119766317,
+      "reason": null,
+      "state": "computed",
+      "upper": 136.67790880233684
+    },
+    "profileBand": {
+      "lower": 104.1335,
+      "reason": null,
+      "state": "computed",
+      "upper": 140.88649999999998
+    }
+  },
+  "originalMagnitude": {
+    "category": "unit",
+    "unit": "BRL/m2"
+  },
+  "originalRelativeWidthPercent": {
+    "reason": null,
+    "state": "computed",
+    "value": 23.1293915636876
+  },
+  "scientificQualification": {
+    "reasons": [
+      "Rastreabilidade e campo declarado não comprovam qualificação científica da fonte, da família ou do caso."
+    ],
+    "status": "not_established"
+  },
+  "source": {
+    "appraisalId": "7a0c6c1e-2f4b-4c3d-8e5f-6a7b8c9d0e1f",
+    "canonicalSampleHash": "d0f87075c1fc9651e23bb7f681c129761b4627b1491bf002fc1aba63c292740d",
+    "documentHash": "8a1ca08381f4b372974cd64cdc1ca92ea371ade0226c07079d877efb8cd33e00",
+    "executionId": "5d1f9a7e-3c2b-4e8a-9f60-1a2b3c4d5e6f",
+    "familyRef": {
+      "familyHash": "3089f4820c118b60007abac6087ef580cb86e2aaf4860e505b9ba2846eb3d52a",
+      "familyId": "student-mean-ic80-candidate",
+      "familyVersion": "1.0.0"
+    },
+    "inputHash": "75ae7cf2fa330d6a681984e870cae70ab043f29a6bc0509ea328dfc19941e5cc",
+    "meanIntervalContract": {
+      "sha256": "6673790e59589fea74975645906c6687ef6bb02a925d4f713c7fe8c3602a44de",
+      "version": "1.0.0"
+    },
+    "profile": {
+      "classification": "official",
+      "label": "ABNT NBR 14653-2:2011",
+      "profileHash": "9b5744046b6b39af46805c43a4ee0f9b696eee9d3eca56f6b74f9c9ad5d9c151",
+      "profileId": "NBR14653-2",
+      "profileVersion": "2011.v5"
+    },
+    "resultHash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "revision": 3,
+    "snapshotHash": "1111111111111111111111111111111111111111111111111111111111111111",
+    "subjectId": "6d7743cd-c1c7-47e4-9535-ee6afb10c60b"
+  },
+  "state": "computed_limited",
+  "target": {
+    "correspondence": "declared_same_property",
+    "passageToAppraisedProperty": "not_performed",
+    "reference": {
+      "designation": "DEMO imóvel fictício sem vistoria",
+      "id": "6d7743cd-c1c7-47e4-9535-ee6afb10c60b",
+      "justification": "DEMO: referência real explicitamente vinculada ao avaliando do caso, sem levantamento de imóvel real.",
+      "kind": "appraised_property",
+      "texts": {
+        "region": "DEMO_Centro",
+        "typology": "DEMO_urban_residential"
+      },
+      "values": {
+        "area": 10.0,
+        "location": 1.2
+      }
+    },
+    "state": "same_frozen_reference"
+  },
+  "widthSource": "original_candidate_interval"
+}

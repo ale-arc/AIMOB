@@ -1,0 +1,824 @@
+{
+  "provenance": "Independent NumPy least-squares, exact rational sandwich matrices; Student density Gauss-Legendre 256 nodes and bisection. No AIMOB output used.",
+  "worked-student": {
+    "coefficients": {
+      "intercept": 1.0000000000000024,
+      "x": 1.9999999999999998
+    },
+    "coefficient_statistics": {
+      "intercept": {
+        "estimate": 1.0000000000000024,
+        "standard_error": 0.7237468644557461,
+        "t_statistic": 1.3816985594155178,
+        "p_value": 0.23922038884436714,
+        "confidence_interval": {
+          "low": -0.10965323341403321,
+          "high": 2.109653233414038
+        }
+      },
+      "x": {
+        "estimate": 1.9999999999999998,
+        "standard_error": 0.23904572186687884,
+        "t_statistic": 8.36660026534075,
+        "p_value": 0.0011160552418250091,
+        "confidence_interval": {
+          "low": 1.6334935994467528,
+          "high": 2.366506400553247
+        }
+      }
+    },
+    "r_squared": 0.9459459459459459,
+    "f_statistic": 69.99999999999994,
+    "degrees_of_freedom": 4,
+    "observation_count": 6,
+    "anova": {
+      "residual": {
+        "sum_squares": 4.0000000000000036,
+        "mean_square": 1.0000000000000009,
+        "degrees_of_freedom": 4
+      },
+      "regression": {
+        "sum_squares": 70.0,
+        "degrees_of_freedom": 1
+      },
+      "total": {
+        "sum_squares": 74.0,
+        "degrees_of_freedom": 5
+      }
+    },
+    "transformed_residuals": [
+      0.9999999999999976,
+      -1.0000000000000022,
+      -1.7763568394002505e-15,
+      -1.7763568394002505e-15,
+      -1.0000000000000018,
+      1.0
+    ],
+    "transformed_fitted_values": [
+      1.0000000000000024,
+      3.000000000000002,
+      5.000000000000002,
+      7.000000000000002,
+      9.000000000000002,
+      11.0
+    ],
+    "projections": [
+      {
+        "point_estimate": 6.000000000000002,
+        "confidence_interval": {
+          "low": 5.37407115968697,
+          "high": 6.625928840313033
+        },
+        "prediction_interval": {
+          "low": 4.343947950108658,
+          "high": 7.656052049891345
+        }
+      },
+      {
+        "point_estimate": 11.0,
+        "confidence_interval": {
+          "low": 9.890346766585964,
+          "high": 12.109653233414036
+        },
+        "prediction_interval": {
+          "low": 9.107369085838465,
+          "high": 12.892630914161535
+        }
+      }
+    ]
+  },
+  "worked-hc": {
+    "coefficients": {
+      "intercept": 2.1999999999999993,
+      "x": 0.6000000000000004
+    },
+    "coefficient_statistics": {
+      "intercept": {
+        "estimate": 2.1999999999999993,
+        "standard_error": 0.9380831519646865,
+        "t_statistic": 2.3452078799117126,
+        "p_value": 0.10074345608542012,
+        "confidence_interval": {
+          "low": 0.6636596145722908,
+          "high": 3.7363403854277077
+        }
+      },
+      "x": {
+        "estimate": 0.6000000000000004,
+        "standard_error": 0.2828427124746192,
+        "t_statistic": 2.121320343559643,
+        "p_value": 0.12402706265755437,
+        "confidence_interval": {
+          "low": 0.13677594466057247,
+          "high": 1.0632240553394283
+        }
+      }
+    },
+    "r_squared": 0.5999999999999996,
+    "f_statistic": 4.499999999999995,
+    "degrees_of_freedom": 3,
+    "observation_count": 5,
+    "anova": {
+      "residual": {
+        "sum_squares": 2.4000000000000017,
+        "mean_square": 0.8000000000000006,
+        "degrees_of_freedom": 3
+      },
+      "regression": {
+        "sum_squares": 3.5999999999999983,
+        "degrees_of_freedom": 1
+      },
+      "total": {
+        "sum_squares": 6.0,
+        "degrees_of_freedom": 4
+      }
+    },
+    "transformed_residuals": [
+      -0.7999999999999998,
+      0.5999999999999996,
+      1.0,
+      -0.6000000000000014,
+      -0.20000000000000107
+    ],
+    "transformed_fitted_values": [
+      2.8,
+      3.4000000000000004,
+      4.0,
+      4.600000000000001,
+      5.200000000000001
+    ],
+    "projections": [
+      {
+        "point_estimate": 4.0,
+        "confidence_interval": {
+          "low": 3.3449022585215156,
+          "high": 4.655097741478484
+        },
+        "prediction_interval": {
+          "low": 2.3953448017280277,
+          "high": 5.604655198271972
+        }
+      },
+      {
+        "point_estimate": 4.600000000000001,
+        "confidence_interval": {
+          "low": 3.797672400864015,
+          "high": 5.4023275991359885
+        },
+        "prediction_interval": {
+          "low": 2.9298219164453254,
+          "high": 6.270178083554677
+        }
+      }
+    ],
+    "robust_inference": {
+      "distribution": "Student-t",
+      "degreesOfFreedom": 3,
+      "referenceEstimator": "HC3",
+      "estimators": {
+        "HC0": {
+          "executionStatus": "completed",
+          "covarianceMatrix": [
+            [
+              0.5496,
+              -0.1272
+            ],
+            [
+              -0.1272,
+              0.0344
+            ]
+          ],
+          "coefficients": {
+            "intercept": {
+              "estimate": 2.2,
+              "standardError": 0.7413501197140255,
+              "tStatistic": 2.9675587033676427,
+              "pValue": 0.05918385583654162,
+              "confidenceInterval": {
+                "low": 0.985858027326346,
+                "high": 3.4141419726736544
+              }
+            },
+            "x": {
+              "estimate": 0.6,
+              "standardError": 0.1854723699099141,
+              "tStatistic": 3.234983196103152,
+              "pValue": 0.04803356806285386,
+              "confidenceInterval": {
+                "low": 0.2962436734133835,
+                "high": 0.9037563265866164
+              }
+            }
+          }
+        },
+        "HC1": {
+          "executionStatus": "completed",
+          "covarianceMatrix": [
+            [
+              0.916,
+              -0.212
+            ],
+            [
+              -0.212,
+              0.05733333333333333
+            ]
+          ],
+          "coefficients": {
+            "intercept": {
+              "estimate": 2.2,
+              "standardError": 0.9570788891204319,
+              "tStatistic": 2.298661087407151,
+              "pValue": 0.10511735118990595,
+              "confidenceInterval": {
+                "low": 0.6325494533011724,
+                "high": 3.7674505466988277
+              }
+            },
+            "x": {
+              "estimate": 0.6,
+              "standardError": 0.23944379994757295,
+              "tStatistic": 2.5058072087536702,
+              "pValue": 0.08725902256582962,
+              "confidenceInterval": {
+                "low": 0.2078522686082977,
+                "high": 0.9921477313917022
+              }
+            }
+          }
+        },
+        "HC2": {
+          "executionStatus": "completed",
+          "covarianceMatrix": [
+            [
+              1.2237142857142858,
+              -0.2948571428571429
+            ],
+            [
+              -0.2948571428571429,
+              0.07828571428571429
+            ]
+          ],
+          "coefficients": {
+            "intercept": {
+              "estimate": 2.2,
+              "standardError": 1.1062162020664341,
+              "tStatistic": 1.988761325218665,
+              "pValue": 0.1408531964092301,
+              "confidenceInterval": {
+                "low": 0.38830066109843275,
+                "high": 4.011699338901567
+              }
+            },
+            "x": {
+              "estimate": 0.6,
+              "standardError": 0.2797958439393164,
+              "tStatistic": 2.1444207017246875,
+              "pValue": 0.12134524329800023,
+              "confidenceInterval": {
+                "low": 0.14176593640071883,
+                "high": 1.058234063599281
+              }
+            }
+          }
+        },
+        "HC3": {
+          "executionStatus": "completed",
+          "covarianceMatrix": [
+            [
+              2.8535204081632655,
+              -0.7040816326530612
+            ],
+            [
+              -0.7040816326530612,
+              0.1846938775510204
+            ]
+          ],
+          "coefficients": {
+            "intercept": {
+              "estimate": 2.2,
+              "standardError": 1.6892366347446013,
+              "tStatistic": 1.3023634195173739,
+              "pValue": 0.28375757445359895,
+              "confidenceInterval": {
+                "low": -0.5665377606097564,
+                "high": 4.966537760609757
+              }
+            },
+            "x": {
+              "estimate": 0.6,
+              "standardError": 0.4297602558997521,
+              "tStatistic": 1.3961272401605207,
+              "pValue": 0.2570510844121352,
+              "confidenceInterval": {
+                "low": -0.10383743254285704,
+                "high": 1.303837432542857
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "reference-original": {
+    "coefficients": {
+      "intercept": 156.39545036416789,
+      "area": 8.797912984178437,
+      "topografia_inv2": -39.32546053691768,
+      "localizacao": 11.422506367490794
+    },
+    "coefficient_statistics": {
+      "intercept": {
+        "standard_error": 27.88805685747565,
+        "t_statistic": 5.607972300237356,
+        "p_value": 9.000126440117384e-06
+      },
+      "area": {
+        "standard_error": 0.6528302191281941,
+        "t_statistic": 13.476571283613971,
+        "p_value": 1.0866862965031032e-12
+      },
+      "topografia_inv2": {
+        "standard_error": 21.958585138370918,
+        "t_statistic": -1.7908922769436315,
+        "p_value": 0.08593299864693504
+      },
+      "localizacao": {
+        "standard_error": 2.8223466679361073,
+        "t_statistic": 4.047166316334807,
+        "p_value": 0.0004676745824623296
+      }
+    },
+    "projections": [
+      {
+        "prediction_interval": {
+          "low": 130989.2755229441,
+          "high": 224771.571241578
+        }
+      }
+    ],
+    "anova": {
+      "total": {
+        "sum_squares": 399163.9764965467,
+        "degrees_of_freedom": 27
+      },
+      "residual": {
+        "sum_squares": 37221.29881993358,
+        "mean_square": 1550.887450830566,
+        "degrees_of_freedom": 24
+      },
+      "regression": {
+        "sum_squares": 361942.6776766131,
+        "degrees_of_freedom": 3
+      }
+    },
+    "observations": [
+      {
+        "element_id": "A-01",
+        "transformed_fitted": 686.0357522815859,
+        "transformed_residual": -15.215359031648973,
+        "fitted_original": 470645.0534085615,
+        "residual_original": -20645.053408561507
+      },
+      {
+        "element_id": "A-02",
+        "transformed_fitted": 645.3300011566578,
+        "transformed_residual": 61.77678002988978,
+        "fitted_original": 416450.81039285194,
+        "residual_original": 83549.18960714806
+      },
+      {
+        "element_id": "A-03",
+        "transformed_fitted": 334.5832981091067,
+        "transformed_residual": -18.35553209226873,
+        "fitted_original": 111945.98337356736,
+        "residual_original": -11945.98337356736
+      },
+      {
+        "element_id": "A-04",
+        "transformed_fitted": 308.92192317372013,
+        "transformed_residual": 0.9167445228732163,
+        "fitted_original": 95432.75461734984,
+        "residual_original": 567.2453826501587
+      },
+      {
+        "element_id": "A-05",
+        "transformed_fitted": 287.1812939252483,
+        "transformed_residual": -4.338581450629306,
+        "fitted_original": 82473.09558057987,
+        "residual_original": -2473.095580579873
+      },
+      {
+        "element_id": "A-06",
+        "transformed_fitted": 487.5994101815948,
+        "transformed_residual": -40.38581468163687,
+        "fitted_original": 237753.18480943915,
+        "residual_original": -37753.184809439146
+      },
+      {
+        "element_id": "A-08",
+        "transformed_fitted": 360.655608906574,
+        "transformed_residual": -52.434908758125175,
+        "fitted_original": 130072.46823577167,
+        "residual_original": -35072.46823577167
+      },
+      {
+        "element_id": "A-09",
+        "transformed_fitted": 264.78917807116136,
+        "transformed_residual": 26.758416671103646,
+        "fitted_original": 70113.3088236012,
+        "residual_original": 14886.691176398803
+      },
+      {
+        "element_id": "A-10",
+        "transformed_fitted": 294.2832734738496,
+        "transformed_residual": 21.94449254298837,
+        "fitted_original": 86602.64504648454,
+        "residual_original": 13397.35495351546
+      },
+      {
+        "element_id": "A-11",
+        "transformed_fitted": 496.6415572774159,
+        "transformed_residual": 51.08100022775022,
+        "fitted_original": 246652.8364149368,
+        "residual_original": 53347.16358506319
+      },
+      {
+        "element_id": "A-12",
+        "transformed_fitted": 427.01170970054943,
+        "transformed_residual": -2.7476409886209012,
+        "fitted_original": 182339.0002213863,
+        "residual_original": -2339.00022138629
+      },
+      {
+        "element_id": "A-13",
+        "transformed_fitted": 364.20773886482596,
+        "transformed_residual": -64.20773886482596,
+        "fitted_original": 132647.27704902925,
+        "residual_original": -42647.277049029246
+      },
+      {
+        "element_id": "A-14",
+        "transformed_fitted": 325.3906927833891,
+        "transformed_residual": -22.504575570995257,
+        "fitted_original": 105879.10295005392,
+        "residual_original": -14139.102950053915
+      },
+      {
+        "element_id": "A-15",
+        "transformed_fitted": 338.4160185764084,
+        "transformed_residual": -5.579722478762221,
+        "fitted_original": 114525.401629108,
+        "residual_original": -3745.4016291080043
+      },
+      {
+        "element_id": "A-17",
+        "transformed_fitted": 379.2497906844069,
+        "transformed_residual": 67.96380481555104,
+        "fitted_original": 143830.40373416644,
+        "residual_original": 56169.59626583356
+      },
+      {
+        "element_id": "A-18",
+        "transformed_fitted": 303.5398854437928,
+        "transformed_residual": -20.697172969173778,
+        "fitted_original": 92136.46205523085,
+        "residual_original": -12136.462055230848
+      },
+      {
+        "element_id": "A-19",
+        "transformed_fitted": 449.5786178581815,
+        "transformed_residual": 50.421382141818526,
+        "fitted_original": 202120.93363527278,
+        "residual_original": 47879.066364727216
+      },
+      {
+        "element_id": "A-20",
+        "transformed_fitted": 417.8890083594592,
+        "transformed_residual": 6.375060352469347,
+        "fitted_original": 174631.22330765214,
+        "residual_original": 5368.776692347863
+      },
+      {
+        "element_id": "A-21",
+        "transformed_fitted": 554.930874893626,
+        "transformed_residual": -7.208317388459818,
+        "fitted_original": 307948.27591020515,
+        "residual_original": -7948.27591020515
+      },
+      {
+        "element_id": "A-22",
+        "transformed_fitted": 413.2199563453582,
+        "transformed_residual": 22.669938008709153,
+        "fitted_original": 170750.73232205972,
+        "residual_original": 19249.267677940283
+      },
+      {
+        "element_id": "A-23",
+        "transformed_fitted": 398.20606011709344,
+        "transformed_residual": 14.104502444672619,
+        "fitted_original": 158568.06631397823,
+        "residual_original": 11431.933686021774
+      },
+      {
+        "element_id": "A-24",
+        "transformed_fitted": 334.0126620953383,
+        "transformed_residual": -17.784896078500367,
+        "fitted_original": 111564.45844001466,
+        "residual_original": -11564.458440014656
+      },
+      {
+        "element_id": "A-25",
+        "transformed_fitted": 344.12963643528235,
+        "transformed_residual": 55.87036356471765,
+        "fitted_original": 118425.2066730796,
+        "residual_original": 41574.79332692039
+      },
+      {
+        "element_id": "A-26",
+        "transformed_fitted": 557.2482676492448,
+        "transformed_residual": -57.24826764924478,
+        "fitted_original": 310525.63179808436,
+        "residual_original": -60525.63179808436
+      },
+      {
+        "element_id": "A-27",
+        "transformed_fitted": 379.69457330586795,
+        "transformed_residual": -33.2844117920925,
+        "fitted_original": 144167.96899792514,
+        "residual_original": -24167.96899792514
+      },
+      {
+        "element_id": "A-28",
+        "transformed_fitted": 544.9168779075214,
+        "transformed_residual": -55.0189293508858,
+        "fitted_original": 296934.40382848063,
+        "residual_original": -56934.40382848063
+      },
+      {
+        "element_id": "A-29",
+        "transformed_fitted": 331.30378155963973,
+        "transformed_residual": 22.249609033634044,
+        "fitted_original": 109762.19567571748,
+        "residual_original": 15237.804324282522
+      },
+      {
+        "element_id": "A-30",
+        "transformed_fitted": 617.5757572439798,
+        "transformed_residual": 14.879774789696171,
+        "fitted_original": 381399.815935475,
+        "residual_original": 18600.184064525005
+      }
+    ]
+  },
+  "reference-native": {
+    "coefficients": {
+      "intercept": 172.62626684513475,
+      "area": 8.768136496143919,
+      "topografia": -53.80642383352059,
+      "localizacao": 11.295810367972265
+    },
+    "coefficient_statistics": {
+      "intercept": {
+        "standard_error": 33.82150011160818,
+        "t_statistic": 5.104039332243756,
+        "p_value": 3.19423464318902e-05
+      },
+      "area": {
+        "standard_error": 0.6599254087232879,
+        "t_statistic": 13.286556905131183,
+        "p_value": 1.4719336860480325e-12
+      },
+      "topografia": {
+        "standard_error": 30.202132783180847,
+        "t_statistic": -1.7815438472439487,
+        "p_value": 0.08748384908756623
+      },
+      "localizacao": {
+        "standard_error": 2.8303627609523425,
+        "t_statistic": 3.9909408517555267,
+        "p_value": 0.0005391070078126781
+      }
+    },
+    "projections": [
+      {
+        "prediction_interval": {
+          "low": 131580.61693820602,
+          "high": 225842.92360580395
+        }
+      }
+    ],
+    "anova": {
+      "total": {
+        "sum_squares": 399163.9764965467,
+        "degrees_of_freedom": 27
+      },
+      "residual": {
+        "sum_squares": 37267.04372321982,
+        "mean_square": 1552.7934884674924,
+        "degrees_of_freedom": 24
+      },
+      "regression": {
+        "sum_squares": 361896.9327733269,
+        "degrees_of_freedom": 3
+      }
+    },
+    "observations": [
+      {
+        "element_id": "A-01",
+        "transformed_fitted": 683.0167367358497,
+        "transformed_residual": -12.196343485912735,
+        "fitted_original": 466511.862661289,
+        "residual_original": -16511.862661288993
+      },
+      {
+        "element_id": "A-02",
+        "transformed_fitted": 646.2372172241668,
+        "transformed_residual": 60.86956396238077,
+        "fitted_original": 417622.5409256349,
+        "residual_original": 82377.45907436509
+      },
+      {
+        "element_id": "A-03",
+        "transformed_fitted": 334.8046493929777,
+        "transformed_residual": -18.576883376139733,
+        "fitted_original": 112094.15325515471,
+        "residual_original": -12094.153255154713
+      },
+      {
+        "element_id": "A-04",
+        "transformed_fitted": 309.67030818788714,
+        "transformed_residual": 0.1683595087062031,
+        "fitted_original": 95895.699773181,
+        "residual_original": 104.300226819003
+      },
+      {
+        "element_id": "A-05",
+        "transformed_fitted": 288.0032599793556,
+        "transformed_residual": -5.1605475047365985,
+        "fitted_original": 82945.8777587363,
+        "residual_original": -2945.8777587363
+      },
+      {
+        "element_id": "A-06",
+        "transformed_fitted": 488.33617184837215,
+        "transformed_residual": -41.12257634841421,
+        "fitted_original": 238472.21673552284,
+        "residual_original": -38472.216735522845
+      },
+      {
+        "element_id": "A-08",
+        "transformed_fitted": 362.26219411771274,
+        "transformed_residual": -54.04149396926391,
+        "fitted_original": 131233.8972869794,
+        "residual_original": -36233.897286979394
+      },
+      {
+        "element_id": "A-09",
+        "transformed_fitted": 265.95103988694177,
+        "transformed_residual": 25.596554855323234,
+        "fitted_original": 70729.95561694569,
+        "residual_original": 14270.044383054308
+      },
+      {
+        "element_id": "A-10",
+        "transformed_fitted": 292.85425180370214,
+        "transformed_residual": 23.37351421313582,
+        "fitted_original": 85763.61279950618,
+        "residual_original": 14236.387200493817
+      },
+      {
+        "element_id": "A-11",
+        "transformed_fitted": 494.26354534145514,
+        "transformed_residual": 53.45901216371101,
+        "fitted_original": 244296.45225350469,
+        "residual_original": 55703.547746495315
+      },
+      {
+        "element_id": "A-12",
+        "transformed_fitted": 424.86935960017934,
+        "transformed_residual": -0.6052908882508063,
+        "fitted_original": 180513.9727270665,
+        "residual_original": -513.972727066488
+      },
+      {
+        "element_id": "A-13",
+        "transformed_fitted": 362.27794845781415,
+        "transformed_residual": -62.27794845781415,
+        "fitted_original": 131245.31193880265,
+        "residual_original": -41245.31193880265
+      },
+      {
+        "element_id": "A-14",
+        "transformed_fitted": 323.59227845502886,
+        "transformed_residual": -20.706161242635005,
+        "fitted_original": 104711.96267571693,
+        "residual_original": -12971.962675716932
+      },
+      {
+        "element_id": "A-15",
+        "transformed_fitted": 336.5735201046474,
+        "transformed_residual": -3.7372240070012026,
+        "fitted_original": 113281.7344356335,
+        "residual_original": -2501.7344356334943
+      },
+      {
+        "element_id": "A-17",
+        "transformed_fitted": 380.353261041564,
+        "transformed_residual": 66.86033445839394,
+        "fitted_original": 144668.60318495214,
+        "residual_original": 55331.39681504786
+      },
+      {
+        "element_id": "A-18",
+        "transformed_fitted": 301.81542505251537,
+        "transformed_residual": -18.972712577896345,
+        "fitted_original": 91092.55079963052,
+        "residual_original": -11092.550799630524
+      },
+      {
+        "element_id": "A-19",
+        "transformed_fitted": 450.4440606871524,
+        "transformed_residual": 49.55593931284761,
+        "fitted_original": 202899.85180833103,
+        "residual_original": 47100.148191668966
+      },
+      {
+        "element_id": "A-20",
+        "transformed_fitted": 418.5327046429294,
+        "transformed_residual": 5.731364068999142,
+        "fitted_original": 175169.62485572556,
+        "residual_original": 4830.37514427444
+      },
+      {
+        "element_id": "A-21",
+        "transformed_fitted": 556.1440463060383,
+        "transformed_residual": -8.421488800872112,
+        "fitted_original": 309296.20024165284,
+        "residual_original": -9296.200241652841
+      },
+      {
+        "element_id": "A-22",
+        "transformed_fitted": 414.648637812124,
+        "transformed_residual": 21.241256541943358,
+        "fitted_original": 171933.49283944996,
+        "residual_original": 18066.50716055004
+      },
+      {
+        "element_id": "A-23",
+        "transformed_fitted": 399.9496658018493,
+        "transformed_residual": 12.360896759916784,
+        "fitted_original": 159959.73517501092,
+        "residual_original": 10040.264824989077
+      },
+      {
+        "element_id": "A-24",
+        "transformed_fitted": 335.7094202132057,
+        "transformed_residual": -19.481654196367742,
+        "fitted_original": 112700.81481988673,
+        "residual_original": -12700.814819886727
+      },
+      {
+        "element_id": "A-25",
+        "transformed_fitted": 342.2678002553497,
+        "transformed_residual": 57.7321997446503,
+        "fitted_original": 117147.24709163596,
+        "residual_original": 42852.75290836404
+      },
+      {
+        "element_id": "A-26",
+        "transformed_fitted": 558.1894860897355,
+        "transformed_residual": -58.18948608973551,
+        "fitted_original": 311575.502381123,
+        "residual_original": -61575.50238112302
+      },
+      {
+        "element_id": "A-27",
+        "transformed_fitted": 379.7632457273162,
+        "transformed_residual": -33.35308421354074,
+        "fitted_original": 144220.12280534595,
+        "residual_original": -24220.12280534595
+      },
+      {
+        "element_id": "A-28",
+        "transformed_fitted": 546.1639416375743,
+        "transformed_residual": -56.2659930809387,
+        "fitted_original": 298295.0511450917,
+        "residual_original": -58295.05114509171
+      },
+      {
+        "element_id": "A-29",
+        "transformed_fitted": 331.9764152973828,
+        "transformed_residual": 21.576975295890975,
+        "fitted_original": 110208.34031370038,
+        "residual_original": 14791.659686299623
+      },
+      {
+        "element_id": "A-30",
+        "transformed_fitted": 617.8726146800568,
+        "transformed_residual": 14.58291735361911,
+        "fitted_original": 381766.56797156995,
+        "residual_original": 18233.43202843005
+      }
+    ]
+  }
+}

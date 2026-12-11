@@ -1,0 +1,28 @@
+{
+  "id": "urban-factor-value-conversion",
+  "version": "1.0.0",
+  "producer": "aimob-factor-value-conversion:1.0.0",
+  "operation": "read_only_reference_projection",
+  "conversion": {
+    "conversionId": "frozen-reference-unit-total-candidate",
+    "conversionVersion": "1.0.0",
+    "primitive": "ValueCategory.convert",
+    "base": "finite_positive_equal_to_same_frozen_reference_coordinate",
+    "unitToTotal": "multiply_by_base",
+    "totalToUnit": "divide_by_base",
+    "components": [
+      "center",
+      "halfWidth",
+      "candidateInterval",
+      "profileBand",
+      "intersection"
+    ],
+    "relativeWidth": "preserve_original_published_component_without_recomputing",
+    "coverage": "not_inherited",
+    "passageToAppraisedProperty": "not_performed",
+    "numericLimits": "finite_nonzero_operand_must_not_underflow_to_zero_or_collapse_interval_bounds",
+    "qualification": "not_established",
+    "adoption": false,
+    "historicalMeanLeafUnchanged": "6673790e59589fea74975645906c6687ef6bb02a925d4f713c7fe8c3602a44de"
+  }
+}

@@ -1,0 +1,41 @@
+[package]
+name = "aimob-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+aimob-engine.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+# Calendar arithmetic only; the stored text of dates is written in `calendar.rs`. Already in the
+# tree through Tauri.
+time = { version = "0.3.55", default-features = false, features = ["std"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+rust_decimal = "1"
+rusqlite = { version = "0.44", features = ["bundled"] }
+thiserror = "2"
+tempfile = "3"
+# OLE2 container of the `.xls` (BIFF8) import; already in the tree through Tauri.
+cfb = "0.14"
+# Lock timing of the SQLite connection in the desktop diagnostic log (#814); already in the tree
+# through the desktop crate.
+tracing = "0.1"
+
+[features]
+# Port conformance suites (`aimob_core::conformance`): every adapter of `AppraisalStore` or
+# `BlobStore` enables it in its dev-dependencies and must pass them (#809).
+conformance = []
+
+[dev-dependencies]
+# Enables the conformance suites for this crate's own integration tests.
+aimob-core = { path = ".", features = ["conformance"] }
+# Captures the lock timing events in tests, with the features the desktop already enables.
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "std"] }
+
+[lints]
+workspace = true

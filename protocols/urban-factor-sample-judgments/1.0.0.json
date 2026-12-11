@@ -1,0 +1,37 @@
+{
+  "protocolId": "urban-factor-sample-judgments",
+  "version": "1.0.0",
+  "canonicalization": "utf8-ordinal-json-v1",
+  "previewContract": {
+    "version": "1.0.0",
+    "sha256": "9ca28f3af76c3f3480634f2ae5b154945c48a8dec82328a20c945439c9bdbf63"
+  },
+  "criterionRef": {
+    "criterionId": "chauvenet-candidate",
+    "criterionVersion": "1.0.0",
+    "criterionHash": "5e7426b6aede42518d49d55bb37a648ec01dcf51d87ddba19764782d7d1d254a"
+  },
+  "operations": [
+    "apply_prefix",
+    "retain_next",
+    "reintroduce"
+  ],
+  "rules": {
+    "authority": "Rust engine recognizes and plans only; runtime owns Auth, ProfessionalIdentity, exact current head, immutable execution/receipt seals, source/evidence validity under owner locks and atomic persistence",
+    "observationReview": "explicit independent review of current audited observation; per-element justification and existing scoped evidence; preview remains immutable context and is not scientific authority",
+    "qualifiedCriterion": "unavailable in this version; current Chauvenet candidate not_established/acts=false never upgraded by credential, reason or deterministic preview",
+    "justification": "10..4000 Unicode characters excluding whitespace, per act; no favorable default or batch-only reason",
+    "evidenceRefs": "{evidenceId,sha256} refers to existing dossier artifact bytes; runtime verifies exact case/subject reference and Storage; empty allowed when audited observation supplies the evidence",
+    "prefix": "N>=1 and <=64 consecutive remove_simulated rounds; exact 1-based index, candidate, current input/output state hashes; own predicted removal permits next round; no skipping/reordering/duplicate/terminal removals",
+    "continuation": "exact parentReceipt and confirmedPrefixCount over same preview; original frozen base/sourceVersions remain current for new use including already removed elements; receipt.afterHead plus verified_current owns real head",
+    "retain": "one explicit act on next simulated candidate; actual output state equals input state, cursor closed; original simulatedOutputStateHash remains evidence; later dependent acts require new preview",
+    "reintroduction": "currently excluded exact element, latest causal exclusion act/active-to-excluded revision or explicitly initial excluded baseline; new different nonblank justification; current proposed input and exact source refs valid under locks; withdrawn source refuses before writes; new analysis never restores old result",
+    "atomicity": "one command yields N individual append-only acts, one real final appraisal revision and one append-only receipt in same transaction; any refusal leaves sample/revisions/acts/audit/decisions/reports unchanged",
+    "facts": "ActFact/ReceiptFact closed envelopes {id,hash,document}; canonical hash of document containing id; Receipt.document ordered actRefs{id,hash}; Act.document receiptId without receiptHash; runtime owns closed metadata documents",
+    "identity": "real authenticated actor plus exact ProfessionalIdentity recognize_declared under owner lock; preserve declared,pending,verified,unavailable,rejected facts without promotion; professional conclusion/signature keep own gates",
+    "idempotency": "tenant+case+actor+key; exact same canonical command returns original IDs/hashes without new revision/use; changed body conflicts; history replay still requires current access and integrity",
+    "source": "exact version/hash with shared owner locks to commit, withdrawals exclusive same key; new library version does not silently replace/retire assigned older version; no validity cache or neutral substitute",
+    "memory": "consume already RecognizedResult by borrow; no additional replay/calculation/full-wire clone for plan; copy only N selected observations and compact round components when persisting",
+    "historical": "F3 leaf/result, sources660, currentF2 530 and historical86a/old factors remain immutable; no IC/qualification/adoption/report authority"
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "hash_vectors": [
+    {
+      "name": "not_applicable",
+      "source": {
+        "mode": "not_applicable",
+        "ordered_element_ids": [],
+        "resolved_values": []
+      },
+      "expected_hash": "15c0c4197413dc1025a1cc4a0dff39c2cfd13f43ad8cdc151b52df55f04bf109"
+    },
+    {
+      "name": "binary64_numeric_domain",
+      "source": {
+        "mode": "declared_field",
+        "field": "age",
+        "direction": "ascending",
+        "justification": "Ordem técnica independente com valores numéricos extremos.",
+        "tie_breaker": "element_id_utf8",
+        "ordered_element_ids": ["E-01", "E-02", "E-03", "E-04", "E-05", "E-06"],
+        "resolved_values": [-0.0, 1e-12, 1e-7, 1, 1.5, 1e21]
+      },
+      "expected_hash": "232790d0f4d9250966b4ad1c4ffc34cf22ed2732e21a9c5e04f26e9d18b1feb4"
+    },
+    {
+      "name": "unicode_identifiers",
+      "source": {
+        "mode": "declared_field",
+        "field": "age",
+        "direction": "ascending",
+        "justification": "Empates resolvidos por identificador em ordem UTF-8 reproduzível.",
+        "tie_breaker": "element_id_utf8",
+        "ordered_element_ids": ["A", "Z", "Á", "😀"],
+        "resolved_values": [5, 5, 5, 5]
+      },
+      "expected_hash": "7199d8cad664247fa46186da05a2db2ee1e5a94c20a0a907b1a3330e3b9e93cf"
+    }
+  ],
+  "ordinal_vectors": [
+    {
+      "input": ["Á", "😀", "Z", "A"],
+      "expected": ["A", "Z", "Á", "😀"]
+    }
+  ]
+}

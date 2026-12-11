@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aimob.local/schemas/normative-governance.v1.json",
+  "type": "object",
+  "additionalProperties": {
+    "$ref": "#/$defs/governance"
+  },
+  "$defs": {
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["profileId", "profileVersion", "profileHash", "classification"],
+      "properties": {
+        "profileId": { "type": "string", "minLength": 1 },
+        "profileVersion": { "type": "string", "minLength": 1 },
+        "profileHash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "classification": { "enum": ["official", "custom"] }
+      }
+    },
+    "erratum": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label", "status"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "label": { "type": "string", "minLength": 1 },
+        "status": { "enum": ["incorporated", "pending_review", "not_applicable"] }
+      }
+    },
+    "governance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["profile", "lifecycle", "changeKind", "errata", "checkedAt"],
+      "properties": {
+        "profile": { "$ref": "#/$defs/identity" },
+        "lifecycle": { "enum": ["active", "superseded", "withdrawn"] },
+        "changeKind": { "enum": ["edition", "corrected_edition", "erratum", "amendment", "coverage_expansion", "gap_resolution", "custom"] },
+        "errata": { "type": "array", "maxItems": 50, "items": { "$ref": "#/$defs/erratum" } },
+        "checkedAt": { "type": "string", "format": "date-time" },
+        "sourceReference": { "type": "string", "minLength": 1 },
+        "supersedes": { "$ref": "#/$defs/identity" },
+        "supersededBy": { "$ref": "#/$defs/identity" }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "profile": {
+                "properties": { "classification": { "const": "official" } }
+              }
+            }
+          },
+          "then": { "required": ["sourceReference"] }
+        }
+      ]
+    }
+  }
+}

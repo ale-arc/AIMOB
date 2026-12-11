@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aimob.local/schemas/normative-profile.v1.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["profileId", "profileVersion", "edition", "classification", "label", "title", "references", "rules", "validation", "profileHash"],
+  "properties": {
+    "profileId": { "type": "string", "minLength": 1 },
+    "profileVersion": { "type": "string", "minLength": 1 },
+    "edition": { "type": "string", "minLength": 1 },
+    "classification": { "enum": ["official", "custom"] },
+    "label": { "type": "string", "minLength": 1 },
+    "title": { "type": "string", "minLength": 1 },
+    "inherits": { "type": "array", "items": { "$ref": "#/$defs/inheritance" } },
+    "references": { "type": "array", "minItems": 1, "items": { "type": "object" } },
+    "rules": { "type": "object", "minProperties": 1 },
+    "validation": { "$ref": "#/$defs/validation" },
+    "profileHash": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+  },
+  "$defs": {
+    "inheritance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["profileId", "profileVersion"],
+      "properties": { "profileId": { "type": "string" }, "profileVersion": { "type": "string" } }
+    },
+    "validation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["validationStatus", "reviewerName", "reviewedAt", "independentImplementation"],
+      "properties": {
+        "validationStatus": { "enum": ["pending_professional_review", "professionally_validated"] },
+        "reviewerName": { "type": ["string", "null"] },
+        "reviewedAt": { "type": ["string", "null"] },
+        "independentImplementation": { "type": ["string", "null"] }
+      }
+    }
+  }
+}

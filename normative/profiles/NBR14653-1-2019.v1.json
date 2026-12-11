@@ -1,0 +1,54 @@
+{
+  "profileId": "NBR14653-1",
+  "profileVersion": "2019.v1",
+  "edition": "2019",
+  "classification": "official",
+  "label": "ABNT NBR 14653-1:2019",
+  "title": "Avaliação de bens — Parte 1: Procedimentos gerais",
+  "references": [
+    { "id": "NBR1-6", "section": "6", "kind": "activities" },
+    { "id": "NBR1-9", "section": "9", "kind": "report_minimum" }
+  ],
+  "rules": {
+    "processActivities": {
+      "referenceId": "NBR1-6",
+      "items": [
+        { "id": "document_request", "sections": ["6.1"], "evidence": "automatic_or_manual" },
+        { "id": "document_understanding", "sections": ["6.2"], "evidence": "automatic_or_manual" },
+        { "id": "inspection", "sections": ["6.3"], "evidence": "automatic_or_manual" },
+        { "id": "data_collection", "sections": ["6.4"], "evidence": "automatic_or_manual" },
+        { "id": "market_diagnosis", "sections": ["6.5"], "evidence": "manual" },
+        { "id": "methodology", "sections": ["6.6"], "evidence": "manual" },
+        { "id": "data_treatment", "sections": ["6.7"], "evidence": "automatic_or_manual" },
+        { "id": "result", "sections": ["6.8"], "evidence": "automatic" },
+        { "id": "assumptions_limitations", "sections": ["6.9"], "evidence": "manual" }
+      ]
+    },
+    "reportMinimum": {
+      "referenceId": "NBR1-9",
+      "items": [
+        { "id": "requester", "evidence": "automatic" },
+        { "id": "objective", "evidence": "automatic" },
+        { "id": "purpose", "evidence": "automatic" },
+        { "id": "property_identification_characterization", "evidence": "automatic_or_manual" },
+        { "id": "documents_used", "evidence": "automatic_or_manual" },
+        { "id": "assumptions_limiting_conditions", "evidence": "manual" },
+        { "id": "effective_data_information", "evidence": "automatic_or_manual" },
+        { "id": "calculation_memory", "evidence": "automatic" },
+        { "id": "method_and_choice_justification", "evidence": "manual" },
+        { "id": "specification", "evidence": "manual" },
+        { "id": "result_reference_date", "evidence": "automatic" },
+        { "id": "professional_qualification_signature", "evidence": "manual", "externalSigning": true },
+        { "id": "place_date", "evidence": "manual" },
+        { "id": "additional_part_requirements", "evidence": "automatic_or_manual" }
+      ]
+    }
+  },
+  "validation": {
+    "validationStatus": "pending_professional_review",
+    "reviewerName": null,
+    "reviewedAt": null,
+    "independentImplementation": null
+  },
+  "profileHash": "3c0ccf7eb5a9158d50c00b160e0fc6f479c3bc22c2f510494fb89eb291620989"
+}

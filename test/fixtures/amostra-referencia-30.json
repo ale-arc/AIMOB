@@ -1,0 +1,601 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-10-03",
+  "source": {
+    "description": "Amostra de referência de terreno com 30 dados, descaracterizada: só valores numéricos e modelos.",
+    "limits": "O motivo original das exclusões e a semântica dos códigos não constam da exportação."
+  },
+  "sample": [
+    {
+      "id": "A-01",
+      "values": {
+        "area": 3150,
+        "topografia": 2,
+        "localizacao": 2,
+        "valor_total": 450000
+      },
+      "excluded": false
+    },
+    {
+      "id": "A-02",
+      "values": {
+        "area": 3000,
+        "topografia": 3,
+        "localizacao": 1,
+        "valor_total": 500000
+      },
+      "excluded": false
+    },
+    {
+      "id": "A-03",
+      "values": {
+        "area": 170,
+        "topografia": 1,
+        "localizacao": 3,
+        "valor_total": 100000
+      },
+      "excluded": false
+    },
+    {
+      "id": "A-04",
+      "values": {
+        "area": 276,
+        "topografia": 1,
+        "localizacao": 2,
+        "valor_total": 96000
+      },
+      "excluded": false
+    },
+    {
+      "id": "A-05",
+      "values": {
+        "area": 200,
+        "topografia": 1,
+        "localizacao": 2,
+        "valor_total": 80000
+      },
+      "excluded": false
+    },
+    {
+      "id": "A-06",
+      "values": {
+        "area": 700,
+        "topografia": 3,
+        "localizacao": 3,
+        "valor_total": 200000
+      },
+      "excluded": false
+    },
+    {
+      "id": "A-07",
+      "values": {
+        "area": 446.71,
+        "topografia": 3,
+        "localizacao": 2,
+        "valor_total": 250000
+      },
+      "excluded": true
+    },
+    {
+      "id": "A-08",
+      "values": {
+        "area": 343,
+        "topografia": 3,
+        "localizacao": 2,
+        "valor_total": 95000
+      },
+      "excluded": false
+    },
+    {
+      "id": "A-09",
+      "values": {
+        "area": 240,
+        "topografia": 1,
+        "localizacao": 1,
+        "valor_total": 85000
+      },
+      "excluded": false
+    },
+    {
+      "id": "A-10",
+      "values": {
+        "area": 240,
+        "topografia": 2,
+        "localizacao": 1,
+        "valor_total": 100000
+      },
+      "excluded": false
+    },
+    {
+      "id": "A-11",
+      "values": {
+        "area": 1197,
+        "topografia": 2,
+        "localizacao": 2,
+        "valor_total": 300000
+      },
+      "excluded": false
+    },
+    {
+      "id": "A-12",
+      "values": {
+        "area": 712,
+        "topografia": 2,
+        "localizacao": 2,
+        "valor_total": 180000
+      },
+      "excluded": false
+    },
+    {
+      "id": "A-13",
+      "values": {
+        "area": 382,
+        "topografia": 2,
+        "localizacao": 2,
+        "valor_total": 90000
+      },
+      "excluded": false
+    },
+    {
+      "id": "A-14",
+      "values": {
+        "area": 229,
+        "topografia": 2,
+        "localizacao": 2,
+        "valor_total": 91740
+      },
+      "excluded": false
+    },
+    {
+      "id": "A-15",
+      "values": {
+        "area": 276,
+        "topografia": 2,
+        "localizacao": 2,
+        "valor_total": 110780
+      },
+      "excluded": false
+    },
+    {
+      "id": "A-16",
+      "values": {
+        "area": 400,
+        "topografia": 3,
+        "localizacao": 2,
+        "valor_total": 70000
+      },
+      "excluded": true
+    },
+    {
+      "id": "A-17",
+      "values": {
+        "area": 200,
+        "topografia": 3,
+        "localizacao": 3,
+        "valor_total": 200000
+      },
+      "excluded": false
+    },
+    {
+      "id": "A-18",
+      "values": {
+        "area": 160,
+        "topografia": 2,
+        "localizacao": 2,
+        "valor_total": 80000
+      },
+      "excluded": false
+    },
+    {
+      "id": "A-19",
+      "values": {
+        "area": 490,
+        "topografia": 3,
+        "localizacao": 3,
+        "valor_total": 250000
+      },
+      "excluded": false
+    },
+    {
+      "id": "A-20",
+      "values": {
+        "area": 1082,
+        "topografia": 1,
+        "localizacao": 1,
+        "valor_total": 180000
+      },
+      "excluded": false
+    },
+    {
+      "id": "A-21",
+      "values": {
+        "area": 1980,
+        "topografia": 3,
+        "localizacao": 1,
+        "valor_total": 300000
+      },
+      "excluded": false
+    },
+    {
+      "id": "A-22",
+      "values": {
+        "area": 600,
+        "topografia": 3,
+        "localizacao": 2,
+        "valor_total": 190000
+      },
+      "excluded": false
+    },
+    {
+      "id": "A-23",
+      "values": {
+        "area": 712,
+        "topografia": 3,
+        "localizacao": 1,
+        "valor_total": 170000
+      },
+      "excluded": false
+    },
+    {
+      "id": "A-24",
+      "values": {
+        "area": 240,
+        "topografia": 3,
+        "localizacao": 2,
+        "valor_total": 100000
+      },
+      "excluded": false
+    },
+    {
+      "id": "A-25",
+      "values": {
+        "area": 298,
+        "topografia": 2,
+        "localizacao": 2,
+        "valor_total": 160000
+      },
+      "excluded": false
+    },
+    {
+      "id": "A-26",
+      "values": {
+        "area": 1670,
+        "topografia": 3,
+        "localizacao": 2,
+        "valor_total": 250000
+      },
+      "excluded": false
+    },
+    {
+      "id": "A-27",
+      "values": {
+        "area": 330,
+        "topografia": 1,
+        "localizacao": 3,
+        "valor_total": 120000
+      },
+      "excluded": false
+    },
+    {
+      "id": "A-28",
+      "values": {
+        "area": 1880,
+        "topografia": 3,
+        "localizacao": 1,
+        "valor_total": 240000
+      },
+      "excluded": false
+    },
+    {
+      "id": "A-29",
+      "values": {
+        "area": 367,
+        "topografia": 1,
+        "localizacao": 2,
+        "valor_total": 125000
+      },
+      "excluded": false
+    },
+    {
+      "id": "A-30",
+      "values": {
+        "area": 1700,
+        "topografia": 3,
+        "localizacao": 3,
+        "valor_total": 400000
+      },
+      "excluded": false
+    }
+  ],
+  "subject": {
+    "area": 344.03,
+    "topografia": 3,
+    "localizacao": 3
+  },
+  "confidenceLevel": 0.8,
+  "models": [
+    {
+      "id": "original",
+      "dependentTransformation": "sqrt",
+      "transformations": {
+        "area": "sqrt",
+        "topografia": "inverse_square",
+        "localizacao": "square"
+      },
+      "aimobAdaptation": "Coluna auxiliar topografia_inv2=1/topografia², declarada quantitativa; código original preservado. Não comprova equivalência normativa da regressora.",
+      "expected": {
+        "coefficients": {
+          "intercept": 156.3954503641677,
+          "area": 8.797912984178446,
+          "topografia_inv2": -39.325460536917646,
+          "localizacao": 11.422506367490818
+        },
+        "rSquared": 0.9067518588560419,
+        "f": 77.7925949177846,
+        "sse": 37221.29881993357,
+        "residualStandardError": 39.3813083940918,
+        "estimate": 174734.537370467,
+        "confidenceInterval": {
+          "low": 157403.5752607411,
+          "high": 192970.4452480192
+        },
+        "observations": [
+          {
+            "id": "A-01",
+            "observedTransformed": 670.820393249937,
+            "fittedTransformed": 686.0357522815863,
+            "residualTransformed": -15.215359031649314,
+            "fittedOriginal": 470645.053408562
+          },
+          {
+            "id": "A-02",
+            "observedTransformed": 707.1067811865476,
+            "fittedTransformed": 645.3300011566581,
+            "residualTransformed": 61.77678002988944,
+            "fittedOriginal": 416450.81039285235
+          },
+          {
+            "id": "A-03",
+            "observedTransformed": 316.22776601683796,
+            "fittedTransformed": 334.58329810910686,
+            "residualTransformed": -18.355532092268902,
+            "fittedOriginal": 111945.98337356748
+          },
+          {
+            "id": "A-04",
+            "observedTransformed": 309.83866769659335,
+            "fittedTransformed": 308.9219231737202,
+            "residualTransformed": 0.9167445228731594,
+            "fittedOriginal": 95432.75461734988
+          },
+          {
+            "id": "A-05",
+            "observedTransformed": 282.842712474619,
+            "fittedTransformed": 287.1812939252484,
+            "residualTransformed": -4.338581450629363,
+            "fittedOriginal": 82473.0955805799
+          },
+          {
+            "id": "A-06",
+            "observedTransformed": 447.21359549995793,
+            "fittedTransformed": 487.59941018159503,
+            "residualTransformed": -40.3858146816371,
+            "fittedOriginal": 237753.18480943935
+          },
+          {
+            "id": "A-08",
+            "observedTransformed": 308.2207001484488,
+            "fittedTransformed": 360.655608906574,
+            "residualTransformed": -52.434908758125175,
+            "fittedOriginal": 130072.46823577167
+          },
+          {
+            "id": "A-09",
+            "observedTransformed": 291.547594742265,
+            "fittedTransformed": 264.78917807116136,
+            "residualTransformed": 26.758416671103646,
+            "fittedOriginal": 70113.3088236012
+          },
+          {
+            "id": "A-10",
+            "observedTransformed": 316.22776601683796,
+            "fittedTransformed": 294.2832734738496,
+            "residualTransformed": 21.94449254298837,
+            "fittedOriginal": 86602.64504648454
+          },
+          {
+            "id": "A-11",
+            "observedTransformed": 547.7225575051662,
+            "fittedTransformed": 496.64155727741604,
+            "residualTransformed": 51.08100022775011,
+            "fittedOriginal": 246652.83641493693
+          },
+          {
+            "id": "A-12",
+            "observedTransformed": 424.26406871192853,
+            "fittedTransformed": 427.01170970054966,
+            "residualTransformed": -2.7476409886211286,
+            "fittedOriginal": 182339.0002213865
+          },
+          {
+            "id": "A-13",
+            "observedTransformed": 300,
+            "fittedTransformed": 364.20773886482607,
+            "residualTransformed": -64.20773886482607,
+            "fittedOriginal": 132647.27704902933
+          },
+          {
+            "id": "A-14",
+            "observedTransformed": 302.88611721239386,
+            "fittedTransformed": 325.39069278338917,
+            "residualTransformed": -22.504575570995314,
+            "fittedOriginal": 105879.10295005396
+          },
+          {
+            "id": "A-15",
+            "observedTransformed": 332.8362960976462,
+            "fittedTransformed": 338.4160185764084,
+            "residualTransformed": -5.579722478762221,
+            "fittedOriginal": 114525.401629108
+          },
+          {
+            "id": "A-17",
+            "observedTransformed": 447.21359549995793,
+            "fittedTransformed": 379.24979068440706,
+            "residualTransformed": 67.96380481555087,
+            "fittedOriginal": 143830.40373416655
+          },
+          {
+            "id": "A-18",
+            "observedTransformed": 282.842712474619,
+            "fittedTransformed": 303.53988544379285,
+            "residualTransformed": -20.697172969173835,
+            "fittedOriginal": 92136.46205523089
+          },
+          {
+            "id": "A-19",
+            "observedTransformed": 500,
+            "fittedTransformed": 449.5786178581817,
+            "residualTransformed": 50.4213821418183,
+            "fittedOriginal": 202120.933635273
+          },
+          {
+            "id": "A-20",
+            "observedTransformed": 424.26406871192853,
+            "fittedTransformed": 417.88900835945935,
+            "residualTransformed": 6.375060352469177,
+            "fittedOriginal": 174631.22330765228
+          },
+          {
+            "id": "A-21",
+            "observedTransformed": 547.7225575051662,
+            "fittedTransformed": 554.9308748936263,
+            "residualTransformed": -7.208317388460159,
+            "fittedOriginal": 307948.27591020556
+          },
+          {
+            "id": "A-22",
+            "observedTransformed": 435.88989435406734,
+            "fittedTransformed": 413.2199563453583,
+            "residualTransformed": 22.66993800870904,
+            "fittedOriginal": 170750.7323220598
+          },
+          {
+            "id": "A-23",
+            "observedTransformed": 412.31056256176606,
+            "fittedTransformed": 398.20606011709356,
+            "residualTransformed": 14.104502444672505,
+            "fittedOriginal": 158568.0663139783
+          },
+          {
+            "id": "A-24",
+            "observedTransformed": 316.22776601683796,
+            "fittedTransformed": 334.0126620953383,
+            "residualTransformed": -17.784896078500367,
+            "fittedOriginal": 111564.45844001466
+          },
+          {
+            "id": "A-25",
+            "observedTransformed": 400,
+            "fittedTransformed": 344.12963643528246,
+            "residualTransformed": 55.870363564717536,
+            "fittedOriginal": 118425.2066730797
+          },
+          {
+            "id": "A-26",
+            "observedTransformed": 500,
+            "fittedTransformed": 557.248267649245,
+            "residualTransformed": -57.24826764924501,
+            "fittedOriginal": 310525.6317980846
+          },
+          {
+            "id": "A-27",
+            "observedTransformed": 346.41016151377545,
+            "fittedTransformed": 379.6945733058682,
+            "residualTransformed": -33.284411792092726,
+            "fittedOriginal": 144167.9689979253
+          },
+          {
+            "id": "A-28",
+            "observedTransformed": 489.89794855663564,
+            "fittedTransformed": 544.9168779075217,
+            "residualTransformed": -55.018929350886026,
+            "fittedOriginal": 296934.40382848086
+          },
+          {
+            "id": "A-29",
+            "observedTransformed": 353.5533905932738,
+            "fittedTransformed": 331.3037815596399,
+            "residualTransformed": 22.249609033633874,
+            "fittedOriginal": 109762.1956757176
+          },
+          {
+            "id": "A-30",
+            "observedTransformed": 632.4555320336759,
+            "fittedTransformed": 617.5757572439801,
+            "residualTransformed": 14.87977478969583,
+            "fittedOriginal": 381399.8159354754
+          }
+        ]
+      },
+      "independentOracle": {
+        "method": "NumPy lstsq com matriz [1, sqrt(area), 1/topografia², localizacao²] e Y sqrt.",
+        "coefficients": {
+          "intercept": 156.39545036416789,
+          "area": 8.797912984178437,
+          "topografia_inv2": -39.32546053691768,
+          "localizacao": 11.422506367490794
+        },
+        "r_squared": 0.9067518588560418,
+        "adjusted_r_squared": 0.8950958412130471,
+        "sse": 37221.29881993358,
+        "tss": 399163.9764965467,
+        "f": 77.79259491778454,
+        "residual_standard_error": 39.38130839409181,
+        "t_statistics": {
+          "intercept": 5.607972300237356,
+          "area": 13.476571283613971,
+          "topografia_inv2": -1.7908922769436315,
+          "localizacao": 4.047166316334807
+        },
+        "transformed_estimate": 418.01260432009326,
+        "inverse_estimate": 174734.53737046686,
+        "mean_correction_if_normal_sqrt": 1550.887450830566,
+        "se_mean_transformed": 16.14116709737376,
+        "max_fitted_transformed_difference_reference": 3.410605131648481e-13
+      }
+    },
+    {
+      "id": "candidate-2",
+      "dependentTransformation": "sqrt",
+      "transformations": {
+        "area": "sqrt",
+        "topografia": "inverse",
+        "localizacao": "square"
+      },
+      "aimobAdaptation": null,
+      "expected": {
+        "estimate": 175548.33,
+        "confidenceInterval": {
+          "low": 157911.88,
+          "high": 194118.21
+        },
+        "rSquared": 0.9066373,
+        "f": 77.69
+      },
+      "referencePrecision": "Estimativa e IC exibidos com 2 casas; R² com 7 casas; F com 2 casas."
+    }
+  ],
+  "exclusions": {
+    "indices": [
+      7,
+      16
+    ],
+    "reason": "Exclusão preservada da amostra de referência; justificativa profissional original indisponível."
+  },
+  "limits": [
+    "Não contém endereços, bairros, autoria ou identificadores de conta/organização.",
+    "Resultados esperados do programa de referência; R² ajustado calculado por fórmula independente.",
+    "Elasticidades, demais estimadores de tendência central, diagnóstico completo e enquadramento normativo não foram equiparados."
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "method": "direct_comparative_linear",
+  "version": "1.0.0",
+  "scope": "urban_inference_frozen_review_requirements",
+  "qualification": "review_never_changes_statistical_qualification_or_normative_obligations",
+  "relevance": ["normative_requirement", "relevant_signal", "optional_complement"],
+  "procedures": ["graphical", "manual", "statistical"],
+  "conclusions": ["accepted", "accepted_with_limitations", "rejected", "not_applicable"],
+  "outcomes": ["accepted", "pending", "rejected"],
+  "families": ["normality", "homoscedasticity", "influence", "autocorrelation", "multicollinearity", "outliers", "robust_comparison"],
+  "statisticalProcedure": "exact_evidence_and_qualified_inferential_scope_required_never_completed_mathematics_alone",
+  "optionalComplement": "unavailable_white_alone_does_not_create_a_universal_obligation",
+  "negativeReview": "persist_integral_negative_act_without_positive_final_grade_or_is_final_and_block_current_decision_and_closure",
+  "adoptionTransition": "current_regime_sealed_in_new_decision_old_mean_without_pertinent_interval_cannot_borrow_price_IP",
+  "history": "absence_preserves_previous_execution_and_act_regime_recognition_never_applies_current_transition_rules_retroactively",
+  "sources": ["https://github.com/ale-arc/AIMOB/issues/657#issuecomment-6003315701", "https://github.com/ale-arc/AIMOB/issues/658#issuecomment-6003745556"]
+}

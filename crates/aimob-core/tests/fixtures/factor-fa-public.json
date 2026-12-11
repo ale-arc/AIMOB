@@ -1,0 +1,291 @@
+{
+  "document": {
+    "baseDate": "2026-10-06",
+    "confidenceLevel": 0.8,
+    "dependent": {
+      "key": "price",
+      "label": "Preço observado DEMO",
+      "representation": "quantitative",
+      "unit": "BRL/m2"
+    },
+    "dependentTransformation": "identity",
+    "independentVariables": [
+      "area",
+      "location"
+    ],
+    "objective": "DEMO: conferir fontes/ref/unidade/oferta, sem avaliação imobiliária real",
+    "purpose": "DEMO: preparar entrada auditada sem matemática ou adoção",
+    "sample": [
+      {
+        "collectedAt": "2026-10-01",
+        "dataNature": "offer",
+        "excluded": false,
+        "id": "FA-A",
+        "justification": "",
+        "source": "DEMO: observação sintética; não é preço ou negócio imobiliário real.",
+        "values": {
+          "area": 10,
+          "location": 1.1,
+          "price": 100
+        },
+        "textValues": {
+          "region": "DEMO_Centro",
+          "typology": "DEMO_urban_residential"
+        }
+      },
+      {
+        "collectedAt": "2026-10-01",
+        "dataNature": "transaction",
+        "excluded": false,
+        "id": "FA-B",
+        "justification": "",
+        "source": "DEMO: observação sintética; não é preço ou negócio imobiliário real.",
+        "values": {
+          "area": 11,
+          "location": 1.2,
+          "price": 120
+        },
+        "textValues": {
+          "region": "DEMO_Centro",
+          "typology": "DEMO_urban_residential"
+        }
+      },
+      {
+        "collectedAt": "2026-10-01",
+        "dataNature": "transaction",
+        "excluded": false,
+        "id": "FA-C",
+        "justification": "",
+        "source": "DEMO: observação sintética; não é preço ou negócio imobiliário real.",
+        "values": {
+          "area": 12,
+          "location": 1.3,
+          "price": 90
+        },
+        "textValues": {
+          "region": "DEMO_Centro",
+          "typology": "DEMO_urban_residential"
+        }
+      }
+    ],
+    "subjects": [
+      {
+        "designation": "DEMO imóvel fictício sem vistoria",
+        "id": "6d7743cd-c1c7-47e4-9535-ee6afb10c60b",
+        "values": {
+          "area": 10,
+          "location": 1.2
+        },
+        "textValues": {
+          "region": "DEMO_Centro",
+          "typology": "DEMO_urban_residential"
+        }
+      }
+    ],
+    "title": "DEMO F2 - F-A homogeneização limitada",
+    "transformations": {
+      "area": "identity",
+      "location": "identity"
+    },
+    "variables": [
+      {
+        "key": "area",
+        "label": "Área declarada DEMO",
+        "representation": "quantitative",
+        "unit": "m2"
+      },
+      {
+        "key": "location",
+        "label": "Atributo declarado DEMO",
+        "representation": "quantitative",
+        "unit": "index"
+      },
+      {
+        "key": "typology",
+        "label": "Tipologia declarada DEMO",
+        "unit": "",
+        "representation": "text"
+      },
+      {
+        "key": "region",
+        "label": "Região declarada DEMO",
+        "unit": "",
+        "representation": "text"
+      }
+    ],
+    "dependentCategory": "unit",
+    "baseVariable": "area",
+    "factors": null,
+    "factorPreparation": {
+      "assignments": [
+        {
+          "elementId": "FA-A",
+          "factors": [
+            {
+              "characteristicKey": "location",
+              "sourceRef": {
+                "hash": "154623c0c663f6f81ecc42cdb84c956ee79616757463b60e58eea16756a4d1b8",
+                "sourceId": "bf95387b-e12b-428f-b5c2-5264de6f4901",
+                "version": 1
+              },
+              "value": 1.2
+            },
+            {
+              "characteristicKey": "area",
+              "sourceRef": {
+                "hash": "154623c0c663f6f81ecc42cdb84c956ee79616757463b60e58eea16756a4d1b8",
+                "sourceId": "bf95387b-e12b-428f-b5c2-5264de6f4901",
+                "version": 1
+              },
+              "value": 0.9
+            }
+          ],
+          "offer": {
+            "justification": "DEMO: fator de oferta individual declarado para conferir transporte; não é negociação qualificada.",
+            "value": 0.9
+          }
+        },
+        {
+          "elementId": "FA-B",
+          "factors": [
+            {
+              "characteristicKey": "location",
+              "sourceRef": {
+                "hash": "154623c0c663f6f81ecc42cdb84c956ee79616757463b60e58eea16756a4d1b8",
+                "sourceId": "bf95387b-e12b-428f-b5c2-5264de6f4901",
+                "version": 1
+              },
+              "value": 0.9
+            }
+          ],
+          "offer": {
+            "justification": "DEMO: registro sintético de transação sem anúncio; valor neutro explícito com motivo, sem desconto presumido.",
+            "value": 1
+          }
+        },
+        {
+          "elementId": "FA-C",
+          "factors": [
+            {
+              "characteristicKey": "location",
+              "sourceRef": {
+                "hash": "154623c0c663f6f81ecc42cdb84c956ee79616757463b60e58eea16756a4d1b8",
+                "sourceId": "bf95387b-e12b-428f-b5c2-5264de6f4901",
+                "version": 1
+              },
+              "value": 1.4
+            }
+          ],
+          "offer": {
+            "justification": "DEMO: registro sintético de transação sem anúncio; valor neutro explícito com motivo, sem desconto presumido.",
+            "value": 1
+          }
+        }
+      ],
+      "contextKeys": {
+        "regionKey": "region",
+        "typologyKey": "typology"
+      },
+      "reference": {
+        "justification": "DEMO: referência real explicitamente vinculada ao avaliando do caso, sem levantamento de imóvel real.",
+        "kind": "appraised_property"
+      },
+      "subjectId": "6d7743cd-c1c7-47e4-9535-ee6afb10c60b"
+    }
+  },
+  "sourceVersion": {
+    "actorId": "14191e8c-8f6d-4e6a-ae58-ef4b5a58be79",
+    "application": {
+      "reasons": [
+        "Campo declarado e conteúdo documental rastreável; suficiência científica e garantia inferencial não estabelecidas."
+      ],
+      "state": "documented"
+    },
+    "appraisalId": null,
+    "document": {
+      "applicationField": {
+        "characteristics": [
+          {
+            "inputField": {
+              "kind": "numeric",
+              "maximum": 10,
+              "minimum": 0,
+              "unit": "index"
+            },
+            "key": "location",
+            "maximum": 3,
+            "minimum": 0.1
+          },
+          {
+            "inputField": {
+              "kind": "numeric",
+              "maximum": 100,
+              "minimum": 0,
+              "unit": "m2"
+            },
+            "key": "area",
+            "maximum": 3,
+            "minimum": 0.1
+          }
+        ],
+        "regions": [
+          "DEMO_Centro"
+        ],
+        "typologies": [
+          "DEMO_urban_residential"
+        ],
+        "validFrom": "2024-01-01",
+        "validUntil": "2027-12-31"
+      },
+      "ascertainedAt": "2024-01-01",
+      "authorEntity": "DEMO entidade inexistente",
+      "calculations": "DEMO: coeficientes declarados para testar vínculo à versão; F1 não calcula homogeneização, saneamento ou IC.",
+      "composition": "additive_with_separate_offer",
+      "conditions": "DEMO: somente dentro do campo declarado; nenhum uso profissional autorizado.",
+      "evidenceRefs": [
+        {
+          "appraisalId": "fe092d02-d44a-4b0b-9082-e71ae40a5abf",
+          "evidenceId": "d09e91a5-2fac-4764-a927-cf16955bff8c"
+        }
+      ],
+      "limitations": "DEMO: rastreabilidade de conteúdo não comprova ciência, cobertura, adequação de estudo ou caso.",
+      "methodology": "DEMO: composição aditiva com oferta separada, declarada só para conferir contrato e alcance; não é metodologia qualificada.",
+      "origin": "technical_entity",
+      "reviewedAt": "2024-06-30",
+      "sampling": "DEMO: três registros artificiais identificados; nenhuma amostragem de mercado real.",
+      "title": "DEMO F2 - campo de fonte para o exemplo independente F-A"
+    },
+    "evidenceSnapshots": [
+      {
+        "appraisalId": "fe092d02-d44a-4b0b-9082-e71ae40a5abf",
+        "artifact": {
+          "mediaType": "image/png",
+          "path": "c59055c4-a34d-4ce9-aea5-bd7dd0b5ac77/e878950f8091ec010cf5cc723bdea027a8539cf7147cfea199c2f666232dcd4e.png",
+          "sha256": "e878950f8091ec010cf5cc723bdea027a8539cf7147cfea199c2f666232dcd4e",
+          "sizeBytes": 69
+        },
+        "authorId": "14191e8c-8f6d-4e6a-ae58-ef4b5a58be79",
+        "createdRevision": 2,
+        "id": "d09e91a5-2fac-4764-a927-cf16955bff8c",
+        "organizationId": "c59055c4-a34d-4ce9-aea5-bd7dd0b5ac77",
+        "origin": "DEMO: artefato sintético real no Storage para testar vínculo/hash; não é estudo científico ou evidência de imóvel real.",
+        "originalName": "DEMO-F1-evidencia-de-transporte.png",
+        "recordedAt": "2026-10-06T16:47:00.058918914+00:00",
+        "subjectIds": [
+          "76475d07-49ac-4614-b3c2-c8d12cf913cc"
+        ]
+      }
+    ],
+    "hash": "154623c0c663f6f81ecc42cdb84c956ee79616757463b60e58eea16756a4d1b8",
+    "recordedAt": "2026-10-06T18:21:52.976396628+00:00",
+    "scientificQualification": {
+      "reasons": [
+        "Rastreabilidade e campo declarado não comprovam qualificação científica da fonte, da família ou do caso."
+      ],
+      "status": "not_established"
+    },
+    "scope": "organization",
+    "sourceId": "bf95387b-e12b-428f-b5c2-5264de6f4901",
+    "version": 1
+  }
+}

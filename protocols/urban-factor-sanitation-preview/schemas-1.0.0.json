@@ -1,0 +1,561 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:aimob:urban-factor-sanitation-preview:schemas:1.0.0",
+  "$defs": {
+    "Contract": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": "1.0.0"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "version",
+        "sha256"
+      ],
+      "additionalProperties": false
+    },
+    "CriterionRef": {
+      "type": "object",
+      "properties": {
+        "criterionId": {
+          "const": "chauvenet-candidate"
+        },
+        "criterionVersion": {
+          "const": "1.0.0"
+        },
+        "criterionHash": {
+          "const": "5e7426b6aede42518d49d55bb37a648ec01dcf51d87ddba19764782d7d1d254a"
+        }
+      },
+      "required": [
+        "criterionId",
+        "criterionVersion",
+        "criterionHash"
+      ],
+      "additionalProperties": false
+    },
+    "Candidate": {
+      "type": "object",
+      "properties": {
+        "elementId": {
+          "type": "string"
+        },
+        "canonicalPosition": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "value": {
+          "type": "number"
+        },
+        "distance": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "elementId",
+        "canonicalPosition",
+        "value",
+        "distance"
+      ],
+      "additionalProperties": false
+    },
+    "ExpectedCount": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "enum": [
+            "computed",
+            "unavailable",
+            "not_examined"
+          ]
+        },
+        "value": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "state",
+        "value",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "State": {
+      "type": "object",
+      "properties": {
+        "sourcesContract": {
+          "type": "object",
+          "properties": {
+            "version": {
+              "const": "1.0.0"
+            },
+            "sha256": {
+              "const": "660bfee68ddad8bbd5ed7191cd0d5a419f4d36660e7dfa7db331e5960ff53bf2"
+            }
+          },
+          "required": [
+            "version",
+            "sha256"
+          ],
+          "additionalProperties": false
+        },
+        "homogenizationContract": {
+          "type": "object",
+          "properties": {
+            "version": {
+              "const": "1.0.1"
+            },
+            "sha256": {
+              "const": "530d37b78d5734f12a08e8df8da7abeb46ca13f04bf477f69c33532879f8c9ec"
+            }
+          },
+          "required": [
+            "version",
+            "sha256"
+          ],
+          "additionalProperties": false
+        },
+        "sanitationPreviewContract": {
+          "$ref": "#/$defs/Contract"
+        },
+        "criterionRef": {
+          "$ref": "#/$defs/CriterionRef"
+        },
+        "canonicalSampleHash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "priceBasis": {
+          "$ref": "urn:aimob:urban-factor-sources:schemas:1.0.0#/$defs/PriceBasis"
+        },
+        "reference": {
+          "$ref": "urn:aimob:urban-factor-sources:schemas:1.0.0#/$defs/FrozenReference"
+        },
+        "sourceVersions": {
+          "type": "array",
+          "items": {
+            "$ref": "urn:aimob:urban-factor-sources:schemas:1.0.0#/$defs/SourceVersion"
+          }
+        },
+        "attributeUnits": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "textKeys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "$ref": "urn:aimob:urban-factor-homogenization:schemas:1.0.1#/$defs/RowEffect"
+          }
+        }
+      },
+      "required": [
+        "sourcesContract",
+        "homogenizationContract",
+        "sanitationPreviewContract",
+        "criterionRef",
+        "canonicalSampleHash",
+        "priceBasis",
+        "reference",
+        "sourceVersions",
+        "attributeUnits",
+        "textKeys",
+        "rows"
+      ],
+      "additionalProperties": false
+    },
+    "Round": {
+      "type": "object",
+      "properties": {
+        "index": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "inputIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "inputStateHash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "mean": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "sampleVariance": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "sampleStandardDeviation": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "criticalZ": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "candidate": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Candidate"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "z": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "expectedCount": {
+          "$ref": "#/$defs/ExpectedCount"
+        },
+        "decision": {
+          "enum": [
+            "remove_simulated",
+            "retain",
+            "not_examined"
+          ]
+        },
+        "stopReason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            null,
+            "criterion_met",
+            "operational_floor",
+            "insufficient",
+            "degenerate",
+            "numerically_unavailable",
+            "input_unavailable",
+            "operational_limit"
+          ]
+        },
+        "outputIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "outputStateHash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "index",
+        "inputIds",
+        "inputStateHash",
+        "count",
+        "mean",
+        "sampleVariance",
+        "sampleStandardDeviation",
+        "criticalZ",
+        "candidate",
+        "z",
+        "expectedCount",
+        "decision",
+        "stopReason",
+        "outputIds",
+        "outputStateHash"
+      ],
+      "additionalProperties": false
+    },
+    "Preview": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "enum": [
+            "criterion_met",
+            "operational_floor",
+            "insufficient",
+            "degenerate",
+            "numerically_unavailable",
+            "input_unavailable",
+            "operational_limit"
+          ]
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "initialState": {
+          "$ref": "#/$defs/State"
+        },
+        "initialStateHash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "rounds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Round"
+          }
+        },
+        "finalIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "finalStateHash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "state",
+        "reasons",
+        "initialState",
+        "initialStateHash",
+        "rounds",
+        "finalIds",
+        "finalStateHash"
+      ],
+      "additionalProperties": false
+    },
+    "Eligibility": {
+      "type": "object",
+      "properties": {
+        "preview": {
+          "const": false
+        },
+        "acts": {
+          "const": false
+        },
+        "precision": {
+          "const": false
+        },
+        "adoption": {
+          "const": false
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "preview",
+        "acts",
+        "precision",
+        "adoption",
+        "reasons"
+      ],
+      "additionalProperties": false
+    },
+    "Request": {
+      "type": "object",
+      "properties": {
+        "sources_contract": {
+          "type": "object",
+          "properties": {
+            "version": {
+              "const": "1.0.0"
+            },
+            "sha256": {
+              "const": "660bfee68ddad8bbd5ed7191cd0d5a419f4d36660e7dfa7db331e5960ff53bf2"
+            }
+          },
+          "required": [
+            "version",
+            "sha256"
+          ],
+          "additionalProperties": false
+        },
+        "homogenization_contract": {
+          "type": "object",
+          "properties": {
+            "version": {
+              "const": "1.0.1"
+            },
+            "sha256": {
+              "const": "530d37b78d5734f12a08e8df8da7abeb46ca13f04bf477f69c33532879f8c9ec"
+            }
+          },
+          "required": [
+            "version",
+            "sha256"
+          ],
+          "additionalProperties": false
+        },
+        "preparation": {
+          "$ref": "urn:aimob:urban-factor-sources:schemas:1.0.0#/$defs/Preparation"
+        },
+        "attribute_units": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "text_keys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "sanitation_preview_contract": {
+          "$ref": "#/$defs/Contract"
+        },
+        "criterion_ref": {
+          "$ref": "#/$defs/CriterionRef"
+        }
+      },
+      "required": [
+        "sources_contract",
+        "homogenization_contract",
+        "preparation",
+        "attribute_units",
+        "text_keys",
+        "sanitation_preview_contract",
+        "criterion_ref"
+      ],
+      "additionalProperties": false
+    },
+    "Result": {
+      "type": "object",
+      "properties": {
+        "sources_contract": {
+          "type": "object",
+          "properties": {
+            "version": {
+              "const": "1.0.0"
+            },
+            "sha256": {
+              "const": "660bfee68ddad8bbd5ed7191cd0d5a419f4d36660e7dfa7db331e5960ff53bf2"
+            }
+          },
+          "required": [
+            "version",
+            "sha256"
+          ],
+          "additionalProperties": false
+        },
+        "homogenization_contract": {
+          "type": "object",
+          "properties": {
+            "version": {
+              "const": "1.0.1"
+            },
+            "sha256": {
+              "const": "530d37b78d5734f12a08e8df8da7abeb46ca13f04bf477f69c33532879f8c9ec"
+            }
+          },
+          "required": [
+            "version",
+            "sha256"
+          ],
+          "additionalProperties": false
+        },
+        "preparation": {
+          "$ref": "urn:aimob:urban-factor-sources:schemas:1.0.0#/$defs/Preparation"
+        },
+        "attribute_units": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "text_keys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "sanitation_preview_contract": {
+          "$ref": "#/$defs/Contract"
+        },
+        "criterion_ref": {
+          "$ref": "#/$defs/CriterionRef"
+        },
+        "engine_version": {
+          "const": "3.0.0"
+        },
+        "input_hash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "subject_property_id": {
+          "type": "string"
+        },
+        "classification": {
+          "const": "sanitation_preview"
+        },
+        "homogenizationEvidence": {
+          "$ref": "urn:aimob:urban-factor-homogenization:schemas:1.0.1#/$defs/Result"
+        },
+        "preview": {
+          "$ref": "#/$defs/Preview"
+        },
+        "scientificQualification": {
+          "$ref": "urn:aimob:urban-factor-sources:schemas:1.0.0#/$defs/ScientificQualification"
+        },
+        "eligibility": {
+          "$ref": "#/$defs/Eligibility"
+        }
+      },
+      "required": [
+        "sources_contract",
+        "homogenization_contract",
+        "preparation",
+        "attribute_units",
+        "text_keys",
+        "sanitation_preview_contract",
+        "criterion_ref",
+        "engine_version",
+        "input_hash",
+        "subject_property_id",
+        "classification",
+        "homogenizationEvidence",
+        "preview",
+        "scientificQualification",
+        "eligibility"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

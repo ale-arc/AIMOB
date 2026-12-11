@@ -1,0 +1,850 @@
+{
+  "issue": 613,
+  "at": "2026-10-03T21:35:01.809Z",
+  "status": "passed",
+  "mode": "integrated",
+  "manifestPath": "output/reference-campaign-613-final/manifest.json",
+  "manifestSha256": "05cfcb2096e85f4c75bdcdeb8ab1e4e4c2878cce93d8aa9f5b3d797bdfb526ac",
+  "source": {
+    "gitCommit": "5f37f5a4335e08fce601affa5c9449e287d43ebf",
+    "files": {
+      "Cargo.lock": "b4b6e1d0e0ca98e7646bf1b7e42145c113e7e77cb96f19c87c8033690363b19f",
+      "Cargo.toml": "51e3e340665533c9668fea5cfb4b44683c8ae74fe71977a4758a174bc33c376d",
+      "crates/aimob-engine/Cargo.toml": "0aed9e99490d20537d429618d99850c80efdd4bcd0596913667428570ee5e203",
+      "crates/aimob-engine/src/canonical.rs": "47c506a6e5944b5fd387024764092238b282c9cd5bc7f139af958bb059f50f10",
+      "crates/aimob-engine/src/error.rs": "c8d426c0ca21b82c74b6300f1a9e9fd46b2dd6080b18d477f045995edaf315a2",
+      "crates/aimob-engine/src/factors/contract.rs": "c78858e078860e768002da97e09b1f965d903d1fe58417516080ed844146059c",
+      "crates/aimob-engine/src/factors/engine.rs": "88c9bf5d2e4fafd75be48ec42aa1c3f4ed0fb0734d935b255dba4201200c27cf",
+      "crates/aimob-engine/src/factors/math.rs": "1f1c192668550b0194f8adf6fd142238b8f7d6839723931c37b904f56cfd348d",
+      "crates/aimob-engine/src/factors/mod.rs": "c29d6ba0e55687551df3554dbc4f25ffaab4052eb9a8c243b47c7bf7119cbd65",
+      "crates/aimob-engine/src/factors/models.rs": "a8d19c95c55b19384f520516855c3590c8ab7780091d73207975a252d81991e7",
+      "crates/aimob-engine/src/financial.rs": "93605cbacac2222882010a29b8e4937fbca9119471ed4e7367ce193a43166db2",
+      "crates/aimob-engine/src/lib.rs": "a6e943988cd7c74f08a7f6ddcdea164379873752923c42437d003f7588b430f1",
+      "crates/aimob-engine/src/linear/math.rs": "ac36a123e64833d5158512056523845ce2553aa7498917e37b8b437db6ef367e",
+      "crates/aimob-engine/src/linear/mod.rs": "570965853693980ea101e368a3c1ad21013bfb386a209c53bafff83bee084ba4",
+      "crates/aimob-engine/src/linear/model_search.rs": "160540c5606ecf2b4ecf81dadca2393a9fd2727e65a4f2f3ccf2fe633c0d0334",
+      "crates/aimob-engine/src/linear/models.rs": "b46c505b069ba1be6c1714f89f9a75d587796b5cc76db0635d0c03bf3c2f8218",
+      "crates/aimob-engine/src/linear/regression.rs": "14f4af6a0a8abe06dbac12659486490398499cdb8f4c9960491bfc8f34dde4f5",
+      "crates/aimob-engine/src/linear/robust.rs": "9a4219234d84ded5fefd4d3407027fa4d326ec541d47c1b76712e89da91a5c12",
+      "crates/aimob-engine/src/linear/transforms.rs": "18e22e3528d935fa1b102d166cd850e47f6d246717a7f586e7b4a79150fa573f",
+      "crates/aimob-engine/src/methods/factors.rs": "146f02f39b6168fe70ef36b9bc0854527f527dd1dab52dcce583d7ae62b76f16",
+      "crates/aimob-engine/src/methods/mod.rs": "415fa64a942dfda62d8297bf2ae6d5dc5d58cc998563e59c304015af2c71f698",
+      "crates/aimob-engine/src/methods/regression.rs": "99729117fceb7a602d24c3bfa669569857ac24be73648e5e67ff3311f35c0263",
+      "crates/aimob-engine/src/methods/search.rs": "26e54b7555bdcad54ac4daac7e846a88f321f7c3f8f775bd563c308195e4af81",
+      "crates/aimob-engine/src/report/assembly.rs": "7cc80ea315251ecdb6125939420aab4e9d3ac27ec57ece50aee83e7847c5abbb",
+      "crates/aimob-engine/src/report/docx.rs": "58307a99af3f68de497e4f4eef403b96f298132d6c0ccfb67b238bd9d2da292a",
+      "crates/aimob-engine/src/report/mod.rs": "aedcf892fd78d83b47cd592499e7921579695c728a17aae2deff391d25916ba0",
+      "crates/aimob-engine/src/report/models.rs": "97fc8d5b9f8f277efc3b70f17d5e9c37033d2093adf065a64f01202aaa663ffc",
+      "crates/aimob-engine/tests/factors_contract.rs": "b56843c1b0be18363b382b2cc45230914534f10a238bfecc1362af7cb18a3ce9",
+      "crates/aimob-engine/tests/financial_contract.rs": "825b11c09916b8edb0bd37f6c74e4e783ee1db1e82f082f330d146a91decee31",
+      "crates/aimob-engine/tests/method_interface.rs": "01c2345b8ec6826e1e0c09136eb1d2cbfdd8fdb0eee352bc71804bc5a29a13ff",
+      "crates/aimob-engine/tests/model_search_contract.rs": "dfa918bd1ffad2ec39f28c591a5112d994b09ec09138c05607036e8dc18aa0ab",
+      "crates/aimob-engine/tests/rebuild_correctness.rs": "1e2eb96734229bcdf9b162683188c4405a4565cbd034b659b4739bb0cf62409c",
+      "crates/aimob-engine/tests/regression_contract.rs": "c203876a7d69e67c9c23386f768e73fd97e5f7b1d0ec6e9431add3c498eb1178",
+      "crates/aimob-engine/tests/report_generation_contract.rs": "7b0e4f16b95b92a0df2d244c8ac77187da5c2266ca70d63d39d595fb572b0107",
+      "crates/aimob-runtime/Cargo.toml": "c5566da0f21f0f4b85e9c1ce760606d629a2fbd57d670516a714be1fc783f834",
+      "crates/aimob-runtime/Dockerfile": "49a1dd895cede6c0c7541566f9f2e589276c3bb948bd9d23d8c246345bdea794",
+      "crates/aimob-runtime/examples/reference-command.rs": "c5b61e338870edfcd30da5e669239836b529cc81fe8e4bb5258bf1fe04eceac3",
+      "crates/aimob-runtime/src/appraisals.rs": "1ff4af92b8bf6433d1b0711e126a8d67c5bba3052b31a0dc61e0dab682693b95",
+      "crates/aimob-runtime/src/auth.rs": "fb4b2e33c3e6db02f5eda4c8e9dc99b545be6d1600b32592482e5c8d9d5ae6d1",
+      "crates/aimob-runtime/src/domain.rs": "c65145f4eb2f50783897d830a86b00aa4fff4bf9a6d8adde9435379a0f834cec",
+      "crates/aimob-runtime/src/executions.rs": "a1f07e721bd1bb75787d1949d8ad5db43946c1d634abf487f934b1c6b367ea95",
+      "crates/aimob-runtime/src/lib.rs": "5f9c673edb61e24770d31d6b1dd96ec3c34f2f986a5a23b83003460b2d1e0fc2",
+      "crates/aimob-runtime/src/main.rs": "c1a2695bf4bf31ce0183c467f05aaa0264f3820d47732490f6809bc457e89145",
+      "crates/aimob-runtime/src/methods.rs": "ad8d320f2c4b03eac9bc71062bd387710ce87f962a04389d0a478e680c175d2d",
+      "crates/aimob-runtime/src/organizations.rs": "71f5e3e565c79924ecdde81810b5226615f779a157a855f4ff36eb50ec4f7014",
+      "crates/aimob-runtime/src/reports.rs": "3133c9734591f3322020ef25c9ec137540640fc13df8357f4cf7eedc3aa62665",
+      "crates/aimob-runtime/src/storage.rs": "182da8c995cfee039787a2acacd921bf4cd063af774ad31f36e858b65ed56054",
+      "crates/aimob-runtime/src/worker.rs": "cf519ab44a0843ba3103948ada173a1d5cfff30756fc01b4fff2fa676bef6a1c",
+      "crates/aimob-runtime/tests/domain_contract.rs": "6b65f13da2c70ba59a0dd7d53b6f57b89bf60c8ef118db1ea9628d2bf4722069",
+      "crates/aimob-runtime/tests/method_results_contract.rs": "0213641e78c441bae096f9697ca89d5e563984c873ab28296def7cc3ae63207f",
+      "normative/golden/NBR14653-2-2011.v1.boundaries.json": "7544c27f164b516f5856d00aa751071b67dc7c399be7f0278ea56c684e4fe065",
+      "normative/golden/NBR14653-2-2011.v3.boundaries.json": "0cf8200cf577cb4bf600b4925c3bae814fba9bc6d725be9b376111412b865c0d",
+      "normative/golden/canonical-profile-json.json": "c63f38ece4f13a06e30cdeea039c5d91e12d54acfd386c475436a32e8bae8bd9",
+      "normative/profiles/NBR14653-1-2019.v1.json": "eca9cec9fa31e50943e5a3759a9eda9db610202735301536a49306003b91ac63",
+      "normative/profiles/NBR14653-2-2011.v1.json": "c79d39fc4661d3c3cc2bfc313a15dfcc95b490a98439a3a949b2a38dd491cafe",
+      "normative/profiles/NBR14653-2-2011.v2.json": "6f6b532e67a6d4ed9bb5669c71528827ae221755b7994fd596813de12d2ea320",
+      "normative/profiles/NBR14653-2-2011.v3.json": "2706f4625cb867b31b23eccc79e466ac4ba7165b708476a8a7319b5cde271d63",
+      "normative/profiles/NBR14653-2-2011.v4.json": "a40cf83c5e69a6f6f394b77443d23d1de3d23a40f911128063daebbe04d0600c",
+      "normative/profiles/README.md": "e4e1dc801261beedb0a8a08716a8df499847164721abc899d0bc6051d6d6362c",
+      "normative/profiles/custom-manifest.json": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "normative/profiles/governance-manifest.json": "d4ced6dc20721ec713ea90b2450e0fe8324a3a47b52e4dae2a11630628e4e131",
+      "normative/profiles/governance.schema.json": "ae2d6205e4ed38f27df58806e9465e09d19cb6f8958674b567031eb6a1f98aa6",
+      "normative/profiles/official-manifest.json": "10c4d3ce01672f2f3c5a089ac82e9dc282a7d0523dc67956a47638e6071cf094",
+      "normative/profiles/profile.schema.json": "7dca31adee40c34ce6b576f3c259cb4a05b0a2ed87b0ed24ed5cdc3481a45951",
+      "packages/contracts/package.json": "41fd0cff4a8d87db7cd74f65f1f75f59894d45907ab99400478acff957a3a660",
+      "packages/contracts/src/assurance-matrix.ts": "015938e5a39d1443af566e233cab97bb8b4450ba48a4d4ab93a2a3d717aa396c",
+      "packages/contracts/src/audit.ts": "fe351bec304f56ff652e5a250c1d23973932ee6fcc945d0f944def2784a0e87f",
+      "packages/contracts/src/audited-sample.ts": "0108d08406cf7af3f8a4ab1cde9728968dd268a1601e7cdf01ccde4bac7497cb",
+      "packages/contracts/src/canonical.ts": "7f44a90238c5f2efed64b958949525751273fdfdfbb4c06d27d12337a21d03ce",
+      "packages/contracts/src/conclusion-pipeline.ts": "0d1c0e78824bfb77ffbea1533d62b73c615deb9c29e7dcb1904e8fd48a47b516",
+      "packages/contracts/src/dependent-scale-jacobian-domain.ts": "16cd3dc69f809010594a4d8b09930f2c3d9cead03167abe2226eb5d49546320e",
+      "packages/contracts/src/effect-gate.ts": "92478d14ab71d3b0873cd213cb1c9c1fe9d944f2f714b6e846c27d4e7af823bb",
+      "packages/contracts/src/factor-treatment.ts": "beb8e4fb6327be1967510e6e89e63518014667be9bca56687556e126a72b7905",
+      "packages/contracts/src/governance-lifecycle.ts": "206cc28a6a4ab09920aeb7d9bbbbf0f0f44951ae0f9a78214fe0c8980c0d753c",
+      "packages/contracts/src/hash.ts": "1595a794810de69581a74ff1bfd5348e2db338255740009476d0f643a84b9544",
+      "packages/contracts/src/index.ts": "22a24622ef0ed024a5fd62705edf75571667809faca9aabf2ecb44c7f00ef239",
+      "packages/contracts/src/institutional-isolation.ts": "44886e4b3699a3056cb186c2dc040e201e82a56c92f380187650651f55917a3f",
+      "packages/contracts/src/job-correlation.ts": "bbe8f152ff4242ce84f691e84a7d6712e01ea0fb58663bf5e5c2deb436eb1bb4",
+      "packages/contracts/src/legacy-contraction.ts": "1ca80c5d967905c512ad21019f0d5824eaad35b52d4208a9b81298e378280afc",
+      "packages/contracts/src/linear-assurance-package.ts": "c00230bd9f1dff3923fccdb9e87393b0c9b31f1c28de6835c2eed887dfc4c584",
+      "packages/contracts/src/linear-diagnostics.ts": "18d475b2c2023783013a998b67e308ac96a353f5431610dc3499372bf8a7c029",
+      "packages/contracts/src/linear-migration-shadow.ts": "98b83e03ff8e84e32de9445b3efef8bd0b4c6b34c83c2d61ac25fd7bbfad261c",
+      "packages/contracts/src/linear-release-decision.ts": "430d0b155ff973a5e5a6dd4c72986bf60c2ce5a33edc97d37dfa12cef8e5891d",
+      "packages/contracts/src/linear-study.ts": "c970a96dd4d00e5cc048347cb8c0584306082e076de13aa63f73d84285835df4",
+      "packages/contracts/src/method-execution.ts": "64945d3f5c9fdc1d5172d1047b84f3e301e0ce5c85d0095265c1de3d08a5c615",
+      "packages/contracts/src/method-results.ts": "e82716d132a901fcf6ecea27f4a46b1547c2b4000bc201409f3cba08157a16bd",
+      "packages/contracts/src/migration-authority.ts": "4d08f3fff90573f2b76f93da39e802e0c777ff42766433f04a1355a08947641f",
+      "packages/contracts/src/migration-cutover.ts": "60f1f5f46da25c948a0003b936397d580f92c4f762b93afcf8475da5f012a7f2",
+      "packages/contracts/src/migration-lifecycle.ts": "18ab0935bf1ecdb27856703e4531695776667e2f1b6c090022ee70429ce8762f",
+      "packages/contracts/src/migration-rehearsal.ts": "7c6e14045de192b99eb016537d66b9be8a6d31077d636eac33743c5a2f7d0ccb",
+      "packages/contracts/src/migration-retirement.ts": "9f75f9dc4f83a09ddd75da9b033d84e8f3b0f7ae323f7ca8a6864017235c67b5",
+      "packages/contracts/src/migration-rollback.ts": "4cac0a8f019be460290857da29a338d852c1a5cee79502207956124c3ff34a1e",
+      "packages/contracts/src/migration-shadow.ts": "cc0ac368443e59d749647c2ba11c266fad20415ca50a7901b93138525e7c5a6c",
+      "packages/contracts/src/migration-suspension-recovery.ts": "0b56205cbd55793948cb8686fa3bcdfd542f7008b720e97a4401a1fb88c48712",
+      "packages/contracts/src/model-selection.ts": "fe8e68882e016cfbd51939ae68cb094a15cf105d6aedc67e9e56359eb7c13b35",
+      "packages/contracts/src/multi-base-decision.ts": "a06d61b454ecff7583ffad418efc0bf5f19a5f609b005eea3ffe795538e4fd2a",
+      "packages/contracts/src/named-projections.ts": "ccc604097df9db3b46802742dfe48a7e68bca98f1f3286a827dc988cbad38ab6",
+      "packages/contracts/src/normative-governance.ts": "8f7e09001815a9d7bb01802373cacac2c2637d631eb473c698be46adad4a945b",
+      "packages/contracts/src/normative-profile-ref.ts": "f804c9db2b1719b7eb84123a8365fcae8c7168228d22ddc886b42c5afa39b5f4",
+      "packages/contracts/src/operational-release-controls.ts": "ddce6f17b2d9fbb1a3b9cad8193cf079b56e2214292a76cebe92d51b1a5ab327",
+      "packages/contracts/src/oracle-validation.ts": "a9f4513680850a1a6fd9d494c0e137050cc402c08eafdb10436daeb6a27ec0c9",
+      "packages/contracts/src/organization-member.ts": "1262a3cb1e8a18c55cb68906cbdf77229b348442a82889931ced1de03525d0a9",
+      "packages/contracts/src/professional-appraisal.ts": "3e56842778d44c05c70156080ac9fbcd9f63054bd80934a59b3112489cd3f8f1",
+      "packages/contracts/src/professional-assurance-validation.ts": "c3ed2ca768ed89f2d4c4acd693c3c5e12d996bde04329dd29129f3735102fc8c",
+      "packages/contracts/src/professional-identity.ts": "fd5533255a63ec05e3b1c43f481dc4a1ea0531348b8a8429154182a10740c8f6",
+      "packages/contracts/src/professional-justification.ts": "4394bb07db45c74c54bece87ad69558cd247b03178094083687f994c3c155c55",
+      "packages/contracts/src/regression-transform-domain.ts": "18607145d384643b1f6872657a7d9a9b7ea5866cb666a053b127a6b436519a40",
+      "packages/contracts/src/regression-transformation.ts": "ccf7e3693c0a8e2015fc5c36fb151fc4e9ba5ec3e519cb065377fb58e4f0918a",
+      "packages/contracts/src/regression-variable.ts": "fa02c20a4ce45e97b0f3e4c0e58b72dfe076d23849abfda1cbad841304830b2f",
+      "packages/contracts/src/report-exchange.ts": "3d1bca0490ff43127b70676f75b3a67ebd540bf02292d9fc512021c32fbcd09d",
+      "packages/contracts/src/runtime.ts": "925f31f6290e5847bfa6f60d2bd2d9facca0e4b60414f919f92b7eb266a6fb74",
+      "packages/contracts/src/session-organization.ts": "ab25bbc4bee811428c154871e65bee4550a884ff28fd673c0dd9f50d3a6c2c72",
+      "packages/contracts/src/traceable-exploration.ts": "9a67f548d28ca6c2411f6f7bdecf3e100d4c93776228f3c243fdb547984de84a",
+      "packages/contracts/test/assurance-matrix.spec.ts": "3866be1caa566fd8946f5d48feba3176609867b28f19552a6630ba79eaefc58a",
+      "packages/contracts/test/audit.spec.ts": "a927380629278f324b5bdfcbbde3a54ae1f35bb724c5b60ba199bf532223f249",
+      "packages/contracts/test/canonical.spec.ts": "61b89c02573eadcc23f70b98bd35c386ee673a451ae98c3ed5b7a6d3decb223b",
+      "packages/contracts/test/conclusion-pipeline.spec.ts": "d6dad040d8a5865fa3b163936d9e360583346a90a7fe4dd5c46b1daff9a74d84",
+      "packages/contracts/test/contracts.spec.ts": "91ab3aa1df08a1c81bf09e2a19e20471c84ce1920479f977444cb0ac47b88bcf",
+      "packages/contracts/test/dependent-scale-jacobian-domain.spec.ts": "c1c9a341c3a91b7672d38b1bd30b20653018845e8a9ed4cfe9d2d2e4d5011270",
+      "packages/contracts/test/draft-operations.spec.ts": "5d11d83811746d78dd6d85926832f3f8ad007698a7051dfbc5851937b7043cca",
+      "packages/contracts/test/effect-gate.spec.ts": "bc1e9924fd4a20636f6afd7ea46ef440aa812985e26f6f4230185438a30541e9",
+      "packages/contracts/test/factor-treatment-protocol.spec.ts": "1d9628c2e83e2d479ee20bc4710652f219c7084c39d1b2eefddb5e0af046eb3b",
+      "packages/contracts/test/factor-treatment.spec.ts": "8f7218c9793e1d63d879acc99af7f5e04af5cf64abd3851c6e2c2339d0757409",
+      "packages/contracts/test/linear-release-decision.spec.ts": "2ed860930bde682de73dabe69799e559ab60e05380df206de264a606cf415d1a",
+      "packages/contracts/test/method-execution.spec.ts": "3668aabad3d47fb4a036c5fbabcc917ffc3ec5a3c30c7007c0887b7dab5fffeb",
+      "packages/contracts/test/method-results.spec.ts": "244b6505241331bdfe305210be5f76db22377af960389804e9a7c22471b4e414",
+      "packages/contracts/test/migration-authority.spec.ts": "e30953633962607d7533dba6bfa70df1a58295d9e2d2f0bb441ed904c1f3dd73",
+      "packages/contracts/test/migration-cutover.spec.ts": "b815b038ca8224d89376440cb1fa9f0ce3d3dd50fc8e64df3cd7b9c2cdbb2418",
+      "packages/contracts/test/migration-lifecycle.spec.ts": "bb2a35e38e9131dc0ed23f2d5925333faa94c6829acb94001f791ccaafc2b877",
+      "packages/contracts/test/migration-rehearsal.spec.ts": "1eb8f8fe3990268eccffb0a8ae7a4cdd7ad00177a079738deb8cc296f5151651",
+      "packages/contracts/test/migration-retirement.spec.ts": "4dbbc7971e965a76e51b4c6b3e1c06b385130687b52ea901a92c342e19f7b161",
+      "packages/contracts/test/migration-rollback.spec.ts": "0f36d4c5d62f6abfc301cf10980329df6d94b98f291debf4f202de600f5ec043",
+      "packages/contracts/test/migration-shadow.spec.ts": "064bf5d0efeea78c4dd133682b66883a380d2718198540330ccaa1fe2c2b7a95",
+      "packages/contracts/test/migration-suspension-recovery.spec.ts": "c597b8bdf650354c246f73737bcad340a3652677491b9325558c3956a36eae87",
+      "packages/contracts/test/normative-governance.spec.ts": "545bd0dadedd7e90bb9274c98c536fbc7b9022e2248f986d7f1a7b74f7362635",
+      "packages/contracts/test/precision-classification.spec.ts": "90bd6be0a2abe957d0008a64bf1456e2892fb0d08b7bf19031cea626ce58eb0f",
+      "packages/contracts/test/professional-assurance-validation.spec.ts": "b2dc1deda29ce48061da74cc4a8b81d54271b56ebef9975183bc57ce41e5578f",
+      "packages/contracts/test/professional-identity.spec.ts": "19e2b22912ee77a4d902a4c60b7a4aaf418ebda8d1c7e2b9b149c8892e06fb65",
+      "packages/contracts/test/professional-justification.spec.ts": "a3014d4d892182a8acba44485d0985b9496b0932dde569dcb9d19e5cf3588778",
+      "packages/contracts/test/regression-transform-domain.spec.ts": "0a2ca686ef2683c4a1a61f1777c0d8ce4f062b5cb956029f6ed4c2cb80c33e64",
+      "packages/contracts/test/regression-transformation.spec.ts": "2150bfa9f9bfd72ad768c2167a887bd69dd0ece146e785a53bd53ee7adefc676",
+      "packages/contracts/test/report-contracts.spec.ts": "80bdb91831199e836d2c5790c3b549935e10ec4f0e9f4b67900383ce874d1254",
+      "packages/contracts/tsconfig.json": "2f333cf4e7afeed12bbc8f4e510bc2064081809bfccce14894e9873c6c597b0b"
+    },
+    "sha256": "c75de5e6ba79f02b6998c7d298477db859f42396b1c16d4af083cbafc68a7089",
+    "campaignFiles": {
+      "scripts/runtime/reference-campaign.mjs": "638fb97fa0bd4f814966c8790fb75fc4f596f061e8130901d900b0f5d092953a",
+      "scripts/runtime/reference-corpus.mjs": "ca0cbbf66d441dfbde97ddb8eab8f5d64741ca06238ea64376549fb9038833c3",
+      "scripts/runtime/reference-oracles.mjs": "6592728ff9150c8e2e781d4bfe84da58e4bdbf7857888c749a70851fb2ccd958",
+      "scripts/runtime/reference-negatives.mjs": "cb0ba90675f0dd02adecdd3e0297341f1415edb016b2782a655d2fd47e2422d0",
+      "scripts/runtime/reference-integration.mjs": "56da363ebe2c1459002af409a2c99150c37054649d0f4a22e0120fbcd709a981",
+      "scripts/runtime/reference-verification.mjs": "b328dc1b427dadb29c79153ff583be3bbb6a1331a963fadedcb81d5664207850"
+    },
+    "adapterSha256": "c5b61e338870edfcd30da5e669239836b529cc81fe8e4bb5258bf1fe04eceac3"
+  },
+  "engineVersions": [
+    "2.7.0"
+  ],
+  "fixtureSha256": "e0bff9596163cb559587be6dbf6737a3408e3e8e5c482c50c2553f5481271514",
+  "independentOracleSha256": "180bdfb88e3030aee15ca708f01137bbff57c93c36df56d4f5243591189d5b56",
+  "policy": {
+    "version": "1.0.0",
+    "sha256": "70902ef96ae19f8b7b73d5e1412efc5a5c176f9a244e6d6c97682240117f0dfe",
+    "tolerances": {
+      "coefficient": 1e-7,
+      "statistic": 1e-7,
+      "probability": 1e-7,
+      "anova": 0.00001,
+      "money": 0.00001,
+      "vector": 1e-7,
+      "displayedMoney": 0.0051,
+      "displayedF": 0.0051,
+      "displayedR2": 5.1e-8
+    },
+    "unqualified": [
+      "Equivalência da elasticidade do programa de referência e da elasticidade local AIMOB.",
+      "Equivalência geral de média, moda e mediana após retransformação.",
+      "Diagnósticos completos, enquadramento normativo e homologação profissional.",
+      "Inversa do quadrado nativa; o caso original usa coluna auxiliar explícita."
+    ]
+  },
+  "corpusSha256": "00dec2429298f46196bb26117c7be2ca20710e0112e1115b7e1cb48178785f4e",
+  "executorOutputSha256": "b6df0e8d4f9a47441462ce2f2ac68b59b5272cb5aa17c7996233b37595e2e668",
+  "cases": [
+    {
+      "id": "reference-original",
+      "status": "passed",
+      "executionStatus": "completed",
+      "checkCount": 306,
+      "failedChecks": 0,
+      "inputHash": "372f19ad07d77af4cd30490e8d97e18888722755be9de1aa5dbc2d3660da5964",
+      "documentHash": "bcd0cc6b4e821b00ba7a42fe2152b38b2d622e6229ffc1c98ca20aa7a086bdbe",
+      "resultHash": "2d7fcf7e9d615789f9e6ce687f23fc412312751ce88038349afa7f80cf1fc89c",
+      "observationCount": 28,
+      "pointEstimate": 174734.53737047,
+      "confidenceInterval": {
+        "high": 192970.44524802,
+        "low": 157403.57526074
+      }
+    },
+    {
+      "id": "reference-native",
+      "status": "passed",
+      "executionStatus": "completed",
+      "checkCount": 186,
+      "failedChecks": 0,
+      "inputHash": "8e9daf6b9759753653bfb239d117cc827d9d80b4d5df379f0c7e765bd65987d2",
+      "documentHash": "7c844aef0ad8fc25ede2cfd4eb8d3613b785f101734123b973bbe0f74601846a",
+      "resultHash": "d36d888bc1d4c02b9be0fd2c76a7cd07349a2b330ac10d11786fd1876ad4d67f",
+      "observationCount": 28,
+      "pointEstimate": 175548.33146858,
+      "confidenceInterval": {
+        "high": 194118.20944158,
+        "low": 157911.88444776
+      }
+    },
+    {
+      "id": "worked-student",
+      "status": "passed",
+      "executionStatus": "completed",
+      "checkCount": 60,
+      "failedChecks": 0,
+      "inputHash": "8d7135e1841d59d515953ae5f8c47ee11782566a2fb65e538091d15675fd7727",
+      "documentHash": "32ee500f84e9b459da8dc9ac3ec9756b73713c1753844d48fada3cea910cf010",
+      "resultHash": "33175b709408af6d351182e281bb5b03190d9c78e1e5a64905d952950b536d07",
+      "observationCount": 6,
+      "pointEstimate": 6,
+      "confidenceInterval": {
+        "high": 6.62592884,
+        "low": 5.37407116
+      }
+    },
+    {
+      "id": "worked-hc",
+      "status": "passed",
+      "executionStatus": "completed",
+      "checkCount": 129,
+      "failedChecks": 0,
+      "inputHash": "1a93e3c1904fb3e8c059ed637abd01738454cda1ad12021398708d8d0557a6c6",
+      "documentHash": "1a457518f02efa9a7d8f35143c061fcfe55b75289e3a05199835f5d9722fb044",
+      "resultHash": "94a7785a6875e7dcac824bdbe65c2ea752c391a31c373d069a1a3ba624717b15",
+      "observationCount": 5,
+      "pointEstimate": 4,
+      "confidenceInterval": {
+        "high": 4.65509774,
+        "low": 3.34490226
+      }
+    },
+    {
+      "id": "worked-search",
+      "status": "passed",
+      "executionStatus": "completed",
+      "checkCount": 25,
+      "failedChecks": 0,
+      "inputHash": "beb2259a3ec6baf86d712b225be10abace847733ac4e946c0aad572b77a53496",
+      "documentHash": "ec8394a6258101d2483a3df844f020dede089c47113b3754c757b19d88250fb3",
+      "resultHash": "eddb5e2f21d2a2e6a57e2b741b35ad63014fe9217693a24cd057d047d005d2a9"
+    },
+    {
+      "id": "perfect-fit",
+      "status": "passed",
+      "executionStatus": "completed",
+      "checkCount": 22,
+      "failedChecks": 0,
+      "inputHash": "c9b6dcdbbfff2279280335b08179bc552043918bcd51b6db44e8e292f9f134b3",
+      "documentHash": "77bdc6920ccecd91ff696977034a5cad0779676326c682ba91997217f3c7454b",
+      "resultHash": "463432e198ea78b9fc76fa5960338eb2ef15c7475a28688cdc8bbba05aa77fa1",
+      "observationCount": 6,
+      "pointEstimate": 11,
+      "confidenceInterval": null
+    },
+    {
+      "id": "constant-y",
+      "status": "passed",
+      "executionStatus": "failed",
+      "checkCount": 13,
+      "failedChecks": 0,
+      "inputHash": "76fbfb39bcc5d1a5a39d511ca53d982b3ea2a50ac4fbab51c861367acd26ad85",
+      "documentHash": "33000021837e44181b54f97fc02b5c238c0f087195e2b91e485ecf7411e59c44"
+    },
+    {
+      "id": "inverse-zero",
+      "status": "passed",
+      "executionStatus": "failed",
+      "checkCount": 13,
+      "failedChecks": 0,
+      "inputHash": "816528972769bb1e21bc52eddb612b4ce4d502267381759ff153b48a7c936a62",
+      "documentHash": "037f4c14c8aa0498a07c6eabae34015724fee860a2bc52ec816a320d3f560699"
+    },
+    {
+      "id": "singular",
+      "status": "passed",
+      "executionStatus": "failed",
+      "checkCount": 13,
+      "failedChecks": 0,
+      "inputHash": "0494237faaca84dcfb18ac5cabeae5d288c95e2e16958d5deeaecc1e90074c2d",
+      "documentHash": "6ba624c58dad33b4f4416039305f04b2785a3cf6efd46134fa5aebe082dd2aed"
+    },
+    {
+      "id": "duplicate-id",
+      "status": "passed",
+      "executionStatus": "rejected",
+      "checkCount": 2,
+      "failedChecks": 0,
+      "documentHash": "bc5db33b496b10467d99a4abafa1ce0d5ee6c2695bb61b1276b0d3b9c59e8c33"
+    },
+    {
+      "id": "reference-all-rows",
+      "status": "passed",
+      "executionStatus": "completed",
+      "checkCount": 15,
+      "failedChecks": 0,
+      "inputHash": "11eec9721f32e880f93e80e377bb4e5d860d644b5ed494c2969db3f30604995d",
+      "documentHash": "1293d04d92214a68ffe0b04051cdb31cbbb2fb71c293891c835bbeb1760b7708",
+      "resultHash": "81c04ddebffa07fbbfd77f4400612be07edb50dbbcd8d3e2cb8a9d3795272357",
+      "observationCount": 30,
+      "pointEstimate": 174935.99925715,
+      "confidenceInterval": {
+        "high": 197320.28611353,
+        "low": 153898.9295366
+      }
+    },
+    {
+      "id": "reference-confidence-95",
+      "status": "passed",
+      "executionStatus": "completed",
+      "checkCount": 15,
+      "failedChecks": 0,
+      "inputHash": "e9c86b535fdf8c103c38b62f1834903a8cb1a2ee6fb15f7770c76ea69ee73581",
+      "documentHash": "e716c0d8ffae102de49e6f2496548f393c3fde71310d5ca66201bc70a5252a9f",
+      "resultHash": "39dd587a58b13ce845e64d306bdd89e0b0008f278b8d6f17ba3d51d78dc58da1",
+      "observationCount": 28,
+      "pointEstimate": 174734.53737047,
+      "confidenceInterval": {
+        "high": 203695.46145468,
+        "low": 147993.22270653
+      }
+    },
+    {
+      "id": "reference-renamed-ids",
+      "status": "passed",
+      "executionStatus": "completed",
+      "checkCount": 42,
+      "failedChecks": 0,
+      "inputHash": "c7807353051c325f208f1b540efc1c0e9493fea3e96b2904dac4818e1e878737",
+      "documentHash": "76a2dc89838943516ee8cd3855d48e3dc9b59347e492e194f8b1d3a16f80091c",
+      "resultHash": "281032c227327942bff4e35490eb83087d6655b31471b50c9eb71b14b0dc9e5e",
+      "observationCount": 28,
+      "pointEstimate": 174734.53737047,
+      "confidenceInterval": {
+        "high": 192970.44524802,
+        "low": 157403.57526074
+      }
+    }
+  ],
+  "relations": [
+    {
+      "left": "reference-original",
+      "right": "reference-all-rows",
+      "path": "documentHash",
+      "comparison": "different",
+      "leftValue": "bcd0cc6b4e821b00ba7a42fe2152b38b2d622e6229ffc1c98ca20aa7a086bdbe",
+      "rightValue": "1293d04d92214a68ffe0b04051cdb31cbbb2fb71c293891c835bbeb1760b7708",
+      "passed": true
+    },
+    {
+      "left": "reference-original",
+      "right": "reference-all-rows",
+      "path": "inputHash",
+      "comparison": "different",
+      "leftValue": "372f19ad07d77af4cd30490e8d97e18888722755be9de1aa5dbc2d3660da5964",
+      "rightValue": "11eec9721f32e880f93e80e377bb4e5d860d644b5ed494c2969db3f30604995d",
+      "passed": true
+    },
+    {
+      "left": "reference-original",
+      "right": "reference-all-rows",
+      "path": "resultHash",
+      "comparison": "different",
+      "leftValue": "2d7fcf7e9d615789f9e6ce687f23fc412312751ce88038349afa7f80cf1fc89c",
+      "rightValue": "81c04ddebffa07fbbfd77f4400612be07edb50dbbcd8d3e2cb8a9d3795272357",
+      "passed": true
+    },
+    {
+      "left": "reference-original",
+      "right": "reference-confidence-95",
+      "path": "documentHash",
+      "comparison": "different",
+      "leftValue": "bcd0cc6b4e821b00ba7a42fe2152b38b2d622e6229ffc1c98ca20aa7a086bdbe",
+      "rightValue": "e716c0d8ffae102de49e6f2496548f393c3fde71310d5ca66201bc70a5252a9f",
+      "passed": true
+    },
+    {
+      "left": "reference-original",
+      "right": "reference-confidence-95",
+      "path": "inputHash",
+      "comparison": "different",
+      "leftValue": "372f19ad07d77af4cd30490e8d97e18888722755be9de1aa5dbc2d3660da5964",
+      "rightValue": "e9c86b535fdf8c103c38b62f1834903a8cb1a2ee6fb15f7770c76ea69ee73581",
+      "passed": true
+    },
+    {
+      "left": "reference-original",
+      "right": "reference-confidence-95",
+      "path": "resultHash",
+      "comparison": "different",
+      "leftValue": "2d7fcf7e9d615789f9e6ce687f23fc412312751ce88038349afa7f80cf1fc89c",
+      "rightValue": "39dd587a58b13ce845e64d306bdd89e0b0008f278b8d6f17ba3d51d78dc58da1",
+      "passed": true
+    },
+    {
+      "left": "reference-original",
+      "right": "reference-renamed-ids",
+      "path": "documentHash",
+      "comparison": "different",
+      "leftValue": "bcd0cc6b4e821b00ba7a42fe2152b38b2d622e6229ffc1c98ca20aa7a086bdbe",
+      "rightValue": "76a2dc89838943516ee8cd3855d48e3dc9b59347e492e194f8b1d3a16f80091c",
+      "passed": true
+    },
+    {
+      "left": "reference-original",
+      "right": "reference-renamed-ids",
+      "path": "inputHash",
+      "comparison": "different",
+      "leftValue": "372f19ad07d77af4cd30490e8d97e18888722755be9de1aa5dbc2d3660da5964",
+      "rightValue": "c7807353051c325f208f1b540efc1c0e9493fea3e96b2904dac4818e1e878737",
+      "passed": true
+    },
+    {
+      "left": "reference-original",
+      "right": "reference-renamed-ids",
+      "path": "resultHash",
+      "comparison": "different",
+      "leftValue": "2d7fcf7e9d615789f9e6ce687f23fc412312751ce88038349afa7f80cf1fc89c",
+      "rightValue": "281032c227327942bff4e35490eb83087d6655b31471b50c9eb71b14b0dc9e5e",
+      "passed": true
+    },
+    {
+      "left": "reference-original",
+      "right": "reference-all-rows",
+      "path": "result.projections.0.point_estimate",
+      "comparison": "different",
+      "leftValue": 174734.53737047,
+      "rightValue": 174935.99925715,
+      "passed": true
+    }
+  ],
+  "integration": {
+    "status": "passed",
+    "health": {
+      "runtime": "rust",
+      "status": "ok",
+      "version": "0.1.0"
+    },
+    "baseUrl": "http://127.0.0.1:8088",
+    "organizationId": "4d3708aa-bfbc-4915-afdb-18e9726873c1",
+    "images": [
+      "/aimob-api-1 sha256:2d16f99e3de235e28ad5ebfaa5d93307a2c78f277cba684799a5d5336cb548bd",
+      "/aimob-worker-1 sha256:6910d85132265d77786aefc1b86daeea5b12eda36061e5852df5a9732825e4f6"
+    ],
+    "cases": [
+      {
+        "id": "reference-original",
+        "status": "passed",
+        "executionStatus": "completed",
+        "checkCount": 312,
+        "failedChecks": 0,
+        "inputHash": "372f19ad07d77af4cd30490e8d97e18888722755be9de1aa5dbc2d3660da5964",
+        "documentHash": "bcd0cc6b4e821b00ba7a42fe2152b38b2d622e6229ffc1c98ca20aa7a086bdbe",
+        "resultHash": "2d7fcf7e9d615789f9e6ce687f23fc412312751ce88038349afa7f80cf1fc89c",
+        "executionId": "86ced406-5071-49c8-9f66-1d49bd1ac2af",
+        "appraisalId": "b7fcf30e-5b43-41c8-b46a-c6660074ab81",
+        "snapshotHash": "fbfdfcd8428a92c63433c3eaa2f8aa45f26b49e4ce621b2326369d8b724a2448",
+        "observationCount": 28,
+        "pointEstimate": 174734.53737047,
+        "confidenceInterval": {
+          "high": 192970.44524802,
+          "low": 157403.57526074
+        },
+        "transportComparisonCount": 1412,
+        "failedTransportComparisons": 0
+      },
+      {
+        "id": "reference-native",
+        "status": "passed",
+        "executionStatus": "completed",
+        "checkCount": 192,
+        "failedChecks": 0,
+        "inputHash": "8e9daf6b9759753653bfb239d117cc827d9d80b4d5df379f0c7e765bd65987d2",
+        "documentHash": "7c844aef0ad8fc25ede2cfd4eb8d3613b785f101734123b973bbe0f74601846a",
+        "resultHash": "d36d888bc1d4c02b9be0fd2c76a7cd07349a2b330ac10d11786fd1876ad4d67f",
+        "executionId": "a362e41e-798a-4cb4-b7fe-c48a706cf2f9",
+        "appraisalId": "76266b25-6926-4f20-b379-a63bc358b7ef",
+        "snapshotHash": "aa532b71ab21e20a8f8577ecfcd1b9ef606de44a6fe56bbfc911b6a413b3267a",
+        "observationCount": 28,
+        "pointEstimate": 175548.33146858,
+        "confidenceInterval": {
+          "high": 194118.20944158,
+          "low": 157911.88444776
+        },
+        "transportComparisonCount": 1412,
+        "failedTransportComparisons": 0
+      },
+      {
+        "id": "worked-student",
+        "status": "passed",
+        "executionStatus": "completed",
+        "checkCount": 66,
+        "failedChecks": 0,
+        "inputHash": "8d7135e1841d59d515953ae5f8c47ee11782566a2fb65e538091d15675fd7727",
+        "documentHash": "32ee500f84e9b459da8dc9ac3ec9756b73713c1753844d48fada3cea910cf010",
+        "resultHash": "33175b709408af6d351182e281bb5b03190d9c78e1e5a64905d952950b536d07",
+        "executionId": "2181f5ab-2141-4dfb-a0bc-e1c6bb95e89d",
+        "appraisalId": "b77f8a7b-9df2-4afd-8fea-0cf8b6adb9c2",
+        "snapshotHash": "e41eab37c8f39bd63dd8bfa4ce96a3639159063b33d7eb32899f5e051f613e0f",
+        "observationCount": 6,
+        "pointEstimate": 6,
+        "confidenceInterval": {
+          "high": 6.62592884,
+          "low": 5.37407116
+        },
+        "transportComparisonCount": 563,
+        "failedTransportComparisons": 0
+      },
+      {
+        "id": "worked-hc",
+        "status": "passed",
+        "executionStatus": "completed",
+        "checkCount": 135,
+        "failedChecks": 0,
+        "inputHash": "1a93e3c1904fb3e8c059ed637abd01738454cda1ad12021398708d8d0557a6c6",
+        "documentHash": "1a457518f02efa9a7d8f35143c061fcfe55b75289e3a05199835f5d9722fb044",
+        "resultHash": "94a7785a6875e7dcac824bdbe65c2ea752c391a31c373d069a1a3ba624717b15",
+        "executionId": "b63acb68-e4b6-41e9-a4d9-b220a15a7c12",
+        "appraisalId": "edecbe69-fea6-4f22-ab79-75688bb3b020",
+        "snapshotHash": "032ce6525c44b2b4f24d5697a0f81c1a9437462337a6739b927d1b1956ca2b63",
+        "observationCount": 5,
+        "pointEstimate": 4,
+        "confidenceInterval": {
+          "high": 4.65509774,
+          "low": 3.34490226
+        },
+        "transportComparisonCount": 524,
+        "failedTransportComparisons": 0
+      },
+      {
+        "id": "worked-search",
+        "status": "passed",
+        "executionStatus": "completed",
+        "checkCount": 31,
+        "failedChecks": 0,
+        "inputHash": "beb2259a3ec6baf86d712b225be10abace847733ac4e946c0aad572b77a53496",
+        "documentHash": "ec8394a6258101d2483a3df844f020dede089c47113b3754c757b19d88250fb3",
+        "resultHash": "eddb5e2f21d2a2e6a57e2b741b35ad63014fe9217693a24cd057d047d005d2a9",
+        "executionId": "6c4a54c7-da3b-49cc-b45e-1ebbc67f90f9",
+        "appraisalId": "6f7bbde5-e541-4abf-9bbe-9e2e897e6d59",
+        "snapshotHash": "c0a4994d59c02d7a0428a69c0571c370599929787fcaa32c96ac427d3049685c",
+        "transportComparisonCount": 106,
+        "failedTransportComparisons": 0
+      },
+      {
+        "id": "perfect-fit",
+        "status": "passed",
+        "executionStatus": "completed",
+        "checkCount": 28,
+        "failedChecks": 0,
+        "inputHash": "c9b6dcdbbfff2279280335b08179bc552043918bcd51b6db44e8e292f9f134b3",
+        "documentHash": "77bdc6920ccecd91ff696977034a5cad0779676326c682ba91997217f3c7454b",
+        "resultHash": "463432e198ea78b9fc76fa5960338eb2ef15c7475a28688cdc8bbba05aa77fa1",
+        "executionId": "c3cffb88-67ca-44e0-bd5e-55beb65c554c",
+        "appraisalId": "a8e84e55-754a-4ee6-97e9-8c6b8bb0e4a6",
+        "snapshotHash": "444157d280998b2f22e708a8e9ec05244fb4f52d64036a044cce44b5431eec55",
+        "observationCount": 6,
+        "pointEstimate": 11,
+        "confidenceInterval": null,
+        "transportComparisonCount": 457,
+        "failedTransportComparisons": 0
+      },
+      {
+        "id": "constant-y",
+        "status": "passed",
+        "executionStatus": "failed",
+        "checkCount": 17,
+        "failedChecks": 0,
+        "inputHash": "76fbfb39bcc5d1a5a39d511ca53d982b3ea2a50ac4fbab51c861367acd26ad85",
+        "documentHash": "33000021837e44181b54f97fc02b5c238c0f087195e2b91e485ecf7411e59c44",
+        "resultHash": null,
+        "executionId": "09e7eb30-6c01-4ee8-82f9-aef8ecbcdddd",
+        "appraisalId": "02d41220-b944-40c5-9109-30f6d0cf69a1",
+        "snapshotHash": "fa3f59b5df822b633d640fffca6947db1c062459e8c9a9ecbbc6c4b42f95b7f0"
+      },
+      {
+        "id": "inverse-zero",
+        "status": "passed",
+        "executionStatus": "failed",
+        "checkCount": 17,
+        "failedChecks": 0,
+        "inputHash": "816528972769bb1e21bc52eddb612b4ce4d502267381759ff153b48a7c936a62",
+        "documentHash": "037f4c14c8aa0498a07c6eabae34015724fee860a2bc52ec816a320d3f560699",
+        "resultHash": null,
+        "executionId": "0c08047e-1541-4024-a3ae-05d7fe2207af",
+        "appraisalId": "06d6e4af-74cf-4274-9240-d1610a214c07",
+        "snapshotHash": "49bf9bd0586543cf3380e0a244435c482539736e4b9f819bc47ad54b1ce2bb45"
+      },
+      {
+        "id": "singular",
+        "status": "passed",
+        "executionStatus": "failed",
+        "checkCount": 17,
+        "failedChecks": 0,
+        "inputHash": "0494237faaca84dcfb18ac5cabeae5d288c95e2e16958d5deeaecc1e90074c2d",
+        "documentHash": "6ba624c58dad33b4f4416039305f04b2785a3cf6efd46134fa5aebe082dd2aed",
+        "resultHash": null,
+        "executionId": "7279e901-def1-4259-9b90-77d61f81a029",
+        "appraisalId": "2db6ba5b-29fc-4156-9ab9-c1d93d920893",
+        "snapshotHash": "9b6ff9194cc4e02fb80ef8095eafa63276f654e8375adbfbebdae51a0be4da88"
+      },
+      {
+        "id": "duplicate-id",
+        "status": "passed",
+        "executionStatus": "rejected",
+        "checkCount": 2,
+        "failedChecks": 0
+      },
+      {
+        "id": "reference-all-rows",
+        "status": "passed",
+        "executionStatus": "completed",
+        "checkCount": 21,
+        "failedChecks": 0,
+        "inputHash": "11eec9721f32e880f93e80e377bb4e5d860d644b5ed494c2969db3f30604995d",
+        "documentHash": "1293d04d92214a68ffe0b04051cdb31cbbb2fb71c293891c835bbeb1760b7708",
+        "resultHash": "b43144e209f615e5def272b33c2f72009ee3635f08efa39f176f7690d84a00b2",
+        "executionId": "f57f2865-b7e3-4875-8d1b-657c35b3ad0a",
+        "appraisalId": "8dbd0620-1985-4a4d-9103-c77a96611491",
+        "snapshotHash": "31af8bf1bf24870bb94c63f2d6e488db5fa3717c79ecec8c794f27bbd9ffb13a",
+        "observationCount": 30,
+        "pointEstimate": 174935.99925715,
+        "confidenceInterval": {
+          "high": 197320.28611353,
+          "low": 153898.9295366
+        },
+        "transportComparisonCount": 1475,
+        "failedTransportComparisons": 0
+      },
+      {
+        "id": "reference-confidence-95",
+        "status": "passed",
+        "executionStatus": "completed",
+        "checkCount": 21,
+        "failedChecks": 0,
+        "inputHash": "e9c86b535fdf8c103c38b62f1834903a8cb1a2ee6fb15f7770c76ea69ee73581",
+        "documentHash": "e716c0d8ffae102de49e6f2496548f393c3fde71310d5ca66201bc70a5252a9f",
+        "resultHash": "39dd587a58b13ce845e64d306bdd89e0b0008f278b8d6f17ba3d51d78dc58da1",
+        "executionId": "e6a958eb-e88b-4d32-840b-57226fab8cf4",
+        "appraisalId": "4ebaf639-2df0-4d70-a344-8511833e6e1f",
+        "snapshotHash": "863e1c015f68d9a7ac29776751980b7f4586783a23ae39ed4bda0f69b277f56d",
+        "observationCount": 28,
+        "pointEstimate": 174734.53737047,
+        "confidenceInterval": {
+          "high": 203695.46145468,
+          "low": 147993.22270653
+        },
+        "transportComparisonCount": 1412,
+        "failedTransportComparisons": 0
+      },
+      {
+        "id": "reference-renamed-ids",
+        "status": "passed",
+        "executionStatus": "completed",
+        "checkCount": 48,
+        "failedChecks": 0,
+        "inputHash": "c7807353051c325f208f1b540efc1c0e9493fea3e96b2904dac4818e1e878737",
+        "documentHash": "76a2dc89838943516ee8cd3855d48e3dc9b59347e492e194f8b1d3a16f80091c",
+        "resultHash": "281032c227327942bff4e35490eb83087d6655b31471b50c9eb71b14b0dc9e5e",
+        "executionId": "8e45d713-307c-468b-a84b-2a3f13f5b461",
+        "appraisalId": "79022e37-343b-4065-817f-1e2c395fadbb",
+        "snapshotHash": "991a589e1db216b810f1a5b9e9ab3d587855b27a67fb06528d37906c359ddeb8",
+        "observationCount": 28,
+        "pointEstimate": 174734.53737047,
+        "confidenceInterval": {
+          "high": 192970.44524802,
+          "low": 157403.57526074
+        },
+        "transportComparisonCount": 1412,
+        "failedTransportComparisons": 0
+      }
+    ],
+    "relations": [
+      {
+        "left": "reference-original",
+        "right": "reference-all-rows",
+        "path": "documentHash",
+        "comparison": "different",
+        "leftValue": "bcd0cc6b4e821b00ba7a42fe2152b38b2d622e6229ffc1c98ca20aa7a086bdbe",
+        "rightValue": "1293d04d92214a68ffe0b04051cdb31cbbb2fb71c293891c835bbeb1760b7708",
+        "passed": true
+      },
+      {
+        "left": "reference-original",
+        "right": "reference-all-rows",
+        "path": "inputHash",
+        "comparison": "different",
+        "leftValue": "372f19ad07d77af4cd30490e8d97e18888722755be9de1aa5dbc2d3660da5964",
+        "rightValue": "11eec9721f32e880f93e80e377bb4e5d860d644b5ed494c2969db3f30604995d",
+        "passed": true
+      },
+      {
+        "left": "reference-original",
+        "right": "reference-all-rows",
+        "path": "resultHash",
+        "comparison": "different",
+        "leftValue": "2d7fcf7e9d615789f9e6ce687f23fc412312751ce88038349afa7f80cf1fc89c",
+        "rightValue": "b43144e209f615e5def272b33c2f72009ee3635f08efa39f176f7690d84a00b2",
+        "passed": true
+      },
+      {
+        "left": "reference-original",
+        "right": "reference-confidence-95",
+        "path": "documentHash",
+        "comparison": "different",
+        "leftValue": "bcd0cc6b4e821b00ba7a42fe2152b38b2d622e6229ffc1c98ca20aa7a086bdbe",
+        "rightValue": "e716c0d8ffae102de49e6f2496548f393c3fde71310d5ca66201bc70a5252a9f",
+        "passed": true
+      },
+      {
+        "left": "reference-original",
+        "right": "reference-confidence-95",
+        "path": "inputHash",
+        "comparison": "different",
+        "leftValue": "372f19ad07d77af4cd30490e8d97e18888722755be9de1aa5dbc2d3660da5964",
+        "rightValue": "e9c86b535fdf8c103c38b62f1834903a8cb1a2ee6fb15f7770c76ea69ee73581",
+        "passed": true
+      },
+      {
+        "left": "reference-original",
+        "right": "reference-confidence-95",
+        "path": "resultHash",
+        "comparison": "different",
+        "leftValue": "2d7fcf7e9d615789f9e6ce687f23fc412312751ce88038349afa7f80cf1fc89c",
+        "rightValue": "39dd587a58b13ce845e64d306bdd89e0b0008f278b8d6f17ba3d51d78dc58da1",
+        "passed": true
+      },
+      {
+        "left": "reference-original",
+        "right": "reference-renamed-ids",
+        "path": "documentHash",
+        "comparison": "different",
+        "leftValue": "bcd0cc6b4e821b00ba7a42fe2152b38b2d622e6229ffc1c98ca20aa7a086bdbe",
+        "rightValue": "76a2dc89838943516ee8cd3855d48e3dc9b59347e492e194f8b1d3a16f80091c",
+        "passed": true
+      },
+      {
+        "left": "reference-original",
+        "right": "reference-renamed-ids",
+        "path": "inputHash",
+        "comparison": "different",
+        "leftValue": "372f19ad07d77af4cd30490e8d97e18888722755be9de1aa5dbc2d3660da5964",
+        "rightValue": "c7807353051c325f208f1b540efc1c0e9493fea3e96b2904dac4818e1e878737",
+        "passed": true
+      },
+      {
+        "left": "reference-original",
+        "right": "reference-renamed-ids",
+        "path": "resultHash",
+        "comparison": "different",
+        "leftValue": "2d7fcf7e9d615789f9e6ce687f23fc412312751ce88038349afa7f80cf1fc89c",
+        "rightValue": "281032c227327942bff4e35490eb83087d6655b31471b50c9eb71b14b0dc9e5e",
+        "passed": true
+      },
+      {
+        "left": "reference-original",
+        "right": "reference-all-rows",
+        "path": "result.projections.0.point_estimate",
+        "comparison": "different",
+        "leftValue": 174734.53737047,
+        "rightValue": 174935.99925715,
+        "passed": true
+      }
+    ]
+  },
+  "validation": {
+    "fullSuite": {
+      "rust": 52,
+      "contracts": 301,
+      "web": 503,
+      "campaignBeforePortabilityFix": 8
+    },
+    "campaignFinal": {
+      "passed": 9,
+      "failed": 0
+    },
+    "gates": [
+      {
+        "command": "bun run test",
+        "exitCode": 0,
+        "log": "output/gates-613/test.log",
+        "logSha256": "16546161141361ea7f60507e65a86590cef32c1fdabafaec31df0eb86918201a"
+      },
+      {
+        "command": "bun run typecheck",
+        "exitCode": 0,
+        "log": "output/gates-613/typecheck.log",
+        "logSha256": "c3d588ea307d19594b594878ff5bcd6dc3b127f55e2dcab34d8befd5f6db8ce0"
+      },
+      {
+        "command": "bun run lint",
+        "exitCode": 0,
+        "log": "output/gates-613/lint.log",
+        "logSha256": "1a74316f5c4d108aa22039cb773326731daf5399c02bf611f88f65d4d51bbd49"
+      },
+      {
+        "command": "bun run build",
+        "exitCode": 0,
+        "log": "output/gates-613/build.log",
+        "logSha256": "c759608e4a6df0d87adda0c2388a93961cd20936b175869b07d6cea686d07260"
+      }
+    ],
+    "affectedTestLogSha256": "ca48376bdaf0f7afd810f85c4b5ca748f39c56a29cced588a6f8c4f3d4d3c63c",
+    "buildLimitation": "Aviso de bundles web acima de 500 kB; build concluiu com código zero."
+  },
+  "review": {
+    "base": "72dca0f7",
+    "reviewedHead": "5f37f5a",
+    "standards": {
+      "documentedViolations": 0,
+      "maintenanceFindings": 2,
+      "remaining": 0
+    },
+    "spec": {
+      "findings": 1,
+      "remaining": 0
+    },
+    "corrections": [
+      "Reserva atômica do manifesto antes de mutações",
+      "Harness CLI sem execução/leitura duplicadas",
+      "Oráculo e política publicados com LF e hash idêntico"
+    ]
+  }
+}

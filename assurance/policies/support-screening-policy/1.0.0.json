@@ -1,0 +1,26 @@
+{
+  "policyId": "support-screening-policy",
+  "policyVersion": "1.0.0",
+  "extends": "statistical-policy",
+  "classification": "reference",
+  "label": "Extensão da política estatística para o suporte do avaliando — referência prática, não normativa",
+  "title": "Referência prática de alavancagem do ponto projetado",
+  "sources": [
+    {
+      "id": "hoaglin-welsch-1978",
+      "kind": "literature",
+      "provenance": "HOAGLIN, D. C.; WELSCH, R. E. The Hat Matrix in Regression and ANOVA. The American Statistician, v. 32, n. 1, p. 17-22, 1978. Convenção amostral 2p/n para as diagonais da matriz hat, também documentada em statsmodels.graphics.regressionplots.influence_plot."
+    }
+  ],
+  "thresholds": {
+    "leverageReference": {
+      "sourceId": "hoaglin-welsch-1978",
+      "statistic": "new_point_leverage",
+      "formula": "multiplier_times_parameters_over_observations",
+      "multiplier": 2,
+      "comparison": "greater_than",
+      "application": "Transposição informativa da convenção amostral para a alavancagem h0 de um ponto novo. Não é teste validado de risco do avaliando, requisito da NBR 14653-2 nem critério de extrapolação."
+    }
+  },
+  "policyHash": "ef7f64424d3e46f18e63ad7c0c182c1d9570330a02cd0f8d872ea46adc437ec5"
+}

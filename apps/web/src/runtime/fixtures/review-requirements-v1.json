@@ -1,0 +1,393 @@
+{
+  "allowedReferenceIds": [
+    "NBR2-10.1",
+    "NBR2-10.2",
+    "NBR2-8.2.1.3.5",
+    "NBR2-8.2.1.4.2",
+    "NBR2-8.2.1.5",
+    "NBR2-9.2.1-T1",
+    "NBR2-9.2.1-T2",
+    "NBR2-9.2.2-T3",
+    "NBR2-9.2.2-T4",
+    "NBR2-9.2.2.1",
+    "NBR2-9.2.2.2-b",
+    "NBR2-9.2.3-T5",
+    "NBR2-9.2.3-T5-note",
+    "NBR2-A.10",
+    "NBR2-A.2",
+    "NBR2-A.5-A.7",
+    "NBR2-B.1",
+    "NBR2-B.2",
+    "NBR2-B.2.2",
+    "NBR2-B.3",
+    "NBR2-B.5",
+    "NBR2-B.6",
+    "NBR2-9.2.1.1",
+    "NBR2-A.2.1.4"
+  ],
+  "contract": {
+    "sha256": "950f95b15ed7b56ecc53d2a11432fc302597167c9613fdfb3aef4428880290d2",
+    "version": "1.0.0"
+  },
+  "families": [
+    {
+      "allowedProcedures": [
+        "graphical",
+        "manual"
+      ],
+      "evidenceRefs": [
+        {
+          "allowedProcedures": [
+            "graphical",
+            "manual"
+          ],
+          "executionStatus": "completed",
+          "id": "normality:frozen_output",
+          "inferentialStatus": "unqualified",
+          "method": "normality",
+          "path": "/diagnostics/normality",
+          "qualificationStatus": "not_established",
+          "sha256": "142dc146c272531eadeeccd9519f98fa408d29ddc35f4165c35ddc1caecd3478",
+          "variant": null
+        }
+      ],
+      "key": "normality",
+      "label": "Normalidade",
+      "reason": "Exame profissional dos pressupostos pertinentes preserva a obrigação normativa; indisponibilidade de um teste complementar não a substitui.",
+      "referenceIds": [
+        "NBR2-A.2"
+      ],
+      "relevance": "normative_requirement",
+      "required": true,
+      "signals": []
+    },
+    {
+      "allowedProcedures": [
+        "graphical",
+        "manual"
+      ],
+      "evidenceRefs": [
+        {
+          "allowedProcedures": [
+            "graphical",
+            "manual"
+          ],
+          "executionStatus": "completed",
+          "id": "homoscedasticity:frozen_output",
+          "inferentialStatus": "unqualified",
+          "method": "homoscedasticity",
+          "path": "/diagnostics/homoscedasticity",
+          "qualificationStatus": "not_established",
+          "sha256": "e909e6db3603439640c036b88029f124c041f5ed15fac6ea0204720c794e20fa",
+          "variant": null
+        }
+      ],
+      "key": "homoscedasticity",
+      "label": "Homocedasticidade",
+      "reason": "Exame profissional dos pressupostos pertinentes preserva a obrigação normativa; indisponibilidade de um teste complementar não a substitui. Sinais congelados: Koenker: hipótese condicional não rejeitada; isso não comprova homocedasticidade nem qualifica inferência. White: hipótese condicional não rejeitada; isso não comprova homocedasticidade nem qualifica inferência. Koenker/White: leituras condicionais concordantes, sem comprovação ou qualificação dos pressupostos.",
+      "referenceIds": [
+        "NBR2-A.2"
+      ],
+      "relevance": "normative_requirement",
+      "required": true,
+      "signals": [
+        {
+          "classification": "conditional_hypothesis",
+          "evidenceRefs": [
+            {
+              "allowedProcedures": [
+                "graphical",
+                "manual"
+              ],
+              "executionStatus": "completed",
+              "id": "Koenker",
+              "inferentialStatus": "unqualified",
+              "method": "breusch_pagan_lm",
+              "path": "/diagnostics/homoscedasticity/details/tests/breusch_pagan",
+              "qualificationStatus": "not_established",
+              "sha256": "664150eb8a7b03c7cb7efd1e0f3f8ea7e0f67e1cf0adb55b99e10eb260c4c70c",
+              "variant": "studentized_koenker"
+            }
+          ],
+          "key": "koenker",
+          "reason": "Koenker: hipótese condicional não rejeitada; isso não comprova homocedasticidade nem qualifica inferência.",
+          "status": "not_rejected"
+        },
+        {
+          "classification": "conditional_hypothesis",
+          "evidenceRefs": [
+            {
+              "allowedProcedures": [
+                "graphical",
+                "manual"
+              ],
+              "executionStatus": "completed",
+              "id": "White",
+              "inferentialStatus": "unqualified",
+              "method": "white_lm",
+              "path": "/diagnostics/homoscedasticity/details/tests/white",
+              "qualificationStatus": "not_established",
+              "sha256": "1f12abcaceacd20760bcce8b32910da8ed52eac942ebf338050d7433dde2d430",
+              "variant": null
+            }
+          ],
+          "key": "white",
+          "reason": "White: hipótese condicional não rejeitada; isso não comprova homocedasticidade nem qualifica inferência.",
+          "status": "not_rejected"
+        },
+        {
+          "classification": "conditional_comparison",
+          "evidenceRefs": [
+            {
+              "allowedProcedures": [
+                "graphical",
+                "manual"
+              ],
+              "executionStatus": "completed",
+              "id": "Koenker",
+              "inferentialStatus": "unqualified",
+              "method": "breusch_pagan_lm",
+              "path": "/diagnostics/homoscedasticity/details/tests/breusch_pagan",
+              "qualificationStatus": "not_established",
+              "sha256": "664150eb8a7b03c7cb7efd1e0f3f8ea7e0f67e1cf0adb55b99e10eb260c4c70c",
+              "variant": "studentized_koenker"
+            },
+            {
+              "allowedProcedures": [
+                "graphical",
+                "manual"
+              ],
+              "executionStatus": "completed",
+              "id": "White",
+              "inferentialStatus": "unqualified",
+              "method": "white_lm",
+              "path": "/diagnostics/homoscedasticity/details/tests/white",
+              "qualificationStatus": "not_established",
+              "sha256": "1f12abcaceacd20760bcce8b32910da8ed52eac942ebf338050d7433dde2d430",
+              "variant": null
+            }
+          ],
+          "key": "koenker_white_discordance",
+          "reason": "Koenker/White: leituras condicionais concordantes, sem comprovação ou qualificação dos pressupostos.",
+          "status": "agreement"
+        }
+      ]
+    },
+    {
+      "allowedProcedures": [
+        "graphical",
+        "manual"
+      ],
+      "evidenceRefs": [
+        {
+          "allowedProcedures": [
+            "graphical",
+            "manual"
+          ],
+          "executionStatus": "completed",
+          "id": "influence:frozen_output",
+          "inferentialStatus": "descriptive",
+          "method": "influence",
+          "path": "/diagnostics/influence",
+          "qualificationStatus": "not_established",
+          "sha256": "d333bb318a633c3d92acd2e9303cae5649d294f1bba1ccde8513f7e7293971a1",
+          "variant": null
+        }
+      ],
+      "key": "influence",
+      "label": "Influência",
+      "reason": "Exame profissional dos pressupostos pertinentes preserva a obrigação normativa; indisponibilidade de um teste complementar não a substitui.",
+      "referenceIds": [
+        "NBR2-A.2"
+      ],
+      "relevance": "normative_requirement",
+      "required": true,
+      "signals": []
+    },
+    {
+      "allowedProcedures": [
+        "graphical",
+        "manual"
+      ],
+      "evidenceRefs": [
+        {
+          "allowedProcedures": [
+            "graphical",
+            "manual"
+          ],
+          "executionStatus": "unavailable",
+          "id": "autocorrelation:frozen_output",
+          "inferentialStatus": "unqualified",
+          "method": "autocorrelation",
+          "path": "/diagnostics/autocorrelation",
+          "qualificationStatus": "not_established",
+          "sha256": "24d3aa176f45d84d2990593af8dd84e5948c334fb8d196cb6494dac97a518016",
+          "variant": null
+        }
+      ],
+      "key": "autocorrelation",
+      "label": "Autocorrelação",
+      "reason": "Exame profissional dos pressupostos pertinentes preserva a obrigação normativa; indisponibilidade de um teste complementar não a substitui. Sinais congelados: DW: triagem descritiva alert ; valor-p bilateral qualificado indisponível. Ordenação e sinais gráficos permanecem pertinentes. BG: candidato matemático Sequência serial não declarada; não inferida da importação nem do ajustado. ; escopo admitido ou declaração textual não estabelecem qualificação inferencial.",
+      "referenceIds": [
+        "NBR2-A.2.1.4"
+      ],
+      "relevance": "normative_requirement",
+      "required": true,
+      "signals": [
+        {
+          "classification": "descriptive_screening",
+          "evidenceRefs": [
+            {
+              "allowedProcedures": [
+                "graphical",
+                "manual"
+              ],
+              "executionStatus": "completed",
+              "id": "durbin_watson_screening",
+              "inferentialStatus": "descriptive",
+              "method": "durbin_watson_descriptive",
+              "path": "/diagnostics/autocorrelation/details/tests/durbin_watson",
+              "qualificationStatus": "not_established",
+              "sha256": "740c36d8693a45d0542ff0dcd5b198e1dab0f9cd963624972a8dc7e62d5f2e91",
+              "variant": null
+            }
+          ],
+          "key": "durbin_watson_screening",
+          "reason": "DW: triagem descritiva alert ; valor-p bilateral qualificado indisponível. Ordenação e sinais gráficos permanecem pertinentes.",
+          "status": "alert"
+        },
+        {
+          "classification": "candidate_mathematical",
+          "evidenceRefs": [
+            {
+              "allowedProcedures": [
+                "graphical",
+                "manual"
+              ],
+              "executionStatus": "unavailable",
+              "id": "breusch_godfrey_candidate",
+              "inferentialStatus": "unqualified",
+              "method": "breusch_godfrey_lm",
+              "path": "/diagnostics/autocorrelation/details/tests/breusch_godfrey",
+              "qualificationStatus": "not_established",
+              "sha256": "9618b0f03a8901a364ebb3bd9b0b07ad4bfad7bb93d8f206485101ca3bc6f1c7",
+              "variant": null
+            }
+          ],
+          "key": "breusch_godfrey_candidate",
+          "reason": "BG: candidato matemático Sequência serial não declarada; não inferida da importação nem do ajustado. ; escopo admitido ou declaração textual não estabelecem qualificação inferencial.",
+          "status": "unavailable"
+        }
+      ]
+    },
+    {
+      "allowedProcedures": [
+        "graphical",
+        "manual"
+      ],
+      "evidenceRefs": [
+        {
+          "allowedProcedures": [
+            "graphical",
+            "manual"
+          ],
+          "executionStatus": "completed",
+          "id": "multicollinearity:frozen_output",
+          "inferentialStatus": "descriptive",
+          "method": "multicollinearity",
+          "path": "/diagnostics/multicollinearity",
+          "qualificationStatus": "not_established",
+          "sha256": "ae31563adc8c653d5781626fc1837f16732fef964e83122116e7fc0ef3937151",
+          "variant": null
+        }
+      ],
+      "key": "multicollinearity",
+      "label": "Multicolinearidade",
+      "reason": "Exame profissional dos pressupostos pertinentes preserva a obrigação normativa; indisponibilidade de um teste complementar não a substitui.",
+      "referenceIds": [
+        "NBR2-A.2"
+      ],
+      "relevance": "normative_requirement",
+      "required": true,
+      "signals": []
+    },
+    {
+      "allowedProcedures": [
+        "graphical",
+        "manual"
+      ],
+      "evidenceRefs": [
+        {
+          "allowedProcedures": [
+            "graphical",
+            "manual"
+          ],
+          "executionStatus": "completed",
+          "id": "outliers:frozen_output",
+          "inferentialStatus": "descriptive",
+          "method": "outliers",
+          "path": "/diagnostics/outliers",
+          "qualificationStatus": "not_established",
+          "sha256": "fef332cdf38a2e2835deb320b5e795c761a782df1afc28926c6c7bdd93980a4d",
+          "variant": null
+        }
+      ],
+      "key": "outliers",
+      "label": "Pontos atípicos",
+      "reason": "Exame profissional dos pressupostos pertinentes preserva a obrigação normativa; indisponibilidade de um teste complementar não a substitui.",
+      "referenceIds": [
+        "NBR2-A.2"
+      ],
+      "relevance": "normative_requirement",
+      "required": true,
+      "signals": []
+    },
+    {
+      "allowedProcedures": [
+        "graphical",
+        "manual"
+      ],
+      "evidenceRefs": [
+        {
+          "allowedProcedures": [
+            "graphical",
+            "manual"
+          ],
+          "executionStatus": "completed",
+          "id": "robust_comparison:frozen_output",
+          "inferentialStatus": "descriptive",
+          "method": "classical_robust_comparison",
+          "path": "/compliance/robust_comparison",
+          "qualificationStatus": "not_established",
+          "sha256": "b40bee68821cdf6926ee6206f6432237eb32df6b1fac44dd2da91cbb98411727",
+          "variant": null
+        }
+      ],
+      "key": "robust_comparison",
+      "label": "Comparação clássica e robusta",
+      "reason": "Comparação concordante é complemento; não cria obrigação universal adicional.",
+      "referenceIds": [
+        "NBR2-A.2"
+      ],
+      "relevance": "optional_complement",
+      "required": false,
+      "signals": []
+    }
+  ],
+  "policy": {
+    "classification": "reference",
+    "label": "Política estatística de referência — prática consagrada, não normativa",
+    "policyHash": "6c87ea11df1c81553374d0794a2b3e17c6cc063c01810c5a62ee9b1b1f665c29",
+    "policyId": "statistical-policy",
+    "policyVersion": "1.2.0"
+  },
+  "profile": {
+    "classification": "official",
+    "edition": "2011",
+    "label": "ABNT NBR 14653-2:2011",
+    "profileHash": "9b5744046b6b39af46805c43a4ee0f9b696eee9d3eca56f6b74f9c9ad5d9c151",
+    "profileId": "NBR14653-2",
+    "profileVersion": "2011.v5"
+  },
+  "requirementsHash": "ee1f63984d121dd1df48971f9a634db37a858d7ad64d9155f750514a770ac3cb"
+}

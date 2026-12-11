@@ -1,0 +1,55 @@
+[graph]
+all-features = true
+
+[advisories]
+version = 2
+
+[licenses]
+version = 2
+private = { ignore = true }
+unused-allowed-license = "allow"
+allow = [
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "MIT",
+    "Unicode-3.0",
+]
+# Decisão do dono na #776: licenças fora de `allow` entram só por crate, e só
+# para o que o Tauri traz, usado sem modificação. MPL-2.0 é copyleft fraco por
+# arquivo; Zlib e Apache-2.0 WITH LLVM-exception são permissivas. Dependência
+# nova com essas licenças continua reprovando até ganhar exceção própria.
+exceptions = [
+    # tauri-utils / wry -> dom_query -> cssparser, selectors
+    { crate = "cssparser", allow = ["MPL-2.0"] },
+    { crate = "cssparser-macros", allow = ["MPL-2.0"] },
+    { crate = "dtoa-short", allow = ["MPL-2.0"] },
+    { crate = "selectors", allow = ["MPL-2.0"] },
+    # tauri -> dirs -> dirs-sys
+    { crate = "option-ext", allow = ["MPL-2.0"] },
+    # tauri-utils -> dom_query
+    { crate = "foldhash", allow = ["Zlib"] },
+    # tauri -> muda -> gtk -> system-deps -> cfg-expr (build, Linux)
+    { crate = "target-lexicon", allow = ["Apache-2.0 WITH LLVM-exception"] },
+]
+
+[bans]
+multiple-versions = "deny"
+wildcards = "deny"
+# Dependências `path` entre crates do workspace (todos `publish = false`) não
+# têm versão e contavam como curinga; curinga de registro continua reprovando.
+allow-wildcard-paths = true
+# Decisão do dono na #776: as duplicatas que vêm do grafo do Tauri não são
+# acionáveis aqui. A árvore dele fica fora da checagem; duplicata nova fora
+# dela continua reprovando.
+skip-tree = [
+    { crate = "tauri", reason = "duplicatas trazidas pelo Tauri (#776)" },
+    { crate = "tauri-build", reason = "duplicatas trazidas pelo Tauri (#776)" },
+    { crate = "tauri-plugin-dialog", reason = "duplicatas trazidas pelo Tauri (#776)" },
+    { crate = "tauri-plugin-opener", reason = "duplicatas trazidas pelo Tauri (#776)" },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

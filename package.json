@@ -1,0 +1,56 @@
+{
+  "name": "aimob",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "packageManager": "bun@1.5.0-canary.1+a3a0123c9",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "bun": "1.5.0-canary.1+a3a0123c9",
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "bun run --filter @aimob/web dev",
+    "dev:desktop": "bun run --filter @aimob/desktop dev",
+    "build": "bun run contracts:build && bun run --filter @aimob/web build && bun run rust:build",
+    "build:desktop": "bun run --filter @aimob/desktop build",
+    "test": "bun run contracts:build && bun run rust:test && bun run rust:reference && bun run js:test",
+    "typecheck": "bun run contracts:build && bun run js:typecheck && bun run rust:check",
+    "lint": "bun run version:check && bun run js:lint && bun run rust:fmt && bun run rust:clippy",
+    "contracts:build": "bun run --filter @aimob/contracts build",
+    "rust:reference": "bun test --timeout 30000 scripts/runtime/reference-campaign.test.mjs",
+    "js:test": "bun test --timeout 30000 scripts/agents scripts/release &&bun run --sequential --workspaces --if-present test:suite",
+    "js:typecheck": "bun run --sequential --workspaces --if-present typecheck",
+    "js:lint": "bun lint --no-script apps/web packages scripts/runtime scripts/agents scripts/release scripts/e2e --max-warnings 0",
+    "js:bundle": "bun run --filter @aimob/web bundle",
+    "test:reference": "bun scripts/runtime/reference-campaign.mjs",
+    "test:e2e": "bun scripts/e2e/smoke.mjs",
+    "rust:fmt": "cargo fmt --all --check",
+    "rust:check": "cargo check --workspace --all-targets --locked",
+    "rust:clippy": "cargo clippy --workspace --all-targets --locked -- -D warnings",
+    "rust:test": "cargo nextest run --workspace --locked && cargo test --workspace --doc --locked",
+    "rust:build": "cargo build --workspace --release --locked",
+    "rust:deny": "cargo deny check",
+    "version:check": "bun scripts/release/version.mjs check",
+    "release:bump": "bun scripts/release/version.mjs bump",
+    "release:windows": "bun scripts/release/windows.mjs",
+    "verify:local": "bun scripts/agents/verify-local.mjs",
+    "skills:check": "bun scripts/agents/skills-check.mjs",
+    "hooks:install": "bun scripts/agents/hooks.mjs install",
+    "hooks:remove": "bun scripts/agents/hooks.mjs remove",
+    "postinstall": "bun scripts/agents/hooks.mjs install --soft"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.5",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
+    "typescript": "7.0.2"
+  },
+  "overrides": {
+    "uuid@<11.1.1": "11.1.1"
+  }
+}

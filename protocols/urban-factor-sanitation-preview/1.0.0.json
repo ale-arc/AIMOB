@@ -1,0 +1,73 @@
+{
+  "protocolId": "urban-factor-sanitation-preview",
+  "version": "1.0.0",
+  "producer": "3.0.0",
+  "canonicalization": "utf8-ordinal-json-v1",
+  "sourcesContract": {
+    "version": "1.0.0",
+    "sha256": "660bfee68ddad8bbd5ed7191cd0d5a419f4d36660e7dfa7db331e5960ff53bf2"
+  },
+  "homogenizationContract": {
+    "version": "1.0.1",
+    "sha256": "530d37b78d5734f12a08e8df8da7abeb46ca13f04bf477f69c33532879f8c9ec"
+  },
+  "criterion": {
+    "criterionId": "chauvenet-candidate",
+    "criterionVersion": "1.0.0",
+    "definition": {
+      "center": "arithmetic_mean",
+      "deviation": "sample_standard_deviation_divisor_n_minus_1",
+      "candidate": "first_maximum_absolute_distance_in_frozen_canonical_order",
+      "z": "abs(value-mean)/sampleStandardDeviation",
+      "criticalZ": "normal_inverse_survival(0.25/n)",
+      "expectedCount": "2*n*normal_survival(z)",
+      "remove": "z > criticalZ",
+      "equality": "retain; no epsilon",
+      "confidenceLevel": "not_applicable"
+    },
+    "numerics": {
+      "variant": "f64-scaled-sample-statistics-libm0.2.16-erfc-acklam-halley-v1",
+      "criticalTail": "q=0.25/n, direct survival inversion; Acklam seed, up to4 Halley refinements against erfc survival",
+      "survival": "0.5*libm::erfc(z/sqrt(2)); direct upper tail, no 1-CDF",
+      "countDomain": {
+        "minimum": 3,
+        "maximum": 20000
+      },
+      "tailDomain": "finite z >= 0; underflow/subnormal survival or nonrepresentable expectedCount unavailable with reason, never fabricated0",
+      "statistics": "finite positive prices; scale by largest price; n-1; positive normalized dispersion lost during restore unavailable; actual constant data remain degenerate",
+      "quantileOracleTolerance": {
+        "absolute": 5e-12,
+        "relative": 5e-12
+      },
+      "ordinaryOracleTolerance": {
+        "absolute": 1e-09,
+        "relative": 1e-12
+      },
+      "decisions": "strict f64 > and exact frozen order; comparison tolerances only check independent references, never modify decisions"
+    },
+    "limits": {
+      "operationalFloor": 3,
+      "maximumRounds": 64,
+      "maximumRoundIdEntries": 100000
+    },
+    "qualification": "not_established; deterministic candidate trajectory does not qualify applicability, selection, coverage, source or professional acts"
+  },
+  "rules": {
+    "explicitSelection": "Start.factorSanitationPreview {contract,criterion}; requires explicit current factorHomogenizationContract; absent preview option preserves2.1.1; no default criterion",
+    "readonly": "preparation preserved; simulated removals never mutate sample, confirm exclusions, publish IC or adopted estimate",
+    "roundState": "canonical hash of {sourcesContract,homogenizationContract,sanitationPreviewContract,criterionRef,canonicalSampleHash,priceBasis,reference,sourceVersions,attributeUnits,textKeys,rows}; rows exact F2 homogenization rows in selected canonical order, with all SourceRefs/M/offer/prices; initialState serialized once; per-round input/output hashes select those rows",
+    "roundBudget": "sum inputIds.length + outputIds.length <=100000 and at most64 serialized rounds; stop before an extra round would exceed either budget; no extra simulated removal",
+    "floor": "n=3 no candidate examination/removal; statistics and criticalZ may be published as mathematical components; n<3 insufficient",
+    "stops": [
+      "criterion_met",
+      "operational_floor",
+      "insufficient",
+      "degenerate",
+      "numerically_unavailable",
+      "input_unavailable",
+      "operational_limit"
+    ],
+    "metadata": "unknown contracts/criterion, incoherent preparation, forged application/qualification or unresolved source refuse Command::decode; no favorable preview",
+    "eligibility": "preview/acts/precision/adoption false; scientificQualification not_established; no confidence interval sanitation family or human approval"
+  }
+}

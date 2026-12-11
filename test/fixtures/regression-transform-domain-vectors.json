@@ -1,0 +1,34 @@
+{
+  "title": "Vetores de conformidade do domínio da própria transformação",
+  "provenance": "Derivados da definição de cada transformação: g(y) só existe onde y está no domínio de g. É outra tabela que a do jacobiano — 'sqrt' admite zero mas o seu jacobiano não, e a inversa admite sinais mistos onde o jacobiano exige sinal único —, e as duas não podem ser confundidas. Cada vetor enumera as transformações que a amostra admite, e a razão com que as demais são recusadas.",
+  "reasons": {
+    "log": "Transformações logarítmicas exigem valores estritamente positivos.",
+    "log10": "Transformações logarítmicas exigem valores estritamente positivos.",
+    "inverse": "A transformação inversa não admite zero.",
+    "sqrt": "A raiz quadrada não admite valores negativos.",
+    "inverse_square": "A transformação 1/x² não admite zero.",
+    "inverse_sqrt": "A transformação 1/√x exige valores estritamente positivos."
+  },
+  "vectors": [
+    {
+      "shape": "positivos",
+      "values": [1, 2, 3.5],
+      "admissibleTransforms": ["identity", "log", "log10", "inverse", "square", "sqrt", "inverse_square", "inverse_sqrt"]
+    },
+    {
+      "shape": "com zero",
+      "values": [0, 1, 2],
+      "admissibleTransforms": ["identity", "square", "sqrt"]
+    },
+    {
+      "shape": "negativos",
+      "values": [-1, -2, -3.5],
+      "admissibleTransforms": ["identity", "inverse", "square", "inverse_square"]
+    },
+    {
+      "shape": "sinais mistos",
+      "values": [-1, 1, 2],
+      "admissibleTransforms": ["identity", "inverse", "square", "inverse_square"]
+    }
+  ]
+}

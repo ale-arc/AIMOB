@@ -1,0 +1,52 @@
+{
+  "contractId": "multivariate-support",
+  "contractVersion": "1.0.0",
+  "title": "Contrato do suporte multivariado do avaliando ao domínio do modelo",
+  "scope": "Evidência complementar por avaliando, vinculada à execução congelada. Não exclui dados, não altera modelo, valor adotado, grau ou enquadramento normativo de extrapolação.",
+  "admission": {
+    "qualitativeRepresentations": ["dichotomous", "allocated_code", "adjusted_code"],
+    "qualitativeDerivations": ["indicator"],
+    "metricRepresentations": ["quantitative"],
+    "excludedFromGeometry": {
+      "proxy": "Proxy sem declaração métrica explícita no cadastro; examinada por faixa e alavancagem.",
+      "product": "Interação derivada; sua geometria decorre dos fatores.",
+      "qualitative": "Estado discreto: participa da cobertura e define o estrato, nunca de distância contínua."
+    }
+  },
+  "normalization": {
+    "space": "transformed_regressors",
+    "method": "stratum_mean_and_sample_standard_deviation",
+    "standardDeviationDenominator": "n_minus_1",
+    "stratum": "exact_tuple_of_subject_qualitative_states"
+  },
+  "numeric": {
+    "geometryAbsoluteTolerance": 1e-9,
+    "affineRankRelativeTolerance": 1e-10,
+    "tolerancePurpose": "Resolução numérica das comparações geométricas em coordenadas padronizadas; não é arredondamento de exibição nem tolerância normativa."
+  },
+  "limits": {
+    "maximumNeighborDimensions": 5,
+    "maximumHullDimensions": 3,
+    "neighborCount": 5,
+    "maximumHullPoints": 400,
+    "maximumHullPoints3d": 150
+  },
+  "neighbors": {
+    "distance": "euclidean_standardized",
+    "tieBreak": "element_id_ordinal"
+  },
+  "hull": {
+    "membership": "closed_convex_hull",
+    "margin": "signed_euclidean_distance_to_boundary_standardized",
+    "marginSign": "positive_inside_zero_boundary_negative_outside",
+    "minimumPoints": "dimensions_plus_one_distinct",
+    "minimumAffineRank": "dimensions"
+  },
+  "leverage": {
+    "formula": "h0 = x0' (X'X)^-1 x0, com intercepto e regressoras transformadas",
+    "truncation": "none",
+    "distinctFrom": "diagonal da matriz hat de um elemento do treino"
+  },
+  "requiredBlocks": ["ranges", "coverage", "leverage", "neighbors", "hull"],
+  "contractHash": "efe78e83507c988dda395a9342c4a7bbf9f335f003befbd633628753284dd1c5"
+}

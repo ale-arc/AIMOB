@@ -1,0 +1,864 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:aimob:urban-factor-value-conversion:schemas:1.0.0",
+  "$defs": {
+    "Contract": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": "1.0.0"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "version",
+        "sha256"
+      ],
+      "additionalProperties": false
+    },
+    "ConversionRef": {
+      "type": "object",
+      "properties": {
+        "conversionId": {
+          "const": "frozen-reference-unit-total-candidate"
+        },
+        "conversionVersion": {
+          "const": "1.0.0"
+        },
+        "conversionHash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "conversionId",
+        "conversionVersion",
+        "conversionHash"
+      ],
+      "additionalProperties": false
+    },
+    "Result": {
+      "type": "object",
+      "properties": {
+        "contract": {
+          "$ref": "#/$defs/Contract"
+        },
+        "conversionRef": {
+          "$ref": "#/$defs/ConversionRef"
+        },
+        "classification": {
+          "const": "limited_reference_value_conversion"
+        },
+        "state": {
+          "enum": [
+            "computed_limited",
+            "partial",
+            "unavailable"
+          ]
+        },
+        "source": {
+          "$ref": "urn:aimob:urban-factor-documentary-framing:schemas:1.0.0#/$defs/Source"
+        },
+        "target": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "const": "same_frozen_reference"
+            },
+            "reference": {
+              "$ref": "urn:aimob:urban-factor-sources:schemas:1.0.0#/$defs/FrozenReference"
+            },
+            "correspondence": {
+              "enum": [
+                "declared_same_property",
+                "unqualified_paradigm"
+              ]
+            },
+            "passageToAppraisedProperty": {
+              "const": "not_performed"
+            }
+          },
+          "required": [
+            "state",
+            "reference",
+            "correspondence",
+            "passageToAppraisedProperty"
+          ],
+          "additionalProperties": false
+        },
+        "originalMagnitude": {
+          "type": "object",
+          "properties": {
+            "category": {
+              "enum": [
+                "unit",
+                "total"
+              ]
+            },
+            "unit": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "category",
+            "unit"
+          ],
+          "additionalProperties": false
+        },
+        "complementaryMagnitude": {
+          "type": "object",
+          "properties": {
+            "category": {
+              "enum": [
+                "unit",
+                "total"
+              ]
+            },
+            "unit": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "category",
+            "unit"
+          ],
+          "additionalProperties": false
+        },
+        "base": {
+          "type": "object",
+          "properties": {
+            "key": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string"
+            },
+            "unit": {
+              "type": "string"
+            },
+            "value": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "source": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "key",
+            "label",
+            "unit",
+            "value",
+            "source"
+          ],
+          "additionalProperties": false
+        },
+        "operation": {
+          "enum": [
+            "multiply_by_base",
+            "divide_by_base"
+          ]
+        },
+        "original": {
+          "type": "object",
+          "properties": {
+            "center": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "const": "computed"
+                    },
+                    "value": {
+                      "type": "number"
+                    },
+                    "reason": {
+                      "type": "null"
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "value",
+                    "reason"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "const": "unavailable"
+                    },
+                    "value": {
+                      "type": "null"
+                    },
+                    "reason": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "value",
+                    "reason"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "halfWidth": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "const": "computed"
+                    },
+                    "value": {
+                      "type": "number"
+                    },
+                    "reason": {
+                      "type": "null"
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "value",
+                    "reason"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "const": "unavailable"
+                    },
+                    "value": {
+                      "type": "null"
+                    },
+                    "reason": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "value",
+                    "reason"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "candidateInterval": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "const": "computed"
+                    },
+                    "lower": {
+                      "type": "number"
+                    },
+                    "upper": {
+                      "type": "number"
+                    },
+                    "reason": {
+                      "type": "null"
+                    },
+                    "nominalConfidence": {
+                      "const": 0.8
+                    },
+                    "estimand": {
+                      "const": "arithmetic_mean_in_declared_reference"
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "lower",
+                    "upper",
+                    "reason",
+                    "nominalConfidence",
+                    "estimand"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "const": "unavailable"
+                    },
+                    "lower": {
+                      "type": "null"
+                    },
+                    "upper": {
+                      "type": "null"
+                    },
+                    "reason": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "nominalConfidence": {
+                      "const": 0.8
+                    },
+                    "estimand": {
+                      "const": "arithmetic_mean_in_declared_reference"
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "lower",
+                    "upper",
+                    "reason",
+                    "nominalConfidence",
+                    "estimand"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "profileBand": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "const": "computed"
+                    },
+                    "lower": {
+                      "type": "number"
+                    },
+                    "upper": {
+                      "type": "number"
+                    },
+                    "reason": {
+                      "type": "null"
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "lower",
+                    "upper",
+                    "reason"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "const": "unavailable"
+                    },
+                    "lower": {
+                      "type": "null"
+                    },
+                    "upper": {
+                      "type": "null"
+                    },
+                    "reason": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "lower",
+                    "upper",
+                    "reason"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "intersection": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "const": "computed"
+                    },
+                    "lower": {
+                      "type": "number"
+                    },
+                    "upper": {
+                      "type": "number"
+                    },
+                    "reason": {
+                      "type": "null"
+                    },
+                    "inheritsCoverage": {
+                      "const": false
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "lower",
+                    "upper",
+                    "reason",
+                    "inheritsCoverage"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "const": "unavailable"
+                    },
+                    "lower": {
+                      "type": "null"
+                    },
+                    "upper": {
+                      "type": "null"
+                    },
+                    "reason": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "inheritsCoverage": {
+                      "const": false
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "lower",
+                    "upper",
+                    "reason",
+                    "inheritsCoverage"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            }
+          },
+          "required": [
+            "center",
+            "halfWidth",
+            "candidateInterval",
+            "profileBand",
+            "intersection"
+          ],
+          "additionalProperties": false
+        },
+        "converted": {
+          "type": "object",
+          "properties": {
+            "center": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "const": "computed"
+                    },
+                    "value": {
+                      "type": "number"
+                    },
+                    "reason": {
+                      "type": "null"
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "value",
+                    "reason"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "const": "unavailable"
+                    },
+                    "value": {
+                      "type": "null"
+                    },
+                    "reason": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "value",
+                    "reason"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "halfWidth": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "const": "computed"
+                    },
+                    "value": {
+                      "type": "number"
+                    },
+                    "reason": {
+                      "type": "null"
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "value",
+                    "reason"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "const": "unavailable"
+                    },
+                    "value": {
+                      "type": "null"
+                    },
+                    "reason": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "value",
+                    "reason"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "candidateInterval": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "const": "computed"
+                    },
+                    "lower": {
+                      "type": "number"
+                    },
+                    "upper": {
+                      "type": "number"
+                    },
+                    "reason": {
+                      "type": "null"
+                    },
+                    "nominalConfidence": {
+                      "const": 0.8
+                    },
+                    "estimand": {
+                      "const": "arithmetic_mean_in_declared_reference"
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "lower",
+                    "upper",
+                    "reason",
+                    "nominalConfidence",
+                    "estimand"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "const": "unavailable"
+                    },
+                    "lower": {
+                      "type": "null"
+                    },
+                    "upper": {
+                      "type": "null"
+                    },
+                    "reason": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "nominalConfidence": {
+                      "const": 0.8
+                    },
+                    "estimand": {
+                      "const": "arithmetic_mean_in_declared_reference"
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "lower",
+                    "upper",
+                    "reason",
+                    "nominalConfidence",
+                    "estimand"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "profileBand": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "const": "computed"
+                    },
+                    "lower": {
+                      "type": "number"
+                    },
+                    "upper": {
+                      "type": "number"
+                    },
+                    "reason": {
+                      "type": "null"
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "lower",
+                    "upper",
+                    "reason"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "const": "unavailable"
+                    },
+                    "lower": {
+                      "type": "null"
+                    },
+                    "upper": {
+                      "type": "null"
+                    },
+                    "reason": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "lower",
+                    "upper",
+                    "reason"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "intersection": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "const": "computed"
+                    },
+                    "lower": {
+                      "type": "number"
+                    },
+                    "upper": {
+                      "type": "number"
+                    },
+                    "reason": {
+                      "type": "null"
+                    },
+                    "inheritsCoverage": {
+                      "const": false
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "lower",
+                    "upper",
+                    "reason",
+                    "inheritsCoverage"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "const": "unavailable"
+                    },
+                    "lower": {
+                      "type": "null"
+                    },
+                    "upper": {
+                      "type": "null"
+                    },
+                    "reason": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "inheritsCoverage": {
+                      "const": false
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "lower",
+                    "upper",
+                    "reason",
+                    "inheritsCoverage"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            }
+          },
+          "required": [
+            "center",
+            "halfWidth",
+            "candidateInterval",
+            "profileBand",
+            "intersection"
+          ],
+          "additionalProperties": false
+        },
+        "originalRelativeWidthPercent": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "state": {
+                  "const": "computed"
+                },
+                "value": {
+                  "type": "number"
+                },
+                "reason": {
+                  "type": "null"
+                }
+              },
+              "required": [
+                "state",
+                "value",
+                "reason"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "state": {
+                  "const": "unavailable"
+                },
+                "value": {
+                  "type": "null"
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "state",
+                "value",
+                "reason"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "widthSource": {
+          "const": "original_candidate_interval"
+        },
+        "inheritsCoverage": {
+          "const": false
+        },
+        "scientificQualification": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "not_established"
+            },
+            "reasons": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            }
+          },
+          "required": [
+            "status",
+            "reasons"
+          ],
+          "additionalProperties": false
+        },
+        "eligibility": {
+          "type": "object",
+          "properties": {
+            "precision": {
+              "const": false
+            },
+            "pointAdoption": {
+              "const": false
+            },
+            "intervalAdoption": {
+              "const": false
+            },
+            "reportConclusion": {
+              "const": false
+            }
+          },
+          "required": [
+            "precision",
+            "pointAdoption",
+            "intervalAdoption",
+            "reportConclusion"
+          ],
+          "additionalProperties": false
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        }
+      },
+      "required": [
+        "contract",
+        "conversionRef",
+        "classification",
+        "state",
+        "source",
+        "target",
+        "originalMagnitude",
+        "complementaryMagnitude",
+        "base",
+        "operation",
+        "original",
+        "converted",
+        "originalRelativeWidthPercent",
+        "widthSource",
+        "inheritsCoverage",
+        "scientificQualification",
+        "eligibility",
+        "limitations"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,227 @@
+{
+  "adoption": {
+    "adoptedValue": null,
+    "eligibility": {
+      "intervalAdoption": false,
+      "pointAdoption": false,
+      "precision": false,
+      "reasons": [
+        "IC80 candidato sem qualificação efetiva do procedimento/fatores/fontes e trajetória; adoção pontual e intervalar bloqueadas.",
+        "Refs vazias não comprovam ausência de seleção; declaração/credencial/assinatura não conferem cobertura."
+      ],
+      "reportConclusion": false
+    },
+    "eligible": false,
+    "evaluationInterval": null,
+    "evidence": {
+      "candidateInterval": {
+        "estimand": "arithmetic_mean_in_declared_reference",
+        "lower": 108.34209119766317,
+        "nominalConfidence": 0.8,
+        "reason": null,
+        "state": "computed",
+        "upper": 136.67790880233684
+      },
+      "center": {
+        "reason": null,
+        "state": "computed",
+        "value": 122.51
+      },
+      "intersection": {
+        "inheritsCoverage": false,
+        "lower": 108.34209119766317,
+        "reason": null,
+        "state": "computed",
+        "upper": 136.67790880233684
+      },
+      "originalRelativeWidthPercent": {
+        "reason": null,
+        "state": "computed",
+        "value": 23.1293915636876
+      },
+      "profileBand": {
+        "lower": 104.1335,
+        "reason": null,
+        "state": "computed",
+        "upper": 140.88649999999998
+      },
+      "target": {
+        "conversion": "not_performed",
+        "correspondence": "declared_same_property",
+        "priceBasis": {
+          "baseLabel": "Área declarada DEMO",
+          "category": {
+            "baseKey": "area",
+            "baseUnit": "m2",
+            "currencyUnit": "BRL",
+            "kind": "unit"
+          },
+          "dependentKey": "price",
+          "label": "Preço observado DEMO",
+          "referenceBase": 10.0,
+          "source": "Base declarada no dicionário e nos dados do caso; comprovação documental específica não estabelecida por esta preparação.",
+          "unit": "BRL/m2"
+        },
+        "reason": "Matemática na referência declarada; passagem paradigma/avaliando e conversão exigem contrato/evidência próprios, sem inversão presumida.",
+        "reference": {
+          "designation": "DEMO imóvel fictício sem vistoria",
+          "id": "6d7743cd-c1c7-47e4-9535-ee6afb10c60b",
+          "justification": "DEMO: referência real explicitamente vinculada ao avaliando do caso, sem levantamento de imóvel real.",
+          "kind": "appraised_property",
+          "texts": {
+            "region": "DEMO_Centro",
+            "typology": "DEMO_urban_residential"
+          },
+          "values": {
+            "area": 10.0,
+            "location": 1.2
+          }
+        }
+      }
+    },
+    "intent": {
+      "intervalRequested": true,
+      "kind": "central",
+      "objective": "market_value"
+    },
+    "probabilityAssigned": false,
+    "reasons": [
+      "IC80 candidato sem qualificação efetiva do procedimento/fatores/fontes e trajetória; adoção pontual e intervalar bloqueadas.",
+      "Refs vazias não comprovam ausência de seleção; declaração/credencial/assinatura não conferem cobertura."
+    ],
+    "regime": "factor-central-evidence-only",
+    "scientificQualification": {
+      "reasons": [
+        "Rastreabilidade e campo declarado não comprovam qualificação científica da fonte, da família ou do caso."
+      ],
+      "status": "not_established"
+    },
+    "source": {
+      "appraisalId": "6059ecd1-f496-4dab-ad12-96f7791317e1",
+      "contract": {
+        "sha256": "6673790e59589fea74975645906c6687ef6bb02a925d4f713c7fe8c3602a44de",
+        "version": "1.0.0"
+      },
+      "executionId": "ce63f8a0-0418-4e20-9ede-d3eb98af1e4a",
+      "familyRef": {
+        "familyHash": "3089f4820c118b60007abac6087ef580cb86e2aaf4860e505b9ba2846eb3d52a",
+        "familyId": "student-mean-ic80-candidate",
+        "familyVersion": "1.0.0"
+      },
+      "inputHash": "4ce98fb8e764ef703d26e11fc9261b10e56d5dc63d28c4c823dd846853e101ac",
+      "resultHash": "58a048820e505c4aea615a8fd3fa4ca42625d5080982601a473f635b87dec009",
+      "revision": 3,
+      "snapshotHash": "4b6f3a043607ffa4b70a8b6490de5e79f3dbb6a25dc1d85f4b39ce7501cdfb7f",
+      "subjectId": "6d7743cd-c1c7-47e4-9535-ee6afb10c60b"
+    },
+    "state": "blocked",
+    "version": "1.0.0"
+  },
+  "document": {
+    "appraisalId": "6059ecd1-f496-4dab-ad12-96f7791317e1",
+    "artifact": {
+      "mediaType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "path": "sha256/9c996ca622c80a05d8278c1dc3f5fef9ddc733a931bac55b6099f888ec472245.docx",
+      "sha256": "9c996ca622c80a05d8278c1dc3f5fef9ddc733a931bac55b6099f888ec472245",
+      "sizeBytes": 184012
+    },
+    "assemblyHash": "5934faae35f6319cd8fdc10af93ea7edab6e9618651898d5621ddbb4e0ed9a54",
+    "commandHash": "6d86b3c17146b036613f4cd5d6aeb0eb53d36df0522f2b3444118eb27fb7e27c",
+    "createdAt": "2026-12-11T01:56:48.033689900+00:00",
+    "executionId": "ce63f8a0-0418-4e20-9ede-d3eb98af1e4a",
+    "id": "81a79439-cba1-4f12-be1b-6cb24cfe6ebf",
+    "idempotencyKey": "fixture",
+    "subjectId": "6d7743cd-c1c7-47e4-9535-ee6afb10c60b"
+  },
+  "readiness": {
+    "canApprove": false,
+    "canSubmit": false,
+    "checks": [
+      {
+        "key": "document_production",
+        "label": "Produção DOCX",
+        "reason": null,
+        "satisfied": true
+      },
+      {
+        "key": "current_source_head",
+        "label": "Revisão atual do caso",
+        "reason": null,
+        "satisfied": true
+      },
+      {
+        "key": "factor_family_qualification",
+        "label": "IC80, fatores, fontes e trajetória qualificados",
+        "reason": "IC80 candidato sem qualificação efetiva do procedimento/fatores/fontes e trajetória; adoção pontual e intervalar bloqueadas. Refs vazias não comprovam ausência de seleção; declaração/credencial/assinatura não conferem cobertura.",
+        "satisfied": false
+      },
+      {
+        "key": "foundation",
+        "label": "Fundamentação item a item",
+        "reason": "Tabelas3/4 exigem itens/evidências/revisão reais; nenhuma pendência recebe condição favorável ou grau final.",
+        "satisfied": false
+      },
+      {
+        "key": "precision",
+        "label": "Precisão própria qualificada",
+        "reason": "Largura original candidata não estabelece precisão qualificada; acima50 não enquadra, motivo não fabrica grau.",
+        "satisfied": false
+      },
+      {
+        "key": "point_adoption",
+        "label": "Adoção central pontual",
+        "reason": "IC80 candidato sem qualificação efetiva do procedimento/fatores/fontes e trajetória; adoção pontual e intervalar bloqueadas. Refs vazias não comprovam ausência de seleção; declaração/credencial/assinatura não conferem cobertura.",
+        "satisfied": false
+      },
+      {
+        "key": "interval_adoption",
+        "label": "Adoção central intervalar",
+        "reason": "IC80 candidato sem qualificação efetiva do procedimento/fatores/fontes e trajetória; adoção pontual e intervalar bloqueadas. Refs vazias não comprovam ausência de seleção; declaração/credencial/assinatura não conferem cobertura.",
+        "satisfied": false
+      },
+      {
+        "key": "professional_responsibility",
+        "label": "Responsabilidade técnica desta versão",
+        "reason": "Esta memória de evidências não possui conclusão profissional e responsabilidade vinculadas à versão. Declaração nominal não comprova habilitação.",
+        "satisfied": false
+      },
+      {
+        "key": "independent_review",
+        "label": "Revisão independente desta versão",
+        "reason": "Nenhum ato de revisão profissional independente concluiu esta memória de evidências.",
+        "satisfied": false
+      },
+      {
+        "key": "signatures",
+        "label": "Assinaturas desta versão",
+        "reason": "Assinaturas vinculadas a uma conclusão profissional não foram comprovadas; bytes de arquivo não conferem assinatura.",
+        "satisfied": false
+      }
+    ],
+    "publishable": false,
+    "regime": "factor-evidence-only",
+    "scope": {
+      "appraisalId": "6059ecd1-f496-4dab-ad12-96f7791317e1",
+      "assemblyHash": "5934faae35f6319cd8fdc10af93ea7edab6e9618651898d5621ddbb4e0ed9a54",
+      "contract": {
+        "sha256": "6673790e59589fea74975645906c6687ef6bb02a925d4f713c7fe8c3602a44de",
+        "version": "1.0.0"
+      },
+      "documentId": "81a79439-cba1-4f12-be1b-6cb24cfe6ebf",
+      "documentSha256": "9c996ca622c80a05d8278c1dc3f5fef9ddc733a931bac55b6099f888ec472245",
+      "familyRef": {
+        "familyHash": "3089f4820c118b60007abac6087ef580cb86e2aaf4860e505b9ba2846eb3d52a",
+        "familyId": "student-mean-ic80-candidate",
+        "familyVersion": "1.0.0"
+      },
+      "inputHash": "4ce98fb8e764ef703d26e11fc9261b10e56d5dc63d28c4c823dd846853e101ac",
+      "resultHash": "58a048820e505c4aea615a8fd3fa4ca42625d5080982601a473f635b87dec009",
+      "revision": 3,
+      "snapshotHash": "4b6f3a043607ffa4b70a8b6490de5e79f3dbb6a25dc1d85f4b39ce7501cdfb7f",
+      "sourceExecutionId": "ce63f8a0-0418-4e20-9ede-d3eb98af1e4a",
+      "subjectId": "6d7743cd-c1c7-47e4-9535-ee6afb10c60b"
+    },
+    "state": "blocked",
+    "version": "1.0.0"
+  }
+}

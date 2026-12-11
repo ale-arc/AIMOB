@@ -1,0 +1,124 @@
+{
+  "manifestVersion": "1",
+  "entries": {
+    "golden-cases:direct_comparative_factors@1.0.0": {
+      "kind": "golden-cases",
+      "path": "golden/direct_comparative_factors/1.0.0.json",
+      "documentHash": "a8537cd165ee3725864ba38933e5c9941c97f1fb034767188f4df3d408e90c38",
+      "supersedes": null,
+      "supersededBy": "golden-cases:direct_comparative_factors@1.1.0"
+    },
+    "golden-cases:direct_comparative_factors@1.1.0": {
+      "kind": "golden-cases",
+      "path": "golden/direct_comparative_factors/1.1.0.json",
+      "documentHash": "e75507a3ed8b6359bb7b68397d873d8c6c9037ec0f5c15ca4d3f6fc4d88949f1",
+      "supersedes": "golden-cases:direct_comparative_factors@1.0.0",
+      "supersededBy": null
+    },
+    "golden-cases:direct_comparative_linear@1.0.0": {
+      "kind": "golden-cases",
+      "path": "golden/direct_comparative_linear/1.0.0.json",
+      "documentHash": "61862beeb4109f08ae1f5f47de2f85f3fc7e720ff19022dbf4268867da3aff23",
+      "supersedes": null,
+      "supersededBy": "golden-cases:direct_comparative_linear@1.1.0"
+    },
+    "golden-cases:direct_comparative_linear@1.1.0": {
+      "kind": "golden-cases",
+      "path": "golden/direct_comparative_linear/1.1.0.json",
+      "documentHash": "ad3b9b578badb93471e152aec9ed72b2c8f3c07e27eec09f6095c69941e26440",
+      "supersedes": "golden-cases:direct_comparative_linear@1.0.0",
+      "supersededBy": null
+    },
+    "method-contract:direct_comparative_factors@1.0.0": {
+      "kind": "method-contract",
+      "path": "contracts/direct_comparative_factors/1.0.0.json",
+      "documentHash": "9781e70cf1934270a9f2023c72fa9b3630918dd54fa30cbf9b8c8f0966aea1ce",
+      "supersedes": null,
+      "supersededBy": "method-contract:direct_comparative_factors@1.1.0"
+    },
+    "method-contract:direct_comparative_factors@1.1.0": {
+      "kind": "method-contract",
+      "path": "contracts/direct_comparative_factors/1.1.0.json",
+      "documentHash": "e2779a143f9d6d1125e64998f35c911cf30eff54cb017304608172324c381e12",
+      "supersedes": "method-contract:direct_comparative_factors@1.0.0",
+      "supersededBy": null
+    },
+    "method-contract:direct_comparative_linear@1.0.0": {
+      "kind": "method-contract",
+      "path": "contracts/direct_comparative_linear/1.0.0.json",
+      "documentHash": "20a15fb2193fe3fc35f16f19613fe97ba4b2e6234d6bddf42c7ef08c84b873cf",
+      "supersedes": null,
+      "supersededBy": "method-contract:direct_comparative_linear@1.1.0"
+    },
+    "method-contract:direct_comparative_linear@1.1.0": {
+      "kind": "method-contract",
+      "path": "contracts/direct_comparative_linear/1.1.0.json",
+      "documentHash": "fabe14f80bd61dfb7f03ead6aa9c2f937671ba7ed638748be7d91a3d0d64abde",
+      "supersedes": "method-contract:direct_comparative_linear@1.0.0",
+      "supersededBy": null
+    },
+    "method-invariants:direct_comparative_factors@1.0.0": {
+      "kind": "method-invariants",
+      "path": "invariants/direct_comparative_factors/1.0.0.json",
+      "documentHash": "9121765b32aa8d131c826497b62aed2a582efe4bcc74ba0f60537933dcc7f5e4",
+      "supersedes": null,
+      "supersededBy": "method-invariants:direct_comparative_factors@1.1.0"
+    },
+    "method-invariants:direct_comparative_factors@1.1.0": {
+      "kind": "method-invariants",
+      "path": "invariants/direct_comparative_factors/1.1.0.json",
+      "documentHash": "a519375cdb966129ef559fcec73e2ddd8c92e64e3b6b7d133d823ea41ffe0da3",
+      "supersedes": "method-invariants:direct_comparative_factors@1.0.0",
+      "supersededBy": null
+    },
+    "method-invariants:direct_comparative_linear@1.0.0": {
+      "kind": "method-invariants",
+      "path": "invariants/direct_comparative_linear/1.0.0.json",
+      "documentHash": "c28c61f0689072397febebdfc62ffec5738c212ed4d5d8687609bfd48bf7fb47",
+      "supersedes": null,
+      "supersededBy": "method-invariants:direct_comparative_linear@1.1.0"
+    },
+    "method-invariants:direct_comparative_linear@1.1.0": {
+      "kind": "method-invariants",
+      "path": "invariants/direct_comparative_linear/1.1.0.json",
+      "documentHash": "fdf3cb75e8264cb9621beb07393ca751943e7a4b6d3834a3929abeb512cec607",
+      "supersedes": "method-invariants:direct_comparative_linear@1.0.0",
+      "supersededBy": null
+    },
+    "support-contract:multivariate_support@1.0.0": {
+      "kind": "support-contract",
+      "path": "contracts/multivariate_support/1.0.0.json",
+      "documentHash": "efe78e83507c988dda395a9342c4a7bbf9f335f003befbd633628753284dd1c5",
+      "supersedes": null,
+      "supersededBy": null
+    },
+    "support-screening-policy@1.0.0": {
+      "kind": "statistical-policy-extension",
+      "path": "policies/support-screening-policy/1.0.0.json",
+      "documentHash": "ef7f64424d3e46f18e63ad7c0c182c1d9570330a02cd0f8d872ea46adc437ec5",
+      "supersedes": null,
+      "supersededBy": null
+    },
+    "statistical-policy@1.0.0": {
+      "kind": "statistical-policy",
+      "path": "policies/statistical-policy/1.0.0.json",
+      "documentHash": "16c5bcb33a1ef28730a6870d24fd80cedef48c507156802a4946f25b57ab6622",
+      "supersedes": null,
+      "supersededBy": "statistical-policy@1.1.0"
+    },
+    "statistical-policy@1.1.0": {
+      "kind": "statistical-policy",
+      "path": "policies/statistical-policy/1.1.0.json",
+      "documentHash": "e2a809f67e325b46709cc7301b89189664ca7f561da3d09647b2f4c42dc68bd9",
+      "supersedes": "statistical-policy@1.0.0",
+      "supersededBy": "statistical-policy@1.2.0"
+    },
+    "statistical-policy@1.2.0": {
+      "kind": "statistical-policy",
+      "path": "policies/statistical-policy/1.2.0.json",
+      "documentHash": "6c87ea11df1c81553374d0794a2b3e17c6cc063c01810c5a62ee9b1b1f665c29",
+      "supersedes": "statistical-policy@1.1.0",
+      "supersededBy": null
+    }
+  }
+}

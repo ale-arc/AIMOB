@@ -1,0 +1,140 @@
+{
+  "methodCode": "direct_comparative_factors",
+  "contractVersion": "1.0.0",
+  "title": "Contrato de assurance do método comparativo direto com tratamento por fatores",
+  "createdAt": "2026-08-13T00:00:00.000Z",
+  "policyRef": {
+    "policyId": "statistical-policy",
+    "policyVersion": "1.0.0",
+    "policyHash": "16c5bcb33a1ef28730a6870d24fd80cedef48c507156802a4946f25b57ab6622"
+  },
+  "domainOfValidity": {
+    "typologies": [
+      "urban_residential",
+      "urban_commercial",
+      "urban_land"
+    ],
+    "scenarios": [
+      "direct_comparison_market"
+    ],
+    "forbiddenExtrapolations": [
+      "Uso de fator fora do campo de aplicação declarado pela sua fonte — características, tipologia, abrangência regional ou validade.",
+      "Uso do método para tipologia ou situação de mercado ausente do domínio declarado.",
+      "Composição de fatores calculados por metodologia científica própria, que constitui outro método, com contrato e evidência próprios."
+    ]
+  },
+  "inputsOutputs": {
+    "inputUnits": {
+      "observed_unit_price": "R$/m²",
+      "factor": "adimensional"
+    },
+    "allowedTransforms": [
+      "identity"
+    ],
+    "outputUnits": {
+      "homogenizedUnitPrice": "R$/m²",
+      "centralEstimate": "R$/m²"
+    },
+    "roundingDecimals": 2
+  },
+  "preconditions": [
+    {
+      "id": "elements-carry-unique-identities-and-positive-prices",
+      "statement": "Cada elemento da amostra tem identidade própria e preço unitário observado positivo e finito.",
+      "enforcedBy": "engine_request_validation"
+    },
+    {
+      "id": "every-factor-points-at-a-declared-source",
+      "statement": "Todo fator aplicado nomeia uma fonte declarada na requisição, e nenhum fator se repete dentro do mesmo elemento.",
+      "enforcedBy": "engine_request_validation"
+    },
+    {
+      "id": "every-source-declares-the-provenance-the-profile-requires",
+      "statement": "Cada fonte declara exatamente os campos de proveniência que o perfil exige da sua origem, e foi revista dentro do intervalo que ele fixa.",
+      "enforcedBy": "normative_profile_rule",
+      "profileRuleId": "factorTreatment"
+    },
+    {
+      "id": "every-factor-stays-inside-the-application-field-of-its-source",
+      "statement": "Característica, tipologia, abrangência regional e validade da fonte alcançam o avaliando na data de referência.",
+      "enforcedBy": "engine_request_validation"
+    },
+    {
+      "id": "an-offer-factor-away-from-neutral-is-justified",
+      "statement": "O fator oferta é declarado sem default e, quando difere de 1,00, carrega a justificativa que o sustenta.",
+      "enforcedBy": "engine_request_validation"
+    },
+    {
+      "id": "the-subject-is-a-real-property-or-a-declared-paradigm",
+      "statement": "O avaliando é identificado, ou a situação paradigma é declarada com justificativa — nunca por omissão.",
+      "enforcedBy": "engine_request_validation"
+    },
+    {
+      "id": "the-sanitation-criterion-is-chosen-explicitly",
+      "statement": "O critério de saneamento é declarado com exatamente os parâmetros que consome, sem default do motor.",
+      "enforcedBy": "engine_request_validation"
+    },
+    {
+      "id": "thresholds-come-from-the-verified-policy",
+      "statement": "O limite de ocorrência esperada do critério de Chauvenet provém da política estatística verificada por hash.",
+      "enforcedBy": "statistical_policy"
+    }
+  ],
+  "requiredDiagnostics": [
+    "factor_limits",
+    "offer_factor",
+    "sanitation"
+  ],
+  "conditionalDiagnostics": [
+    "numeric_availability"
+  ],
+  "failureScenarios": [
+    {
+      "id": "factor-outside-the-limit-the-profile-declares",
+      "statement": "Um fator declarado cai fora do intervalo de ajuste por fator que o perfil normativo declara.",
+      "detectedBy": "engine_diagnostic",
+      "checkId": "factor_limits"
+    },
+    {
+      "id": "sanitation-reaches-the-minimum-sample",
+      "statement": "A retirada um-a-um alcança o piso de três elementos e o saneamento para antes de esgotar o critério.",
+      "detectedBy": "engine_diagnostic",
+      "checkId": "sanitation"
+    },
+    {
+      "id": "neutral-offer-factor-left-to-professional-reading",
+      "statement": "O fator oferta neutro não dispensa considerar a superestimação do preço de oferta que o perfil exige.",
+      "detectedBy": "engine_diagnostic",
+      "checkId": "offer_factor"
+    },
+    {
+      "id": "sanitation-criterion-is-not-computable",
+      "statement": "A amostra ativa não possui dispersão e o critério de saneamento fica incomputável.",
+      "detectedBy": "engine_diagnostic",
+      "checkId": "numeric_availability"
+    }
+  ],
+  "goldenCasesRef": {
+    "ref": "golden/direct_comparative_factors/1.0.0.json",
+    "hash": "a8537cd165ee3725864ba38933e5c9941c97f1fb034767188f4df3d408e90c38",
+    "count": 5
+  },
+  "oracleOrInvariantsRef": {
+    "ref": "invariants/direct_comparative_factors/1.0.0.json",
+    "hash": "9121765b32aa8d131c826497b62aed2a582efe4bcc74ba0f60537933dcc7f5e4",
+    "invariants": [
+      "homogenized-price-follows-the-additive-form",
+      "adjustment-multiplier-is-one-plus-the-declared-departures",
+      "each-sanitation-round-retires-at-most-one-element",
+      "the-judged-candidate-is-the-farthest-from-the-mean",
+      "the-active-sample-is-the-declared-sample-minus-the-excluded",
+      "the-mean-interval-contains-the-central-estimate",
+      "the-treatment-is-deterministic"
+    ]
+  },
+  "tolerances": {
+    "relativeTolerance": 1e-09,
+    "absoluteTolerance": 1e-08
+  },
+  "contractHash": "9781e70cf1934270a9f2023c72fa9b3630918dd54fa30cbf9b8c8f0966aea1ce"
+}

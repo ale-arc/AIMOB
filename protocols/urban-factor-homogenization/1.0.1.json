@@ -1,0 +1,72 @@
+{
+  "protocolId": "urban-factor-homogenization",
+  "version": "1.0.1",
+  "producer": "2.1.1",
+  "canonicalization": "utf8-ordinal-json-v1",
+  "sourcesContract": {
+    "version": "1.0.0",
+    "sha256": "660bfee68ddad8bbd5ed7191cd0d5a419f4d36660e7dfa7db331e5960ff53bf2"
+  },
+  "normativeProfile": {
+    "profileId": "NBR14653-2",
+    "profileVersion": "2011.v5",
+    "profileHash": "9b5744046b6b39af46805c43a4ee0f9b696eee9d3eca56f6b74f9c9ad5d9c151",
+    "classification": "official",
+    "label": "ABNT NBR 14653-2:2011"
+  },
+  "rules": {
+    "formula": "Vobs * Foffer_individual * (1 + sum(Fij - 1))",
+    "composition": "additive_with_separate_offer",
+    "coefficientArithmetic": "rust_decimal-1.43.0; canonical shortest decimal of f64; exact checked addition/subtraction without rounding; max scale28/magnitude96bits",
+    "maximumCoefficientScale": 28,
+    "coefficientMantissaBits": 96,
+    "priceAndDispersionArithmetic": "finite f64; no intermediate price rounding; non-representable positive values unavailable",
+    "activeCohort": "exact ordered active IDs; isolated comparisons retain each individual offer; missing factor is counterfactual delta0 without invented SourceRef",
+    "sourceAdmission": "application.documented and known inputField only; documentary completeness never scientific qualification",
+    "pending": "unavailable with specific reasons; no fabricated price/zero/neutrality; an unavailable active never shrinks the cohort",
+    "preparationIntegrity": "unique canonical IDs; own assignment; resolved SourceRef; matching observed/base values and canonical sample hash; coherent reference/context; enabled attribute_units and text_keys frozen in F2 envelope",
+    "canonicalSampleProjection": "ordered elements: always id,values,excluded,justification,source; texts omitted when empty; collectedAt/dataNature omitted when null; observedValue/baseValue/assignment excluded from sample hash",
+    "dispersion": "sample variance divisor n-1; coefficientOfVariationPercent=100*s/mean; n<2 unavailable variance, representable mean may remain; constant data have actual variance0",
+    "exclusions": "description of current audited case state only; original all-recorded versus active, separate from homogenization; missing excluded price never silently omitted",
+    "b22": {
+      "referenceId": "NBR2-B.2.2",
+      "lower": "0.5",
+      "upper": "2",
+      "boundsInclusive": true,
+      "consequence": "alert_only_no_exclusion_no_block"
+    },
+    "adjustmentIntervals": {
+      "referenceId": "NBR2-9.2.2-T3",
+      "itemId": "4",
+      "multiplier": "additive_without_offer",
+      "boundsInclusive": true,
+      "III": {
+        "lower": "0.8",
+        "upper": "1.25"
+      },
+      "II": {
+        "lower": "0.5",
+        "upper": "2"
+      },
+      "I": {
+        "lower": "0.4",
+        "upper": "2.5"
+      },
+      "smallSample": {
+        "maximumCountExclusive": 5,
+        "lower": "0.8",
+        "upper": "1.25"
+      }
+    },
+    "numericalOracleTolerance": {
+      "priceAndDispersionAbsolute": 1e-9,
+      "priceAndDispersionRelative": 1e-12,
+      "dimensionlessAbsolute": 1e-12,
+      "dimensionlessRelative": 1e-12,
+      "decisions": "exact; no epsilon/tolerance changes alerts or interval membership"
+    },
+    "eligibility": "limited descriptive mathematics only; scientificQualification not_established; homogenization/precision/adoption eligible false",
+    "historical": "leaf1.0.0/producer2.1.0 keeps exact emitted behavior including descriptive excluded-zero limitation; current1.0.1/2.1.1 corrects that observation; absent Start option retains preparation2.0; Source660 unchanged",
+    "originalRecordedPriceAdmission": "strictly positive observed prices; excluded absent/zero/negative price makes originalAllRecorded unavailable without removing any ID; true isolated counterfactual zero remains representable"
+  }
+}

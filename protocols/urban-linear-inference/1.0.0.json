@@ -1,0 +1,14 @@
+{
+  "method": "direct_comparative_linear",
+  "version": "1.0.0",
+  "scope": "urban_linear_inference",
+  "qualification": "technical_contract_not_professional_approval",
+  "policy": "statistical-policy@1.2.0",
+  "inclusiveBoundaryResolution": "absolute_at_least admits equality within 64*EPSILON*max(abs(value),abs(limit)); no decimal rounding",
+  "selection": "unknown_or_pre_specified_or_same_sample_material_choice",
+  "serial": "single_unique_regular_sequence_without_lagged_dependent",
+  "serialSpacingTolerance": "abs(step_i-step_1) <= 64*EPSILON*max(abs(step_i),abs(step_1)); no absolute unit floor",
+  "serialAssumptions": "explicit_support_never_inferred_from_pretests",
+  "statisticalFamilies": "diagnostics_and_lognormal_intervals_have_separate_qualification",
+  "history": "absence_preserves_prior_producer_contract"
+}

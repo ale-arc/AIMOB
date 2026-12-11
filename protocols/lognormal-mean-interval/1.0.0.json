@@ -1,0 +1,21 @@
+{
+  "version": "1.0.0",
+  "family": "lognormal_mean_joint_conservative",
+  "target": "original_conditional_arithmetic_mean",
+  "nominalConfidence": 0.8,
+  "coverageLowerBound": 0.8,
+  "alphaEta": 0.1,
+  "alphaVariance": 0.1,
+  "marginalConfidence": 0.9,
+  "etaInterval": "eta_hat +/- Student_t(0.95,n-p)*sqrt(s2*v)",
+  "varianceInterval": "[(n-p)*s2/chi2(0.95,n-p),(n-p)*s2/chi2(0.05,n-p)]",
+  "image": "[exp(etaL+varL/2),exp(etaU+varU/2)]",
+  "log10": "eta_ln=eta_log10*ln(10); s2_ln=s2_log10*ln(10)^2",
+  "point": "exp(eta_hat+s2/2), plug-in, not guaranteed unbiased in finite samples",
+  "prediction": "valid inverse of individual transformed prediction interval; no mean correction",
+  "assumptions": ["normal independent homoscedastic errors", "appropriate full-rank fixed design", "model and transformation previously specified", "positive Y and residual degrees of freedom"],
+  "qualification": "mathematical candidate only; no professional or normative qualification record",
+  "adoption": "blocked until independent statistical qualification and exact normative applicability",
+  "arbitration": "asymmetric interval geometry unavailable",
+  "sources": ["https://github.com/ale-arc/AIMOB/issues/658#issuecomment-6003745556", "https://www.itl.nist.gov/div898/handbook/eda/section3/eda358.htm", "https://www.itl.nist.gov/div898/handbook/eda/section3/eda3666.htm", "https://www.itl.nist.gov/div898/handbook/eda/section3/eda3669.htm"]
+}

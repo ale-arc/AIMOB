@@ -1,0 +1,51 @@
+{
+  "title": "Fumaça E2E — Apartamento SQN 210",
+  "purpose": "Determinação de valor de mercado",
+  "objective": "Avaliação judicial de imóvel urbano",
+  "baseDate": "2026-11-21",
+  "dependent": {
+    "key": "unit_price",
+    "label": "Valor unitário",
+    "unit": "R$/m²",
+    "representation": "quantitative"
+  },
+  "variables": [
+    { "key": "area", "label": "Área privativa", "unit": "m²", "representation": "quantitative" }
+  ],
+  "subjects": [
+    {
+      "id": "7d3c8f0e-5a41-4c3b-9e2f-0a1b2c3d4e5f",
+      "designation": "Apartamento 302",
+      "values": { "area": 87.5 },
+      "dossier": {
+        "characterization": {
+          "address": "SQN 210 Bloco A Ap 302, Brasília/DF",
+          "registration": "Matrícula 12.345 — 2º Ofício",
+          "documentaryDescription": "Apartamento residencial de 87,50 m² privativos.",
+          "physicalDescription": "Três quartos, sala, cozinha, dois banheiros e vaga.",
+          "occupation": "Ocupado pelo proprietário"
+        },
+        "assumptions": "Presume-se regularidade dominial da matrícula.",
+        "limitations": "Vistoria visual sem ensaios destrutivos."
+      }
+    }
+  ],
+  "sample": [],
+  "independentVariables": ["area"],
+  "transformations": { "area": "identity" },
+  "dependentTransformation": "identity",
+  "confidenceLevel": 0.8,
+  "factors": null,
+  "methodJustification": "Mercado com dados homogêneos suficientes para inferência.",
+  "dependentCategory": "unit",
+  "baseVariable": "area",
+  "requester": {
+    "name": "Vara Cível de Exemplo",
+    "identification": "Processo 0000000-00.2026.0.00.0000",
+    "contact": "pericias@example.com"
+  },
+  "marketDiagnosis": {
+    "text": "Mercado residencial com liquidez regular e demanda estável na Asa Norte.",
+    "subjectIds": ["7d3c8f0e-5a41-4c3b-9e2f-0a1b2c3d4e5f"]
+  }
+}

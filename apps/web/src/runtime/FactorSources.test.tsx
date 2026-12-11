@@ -1,0 +1,334 @@
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type {
+  FactorPreparation,
+  FactorPreparationResult,
+  FactorSourceRecord,
+  RuntimeDocument,
+} from "@aimob/contracts";
+import { expect, it, vi } from "#test";
+import { createMemoryClient } from "../client";
+import { newDocument } from "./document";
+import { FactorPreparationEditor, FactorPreparationView } from "./FactorPreparation";
+import { FactorSourceLibrary } from "./FactorSources";
+
+const subjectId = "12345678-1234-4234-8234-123456789abc";
+const hash = "a".repeat(64);
+
+function document(paradigm = false): RuntimeDocument {
+  const base = newDocument();
+  return {
+    ...base,
+    variables: [
+      {
+        key: "area",
+        label: "Área",
+        unit: "m²",
+        representation: "quantitative",
+      },
+      { key: "region", label: "Região", unit: "", representation: "text" },
+      { key: "typology", label: "Tipologia", unit: "", representation: "text" },
+    ],
+    subjects: [
+      {
+        id: subjectId,
+        designation: "Avaliando DEMO",
+        values: { area: 10 },
+        ...(paradigm
+          ? {
+              dossier: {
+                characterization: {
+                  address: "Rua DEMO",
+                  registration: "Matrícula DEMO",
+                  documentaryDescription: "Documental",
+                  physicalDescription: "Física",
+                  occupation: "Desocupado",
+                },
+                paradigm: {
+                  kind: "hypothetical",
+                  justification: "Hipótese pedida pelo contratante.",
+                },
+                assumptions: "Pressupostos",
+                limitations: "Limitações",
+              },
+            }
+          : {}),
+      } as RuntimeDocument["subjects"][number],
+    ],
+    sample: [
+      {
+        id: "A",
+        values: { area: 10 },
+        excluded: false,
+        justification: "",
+        source: "DEMO",
+        dataNature: "offer",
+      },
+      {
+        id: "D",
+        values: { area: 10 },
+        excluded: true,
+        justification: "Excluído",
+        source: "DEMO",
+      },
+    ],
+  };
+}
+
+const source: FactorSourceRecord = {
+  id: "source-1",
+  scope: "organization",
+  appraisalId: null,
+  createdAt: "2026-10-06T00:00:00Z",
+  versions: [
+    {
+      sourceId: "source-1",
+      version: 2,
+      scope: "organization",
+      appraisalId: null,
+      document: {
+        title: "Estudo DEMO",
+        origin: "technical_entity",
+        authorEntity: "Entidade DEMO",
+        methodology: "M",
+        sampling: "S",
+        calculations: "C",
+        composition: "additive_with_separate_offer",
+        applicationField: {
+          characteristics: [
+            { key: "area", minimum: 0.5, maximum: 2, inputField: null },
+          ],
+          typologies: ["DEMO"],
+          regions: ["DEMO"],
+          validFrom: "2022-01-01",
+          validUntil: "2028-12-31",
+        },
+        ascertainedAt: "2022-01-01",
+        reviewedAt: "2024-01-01",
+        conditions: "Cond",
+        limitations: "Lim",
+        evidenceRefs: [],
+      },
+      evidenceSnapshots: [],
+      actorId: "local",
+      recordedAt: "2026-10-06T00:00:00Z",
+      hash,
+      application: { state: "documented", reasons: [] },
+      scientificQualification: { status: "not_established", reasons: [] },
+    },
+  ],
+  withdrawals: [],
+};
+
+function editor(doc: RuntimeDocument, sources: FactorSourceRecord[]) {
+  let current: FactorPreparation | undefined;
+  const onChange = vi.fn((next: FactorPreparation) => {
+    current = next;
+  });
+  const view = render(
+    <FactorPreparationEditor
+      document={doc}
+      sources={sources}
+      disabled={false}
+      onChange={onChange}
+      onRemove={() => {}}
+    />,
+  );
+  return { view, onChange, current: () => current };
+}
+
+it("prepara só elementos ativos, com oferta a justificar e nenhum fator presumido", () => {
+  const { current } = editor(document(), [source]);
+  fireEvent.click(
+    screen.getByRole("button", {
+      name: "Preparar fatores sobre a amostra auditada",
+    }),
+  );
+  expect(current()?.assignments).toEqual([
+    { elementId: "A", offer: { value: 1, justification: "" }, factors: [] },
+  ]);
+  expect(current()?.reference.kind).toBe("appraised_property");
+  expect(current()?.contextKeys).toEqual({
+    typologyKey: "region",
+    regionKey: "typology",
+  });
+});
+
+it("só oferece a situação paradigma quando declarada no dossiê", () => {
+  const preparation: FactorPreparation = {
+    subjectId,
+    reference: { kind: "appraised_property", justification: "" },
+    contextKeys: { typologyKey: "typology", regionKey: "region" },
+    assignments: [],
+  };
+  const undeclared = editor(
+    { ...document(), factorPreparation: preparation },
+    [],
+  );
+  const option = within(
+    screen.getByLabelText("Referência dos fatores"),
+  ).getByRole("option", {
+    name: "Situação paradigma declarada no dossiê",
+  }) as HTMLOptionElement;
+  expect(option.disabled).toBe(true);
+  undeclared.view.unmount();
+  editor({ ...document(true), factorPreparation: preparation }, []);
+  const declared = within(
+    screen.getByLabelText("Referência dos fatores"),
+  ).getByRole("option", {
+    name: "Situação paradigma declarada no dossiê",
+  }) as HTMLOptionElement;
+  expect(declared.disabled).toBe(false);
+});
+
+it("cita a versão aberta da fonte por versão e hash, e não oferece fonte retirada", () => {
+  const preparation: FactorPreparation = {
+    subjectId,
+    reference: { kind: "appraised_property", justification: "" },
+    contextKeys: { typologyKey: "typology", regionKey: "region" },
+    assignments: [
+      {
+        elementId: "A",
+        offer: { value: 1, justification: "Oferta" },
+        factors: [],
+      },
+    ],
+  };
+  const { current, view } = editor(
+    { ...document(), factorPreparation: preparation },
+    [source],
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Adicionar fator" }));
+  expect(current()?.assignments[0]?.factors[0]).toEqual({
+    characteristicKey: "area",
+    value: 1,
+    sourceRef: { sourceId: "source-1", version: 2, hash },
+  });
+  view.unmount();
+  const withdrawn = {
+    ...source,
+    withdrawals: [
+      {
+        id: "w",
+        sourceId: "source-1",
+        justification: "Superada",
+        actorId: "local",
+        recordedAt: "",
+        hash,
+      },
+    ],
+  };
+  editor({ ...document(), factorPreparation: preparation }, [withdrawn]);
+  expect(
+    (
+      screen.getByRole("button", {
+        name: "Adicionar fator",
+      }) as HTMLButtonElement
+    ).disabled,
+  ).toBe(true);
+});
+
+it("publica e retira fonte da biblioteca sem apagar a versão", async () => {
+  const client = createMemoryClient();
+  render(
+    <QueryClientProvider
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
+    >
+      <FactorSourceLibrary
+        client={client}
+        appraisalId="case-1"
+        evidence={[]}
+        disabled={false}
+      />
+    </QueryClientProvider>,
+  );
+  await screen.findByText("Nenhuma fonte publicada.");
+  fireEvent.click(
+    screen.getByRole("button", { name: "Nova fonte da biblioteca" }),
+  );
+  fireEvent.change(screen.getByLabelText("Título"), {
+    target: { value: "Estudo de oferta" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Publicar versão 1" }));
+  await screen.findByText("Estudo de oferta");
+  fireEvent.change(
+    screen.getByLabelText("Justificativa da retirada de Estudo de oferta"),
+    {
+      target: { value: "Superada por pesquisa nova" },
+    },
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Retirar" }));
+  await screen.findByText("Retirada de novo uso");
+  const [record] = await client.listFactorSources();
+  await waitFor(() => expect(record?.versions).toHaveLength(1));
+});
+
+it("mostra a preparação congelada sem estimativa adotável", () => {
+  const result = {
+    sources_contract: { version: "1.0.0", sha256: hash },
+    engine_version: "2.0.0",
+    input_hash: hash,
+    subject_property_id: subjectId,
+    classification: "source_preparation",
+    preparation: {
+      subjectId,
+      referenceDate: "2026-10-06",
+      canonicalSampleHash: hash,
+      reference: {
+        kind: "appraised_property",
+        id: subjectId,
+        designation: "Avaliando DEMO",
+        justification: "J",
+      },
+      contextKeys: { typologyKey: "typology", regionKey: "region" },
+      priceBasis: {
+        dependentKey: "price",
+        label: "Preço",
+        unit: "R$/m²",
+        baseLabel: "Área",
+        referenceBase: 10,
+        source: "amostra",
+        category: {
+          kind: "unit",
+          baseKey: "area",
+          currencyUnit: "R$",
+          baseUnit: "m²",
+        },
+      },
+      elements: [
+        {
+          id: "A",
+          observedValue: 100,
+          dataNature: "offer",
+          collectedAt: "2026-10-01",
+          source: "DEMO",
+          excluded: false,
+          justification: "",
+          baseValue: 10,
+          assignment: null,
+        },
+      ],
+      sourceVersions: source.versions,
+    },
+    scientificQualification: { status: "not_established", reasons: [] },
+    eligibility: {
+      homogenization: false,
+      precision: false,
+      adoption: false,
+      reasons: ["A preparação não produz estimativa adotável."],
+    },
+  } as FactorPreparationResult;
+  render(<FactorPreparationView result={result} />);
+  expect(screen.getByText(/Estudo DEMO · v2/)).toBeTruthy();
+  expect(screen.getByRole("note").textContent).toContain(
+    "não produz estimativa adotável",
+  );
+});

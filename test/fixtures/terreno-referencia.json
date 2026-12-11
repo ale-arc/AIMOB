@@ -1,0 +1,552 @@
+{
+  "description": "Modelo de referência de terreno urbano com 34 dados e regressão linear. Os valores em 'reference' são o oráculo de paridade numérica, não claim de conformidade.",
+  "document": {
+    "title": "Exemplo — terreno urbano",
+    "purpose": "Determinação de valor de mercado",
+    "objective": "Avaliação de terreno urbano",
+    "dependent": {
+      "key": "valor_total",
+      "label": "Valor total",
+      "unit": "R$",
+      "representation": "quantitative"
+    },
+    "variables": [
+      {
+        "key": "area_terreno",
+        "label": "Área Terreno",
+        "unit": "m²",
+        "representation": "quantitative"
+      },
+      {
+        "key": "vocacao",
+        "label": "Vocação",
+        "unit": "código",
+        "representation": "allocated_code"
+      },
+      {
+        "key": "benfeitorias",
+        "label": "Benfeitorias",
+        "unit": "quantidade",
+        "representation": "quantitative"
+      },
+      {
+        "key": "localizacao",
+        "label": "Localização",
+        "unit": "código",
+        "representation": "allocated_code"
+      }
+    ],
+    "subjects": [
+      {
+        "designation": "Terreno avaliando",
+        "values": {
+          "area_terreno": 471.79,
+          "vocacao": 2,
+          "benfeitorias": 2,
+          "localizacao": 2
+        }
+      }
+    ],
+    "sample": [
+      {
+        "id": "T-01",
+        "values": {
+          "area_terreno": 560.0,
+          "vocacao": 2,
+          "benfeitorias": 0,
+          "localizacao": 3,
+          "valor_total": 3200000
+        },
+        "excluded": false,
+        "justification": "",
+        "source": "Amostra de referência, elemento 01"
+      },
+      {
+        "id": "T-02",
+        "values": {
+          "area_terreno": 345.0,
+          "vocacao": 3,
+          "benfeitorias": 0,
+          "localizacao": 2,
+          "valor_total": 1760000
+        },
+        "excluded": false,
+        "justification": "",
+        "source": "Amostra de referência, elemento 02"
+      },
+      {
+        "id": "T-03",
+        "values": {
+          "area_terreno": 504.0,
+          "vocacao": 2,
+          "benfeitorias": 0,
+          "localizacao": 3,
+          "valor_total": 4000000
+        },
+        "excluded": false,
+        "justification": "",
+        "source": "Amostra de referência, elemento 03"
+      },
+      {
+        "id": "T-04",
+        "values": {
+          "area_terreno": 550.0,
+          "vocacao": 2,
+          "benfeitorias": 2,
+          "localizacao": 1,
+          "valor_total": 3195000
+        },
+        "excluded": false,
+        "justification": "",
+        "source": "Amostra de referência, elemento 04"
+      },
+      {
+        "id": "T-05",
+        "values": {
+          "area_terreno": 609.0,
+          "vocacao": 2,
+          "benfeitorias": 2,
+          "localizacao": 2,
+          "valor_total": 3600000
+        },
+        "excluded": false,
+        "justification": "",
+        "source": "Amostra de referência, elemento 05"
+      },
+      {
+        "id": "T-06",
+        "values": {
+          "area_terreno": 1044.33,
+          "vocacao": 2,
+          "benfeitorias": 0,
+          "localizacao": 3,
+          "valor_total": 5500000
+        },
+        "excluded": false,
+        "justification": "",
+        "source": "Amostra de referência, elemento 06"
+      },
+      {
+        "id": "T-07",
+        "values": {
+          "area_terreno": 1170.0,
+          "vocacao": 1,
+          "benfeitorias": 0,
+          "localizacao": 1,
+          "valor_total": 5300000
+        },
+        "excluded": false,
+        "justification": "",
+        "source": "Amostra de referência, elemento 07"
+      },
+      {
+        "id": "T-08",
+        "values": {
+          "area_terreno": 467.74,
+          "vocacao": 2,
+          "benfeitorias": 1,
+          "localizacao": 2,
+          "valor_total": 2300000
+        },
+        "excluded": false,
+        "justification": "",
+        "source": "Amostra de referência, elemento 08"
+      },
+      {
+        "id": "T-09",
+        "values": {
+          "area_terreno": 780.0,
+          "vocacao": 1,
+          "benfeitorias": 2,
+          "localizacao": 2,
+          "valor_total": 3962800
+        },
+        "excluded": false,
+        "justification": "",
+        "source": "Amostra de referência, elemento 09"
+      },
+      {
+        "id": "T-10",
+        "values": {
+          "area_terreno": 387.0,
+          "vocacao": 2,
+          "benfeitorias": 1,
+          "localizacao": 3,
+          "valor_total": 2875000
+        },
+        "excluded": false,
+        "justification": "",
+        "source": "Amostra de referência, elemento 10"
+      },
+      {
+        "id": "T-11",
+        "values": {
+          "area_terreno": 495.0,
+          "vocacao": 1,
+          "benfeitorias": 0,
+          "localizacao": 2,
+          "valor_total": 1600000
+        },
+        "excluded": false,
+        "justification": "",
+        "source": "Amostra de referência, elemento 11"
+      },
+      {
+        "id": "T-12",
+        "values": {
+          "area_terreno": 318.0,
+          "vocacao": 3,
+          "benfeitorias": 1,
+          "localizacao": 3,
+          "valor_total": 2500000
+        },
+        "excluded": false,
+        "justification": "",
+        "source": "Amostra de referência, elemento 12"
+      },
+      {
+        "id": "T-13",
+        "values": {
+          "area_terreno": 300.0,
+          "vocacao": 1,
+          "benfeitorias": 0,
+          "localizacao": 4,
+          "valor_total": 3100000
+        },
+        "excluded": false,
+        "justification": "",
+        "source": "Amostra de referência, elemento 13"
+      },
+      {
+        "id": "T-14",
+        "values": {
+          "area_terreno": 300.0,
+          "vocacao": 1,
+          "benfeitorias": 1,
+          "localizacao": 1,
+          "valor_total": 990000
+        },
+        "excluded": false,
+        "justification": "",
+        "source": "Amostra de referência, elemento 14"
+      },
+      {
+        "id": "T-15",
+        "values": {
+          "area_terreno": 459.0,
+          "vocacao": 1,
+          "benfeitorias": 0,
+          "localizacao": 2,
+          "valor_total": 2350000
+        },
+        "excluded": false,
+        "justification": "",
+        "source": "Amostra de referência, elemento 15"
+      },
+      {
+        "id": "T-16",
+        "values": {
+          "area_terreno": 600.0,
+          "vocacao": 2,
+          "benfeitorias": 1,
+          "localizacao": 4,
+          "valor_total": 6000000
+        },
+        "excluded": false,
+        "justification": "",
+        "source": "Amostra de referência, elemento 16"
+      },
+      {
+        "id": "T-17",
+        "values": {
+          "area_terreno": 648.0,
+          "vocacao": 2,
+          "benfeitorias": 0,
+          "localizacao": 3,
+          "valor_total": 6000000
+        },
+        "excluded": false,
+        "justification": "",
+        "source": "Amostra de referência, elemento 17"
+      },
+      {
+        "id": "T-18",
+        "values": {
+          "area_terreno": 600.0,
+          "vocacao": 3,
+          "benfeitorias": 0,
+          "localizacao": 4,
+          "valor_total": 6000000
+        },
+        "excluded": false,
+        "justification": "",
+        "source": "Amostra de referência, elemento 18"
+      },
+      {
+        "id": "T-19",
+        "values": {
+          "area_terreno": 551.0,
+          "vocacao": 3,
+          "benfeitorias": 1,
+          "localizacao": 3,
+          "valor_total": 5500000
+        },
+        "excluded": false,
+        "justification": "",
+        "source": "Amostra de referência, elemento 19"
+      },
+      {
+        "id": "T-20",
+        "values": {
+          "area_terreno": 600.0,
+          "vocacao": 2,
+          "benfeitorias": 1,
+          "localizacao": 3,
+          "valor_total": 4500000
+        },
+        "excluded": false,
+        "justification": "",
+        "source": "Amostra de referência, elemento 20"
+      },
+      {
+        "id": "T-21",
+        "values": {
+          "area_terreno": 600.0,
+          "vocacao": 2,
+          "benfeitorias": 0,
+          "localizacao": 2,
+          "valor_total": 4500000
+        },
+        "excluded": false,
+        "justification": "",
+        "source": "Amostra de referência, elemento 21"
+      },
+      {
+        "id": "T-22",
+        "values": {
+          "area_terreno": 558.0,
+          "vocacao": 2,
+          "benfeitorias": 0,
+          "localizacao": 3,
+          "valor_total": 3900000
+        },
+        "excluded": false,
+        "justification": "",
+        "source": "Amostra de referência, elemento 22"
+      },
+      {
+        "id": "T-23",
+        "values": {
+          "area_terreno": 504.0,
+          "vocacao": 2,
+          "benfeitorias": 2,
+          "localizacao": 4,
+          "valor_total": 5500000
+        },
+        "excluded": false,
+        "justification": "",
+        "source": "Amostra de referência, elemento 23"
+      },
+      {
+        "id": "T-24",
+        "values": {
+          "area_terreno": 644.0,
+          "vocacao": 2,
+          "benfeitorias": 0,
+          "localizacao": 3,
+          "valor_total": 4508000
+        },
+        "excluded": false,
+        "justification": "",
+        "source": "Amostra de referência, elemento 24"
+      },
+      {
+        "id": "T-25",
+        "values": {
+          "area_terreno": 343.0,
+          "vocacao": 2,
+          "benfeitorias": 2,
+          "localizacao": 3,
+          "valor_total": 3595000
+        },
+        "excluded": false,
+        "justification": "",
+        "source": "Amostra de referência, elemento 25"
+      },
+      {
+        "id": "T-26",
+        "values": {
+          "area_terreno": 337.0,
+          "vocacao": 1,
+          "benfeitorias": 2,
+          "localizacao": 1,
+          "valor_total": 1200000
+        },
+        "excluded": false,
+        "justification": "",
+        "source": "Amostra de referência, elemento 26"
+      },
+      {
+        "id": "T-27",
+        "values": {
+          "area_terreno": 600.0,
+          "vocacao": 2,
+          "benfeitorias": 2,
+          "localizacao": 2,
+          "valor_total": 3900000
+        },
+        "excluded": false,
+        "justification": "",
+        "source": "Amostra de referência, elemento 27"
+      },
+      {
+        "id": "T-28",
+        "values": {
+          "area_terreno": 550.0,
+          "vocacao": 2,
+          "benfeitorias": 1,
+          "localizacao": 1,
+          "valor_total": 2400000
+        },
+        "excluded": false,
+        "justification": "",
+        "source": "Amostra de referência, elemento 28"
+      },
+      {
+        "id": "T-29",
+        "values": {
+          "area_terreno": 200.0,
+          "vocacao": 1,
+          "benfeitorias": 2,
+          "localizacao": 4,
+          "valor_total": 2000000
+        },
+        "excluded": false,
+        "justification": "",
+        "source": "Amostra de referência, elemento 29"
+      },
+      {
+        "id": "T-30",
+        "values": {
+          "area_terreno": 300.0,
+          "vocacao": 3,
+          "benfeitorias": 0,
+          "localizacao": 4,
+          "valor_total": 3100000
+        },
+        "excluded": false,
+        "justification": "",
+        "source": "Amostra de referência, elemento 30"
+      },
+      {
+        "id": "T-31",
+        "values": {
+          "area_terreno": 480.0,
+          "vocacao": 1,
+          "benfeitorias": 0,
+          "localizacao": 1,
+          "valor_total": 1200000
+        },
+        "excluded": false,
+        "justification": "",
+        "source": "Amostra de referência, elemento 31"
+      },
+      {
+        "id": "T-32",
+        "values": {
+          "area_terreno": 3031.0,
+          "vocacao": 1,
+          "benfeitorias": 1,
+          "localizacao": 1,
+          "valor_total": 9490000
+        },
+        "excluded": false,
+        "justification": "",
+        "source": "Amostra de referência, elemento 32"
+      },
+      {
+        "id": "T-33",
+        "values": {
+          "area_terreno": 480.0,
+          "vocacao": 3,
+          "benfeitorias": 1,
+          "localizacao": 4,
+          "valor_total": 7000000
+        },
+        "excluded": false,
+        "justification": "",
+        "source": "Amostra de referência, elemento 33"
+      },
+      {
+        "id": "T-34",
+        "values": {
+          "area_terreno": 484.0,
+          "vocacao": 2,
+          "benfeitorias": 2,
+          "localizacao": 1,
+          "valor_total": 2250000
+        },
+        "excluded": false,
+        "justification": "",
+        "source": "Amostra de referência, elemento 34"
+      }
+    ],
+    "independentVariables": [
+      "area_terreno",
+      "vocacao",
+      "benfeitorias",
+      "localizacao"
+    ],
+    "transformations": {
+      "area_terreno": "log",
+      "vocacao": "inverse",
+      "benfeitorias": "identity",
+      "localizacao": "square"
+    },
+    "dependentTransformation": "sqrt",
+    "confidenceLevel": 0.8,
+    "factors": null
+  },
+  "reference": {
+    "observations": 34,
+    "degreesOfFreedom": 29,
+    "coefficients": {
+      "intercept": -4187.974468,
+      "area_terreno": 929.558896,
+      "vocacao": -326.037683,
+      "benfeitorias": 72.397396,
+      "localizacao": 54.458797
+    },
+    "tStatistics": {
+      "intercept": -10.06,
+      "area_terreno": 15.2,
+      "vocacao": -2.9,
+      "benfeitorias": 2.18,
+      "localizacao": 9.53
+    },
+    "correlation": 0.9532,
+    "determination": 0.9086,
+    "adjustedDetermination": 0.896,
+    "fStatistic": 72.06,
+    "residualStandardError": 155.16,
+    "durbinWatsonOrderedByAreaTerreno": 2.56,
+    "projection": {
+      "estimator": "moda (ŷ² na escala original)",
+      "total": 3008481.9,
+      "unit": 6376.74,
+      "confidence80": [
+        2776802.51,
+        3249442.93
+      ],
+      "prediction80": [
+        2310131.48,
+        3798926.57
+      ],
+      "arbitration": [
+        2557209.62,
+        3459754.19
+      ],
+      "precisionGrade": "III"
+    }
+  }
+}

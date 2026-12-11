@@ -1,0 +1,605 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aimob.app/protocols/method-execution/1.0.0/methods/direct_comparative_factors/result.schema.json",
+  "title": "DirectComparativeFactorsResult",
+  "description": "Especificação canônica neutra do resultado da execução do método comparativo direto com tratamento por fatores (ADR 0022).",
+  "type": "object",
+  "properties": {
+    "input_hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "elements": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ElementHomogenization"
+      }
+    },
+    "characterization": {
+      "$ref": "#/$defs/SubjectCharacterization"
+    },
+    "sanitation": {
+      "$ref": "#/$defs/SanitationTrail"
+    },
+    "diagnostics": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/Diagnostic"
+      }
+    },
+    "active_element_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "central_estimate": {
+      "type": "number"
+    },
+    "standard_deviation": {
+      "type": "number"
+    },
+    "mean_confidence_interval": {
+      "$ref": "#/$defs/Interval"
+    },
+    "confidence_level": {
+      "type": "number"
+    },
+    "compliance": {
+      "$ref": "#/$defs/FactorTreatmentCompliance"
+    }
+  },
+  "required": [
+    "input_hash",
+    "elements",
+    "characterization",
+    "sanitation",
+    "diagnostics",
+    "active_element_ids",
+    "central_estimate",
+    "standard_deviation",
+    "mean_confidence_interval",
+    "confidence_level",
+    "compliance"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "NormativeGrade": {
+      "type": "string",
+      "enum": ["III", "II", "I"]
+    },
+    "Interval": {
+      "type": "object",
+      "properties": {
+        "low": {
+          "type": "number"
+        },
+        "high": {
+          "type": "number"
+        }
+      },
+      "required": ["low", "high"],
+      "additionalProperties": false
+    },
+    "FactorContribution": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "value": {
+          "type": "number"
+        },
+        "contribution": {
+          "type": "number"
+        },
+        "source_id": {
+          "type": "string"
+        }
+      },
+      "required": ["name", "value", "contribution", "source_id"],
+      "additionalProperties": false
+    },
+    "ElementHomogenization": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "observed_unit_price": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "contributions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FactorContribution"
+          }
+        },
+        "contribution_sum": {
+          "type": "number"
+        },
+        "adjustment_multiplier": {
+          "type": "number"
+        },
+        "offer_factor": {
+          "type": "number"
+        },
+        "homogenized_unit_price": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "observed_unit_price",
+        "contributions",
+        "contribution_sum",
+        "adjustment_multiplier",
+        "offer_factor",
+        "homogenized_unit_price"
+      ],
+      "additionalProperties": false
+    },
+    "SubjectCharacterization": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": ["appraised_property", "paradigm_situation"]
+        },
+        "table3_item_id": {
+          "type": "string"
+        },
+        "foundation_grade_ceiling": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NormativeGrade"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": ["kind", "table3_item_id", "foundation_grade_ceiling", "reason"],
+      "additionalProperties": false
+    },
+    "SanitationRound": {
+      "type": "object",
+      "properties": {
+        "round": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "active_element_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "mean": {
+          "type": "number"
+        },
+        "standard_deviation": {
+          "type": "number"
+        },
+        "candidate_element_id": {
+          "type": "string"
+        },
+        "candidate_deviation": {
+          "type": "number"
+        },
+        "statistic": {
+          "type": ["number", "null"]
+        },
+        "threshold": {
+          "type": ["number", "null"]
+        },
+        "decision": {
+          "type": "string",
+          "enum": ["removed", "retained"]
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "round",
+        "active_element_ids",
+        "mean",
+        "standard_deviation",
+        "candidate_element_id",
+        "candidate_deviation",
+        "statistic",
+        "threshold",
+        "decision",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "SanitationTrail": {
+      "type": "object",
+      "properties": {
+        "criterion": {
+          "type": "string",
+          "enum": ["mean_confidence_interval", "chauvenet"]
+        },
+        "confidence_level": {
+          "type": ["number", "null"]
+        },
+        "rounds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SanitationRound"
+          }
+        },
+        "excluded_element_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "stopped_by": {
+          "type": "string",
+          "enum": [
+            "criterion_retained_the_candidate",
+            "minimum_sample_reached",
+            "criterion_unavailable"
+          ]
+        }
+      },
+      "required": [
+        "criterion",
+        "confidence_level",
+        "rounds",
+        "excluded_element_ids",
+        "stopped_by"
+      ],
+      "additionalProperties": false
+    },
+    "Diagnostic": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "statistic": {
+          "type": ["number", "null"]
+        },
+        "p_value": {
+          "type": ["number", "null"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["met", "warning", "blocked", "manual"]
+        },
+        "execution_status": {
+          "type": "string",
+          "enum": ["completed", "skipped", "unavailable"]
+        },
+        "message": {
+          "type": "string"
+        },
+        "details": {
+          "type": "object"
+        }
+      },
+      "required": ["name", "status", "execution_status", "message"],
+      "additionalProperties": false
+    },
+    "NormativeProfileRef": {
+      "type": "object",
+      "properties": {
+        "profileId": {
+          "type": "string"
+        },
+        "profileVersion": {
+          "type": "string"
+        },
+        "profileHash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "classification": {
+          "type": "string",
+          "enum": ["official", "custom"]
+        },
+        "edition": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "profileId",
+        "profileVersion",
+        "profileHash",
+        "classification",
+        "edition",
+        "label"
+      ],
+      "additionalProperties": false
+    },
+    "FactorSetElementFraming": {
+      "type": "object",
+      "properties": {
+        "element_id": {
+          "type": "string"
+        },
+        "adjustment_multiplier": {
+          "type": "number"
+        },
+        "grade": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NormativeGrade"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": ["element_id", "adjustment_multiplier", "grade"],
+      "additionalProperties": false
+    },
+    "FactorSetFraming": {
+      "type": "object",
+      "properties": {
+        "grade": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NormativeGrade"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "interval_source": {
+          "type": "string",
+          "enum": ["grade_intervals", "small_sample_override"]
+        },
+        "interval": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Interval"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "elements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FactorSetElementFraming"
+          }
+        },
+        "outside_element_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "grade",
+        "interval_source",
+        "interval",
+        "elements",
+        "outside_element_ids"
+      ],
+      "additionalProperties": false
+    },
+    "FoundationFraming": {
+      "type": "object",
+      "properties": {
+        "candidate_grade": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NormativeGrade"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "points": {
+          "type": ["integer", "null"]
+        },
+        "is_final": {
+          "type": "boolean",
+          "const": false
+        },
+        "missing_professional_items": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "pending_additional_requirements": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "candidate_grade",
+        "points",
+        "is_final",
+        "missing_professional_items",
+        "pending_additional_requirements"
+      ],
+      "additionalProperties": false
+    },
+    "NormativeCheck": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "reference": {
+          "type": "string"
+        },
+        "reference_id": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["met", "warning", "blocked", "manual"]
+        },
+        "impact": {
+          "type": "string",
+          "enum": ["foundation", "precision", "report", "none"]
+        },
+        "message": {
+          "type": "string"
+        },
+        "group": {
+          "type": "string",
+          "enum": [
+            "annex_a2",
+            "annex_a10",
+            "table1",
+            "table2",
+            "table3",
+            "table4",
+            "table5",
+            "professional"
+          ]
+        },
+        "item_id": {
+          "type": ["string", "null"]
+        },
+        "candidate_grade": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NormativeGrade"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "reference",
+        "reference_id",
+        "status",
+        "impact",
+        "message",
+        "group"
+      ],
+      "additionalProperties": false
+    },
+    "FactorTreatmentCompliance": {
+      "type": "object",
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/NormativeProfileRef"
+        },
+        "automatic_foundation_ceiling": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NormativeGrade"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "factor_set": {
+          "$ref": "#/$defs/FactorSetFraming"
+        },
+        "precision_grade": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NormativeGrade"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "precision_state": {
+          "type": ["string", "null"],
+          "enum": ["classified", "not_classifiable", null]
+        },
+        "precision_unclassified_reason": {
+          "type": ["string", "null"]
+        },
+        "interval_relative_width": {
+          "type": ["number", "null"]
+        },
+        "arbitration_interval": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Interval"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "admissible_value_interval": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Interval"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "unavailable_reasons": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "foundation_framing": {
+          "$ref": "#/$defs/FoundationFraming"
+        },
+        "is_final": {
+          "type": "boolean",
+          "const": false
+        },
+        "normative_warning": {
+          "type": "string"
+        },
+        "checks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NormativeCheck"
+          }
+        }
+      },
+      "required": [
+        "profile",
+        "automatic_foundation_ceiling",
+        "factor_set",
+        "precision_grade",
+        "interval_relative_width",
+        "arbitration_interval",
+        "admissible_value_interval",
+        "unavailable_reasons",
+        "foundation_framing",
+        "is_final",
+        "normative_warning",
+        "checks"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

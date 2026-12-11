@@ -1,0 +1,1245 @@
+{
+  "methodCode": "direct_comparative_factors",
+  "casesVersion": "1.1.0",
+  "title": "Casos dourados do método comparativo direto com tratamento por fatores",
+  "provenance": "Cada caso declara sua própria fórmula fechada, avaliada em aritmética exata. A proveniência de cada valor esperado é matematicamente independente do motor que ele verifica: nenhum foi obtido executando aimob_analytics. Os casos do dossiê declaram o enquadramento que as Tabelas 3, 4 e 5 sustentam sobre a amostra ativa, apurado à mão a partir do texto das tabelas. Casos realistas ponta a ponta pertencem a uma versão futura do contrato.",
+  "cases": [
+    {
+      "id": "additive-composition-closed-form",
+      "kind": "closed_form",
+      "title": "Homogeneização pela forma aditiva, com o fator oferta multiplicando à parte",
+      "provenance": "Vhom = Vobs × Foferta × [1 + Σ(Fi−1)], avaliada em frações exatas: 5000 × 0,90 × (1 + 0,05 − 0,02) = 4635; 5200 × 0,90 × (1 − 0,03) = 4539,60; 5100 × 0,90 × (1 + 0,02) = 4681,80. A composição multiplicativa daria 4630,50 no primeiro elemento, e é justamente essa diferença que o caso fixa.",
+      "request": {
+        "subject": {
+          "kind": "appraised_property",
+          "identifier": "AV-1",
+          "typology": "urban_residential",
+          "region": "Centro"
+        },
+        "reference_date": "2026-08-13",
+        "sources": [
+          {
+            "id": "SRC-1",
+            "origin": "technical_entity",
+            "attributes": {
+              "entity": "Entidade técnica regional",
+              "criteria": "Tabela de fatores por característica, apurada em pesquisa própria",
+              "region": "Centro e adjacências",
+              "validity": "Vigente até 31/01/2027"
+            },
+            "reviewed_at": "2024-06-30",
+            "application_field": {
+              "characteristics": [
+                "location",
+                "condition"
+              ],
+              "typology": "urban_residential",
+              "region": "Centro",
+              "valid_until": "2027-01-31"
+            }
+          }
+        ],
+        "elements": [
+          {
+            "id": "EL-1",
+            "observed_unit_price": 5000.0,
+            "factors": [
+              {
+                "name": "location",
+                "value": 1.05,
+                "source_id": "SRC-1"
+              },
+              {
+                "name": "condition",
+                "value": 0.98,
+                "source_id": "SRC-1"
+              }
+            ]
+          },
+          {
+            "id": "EL-2",
+            "observed_unit_price": 5200.0,
+            "factors": [
+              {
+                "name": "location",
+                "value": 1.0,
+                "source_id": "SRC-1"
+              },
+              {
+                "name": "condition",
+                "value": 0.97,
+                "source_id": "SRC-1"
+              }
+            ]
+          },
+          {
+            "id": "EL-3",
+            "observed_unit_price": 5100.0,
+            "factors": [
+              {
+                "name": "location",
+                "value": 1.02,
+                "source_id": "SRC-1"
+              },
+              {
+                "name": "condition",
+                "value": 1.0,
+                "source_id": "SRC-1"
+              }
+            ]
+          }
+        ],
+        "offer_factor": {
+          "value": 0.9,
+          "justification": "Pesquisa de negociação da região."
+        },
+        "sanitation": {
+          "criterion": "mean_confidence_interval",
+          "confidence_level": 0.8
+        }
+      },
+      "expected": {
+        "elements": [
+          {
+            "id": "EL-1",
+            "contributionSum": 0.03,
+            "adjustmentMultiplier": 1.03,
+            "homogenizedUnitPrice": 4635.0
+          },
+          {
+            "id": "EL-2",
+            "contributionSum": -0.03,
+            "adjustmentMultiplier": 0.97,
+            "homogenizedUnitPrice": 4539.6
+          },
+          {
+            "id": "EL-3",
+            "contributionSum": 0.02,
+            "adjustmentMultiplier": 1.02,
+            "homogenizedUnitPrice": 4681.8
+          }
+        ]
+      }
+    },
+    {
+      "id": "mean-and-confidence-interval-of-the-active-sample",
+      "kind": "closed_form",
+      "title": "Média da amostra ativa e intervalo de confiança de 80% da média",
+      "provenance": "Média = 13856,40/3 = 4618,80 e variância amostral = 10504,08/2 = 5252,04, ambas em frações exatas. A semiamplitude é t(0,90; 2)·s/√3 com t = 4√2/3, raiz fechada de F(t) = 1/2 + t/(2·√(2+t²)) = 0,90 — a CDF da t de Student com dois graus de liberdade, que é elementar. Nenhum quantil veio de biblioteca.",
+      "request": {
+        "subject": {
+          "kind": "appraised_property",
+          "identifier": "AV-1",
+          "typology": "urban_residential",
+          "region": "Centro"
+        },
+        "reference_date": "2026-08-13",
+        "sources": [
+          {
+            "id": "SRC-1",
+            "origin": "technical_entity",
+            "attributes": {
+              "entity": "Entidade técnica regional",
+              "criteria": "Tabela de fatores por característica, apurada em pesquisa própria",
+              "region": "Centro e adjacências",
+              "validity": "Vigente até 31/01/2027"
+            },
+            "reviewed_at": "2024-06-30",
+            "application_field": {
+              "characteristics": [
+                "location",
+                "condition"
+              ],
+              "typology": "urban_residential",
+              "region": "Centro",
+              "valid_until": "2027-01-31"
+            }
+          }
+        ],
+        "elements": [
+          {
+            "id": "EL-1",
+            "observed_unit_price": 5000.0,
+            "factors": [
+              {
+                "name": "location",
+                "value": 1.05,
+                "source_id": "SRC-1"
+              },
+              {
+                "name": "condition",
+                "value": 0.98,
+                "source_id": "SRC-1"
+              }
+            ]
+          },
+          {
+            "id": "EL-2",
+            "observed_unit_price": 5200.0,
+            "factors": [
+              {
+                "name": "location",
+                "value": 1.0,
+                "source_id": "SRC-1"
+              },
+              {
+                "name": "condition",
+                "value": 0.97,
+                "source_id": "SRC-1"
+              }
+            ]
+          },
+          {
+            "id": "EL-3",
+            "observed_unit_price": 5100.0,
+            "factors": [
+              {
+                "name": "location",
+                "value": 1.02,
+                "source_id": "SRC-1"
+              },
+              {
+                "name": "condition",
+                "value": 1.0,
+                "source_id": "SRC-1"
+              }
+            ]
+          }
+        ],
+        "offer_factor": {
+          "value": 0.9,
+          "justification": "Pesquisa de negociação da região."
+        },
+        "sanitation": {
+          "criterion": "mean_confidence_interval",
+          "confidence_level": 0.8
+        }
+      },
+      "expected": {
+        "activeElementIds": [
+          "EL-1",
+          "EL-2",
+          "EL-3"
+        ],
+        "centralEstimate": 4618.8,
+        "standardDeviation": 72.47095970111063,
+        "studentTQuantile": 1.885618083164127,
+        "meanConfidenceInterval": {
+          "low": 4539.90361224999,
+          "high": 4697.69638775001
+        },
+        "confidenceLevel": 0.8
+      }
+    },
+    {
+      "id": "chauvenet-retires-one-element-and-reassesses",
+      "kind": "closed_form",
+      "title": "Chauvenet retira o mais distante da média e reavalia a amostra restante",
+      "provenance": "Amostra 100, 101, 103, 106, 110 e 140 com fator neutro e oferta 1,00, então o preço homogeneizado é o observado. Rodada 1: média 660/6 = 110 e variância 1146/5 = 229,20; o afastamento 30 do elemento EL-6 dá escore 1,9816 e ocorrência esperada 6·2·(1 − Φ(1,9816)) ≈ 0,285, abaixo do limite 0,50 da política — retirada. Rodada 2: média 520/5 = 104 e variância 66/4 = 16,50; o afastamento 6 de EL-5 dá escore 1,4771 e ocorrência esperada ≈ 0,698, acima do limite — o saneamento para. A média final, 520/5, é aritmética exata.",
+      "request": {
+        "subject": {
+          "kind": "appraised_property",
+          "identifier": "AV-1",
+          "typology": "urban_residential",
+          "region": "Centro"
+        },
+        "reference_date": "2026-08-13",
+        "sources": [
+          {
+            "id": "SRC-1",
+            "origin": "technical_entity",
+            "attributes": {
+              "entity": "Entidade técnica regional",
+              "criteria": "Tabela de fatores por característica, apurada em pesquisa própria",
+              "region": "Centro e adjacências",
+              "validity": "Vigente até 31/01/2027"
+            },
+            "reviewed_at": "2024-06-30",
+            "application_field": {
+              "characteristics": [
+                "location",
+                "condition"
+              ],
+              "typology": "urban_residential",
+              "region": "Centro",
+              "valid_until": "2027-01-31"
+            }
+          }
+        ],
+        "elements": [
+          {
+            "id": "EL-1",
+            "observed_unit_price": 100.0,
+            "factors": [
+              {
+                "name": "location",
+                "value": 1.0,
+                "source_id": "SRC-1"
+              }
+            ]
+          },
+          {
+            "id": "EL-2",
+            "observed_unit_price": 101.0,
+            "factors": [
+              {
+                "name": "location",
+                "value": 1.0,
+                "source_id": "SRC-1"
+              }
+            ]
+          },
+          {
+            "id": "EL-3",
+            "observed_unit_price": 103.0,
+            "factors": [
+              {
+                "name": "location",
+                "value": 1.0,
+                "source_id": "SRC-1"
+              }
+            ]
+          },
+          {
+            "id": "EL-4",
+            "observed_unit_price": 106.0,
+            "factors": [
+              {
+                "name": "location",
+                "value": 1.0,
+                "source_id": "SRC-1"
+              }
+            ]
+          },
+          {
+            "id": "EL-5",
+            "observed_unit_price": 110.0,
+            "factors": [
+              {
+                "name": "location",
+                "value": 1.0,
+                "source_id": "SRC-1"
+              }
+            ]
+          },
+          {
+            "id": "EL-6",
+            "observed_unit_price": 140.0,
+            "factors": [
+              {
+                "name": "location",
+                "value": 1.0,
+                "source_id": "SRC-1"
+              }
+            ]
+          }
+        ],
+        "offer_factor": {
+          "value": 1.0
+        },
+        "sanitation": {
+          "criterion": "chauvenet"
+        }
+      },
+      "expected": {
+        "excludedElementIds": [
+          "EL-6"
+        ],
+        "activeElementIds": [
+          "EL-1",
+          "EL-2",
+          "EL-3",
+          "EL-4",
+          "EL-5"
+        ],
+        "centralEstimate": 104.0,
+        "stoppedBy": "criterion_retained_the_candidate",
+        "roundCount": 2
+      }
+    },
+    {
+      "id": "mean-confidence-interval-walks-the-sample-down-to-the-floor",
+      "kind": "closed_form",
+      "title": "O intervalo da média retira até o piso de três elementos, um a um",
+      "provenance": "Mesma amostra do caso de Chauvenet, critério diferente: o intervalo de 80% da média é mais estreito que a banda de Chauvenet, e cada rodada retira o elemento mais distante da média — 140, depois 110, depois 106. A quarta rodada não ocorre porque a retirada seguinte deixaria a amostra ativa abaixo de três elementos, e a reavaliação que a norma exige ficaria sem dispersão para julgar. A ordem das retiradas é consequência da regra declarada, não de execução do motor.",
+      "request": {
+        "subject": {
+          "kind": "appraised_property",
+          "identifier": "AV-1",
+          "typology": "urban_residential",
+          "region": "Centro"
+        },
+        "reference_date": "2026-08-13",
+        "sources": [
+          {
+            "id": "SRC-1",
+            "origin": "technical_entity",
+            "attributes": {
+              "entity": "Entidade técnica regional",
+              "criteria": "Tabela de fatores por característica, apurada em pesquisa própria",
+              "region": "Centro e adjacências",
+              "validity": "Vigente até 31/01/2027"
+            },
+            "reviewed_at": "2024-06-30",
+            "application_field": {
+              "characteristics": [
+                "location",
+                "condition"
+              ],
+              "typology": "urban_residential",
+              "region": "Centro",
+              "valid_until": "2027-01-31"
+            }
+          }
+        ],
+        "elements": [
+          {
+            "id": "EL-1",
+            "observed_unit_price": 100.0,
+            "factors": [
+              {
+                "name": "location",
+                "value": 1.0,
+                "source_id": "SRC-1"
+              }
+            ]
+          },
+          {
+            "id": "EL-2",
+            "observed_unit_price": 101.0,
+            "factors": [
+              {
+                "name": "location",
+                "value": 1.0,
+                "source_id": "SRC-1"
+              }
+            ]
+          },
+          {
+            "id": "EL-3",
+            "observed_unit_price": 103.0,
+            "factors": [
+              {
+                "name": "location",
+                "value": 1.0,
+                "source_id": "SRC-1"
+              }
+            ]
+          },
+          {
+            "id": "EL-4",
+            "observed_unit_price": 106.0,
+            "factors": [
+              {
+                "name": "location",
+                "value": 1.0,
+                "source_id": "SRC-1"
+              }
+            ]
+          },
+          {
+            "id": "EL-5",
+            "observed_unit_price": 110.0,
+            "factors": [
+              {
+                "name": "location",
+                "value": 1.0,
+                "source_id": "SRC-1"
+              }
+            ]
+          },
+          {
+            "id": "EL-6",
+            "observed_unit_price": 140.0,
+            "factors": [
+              {
+                "name": "location",
+                "value": 1.0,
+                "source_id": "SRC-1"
+              }
+            ]
+          }
+        ],
+        "offer_factor": {
+          "value": 1.0
+        },
+        "sanitation": {
+          "criterion": "mean_confidence_interval",
+          "confidence_level": 0.8
+        }
+      },
+      "expected": {
+        "excludedElementIds": [
+          "EL-6",
+          "EL-5",
+          "EL-4"
+        ],
+        "activeElementIds": [
+          "EL-1",
+          "EL-2",
+          "EL-3"
+        ],
+        "stoppedBy": "minimum_sample_reached"
+      }
+    },
+    {
+      "id": "declarations-the-method-refuses",
+      "kind": "rejected_request",
+      "title": "Declarações que o método recusa antes de calcular coisa alguma",
+      "provenance": "Integridade das declarações, não fórmula: proveniência, campo de aplicação, justificativa do fator oferta e escolha do critério de saneamento são condições que a norma impõe ao uso dos fatores. A saída esperada é a recusa da requisição, com a razão declarada em cada caso.",
+      "request": {
+        "subject": {
+          "kind": "appraised_property",
+          "identifier": "AV-1",
+          "typology": "urban_residential",
+          "region": "Centro"
+        },
+        "reference_date": "2026-08-13",
+        "sources": [
+          {
+            "id": "SRC-1",
+            "origin": "technical_entity",
+            "attributes": {
+              "entity": "Entidade técnica regional",
+              "criteria": "Tabela de fatores por característica, apurada em pesquisa própria",
+              "region": "Centro e adjacências",
+              "validity": "Vigente até 31/01/2027"
+            },
+            "reviewed_at": "2024-06-30",
+            "application_field": {
+              "characteristics": [
+                "location",
+                "condition"
+              ],
+              "typology": "urban_residential",
+              "region": "Centro",
+              "valid_until": "2027-01-31"
+            }
+          }
+        ],
+        "elements": [
+          {
+            "id": "EL-1",
+            "observed_unit_price": 5000.0,
+            "factors": [
+              {
+                "name": "location",
+                "value": 1.05,
+                "source_id": "SRC-1"
+              },
+              {
+                "name": "condition",
+                "value": 0.98,
+                "source_id": "SRC-1"
+              }
+            ]
+          },
+          {
+            "id": "EL-2",
+            "observed_unit_price": 5200.0,
+            "factors": [
+              {
+                "name": "location",
+                "value": 1.0,
+                "source_id": "SRC-1"
+              },
+              {
+                "name": "condition",
+                "value": 0.97,
+                "source_id": "SRC-1"
+              }
+            ]
+          },
+          {
+            "id": "EL-3",
+            "observed_unit_price": 5100.0,
+            "factors": [
+              {
+                "name": "location",
+                "value": 1.02,
+                "source_id": "SRC-1"
+              },
+              {
+                "name": "condition",
+                "value": 1.0,
+                "source_id": "SRC-1"
+              }
+            ]
+          }
+        ],
+        "offer_factor": {
+          "value": 0.9,
+          "justification": "Pesquisa de negociação da região."
+        },
+        "sanitation": {
+          "criterion": "mean_confidence_interval",
+          "confidence_level": 0.8
+        }
+      },
+      "expected": {
+        "rejections": [
+          {
+            "override": {
+              "offer_factor": {
+                "value": 0.9
+              }
+            },
+            "messageContains": "justificativa"
+          },
+          {
+            "override": {
+              "sources": [
+                {
+                  "id": "SRC-1",
+                  "origin": "technical_entity",
+                  "attributes": {
+                    "entity": "Entidade técnica regional"
+                  },
+                  "reviewed_at": "2024-06-30",
+                  "application_field": {
+                    "characteristics": [
+                      "location",
+                      "condition"
+                    ],
+                    "typology": "urban_residential",
+                    "region": "Centro",
+                    "valid_until": "2027-01-31"
+                  }
+                }
+              ]
+            },
+            "messageContains": "proveniência"
+          },
+          {
+            "override": {
+              "sources": [
+                {
+                  "id": "SRC-1",
+                  "origin": "technical_entity",
+                  "attributes": {
+                    "entity": "Entidade técnica regional",
+                    "criteria": "Tabela de fatores por característica, apurada em pesquisa própria",
+                    "region": "Centro e adjacências",
+                    "validity": "Vigente até 31/01/2027"
+                  },
+                  "reviewed_at": "2024-06-30",
+                  "application_field": {
+                    "characteristics": [
+                      "location",
+                      "condition"
+                    ],
+                    "typology": "urban_commercial",
+                    "region": "Centro",
+                    "valid_until": "2027-01-31"
+                  }
+                }
+              ]
+            },
+            "messageContains": "tipologia"
+          },
+          {
+            "override": {
+              "sources": [
+                {
+                  "id": "SRC-1",
+                  "origin": "technical_entity",
+                  "attributes": {
+                    "entity": "Entidade técnica regional",
+                    "criteria": "Tabela de fatores por característica, apurada em pesquisa própria",
+                    "region": "Centro e adjacências",
+                    "validity": "Vigente até 31/01/2027"
+                  },
+                  "reviewed_at": "2024-06-30",
+                  "application_field": {
+                    "characteristics": [
+                      "condition"
+                    ],
+                    "typology": "urban_residential",
+                    "region": "Centro",
+                    "valid_until": "2027-01-31"
+                  }
+                }
+              ]
+            },
+            "messageContains": "campo de aplicação"
+          },
+          {
+            "override": {
+              "sanitation": {
+                "criterion": "mean_confidence_interval"
+              }
+            },
+            "messageContains": "nível de confiança"
+          },
+          {
+            "override": {
+              "subject": {
+                "kind": "appraised_property",
+                "identifier": null,
+                "typology": "urban_residential",
+                "region": "Centro"
+              }
+            },
+            "messageContains": "identidade"
+          }
+        ]
+      }
+    },
+    {
+      "id": "table3-frames-the-active-sample-by-count-and-adjustment",
+      "kind": "closed_form",
+      "title": "Itens 2 e 4 da Tabela 3 enquadram a amostra ativa, e o pior elemento governa o item 4",
+      "provenance": "Doze elementos com fator oferta 1,00: onze neutros com observados de 100 a 110 e o EL-12 com conjunto 1,40 sobre 75, que homogeneiza em 105. A amostra homogeneizada soma 1260, então a média é 105 exata, e a variância amostral é 110/11 = 10. O candidato mais distante afasta-se 5, o que dá escore 5/√10 = 1,5811 e ocorrência esperada 12·2·(1 − Φ(1,5811)) ≈ 1,37, acima do limite 0,50 da política: nada é retirado e os doze permanecem ativos. Item 2 da Tabela 3: 12 ≥ 12, Grau III. Item 4: onze conjuntos em 1,00 alcançam [0,80; 1,25] e o de 1,40 só alcança [0,50; 2,00], então o item fica no Grau II — o pior elemento governa. O teto automático é o menor dos dois, II. A amplitude relativa do intervalo de 80% da média fica em torno de 2,4%, muito abaixo do limite de 30% do Grau III da Tabela 5, e o grau não depende do quantil exato.",
+      "request": {
+        "subject": {
+          "kind": "appraised_property",
+          "identifier": "AV-1",
+          "typology": "urban_residential",
+          "region": "Centro"
+        },
+        "reference_date": "2026-08-13",
+        "sources": [
+          {
+            "id": "SRC-1",
+            "origin": "technical_entity",
+            "attributes": {
+              "entity": "Entidade técnica regional",
+              "criteria": "Tabela de fatores por característica, apurada em pesquisa própria",
+              "region": "Centro e adjacências",
+              "validity": "Vigente até 31/01/2027"
+            },
+            "reviewed_at": "2024-06-30",
+            "application_field": {
+              "characteristics": [
+                "location",
+                "condition"
+              ],
+              "typology": "urban_residential",
+              "region": "Centro",
+              "valid_until": "2027-01-31"
+            }
+          }
+        ],
+        "elements": [
+          {
+            "id": "EL-1",
+            "observed_unit_price": 100.0,
+            "factors": [
+              {
+                "name": "location",
+                "value": 1.0,
+                "source_id": "SRC-1"
+              }
+            ]
+          },
+          {
+            "id": "EL-2",
+            "observed_unit_price": 101.0,
+            "factors": [
+              {
+                "name": "location",
+                "value": 1.0,
+                "source_id": "SRC-1"
+              }
+            ]
+          },
+          {
+            "id": "EL-3",
+            "observed_unit_price": 102.0,
+            "factors": [
+              {
+                "name": "location",
+                "value": 1.0,
+                "source_id": "SRC-1"
+              }
+            ]
+          },
+          {
+            "id": "EL-4",
+            "observed_unit_price": 103.0,
+            "factors": [
+              {
+                "name": "location",
+                "value": 1.0,
+                "source_id": "SRC-1"
+              }
+            ]
+          },
+          {
+            "id": "EL-5",
+            "observed_unit_price": 104.0,
+            "factors": [
+              {
+                "name": "location",
+                "value": 1.0,
+                "source_id": "SRC-1"
+              }
+            ]
+          },
+          {
+            "id": "EL-6",
+            "observed_unit_price": 105.0,
+            "factors": [
+              {
+                "name": "location",
+                "value": 1.0,
+                "source_id": "SRC-1"
+              }
+            ]
+          },
+          {
+            "id": "EL-7",
+            "observed_unit_price": 106.0,
+            "factors": [
+              {
+                "name": "location",
+                "value": 1.0,
+                "source_id": "SRC-1"
+              }
+            ]
+          },
+          {
+            "id": "EL-8",
+            "observed_unit_price": 107.0,
+            "factors": [
+              {
+                "name": "location",
+                "value": 1.0,
+                "source_id": "SRC-1"
+              }
+            ]
+          },
+          {
+            "id": "EL-9",
+            "observed_unit_price": 108.0,
+            "factors": [
+              {
+                "name": "location",
+                "value": 1.0,
+                "source_id": "SRC-1"
+              }
+            ]
+          },
+          {
+            "id": "EL-10",
+            "observed_unit_price": 109.0,
+            "factors": [
+              {
+                "name": "location",
+                "value": 1.0,
+                "source_id": "SRC-1"
+              }
+            ]
+          },
+          {
+            "id": "EL-11",
+            "observed_unit_price": 110.0,
+            "factors": [
+              {
+                "name": "location",
+                "value": 1.0,
+                "source_id": "SRC-1"
+              }
+            ]
+          },
+          {
+            "id": "EL-12",
+            "observed_unit_price": 75.0,
+            "factors": [
+              {
+                "name": "location",
+                "value": 1.4,
+                "source_id": "SRC-1"
+              }
+            ]
+          }
+        ],
+        "offer_factor": {
+          "value": 1.0
+        },
+        "sanitation": {
+          "criterion": "chauvenet"
+        }
+      },
+      "expected": {
+        "activeElementIds": [
+          "EL-1",
+          "EL-2",
+          "EL-3",
+          "EL-4",
+          "EL-5",
+          "EL-6",
+          "EL-7",
+          "EL-8",
+          "EL-9",
+          "EL-10",
+          "EL-11",
+          "EL-12"
+        ],
+        "centralEstimate": 105.0,
+        "effectiveDataCountGrade": "III",
+        "factorSet": {
+          "grade": "II",
+          "intervalSource": "grade_intervals",
+          "interval": {
+            "low": 0.5,
+            "high": 2.0
+          },
+          "outsideElementIds": [],
+          "elementGrades": {
+            "EL-1": "III",
+            "EL-2": "III",
+            "EL-3": "III",
+            "EL-4": "III",
+            "EL-5": "III",
+            "EL-6": "III",
+            "EL-7": "III",
+            "EL-8": "III",
+            "EL-9": "III",
+            "EL-10": "III",
+            "EL-11": "III",
+            "EL-12": "II"
+          }
+        },
+        "automaticFoundationCeiling": "II",
+        "precisionGrade": "III",
+        "isFinal": false,
+        "missingProfessionalItems": [
+          "1",
+          "3"
+        ]
+      }
+    },
+    {
+      "id": "the-small-sample-note-replaces-the-interval-of-every-grade",
+      "kind": "closed_form",
+      "title": "Com menos de cinco dados, a nota da Tabela 3 substitui o intervalo de todos os graus",
+      "provenance": "Quatro elementos com fator oferta 1,00: três neutros com observados 100, 102 e 104 e o EL-4 com conjunto 1,40 sobre 75, que homogeneiza em 105. A média é 411/4 = 102,75 e a variância amostral é 14,75/3 = 4,9167. O candidato mais distante afasta-se 2,75, o que dá escore 1,2402 e ocorrência esperada 4·2·(1 − Φ(1,2402)) ≈ 0,86, acima do limite 0,50: nada é retirado e os quatro permanecem ativos. Com quatro dados a nota da Tabela 3 impõe [0,80; 1,25] qualquer que seja o grau pretendido, então o conjunto 1,40 fica fora de todo intervalo admissível e o item 4 não classifica — enquanto o mesmo 1,40 alcança o Grau II quando há cinco dados ou mais, como o caso de doze elementos mostra. Item 2: 4 ≥ 3, Grau I. Sem grau no item 4, não há teto automático.",
+      "request": {
+        "subject": {
+          "kind": "appraised_property",
+          "identifier": "AV-1",
+          "typology": "urban_residential",
+          "region": "Centro"
+        },
+        "reference_date": "2026-08-13",
+        "sources": [
+          {
+            "id": "SRC-1",
+            "origin": "technical_entity",
+            "attributes": {
+              "entity": "Entidade técnica regional",
+              "criteria": "Tabela de fatores por característica, apurada em pesquisa própria",
+              "region": "Centro e adjacências",
+              "validity": "Vigente até 31/01/2027"
+            },
+            "reviewed_at": "2024-06-30",
+            "application_field": {
+              "characteristics": [
+                "location",
+                "condition"
+              ],
+              "typology": "urban_residential",
+              "region": "Centro",
+              "valid_until": "2027-01-31"
+            }
+          }
+        ],
+        "elements": [
+          {
+            "id": "EL-1",
+            "observed_unit_price": 100.0,
+            "factors": [
+              {
+                "name": "location",
+                "value": 1.0,
+                "source_id": "SRC-1"
+              }
+            ]
+          },
+          {
+            "id": "EL-2",
+            "observed_unit_price": 102.0,
+            "factors": [
+              {
+                "name": "location",
+                "value": 1.0,
+                "source_id": "SRC-1"
+              }
+            ]
+          },
+          {
+            "id": "EL-3",
+            "observed_unit_price": 104.0,
+            "factors": [
+              {
+                "name": "location",
+                "value": 1.0,
+                "source_id": "SRC-1"
+              }
+            ]
+          },
+          {
+            "id": "EL-4",
+            "observed_unit_price": 75.0,
+            "factors": [
+              {
+                "name": "location",
+                "value": 1.4,
+                "source_id": "SRC-1"
+              }
+            ]
+          }
+        ],
+        "offer_factor": {
+          "value": 1.0
+        },
+        "sanitation": {
+          "criterion": "chauvenet"
+        }
+      },
+      "expected": {
+        "activeElementIds": [
+          "EL-1",
+          "EL-2",
+          "EL-3",
+          "EL-4"
+        ],
+        "centralEstimate": 102.75,
+        "effectiveDataCountGrade": "I",
+        "factorSet": {
+          "grade": null,
+          "intervalSource": "small_sample_override",
+          "interval": null,
+          "outsideElementIds": [
+            "EL-4"
+          ],
+          "elementGrades": {
+            "EL-1": "III",
+            "EL-2": "III",
+            "EL-3": "III",
+            "EL-4": null
+          }
+        },
+        "automaticFoundationCeiling": null,
+        "isFinal": false
+      }
+    },
+    {
+      "id": "table4-frames-the-report-once-the-professional-items-are-declared",
+      "kind": "closed_form",
+      "title": "Tabela 4: pontos, itens obrigatórios e as exigências adicionais do grau máximo",
+      "provenance": "Doze elementos neutros com observados de 100 a 111 e fator oferta 1,00: a média é 1266/12 = 105,5 e a variância amostral é 143/11 = 13. O candidato mais distante afasta-se 5,5, o que dá escore 5,5/√13 = 1,5254 e ocorrência esperada ≈ 1,53, acima do limite 0,50: os doze permanecem ativos. Itens automáticos no topo — 12 ≥ 12 e todo conjunto em 1,00 dentro de [0,80; 1,25]. Declarados os itens profissionais 1 e 3 no Grau III, a Tabela 3 soma 4 × 3 = 12 pontos. A Tabela 4 pede 10 pontos, itens 2 e 4 no Grau III e os demais ao menos no Grau II para o grau máximo, o que a pontuação satisfaz; mas o grau máximo soma ainda as exigências do 9.2.2.1, que são declaração profissional sobre o laudo. Sem elas declaradas, o enquadramento é o grau seguinte que se sustenta — 10 pontos não são exigidos no Grau II, que pede 6 — e o que faltou continua nomeado. Declaradas, o enquadramento alcança o Grau III.",
+      "request": {
+        "subject": {
+          "kind": "appraised_property",
+          "identifier": "AV-1",
+          "typology": "urban_residential",
+          "region": "Centro"
+        },
+        "reference_date": "2026-08-13",
+        "sources": [
+          {
+            "id": "SRC-1",
+            "origin": "technical_entity",
+            "attributes": {
+              "entity": "Entidade técnica regional",
+              "criteria": "Tabela de fatores por característica, apurada em pesquisa própria",
+              "region": "Centro e adjacências",
+              "validity": "Vigente até 31/01/2027"
+            },
+            "reviewed_at": "2024-06-30",
+            "application_field": {
+              "characteristics": [
+                "location",
+                "condition"
+              ],
+              "typology": "urban_residential",
+              "region": "Centro",
+              "valid_until": "2027-01-31"
+            }
+          }
+        ],
+        "elements": [
+          {
+            "id": "EL-1",
+            "observed_unit_price": 100.0,
+            "factors": [
+              {
+                "name": "location",
+                "value": 1.0,
+                "source_id": "SRC-1"
+              }
+            ]
+          },
+          {
+            "id": "EL-2",
+            "observed_unit_price": 101.0,
+            "factors": [
+              {
+                "name": "location",
+                "value": 1.0,
+                "source_id": "SRC-1"
+              }
+            ]
+          },
+          {
+            "id": "EL-3",
+            "observed_unit_price": 102.0,
+            "factors": [
+              {
+                "name": "location",
+                "value": 1.0,
+                "source_id": "SRC-1"
+              }
+            ]
+          },
+          {
+            "id": "EL-4",
+            "observed_unit_price": 103.0,
+            "factors": [
+              {
+                "name": "location",
+                "value": 1.0,
+                "source_id": "SRC-1"
+              }
+            ]
+          },
+          {
+            "id": "EL-5",
+            "observed_unit_price": 104.0,
+            "factors": [
+              {
+                "name": "location",
+                "value": 1.0,
+                "source_id": "SRC-1"
+              }
+            ]
+          },
+          {
+            "id": "EL-6",
+            "observed_unit_price": 105.0,
+            "factors": [
+              {
+                "name": "location",
+                "value": 1.0,
+                "source_id": "SRC-1"
+              }
+            ]
+          },
+          {
+            "id": "EL-7",
+            "observed_unit_price": 106.0,
+            "factors": [
+              {
+                "name": "location",
+                "value": 1.0,
+                "source_id": "SRC-1"
+              }
+            ]
+          },
+          {
+            "id": "EL-8",
+            "observed_unit_price": 107.0,
+            "factors": [
+              {
+                "name": "location",
+                "value": 1.0,
+                "source_id": "SRC-1"
+              }
+            ]
+          },
+          {
+            "id": "EL-9",
+            "observed_unit_price": 108.0,
+            "factors": [
+              {
+                "name": "location",
+                "value": 1.0,
+                "source_id": "SRC-1"
+              }
+            ]
+          },
+          {
+            "id": "EL-10",
+            "observed_unit_price": 109.0,
+            "factors": [
+              {
+                "name": "location",
+                "value": 1.0,
+                "source_id": "SRC-1"
+              }
+            ]
+          },
+          {
+            "id": "EL-11",
+            "observed_unit_price": 110.0,
+            "factors": [
+              {
+                "name": "location",
+                "value": 1.0,
+                "source_id": "SRC-1"
+              }
+            ]
+          },
+          {
+            "id": "EL-12",
+            "observed_unit_price": 111.0,
+            "factors": [
+              {
+                "name": "location",
+                "value": 1.0,
+                "source_id": "SRC-1"
+              }
+            ]
+          }
+        ],
+        "offer_factor": {
+          "value": 1.0
+        },
+        "sanitation": {
+          "criterion": "chauvenet"
+        }
+      },
+      "expected": {
+        "activeElementIds": [
+          "EL-1",
+          "EL-2",
+          "EL-3",
+          "EL-4",
+          "EL-5",
+          "EL-6",
+          "EL-7",
+          "EL-8",
+          "EL-9",
+          "EL-10",
+          "EL-11",
+          "EL-12"
+        ],
+        "centralEstimate": 105.5,
+        "automaticItemGrades": {
+          "2": "III",
+          "4": "III"
+        },
+        "professionalItemGrades": {
+          "1": "III",
+          "3": "III"
+        },
+        "points": 12,
+        "withoutAdditionalRequirements": {
+          "candidateGrade": "II",
+          "pendingAdditionalRequirements": [
+            "full_report_modality",
+            "complete_address_and_source_identification",
+            "adopted_value_equals_central_tendency_point_estimate"
+          ]
+        },
+        "withAdditionalRequirements": {
+          "candidateGrade": "III",
+          "pendingAdditionalRequirements": []
+        }
+      }
+    }
+  ],
+  "documentHash": "e75507a3ed8b6359bb7b68397d873d8c6c9037ec0f5c15ca4d3f6fc4d88949f1"
+}

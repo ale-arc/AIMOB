@@ -1,0 +1,59 @@
+{
+  "input_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "elements": [],
+  "characterization": {
+    "kind": "appraised_property",
+    "table3_item_id": "table3-subject-characterization",
+    "foundation_grade_ceiling": null,
+    "reason": "Avaliando real"
+  },
+  "sanitation": {
+    "criterion": "mean_confidence_interval",
+    "confidence_level": 0.8,
+    "rounds": [],
+    "excluded_element_ids": [],
+    "stopped_by": "criterion_retained_the_candidate"
+  },
+  "diagnostics": {},
+  "active_element_ids": [],
+  "central_estimate": 4500.0,
+  "standard_deviation": 50.0,
+  "mean_confidence_interval": {
+    "low": 4400.0,
+    "high": 4600.0
+  },
+  "confidence_level": 0.8,
+  "compliance": {
+    "profile": {
+      "profileId": "NBR14653-2",
+      "profileVersion": "2011.v2",
+      "profileHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "classification": "official",
+      "edition": "2011",
+      "label": "ABNT NBR 14653-2:2011"
+    },
+    "automatic_foundation_ceiling": "IV",
+    "factor_set": {
+      "grade": "II",
+      "interval_source": "grade_intervals",
+      "interval": { "low": 0.8, "high": 1.2 },
+      "elements": [],
+      "outside_element_ids": []
+    },
+    "precision_grade": "II",
+    "interval_relative_width": 0.04,
+    "arbitration_interval": { "low": 3800.0, "high": 5200.0 },
+    "admissible_value_interval": { "low": 4400.0, "high": 4600.0 },
+    "unavailable_reasons": {},
+    "foundation_framing": {
+      "candidate_grade": "II",
+      "points": 4,
+      "is_final": false,
+      "missing_professional_items": [],
+      "pending_additional_requirements": []
+    },
+    "is_final": false,
+    "normative_warning": "Aviso",
+    "checks": []
+  }
+}

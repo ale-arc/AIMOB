@@ -1,0 +1,21 @@
+# Protocolos
+
+Esta pasta guarda contratos versionados e vetores de teste do aplicativo offline. Os testes leem os arquivos daqui. Mudar um arquivo muda o contrato, então a mudança precisa de versão nova ou de um motivo registrado.
+
+## Protocolos vivos
+
+| Diretório | O que fixa | Quem lê |
+| --- | --- | --- |
+| `ipc/` | Formato de fio entre `apps/web` e o núcleo Tauri (`wire-fixtures.json`) | testes do `apps/desktop` e do cliente em `apps/web` |
+| `method-execution/` | Interface de execução de métodos: entradas, resultados e conformidade do runtime | `crates/aimob-engine`, `crates/aimob-core` e `packages/contracts` |
+
+## Vetores dos métodos
+
+Os demais diretórios guardam vetores numéricos e de regras dos métodos de cálculo, um diretório por assunto. Cada um é lido pelo módulo correspondente de `crates/aimob-engine` (fatores em `factors/`, regressão linear em `linear/`):
+
+- Regressão linear: `linear-numerics/`, `lognormal-mean-interval/`, `model-search-table/`, `urban-inference-review/`, `urban-linear-diagnostics/`, `urban-linear-inference/` e `y-retransformation/`.
+- Fatores: `urban-factor-documentary-framing/`, `urban-factor-homogenization/`, `urban-factor-mean-interval/`, `urban-factor-sample-judgments/`, `urban-factor-sanitation-preview/`, `urban-factor-sources/` e `urban-factor-value-conversion/`.
+
+## Protocolos congelados
+
+Os protocolos `http/` e `cross-runtime/` da arquitetura cliente-servidor (ADR 0040) saíram desta pasta e ficam só na branch `agents/arquitetura-execucao-congelada`. O workspace offline não os usa (ADR 0042).

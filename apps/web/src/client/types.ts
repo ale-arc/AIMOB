@@ -1,0 +1,755 @@
+import { Schema } from 'effect';
+import {
+  factorAdoptionDomainSchema,
+  type FactorAdoptionDomain,
+  type FactorAdoptionIntent,
+  factorDocumentReadinessSchema,
+  type FactorDocumentReadiness,
+  factorDocumentSchema,
+  type FactorDocument,
+  factorDocumentaryFramingSchema,
+  type FactorDocumentaryFraming,
+  factorValueConversionSchema,
+  type FactorValueConversion,
+  responseCurveSchema,
+  runtimeAppraisalSchema,
+  runtimeDocumentSchema,
+  runtimeEvidenceSchema,
+  runtimeExecutionSchema,
+  runtimeFramingReviewSchema,
+  runtimeSampleImportPreviewSchema,
+  runtimeImportMappingProfileSchema,
+  runtimeWorkbookSchema,
+  factorSourceRecordSchema,
+  factorSourceVersionSchema,
+  factorSourceWithdrawalSchema,
+  factorProfessionalDeclarationSchema,
+  factorSampleActFactSchema,
+  factorSampleJudgmentOutcomeSchema,
+  type FactorProfessionalDeclaration,
+  type FactorSampleActFact,
+  type FactorSampleJudgmentCommand,
+  type FactorSampleJudgmentOutcome,
+  factorSourceDocumentSchema,
+  type FactorSourceDocument,
+  type FactorSourceRecord,
+  type FactorSourceVersion,
+  type FactorSourceWithdrawal,
+  type RuntimeImportMappingProfile,
+  type RuntimeWorkbook,
+  type FramingReview,
+  type ResponseCurve,
+  type RuntimeAppraisal,
+  type RuntimeDocument,
+  type RuntimeEvidence,
+  type FactorSanitationPreviewSelection,
+  type FactorMeanIntervalSelection,
+  type RuntimeExecution,
+  type RuntimeSampleImportDecision,
+  type RuntimeSampleImportInput,
+  type RuntimeSampleImportPreview,
+} from '@aimob/contracts';
+
+const uuid = Schema.String.check(Schema.isUUID());
+
+export class AimobClientError extends Error {
+  readonly code: string;
+
+  constructor(message: string, code = 'unknown') {
+    super(message);
+    this.name = 'AimobClientError';
+    this.code = code;
+  }
+}
+
+export function toAimobClientError(
+  cause: unknown,
+  fallbackMessage = 'A operação não pôde ser concluída.',
+): AimobClientError {
+  if (cause instanceof AimobClientError) {
+    return cause;
+  }
+  if (cause && typeof cause === 'object' && 'message' in cause && typeof cause.message === 'string') {
+    const code = 'code' in cause && typeof cause.code === 'string' ? cause.code : 'ipc_error';
+    return new AimobClientError(cause.message || fallbackMessage, code);
+  }
+  if (typeof cause === 'string' && cause.trim()) {
+    return new AimobClientError(cause, 'ipc_error');
+  }
+  if (cause instanceof Error) {
+    return new AimobClientError(cause.message || fallbackMessage, 'internal');
+  }
+  return new AimobClientError(fallbackMessage, 'unknown');
+}
+
+export const localProfileSchema = Schema.Struct({
+  evaluatorName: Schema.String,
+  professionalRegistration: Schema.String,
+  officeName: Schema.String,
+  city: Schema.String,
+  updatedAt: Schema.String,
+});
+
+export type LocalProfile = typeof localProfileSchema.Type;
+
+export const localProfileInputSchema = Schema.Struct({
+  evaluatorName: Schema.String,
+  professionalRegistration: Schema.String,
+  officeName: Schema.String,
+  city: Schema.String,
+});
+
+export type LocalProfileInput = typeof localProfileInputSchema.Type;
+
+export const appraisalRevisionSchema = Schema.Struct({
+  appraisalId: uuid,
+  revision: Schema.Int,
+  document: runtimeDocumentSchema,
+  documentHash: Schema.String,
+  justification: Schema.String,
+  createdAt: Schema.String,
+});
+
+export type AppraisalRevision = typeof appraisalRevisionSchema.Type;
+
+export const uploadEvidenceInputSchema = Schema.Struct({
+  appraisalId: uuid,
+  expectedRevision: Schema.Int,
+  subjectIds: Schema.Array(uuid),
+  origin: Schema.String,
+  originalName: Schema.String,
+  mediaType: Schema.String,
+  bytes: Schema.optionalKey(Schema.NullOr(Schema.Array(Schema.Int))),
+  filePath: Schema.optionalKey(Schema.NullOr(Schema.String)),
+});
+
+export type UploadEvidenceInput = typeof uploadEvidenceInputSchema.Type;
+
+export const openedFileSchema = Schema.Struct({
+  path: Schema.String,
+  fileName: Schema.String,
+  mediaType: Schema.String,
+  sha256: Schema.String,
+  sizeBytes: Schema.Int,
+});
+
+export type OpenedFile = typeof openedFileSchema.Type;
+
+export const executionMethodSchema = Schema.Literals(['regression', 'model-search', 'factors']);
+
+export type ExecutionMethod = typeof executionMethodSchema.Type;
+
+/** Progresso da busca de modelos: candidatos iniciados de quantos o orçamento alcança. */
+export const searchProgressSchema = Schema.Struct({
+  evaluated: Schema.Int,
+  planned: Schema.Int,
+});
+
+export type SearchProgress = typeof searchProgressSchema.Type;
+
+/** O enquadramento é montado pela tela campo a campo; o núcleo valida o documento inteiro. */
+export const framingReviewInputSchema = Schema.Record(Schema.String, Schema.Unknown);
+
+export type FramingReviewInput = typeof framingReviewInputSchema.Type;
+
+export const decisionInputSchema = Schema.Struct({
+  executionId: uuid,
+  subjectId: uuid,
+  value: Schema.String,
+  justification: Schema.String,
+  professionalName: Schema.optionalKey(Schema.String),
+  professionalRegistration: Schema.optionalKey(Schema.String),
+  framingReviewId: Schema.optionalKey(Schema.NullOr(uuid)),
+  /** 8.2.1.5.3: única forma de selar valor fora do campo de arbítrio. */
+  arbitrationInsufficiency: Schema.optionalKey(Schema.NullOr(Schema.Struct({ justification: Schema.String }))),
+});
+
+export type DecisionInput = typeof decisionInputSchema.Type;
+
+/** Decimal canônico do núcleo (ponto, sem milhar): é o texto que a guarda de adoção compara. */
+const canonicalDecimal = Schema.String.check(Schema.isPattern(/^-?\d+(\.\d+)?$/));
+const decimalIntervalSchema = Schema.Struct({ low: canonicalDecimal, high: canonicalDecimal });
+
+/** Base para adoção de um par execução/avaliando, lida do núcleo sem recalcular nada. */
+export const adoptionBasisSchema = Schema.Struct({
+  executionId: uuid,
+  subjectId: uuid,
+  method: Schema.String,
+  unit: Schema.String,
+  pointEstimate: canonicalDecimal,
+  confidenceInterval: Schema.NullOr(decimalIntervalSchema),
+  predictionInterval: Schema.NullOr(decimalIntervalSchema),
+  arbitrationInterval: Schema.NullOr(decimalIntervalSchema),
+  admissibleValueInterval: Schema.Struct({
+    marketValue: Schema.NullOr(decimalIntervalSchema),
+    price: Schema.NullOr(decimalIntervalSchema),
+  }),
+  maximumDeviationPercent: Schema.NullOr(Schema.Finite),
+  unavailableReasons: Schema.Record(Schema.String, Schema.String),
+});
+
+export type AdoptionBasis = typeof adoptionBasisSchema.Type;
+export type DecimalInterval = typeof decimalIntervalSchema.Type;
+
+/**
+ * Estado de conclusão da avaliação, projetado pelo núcleo a cada leitura com as mesmas guardas da
+ * decisão: para cada execução concluída × avaliando, se há valor adotável (`refusal` nulo), sob
+ * quais julgamentos vinculados e quais decisões já existem. A UI só lê; não recalcula regra.
+ */
+const boundReviewSchema = Schema.Struct({
+  framingReviewId: uuid,
+  finalGrade: Schema.NullOr(Schema.String),
+  refusal: Schema.NullOr(Schema.String),
+  requiresPointEstimate: Schema.Boolean,
+});
+const subjectConclusionSchema = Schema.Struct({
+  subjectId: uuid,
+  refusal: Schema.NullOr(Schema.String),
+  withoutReviewRefusal: Schema.NullOr(Schema.String),
+  reviews: Schema.Array(boundReviewSchema).pipe(Schema.mutable),
+  decisionIds: Schema.Array(uuid).pipe(Schema.mutable),
+});
+export const conclusionStateSchema = Schema.Struct({
+  executions: Schema.Array(
+    Schema.Struct({
+      executionId: uuid,
+      method: Schema.Literals(['regression', 'model-search', 'factors']),
+      revision: Schema.Int,
+      subjects: Schema.Array(subjectConclusionSchema).pipe(Schema.mutable),
+    }),
+  ).pipe(Schema.mutable),
+});
+export type ConclusionState = typeof conclusionStateSchema.Type;
+export type SubjectConclusion = typeof subjectConclusionSchema.Type;
+
+export const decisionRecordSchema = Schema.Struct({
+  id: uuid,
+  appraisalId: Schema.optionalKey(uuid),
+  executionId: Schema.optionalKey(uuid),
+  subjectId: Schema.optionalKey(uuid),
+  hash: Schema.String,
+  document: Schema.Record(Schema.String, Schema.Unknown),
+  createdAt: Schema.optionalKey(Schema.String),
+});
+
+export type DecisionRecord = typeof decisionRecordSchema.Type;
+
+export const reportArtifactSchema = Schema.Struct({
+  path: Schema.String,
+  sha256: Schema.String,
+  mediaType: Schema.String,
+  sizeBytes: Schema.Int,
+});
+
+export type ReportArtifact = typeof reportArtifactSchema.Type;
+
+/** Modalidade do laudo (NBR 14653-2:2011, 10.1 e 10.2). */
+export const reportKindSchema = Schema.Literals(['full', 'simplified']);
+
+export type ReportKind = typeof reportKindSchema.Type;
+
+/** Versão da montagem e modalidade com que o selo do laudo conferiu; sem modalidade é anterior. */
+export const reportSealSchema = Schema.Struct({
+  assemblyVersion: Schema.Int,
+  modality: Schema.optionalKey(reportKindSchema),
+});
+
+export const reportRecordSchema = Schema.Struct({
+  id: uuid,
+  appraisalId: Schema.optionalKey(uuid),
+  decisionId: uuid,
+  executionId: uuid,
+  assemblyHash: Schema.String,
+  status: Schema.Literals(['generating', 'ready', 'failed']),
+  artifact: Schema.NullOr(reportArtifactSchema),
+  error: Schema.optionalKey(Schema.NullOr(Schema.String)),
+  createdAt: Schema.optionalKey(Schema.String),
+  seal: Schema.optionalKey(reportSealSchema),
+});
+
+export type ReportRecord = typeof reportRecordSchema.Type;
+
+/** Onde uma pendência do laudo se resolve: campo do caso, avaliando, enquadramento ou decisão. */
+export const reportTargetSchema = Schema.Struct({
+  kind: Schema.Literals(['field', 'subject', 'framing', 'decision']),
+  field: Schema.optionalKey(Schema.String),
+  subjectId: Schema.optionalKey(uuid),
+});
+
+export type ReportTarget = typeof reportTargetSchema.Type;
+
+export const reportRequirementSchema = Schema.Struct({
+  id: Schema.String,
+  label: Schema.String,
+  references: Schema.Array(
+    Schema.Struct({
+      profileId: Schema.String,
+      referenceId: Schema.String,
+      itemId: Schema.String,
+      key: Schema.String,
+      clause: Schema.String,
+    }),
+  ),
+  evidence: Schema.optionalKey(Schema.String),
+  state: Schema.Literals(['met', 'pending', 'professional']),
+  reason: Schema.String,
+  target: Schema.optionalKey(reportTargetSchema),
+});
+
+export type ReportRequirement = typeof reportRequirementSchema.Type;
+
+/** Contrato de prontidão do laudo: lista derivada do perfil efetivo, com estado e razão. */
+export const reportReadinessSchema = Schema.Struct({
+  modality: reportKindSchema,
+  profiles: Schema.Array(
+    Schema.Struct({
+      profileId: Schema.String,
+      profileVersion: Schema.String,
+      profileHash: Schema.String,
+      validationStatus: Schema.String,
+    }),
+  ),
+  requirements: Schema.Array(reportRequirementSchema),
+  refusals: Schema.Array(
+    Schema.Struct({ clause: Schema.String, reason: Schema.String, target: reportTargetSchema }),
+  ),
+  canGenerate: Schema.Boolean,
+});
+
+export type ReportReadiness = typeof reportReadinessSchema.Type;
+
+export const exportReportResultSchema = Schema.Struct({
+  exported: Schema.Boolean,
+  path: Schema.NullOr(Schema.String),
+  sha256: Schema.String,
+  sizeBytes: Schema.Int,
+});
+
+export type ExportReportResult = typeof exportReportResultSchema.Type;
+
+/** Conversor de PDF já instalado no computador (o AIMOB não embute nenhum). */
+export const pdfConverterKindSchema = Schema.Literals(['word', 'libreoffice']);
+
+export type PdfConverterKind = typeof pdfConverterKindSchema.Type;
+
+export const reportPdfConvertersSchema = Schema.Struct({
+  converters: Schema.Array(
+    Schema.Struct({ kind: pdfConverterKindSchema, label: Schema.String, version: Schema.String }),
+  ),
+  /** Presente exatamente quando não há conversor: o laudo fica só em DOCX. */
+  unavailableReason: Schema.NullOr(Schema.String),
+});
+
+export type ReportPdfConverters = typeof reportPdfConvertersSchema.Type;
+
+/** PDF derivado do DOCX selado do laudo, vinculado pelo hash do DOCX. */
+export const reportPdfSchema = Schema.Struct({
+  id: uuid,
+  reportId: uuid,
+  docxSha256: Schema.String,
+  artifact: reportArtifactSchema,
+  converter: pdfConverterKindSchema,
+  converterVersion: Schema.String,
+  createdAt: Schema.String,
+});
+
+export type ReportPdf = typeof reportPdfSchema.Type;
+
+export const backupEntryKindSchema = Schema.Literals(['database', 'blob']);
+
+export const backupFileEntrySchema = Schema.Struct({
+  path: Schema.String,
+  kind: backupEntryKindSchema,
+  sha256: Schema.String,
+  sizeBytes: Schema.Int,
+});
+
+export const backupCountsSchema = Schema.Struct({
+  appraisals: Schema.Int,
+  revisions: Schema.Int,
+  executions: Schema.Int,
+  framingReviews: Schema.Int,
+  decisions: Schema.Int,
+  reports: Schema.Int,
+  blobs: Schema.Int,
+});
+
+export const backupManifestSchema = Schema.Struct({
+  formatVersion: Schema.Int,
+  appVersion: Schema.String,
+  /** Schema version of the packaged database; absent in packages written before #742. */
+  schemaVersion: Schema.optional(Schema.Int),
+  createdAt: Schema.String,
+  files: Schema.Array(backupFileEntrySchema).pipe(Schema.mutable),
+  counts: backupCountsSchema,
+});
+
+export type BackupManifest = typeof backupManifestSchema.Type;
+
+export const exportBackupResultSchema = Schema.Struct({
+  exported: Schema.Boolean,
+  path: Schema.NullOr(Schema.String),
+  sha256: Schema.String,
+  sizeBytes: Schema.Int,
+  manifest: Schema.NullOr(backupManifestSchema),
+});
+
+export type ExportBackupResult = typeof exportBackupResultSchema.Type;
+
+export const inspectBackupResultSchema = Schema.Struct({
+  selected: Schema.Boolean,
+  sourcePath: Schema.NullOr(Schema.String),
+  manifest: Schema.NullOr(backupManifestSchema),
+});
+
+export type InspectBackupResult = typeof inspectBackupResultSchema.Type;
+
+/** `diagnostico.json`: versions, environment and record counts; never appraisal content. */
+export const diagnosticManifestSchema = Schema.Struct({
+  formatVersion: Schema.Int,
+  appVersion: Schema.String,
+  engineVersion: Schema.String,
+  /** Null when the local database could not be read; `databaseError` then says why. */
+  schemaVersion: Schema.NullOr(Schema.Int),
+  supportedSchemaVersion: Schema.Int,
+  os: Schema.String,
+  arch: Schema.String,
+  createdAt: Schema.String,
+  counts: Schema.NullOr(backupCountsSchema),
+  databaseError: Schema.NullOr(Schema.String),
+  logFiles: Schema.Array(Schema.String).pipe(Schema.mutable),
+});
+
+export type DiagnosticManifest = typeof diagnosticManifestSchema.Type;
+
+/** Versões do binário em execução, mostradas na área "Sobre". */
+export const appInfoSchema = Schema.Struct({
+  appVersion: Schema.String,
+  engineVersion: Schema.String,
+  schemaVersion: Schema.Int,
+});
+
+export type AppInfo = typeof appInfoSchema.Type;
+
+/** Versão nova anunciada pelo manifesto de atualização, mostrada antes de qualquer instalação. */
+export const availableUpdateSchema = Schema.Struct({
+  version: Schema.String,
+  notes: Schema.NullOr(Schema.String),
+  publishedAt: Schema.NullOr(Schema.String),
+});
+
+export type AvailableUpdate = typeof availableUpdateSchema.Type;
+
+/**
+ * Resultado de uma consulta ao canal de atualização. `disabled`: este build não tem canal;
+ * `unavailable`: sem rede ou manifesto ilegível, e o aplicativo segue normalmente.
+ */
+export const updateCheckSchema = Schema.Struct({
+  status: Schema.Literals(['disabled', 'upToDate', 'available', 'unavailable']),
+  currentVersion: Schema.String,
+  available: Schema.NullOr(availableUpdateSchema),
+});
+
+export type UpdateCheck = typeof updateCheckSchema.Type;
+
+/** Backup automático gravado e instalador iniciado; no Windows o instalador fecha o aplicativo. */
+export const installUpdateResultSchema = Schema.Struct({
+  version: Schema.String,
+  backupPath: Schema.String,
+});
+
+export type InstallUpdateResult = typeof installUpdateResultSchema.Type;
+
+/** Preferência desta máquina: procurar atualizações ao abrir o aplicativo. */
+export const updatePreferencesSchema = Schema.Struct({
+  checkOnStartup: Schema.Boolean,
+});
+
+export type UpdatePreferences = typeof updatePreferencesSchema.Type;
+
+export const exportDiagnosticResultSchema = Schema.Struct({
+  exported: Schema.Boolean,
+  path: Schema.NullOr(Schema.String),
+  sizeBytes: Schema.Int,
+  manifest: Schema.NullOr(diagnosticManifestSchema),
+});
+
+export type ExportDiagnosticResult = typeof exportDiagnosticResultSchema.Type;
+
+export const appraisalDeletionImpactSchema = Schema.Struct({
+  revisions: Schema.Int,
+  executions: Schema.Int,
+  framingReviews: Schema.Int,
+  decisions: Schema.Int,
+  reports: Schema.Int,
+  reportPdfs: Schema.Int,
+});
+
+export type AppraisalDeletionImpact = typeof appraisalDeletionImpactSchema.Type;
+
+export const restoreBackupResultSchema = Schema.Struct({
+  restored: Schema.Boolean,
+  sourcePath: Schema.NullOr(Schema.String),
+  safetyBackupPath: Schema.NullOr(Schema.String),
+  manifest: Schema.NullOr(backupManifestSchema),
+});
+
+export type RestoreBackupResult = typeof restoreBackupResultSchema.Type;
+
+export const clientSchemas = {
+  localProfile: localProfileSchema,
+  searchProgress: searchProgressSchema,
+  cancelled: Schema.Boolean,
+  appraisal: runtimeAppraisalSchema,
+  appraisals: Schema.Array(runtimeAppraisalSchema).pipe(Schema.mutable),
+  history: Schema.Array(appraisalRevisionSchema).pipe(Schema.mutable),
+  sampleImportPreview: runtimeSampleImportPreviewSchema,
+  workbook: runtimeWorkbookSchema,
+  importMapping: Schema.NullOr(runtimeImportMappingProfileSchema),
+  factorSource: factorSourceRecordSchema,
+  factorSources: Schema.Array(factorSourceRecordSchema).pipe(Schema.mutable),
+  factorSourceVersion: factorSourceVersionSchema,
+  factorSourceWithdrawal: factorSourceWithdrawalSchema,
+  evidence: runtimeEvidenceSchema,
+  openedFile: openedFileSchema,
+  execution: runtimeExecutionSchema,
+  executions: Schema.Array(runtimeExecutionSchema).pipe(Schema.mutable),
+  factorProfessionalDeclaration: factorProfessionalDeclarationSchema,
+  factorSampleOutcome: factorSampleJudgmentOutcomeSchema,
+  factorSampleActs: Schema.Array(factorSampleActFactSchema).pipe(Schema.mutable),
+  responseCurve: responseCurveSchema,
+  factorDocumentaryFraming: factorDocumentaryFramingSchema,
+  factorValueConversion: factorValueConversionSchema,
+  factorDocument: factorDocumentSchema,
+  factorDocuments: Schema.Array(factorDocumentSchema).pipe(Schema.mutable),
+  factorDocumentReadiness: factorDocumentReadinessSchema,
+  factorAdoptionDomain: factorAdoptionDomainSchema,
+  adoptionBasis: adoptionBasisSchema,
+  conclusionState: conclusionStateSchema,
+  framingReview: runtimeFramingReviewSchema,
+  framingReviews: Schema.Array(runtimeFramingReviewSchema).pipe(Schema.mutable),
+  decision: decisionRecordSchema,
+  decisions: Schema.Array(decisionRecordSchema).pipe(Schema.mutable),
+  report: reportRecordSchema,
+  reports: Schema.Array(reportRecordSchema).pipe(Schema.mutable),
+  reportReadiness: reportReadinessSchema,
+  exportReportResult: exportReportResultSchema,
+  reportPdfConverters: reportPdfConvertersSchema,
+  reportPdf: reportPdfSchema,
+  reportPdfs: Schema.Array(reportPdfSchema).pipe(Schema.mutable),
+  exportBackupResult: exportBackupResultSchema,
+  inspectBackupResult: inspectBackupResultSchema,
+  restoreBackupResult: restoreBackupResultSchema,
+  exportDiagnosticResult: exportDiagnosticResultSchema,
+  appInfo: appInfoSchema,
+  updateCheck: updateCheckSchema,
+  installUpdateResult: installUpdateResultSchema,
+  updatePreferences: updatePreferencesSchema,
+  /** Comandos sem corpo de resposta (`()` no Rust, `null` no fio). */
+  unit: Schema.Null,
+  appraisalDeletionImpact: appraisalDeletionImpactSchema,
+} as const;
+
+export async function fileToUploadEvidenceInput(
+  appraisalId: string,
+  expectedRevision: number,
+  subjectIds: readonly string[],
+  origin: string,
+  file: File,
+): Promise<UploadEvidenceInput> {
+  const bytes = Array.from(new Uint8Array(await file.arrayBuffer()));
+  return {
+    appraisalId,
+    expectedRevision,
+    subjectIds,
+    origin,
+    originalName: file.name,
+    mediaType: file.type || 'application/octet-stream',
+    bytes,
+  };
+}
+
+export const createFactorSourceInputSchema = Schema.Struct({
+  scope: Schema.Literals(['organization', 'case']),
+  appraisalId: Schema.NullOr(uuid),
+  document: factorSourceDocumentSchema,
+});
+
+export type CreateFactorSourceInput = typeof createFactorSourceInputSchema.Type;
+
+export interface AimobClient {
+  /** Versões do app, do motor e do esquema do banco; só lê. */
+  getAppInfo(): Promise<AppInfo>;
+  getLocalProfile(): Promise<LocalProfile>;
+  saveLocalProfile(input: LocalProfileInput): Promise<LocalProfile>;
+
+  listAppraisals(): Promise<RuntimeAppraisal[]>;
+  getAppraisal(appraisalId: string): Promise<RuntimeAppraisal>;
+  createAppraisal(document: RuntimeDocument): Promise<RuntimeAppraisal>;
+  updateAppraisal(
+    appraisalId: string,
+    expectedRevision: number,
+    document: RuntimeDocument,
+    justification: string,
+  ): Promise<RuntimeAppraisal>;
+  /** Counts what `deleteAppraisal` would remove in cascade, without deleting anything. */
+  appraisalDeletionImpact(appraisalId: string): Promise<AppraisalDeletionImpact>;
+  deleteAppraisal(appraisalId: string): Promise<void>;
+  listAppraisalHistory(appraisalId: string): Promise<AppraisalRevision[]>;
+
+  previewSampleImport(
+    appraisalId: string,
+    expectedRevision: number,
+    input: RuntimeSampleImportInput,
+    decisions: readonly RuntimeSampleImportDecision[],
+    justification: string,
+  ): Promise<RuntimeSampleImportPreview>;
+  confirmSampleImport(
+    appraisalId: string,
+    expectedRevision: number,
+    input: RuntimeSampleImportInput,
+    previewHash: string,
+    decisions: readonly RuntimeSampleImportDecision[],
+    justification: string,
+  ): Promise<RuntimeAppraisal>;
+  /** Lê todas as abas de um `.xls` (Excel 97–2003) no núcleo, sem gravar nada. */
+  readWorkbook(bytes: Uint8Array): Promise<RuntimeWorkbook>;
+  /** Mapeamento memorizado para os cabeçalhos da aba, ou `null`. */
+  findImportMapping(headers: readonly string[]): Promise<RuntimeImportMappingProfile | null>;
+  deleteImportMapping(signature: string): Promise<void>;
+
+  /** Biblioteca de fatores e estudos do caso, com versões e retiradas. */
+  listFactorSources(): Promise<FactorSourceRecord[]>;
+  createFactorSource(input: CreateFactorSourceInput): Promise<FactorSourceRecord>;
+  addFactorSourceVersion(
+    sourceId: string,
+    expectedVersion: number,
+    document: FactorSourceDocument,
+  ): Promise<FactorSourceVersion>;
+  withdrawFactorSource(sourceId: string, justification: string): Promise<FactorSourceWithdrawal>;
+
+  uploadEvidence(input: UploadEvidenceInput): Promise<RuntimeEvidence>;
+  openEvidence(
+    appraisalId: string,
+    revision: number,
+    subjectId: string,
+    evidenceId: string,
+  ): Promise<OpenedFile>;
+
+  runMethod(
+    appraisalId: string,
+    method: ExecutionMethod,
+    expectedRevision: number,
+  ): Promise<RuntimeExecution>;
+  /**
+   * Busca de modelos com progresso. Cancelada por `cancelExecution`, rejeita com o código
+   * `cancelled` e nada é gravado. Uma segunda busca na mesma avaliação é recusada (`conflict`).
+   */
+  runModelSearch(
+    appraisalId: string,
+    expectedRevision: number,
+    onProgress: (progress: SearchProgress) => void,
+  ): Promise<RuntimeExecution>;
+  /** Pede a parada da busca em curso na avaliação; `false` quando não há nenhuma. */
+  cancelExecution(appraisalId: string): Promise<boolean>;
+  /** Homogeneização limitada sobre a preparação canônica: início explícito, nunca adotável. */
+  runFactorHomogenization(appraisalId: string, expectedRevision: number): Promise<RuntimeExecution>;
+  /** Prévia de Chauvenet somente leitura: contrato e critério explícitos, amostra intocada. */
+  runFactorSanitationPreview(
+    appraisalId: string,
+    expectedRevision: number,
+    selection: FactorSanitationPreviewSelection,
+  ): Promise<RuntimeExecution>;
+  /** IC80 candidato da média: contrato e família explícitos; evidência, nunca adoção. */
+  runFactorMeanInterval(
+    appraisalId: string,
+    expectedRevision: number,
+    selection: FactorMeanIntervalSelection,
+  ): Promise<RuntimeExecution>;
+  listExecutions(appraisalId: string): Promise<RuntimeExecution[]>;
+  /** Declaração do perfil local que assina os atos individuais da amostra (F4). */
+  factorProfessionalDeclaration(): Promise<FactorProfessionalDeclaration>;
+  /** Confirma atos individuais: atos, recibo e revisão gravados de uma vez; repete por chave. */
+  confirmFactorSampleJudgments(
+    appraisalId: string,
+    command: FactorSampleJudgmentCommand,
+  ): Promise<FactorSampleJudgmentOutcome>;
+  listFactorSampleActs(appraisalId: string): Promise<FactorSampleActFact[]>;
+  /** Curva de resposta sob demanda sobre a execução selada; não altera o resultado. */
+  responseCurve(executionId: string, subjectId: string, variable: string): Promise<ResponseCurve>;
+  /** Plano documental somente leitura de uma execução IC80 selada; nada é gravado. */
+  factorDocumentaryFraming(executionId: string): Promise<FactorDocumentaryFraming>;
+  /** Magnitudes candidatas do IC80 na mesma referência congelada; nada é gravado. */
+  factorValueConversion(executionId: string): Promise<FactorValueConversion>;
+  /** Memória de evidências do IC80 selado, uma por chave; nunca conclui o laudo. */
+  generateFactorDocument(
+    executionId: string,
+    subjectId: string,
+    idempotencyKey: string,
+  ): Promise<FactorDocument>;
+  listFactorDocuments(appraisalId: string): Promise<FactorDocument[]>;
+  /** O que falta à memória; sempre bloqueada. */
+  factorDocumentReadiness(documentId: string): Promise<FactorDocumentReadiness>;
+  exportFactorDocumentDocx(
+    documentId: string,
+    destinationPath?: string | null,
+  ): Promise<ExportReportResult>;
+  /** Domínio de adoção central do IC80; sempre bloqueado, sem valor nem intervalo. */
+  factorAdoptionDomain(
+    appraisalId: string,
+    intent: FactorAdoptionIntent,
+  ): Promise<FactorAdoptionDomain>;
+
+  listFramingReviews(appraisalId: string): Promise<FramingReview[]>;
+  recordFramingReview(appraisalId: string, input: FramingReviewInput): Promise<FramingReview>;
+
+  /** Base para adoção do avaliando na execução; só lê, nunca registra decisão. */
+  adoptionBasis(appraisalId: string, executionId: string, subjectId: string): Promise<AdoptionBasis>;
+  /** Estado de conclusão projetado pelo núcleo; só lê. */
+  conclusionState(appraisalId: string): Promise<ConclusionState>;
+  listDecisions(appraisalId: string): Promise<DecisionRecord[]>;
+  recordDecision(appraisalId: string, input: DecisionInput): Promise<DecisionRecord>;
+
+  listReports(appraisalId: string): Promise<ReportRecord[]>;
+  /** Requisitos obrigatórios da modalidade para a decisão, lidos do perfil; só lê. */
+  reportReadiness(
+    appraisalId: string,
+    decisionId: string,
+    reportKind: ReportKind,
+  ): Promise<ReportReadiness>;
+  /** Gera o laudo da modalidade; o núcleo recusa o completo com item pendente. */
+  generateReportDocx(
+    appraisalId: string,
+    decisionId: string,
+    reportKind: ReportKind,
+  ): Promise<ReportRecord>;
+  exportReportDocx(
+    reportId: string,
+    destinationPath?: string | null,
+  ): Promise<ExportReportResult>;
+  openReportDocx(reportId: string): Promise<OpenedFile>;
+  /** Conversores de PDF instalados, ou o motivo de não haver nenhum; só lê. */
+  reportPdfConverters(): Promise<ReportPdfConverters>;
+  /** Gera o PDF a partir do DOCX verificado; não cria versão nova do laudo. */
+  generateReportPdf(reportId: string, converter?: PdfConverterKind | null): Promise<ReportPdf>;
+  listReportPdfs(reportId: string): Promise<ReportPdf[]>;
+  openReportPdf(reportPdfId: string): Promise<OpenedFile>;
+
+  exportBackup(destinationPath?: string | null): Promise<ExportBackupResult>;
+  /** Picks (when no path is given) and fully verifies a package, returning its manifest for preview. */
+  inspectBackup(sourcePath?: string | null): Promise<InspectBackupResult>;
+  /** Restores a package already previewed via `inspectBackup` and confirmed by the user. */
+  restoreBackup(sourcePath: string): Promise<RestoreBackupResult>;
+  /** Saves logs, versions and record counts (no database, no files) where the user chooses. */
+  exportDiagnostic(destinationPath?: string | null): Promise<ExportDiagnosticResult>;
+
+  /** Consulta o canal de atualização; nunca falha por falta de rede (`unavailable`). */
+  checkForUpdate(): Promise<UpdateCheck>;
+  /**
+   * Instala a versão que a última consulta anunciou e o usuário confirmou: baixa, confere a
+   * assinatura, grava um backup em `backups\` e inicia o instalador.
+   */
+  installUpdate(version: string): Promise<InstallUpdateResult>;
+  getUpdatePreferences(): Promise<UpdatePreferences>;
+  saveUpdatePreferences(preferences: UpdatePreferences): Promise<UpdatePreferences>;
+}

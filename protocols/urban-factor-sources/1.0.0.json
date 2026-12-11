@@ -1,0 +1,27 @@
+{
+  "protocolId": "urban-factor-sources",
+  "version": "1.0.0",
+  "producer": "2.0.0",
+  "canonicalization": "utf8-ordinal-json-v1",
+  "schemas": {
+    "sourceDocument": "title,origin,authorEntity,methodology,sampling,calculations,composition,applicationField,ascertainedAt,reviewedAt,conditions,limitations,evidenceRefs; closed camelCase object",
+    "applicationField": "characteristics[{key,minimum,maximum,inputField:null|numeric(unit,minimum,maximum)|text(values)}],typologies,regions,validFrom,validUntil",
+    "sourceRef": "sourceId,version,hash; explicit immutable version",
+    "sourceVersion": "sourceId,version,scope,appraisalId,document,evidenceSnapshots,actorId,recordedAt,hash,application,scientificQualification",
+    "configuration": "contract,subjectId,reference(kind,justification,paradigm),contextKeys(typologyKey,regionKey),assignments(elementId,offer(value,justification),factors(characteristicKey,value,sourceRef))",
+    "preparedRequest": "sources_contract,preparation(subjectId,referenceDate,reference,contextKeys,priceBasis,canonicalSampleHash,elements,sourceVersions)",
+    "preparedResult": "sources_contract,engine_version,input_hash,subject_property_id,classification,preparation,scientificQualification,eligibility"
+  },
+  "rules": {
+    "sampleAuthority": "audited case sample; configuration contains assignments, never prices or another element catalogue",
+    "reference": "appraised property or explicitly characterized paradigm; preserving property identity does not qualify passage",
+    "sourcePublicationHash": "sourceId,version,scope,appraisalId,document,evidenceSnapshots,actorId,recordedAt; assessments are derived and excluded",
+    "reviewMaximumCivilYears": 4,
+    "offer": "positive finite value and individual justification including neutral one; no default data nature",
+    "composition": "additive_with_separate_offer",
+    "application": "documentary traceability and declared field remain distinct from scientific qualification",
+    "scientificQualification": "not_established; client metadata, publication and synthetic evidence cannot qualify",
+    "preparation": "no homogenization, sanitation, confidence interval, precision or adopted estimate",
+    "historical": "legacy commands and results retain their original contract; current runtime starts require canonical configuration"
+  }
+}

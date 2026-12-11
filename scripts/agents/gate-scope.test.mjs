@@ -1,0 +1,44 @@
+import { test } from 'bun:test';
+import assert from 'node:assert/strict';
+import { JS, lanesFor, RUST, scopeOf } from './gate-scope.mjs';
+
+const BOTH = [JS, RUST];
+
+test('cada caminho cai na trilha de quem o lê', () => {
+  for (const [path, lanes] of [
+    // Documentação e configuração de agentes não rodam trilha.
+    ['README.md', []],
+    ['docs/adr/0048-qualquer.md', []],
+    ['docs/agents/local-workflow.md', []],
+    ['protocols/ipc/0.1.0/README.md', []],
+    ['.claude/skills/tdd/SKILL.md', []],
+    ['.github/pull_request_template.md', []],
+    ['skills-lock.json', []],
+    // Dados lidos por testes do Rust ficam com a trilha Rust, mesmo fora de `crates/`.
+    ['test/fixtures/amostra-referencia-30.json', BOTH],
+    ['crates/aimob-core/src/lib.rs', [RUST]],
+    ['apps/desktop/src-tauri/tauri.conf.json', [RUST]],
+    ['assurance/manifest.json', [RUST]],
+    ['normative/profiles/NBR14653-2-2011.v5.json', [RUST]],
+    ['Cargo.lock', [RUST]],
+    ['apps/web/src/App.tsx', [JS]],
+    ['scripts/agents/verify-local.mjs', [JS]],
+    ['bun.lock', [JS]],
+    // Compartilhados pelas duas linguagens.
+    ['packages/contracts/src/index.ts', BOTH],
+    ['protocols/ipc/0.1.0/wire-fixtures.json', BOTH],
+    ['test/fixtures/terreno-referencia.json', BOTH],
+    ['scripts/runtime/reference-campaign.mjs', BOTH],
+    ['package.json', BOTH],
+    // Sem regra: as duas, por precaução.
+    ['pasta-nova/arquivo.txt', BOTH],
+  ]) {
+    assert.deepEqual(lanesFor(path), lanes, path);
+  }
+});
+
+test('o escopo registra, para cada trilha, o primeiro arquivo que a pediu', () => {
+  const reasons = scopeOf(['README.md', 'apps/web/src/a.ts', 'crates/aimob-core/src/b.rs', 'apps/web/src/c.ts']);
+  assert.deepEqual([...reasons], [[JS, 'apps/web/src/a.ts'], [RUST, 'crates/aimob-core/src/b.rs']]);
+  assert.equal(scopeOf(['docs/x.md']).size, 0);
+});

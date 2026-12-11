@@ -1,0 +1,273 @@
+{
+  "payloads": [
+    {
+      "name": "busca controlada",
+      "job_type": "analytics.model-search",
+      "payload": {
+        "budget": 500,
+        "candidate_variables": [
+          "area"
+        ],
+        "dependent_transformation": "identity",
+        "dependent_variable": "unit_price",
+        "expected_signs": {
+          "area": "positive"
+        },
+        "maximum_variables": 1,
+        "profile": {
+          "classification": "official",
+          "edition": "2011",
+          "label": "ABNT NBR 14653-2:2011",
+          "profileHash": "1aa64e72e2afe6be30d613ab6ab00daf33f31c14b029b1b8e82383c871447d95",
+          "profileId": "NBR14653-2",
+          "profileVersion": "2011.v1"
+        },
+        "result_limit": 5,
+        "rows": [
+          {
+            "area": 60,
+            "unit_price": 6000
+          },
+          {
+            "area": 65,
+            "unit_price": 6337
+          },
+          {
+            "area": 70,
+            "unit_price": 6674
+          },
+          {
+            "area": 75,
+            "unit_price": 6600
+          },
+          {
+            "area": 80,
+            "unit_price": 6937
+          },
+          {
+            "area": 85,
+            "unit_price": 7274
+          }
+        ],
+        "transforms": [
+          "identity",
+          "inverse",
+          "log"
+        ],
+        "transforms_by_variable": {
+          "area": [
+            "identity",
+            "inverse",
+            "log"
+          ]
+        }
+      }
+    },
+    {
+      "name": "regressão",
+      "job_type": "analytics.regression",
+      "payload": {
+        "autocorrelation_ordering": {
+          "mode": "not_applicable",
+          "ordered_element_ids": [],
+          "ordering_hash": "15c0c4197413dc1025a1cc4a0dff39c2cfd13f43ad8cdc151b52df55f04bf109",
+          "resolved_values": []
+        },
+        "confidence_level": 0.8,
+        "dependent_transformation": "identity",
+        "dependent_variable": "unit_price",
+        "dependent_variable_definition": {
+          "csvAliases": [
+            "unit_price"
+          ],
+          "displayDigits": 2,
+          "key": "unit_price",
+          "label": "Valor unitário",
+          "minimum": 0,
+          "representation": "quantitative",
+          "symbol": "Vu",
+          "unit": "R$/m²",
+          "valueKind": "unit_value"
+        },
+        "element_ids": [
+          "E-1",
+          "E-2",
+          "E-3",
+          "E-4",
+          "E-5",
+          "E-6"
+        ],
+        "independent_variables": [
+          "area"
+        ],
+        "profile": {
+          "classification": "official",
+          "edition": "2011",
+          "label": "ABNT NBR 14653-2:2011",
+          "profileHash": "1aa64e72e2afe6be30d613ab6ab00daf33f31c14b029b1b8e82383c871447d95",
+          "profileId": "NBR14653-2",
+          "profileVersion": "2011.v1"
+        },
+        "projection": {
+          "area": 80
+        },
+        "projections": [
+          {
+            "designation": "Avaliando",
+            "values": {
+              "area": 80
+            }
+          }
+        ],
+        "rows": [
+          {
+            "area": 60,
+            "unit_price": 6000
+          },
+          {
+            "area": 65,
+            "unit_price": 6337
+          },
+          {
+            "area": 70,
+            "unit_price": 6674
+          },
+          {
+            "area": 75,
+            "unit_price": 6600
+          },
+          {
+            "area": 80,
+            "unit_price": 6937
+          },
+          {
+            "area": 85,
+            "unit_price": 7274
+          }
+        ],
+        "transformations": {
+          "area": "identity"
+        },
+        "variable_definitions": [
+          {
+            "csvAliases": [
+              "area"
+            ],
+            "defaultProjection": 80,
+            "displayDigits": 2,
+            "expectedSign": "positive",
+            "key": "area",
+            "label": "Área",
+            "minimum": 0,
+            "representation": "quantitative",
+            "symbol": "A",
+            "unit": "m²"
+          }
+        ]
+      }
+    },
+    {
+      "name": "regressão com seleção de candidato",
+      "job_type": "analytics.regression",
+      "payload": {
+        "autocorrelation_ordering": {
+          "mode": "not_applicable",
+          "ordered_element_ids": [],
+          "ordering_hash": "15c0c4197413dc1025a1cc4a0dff39c2cfd13f43ad8cdc151b52df55f04bf109",
+          "resolved_values": []
+        },
+        "confidence_level": 0.8,
+        "dependent_transformation": "identity",
+        "dependent_variable": "unit_price",
+        "dependent_variable_definition": {
+          "csvAliases": [
+            "unit_price"
+          ],
+          "displayDigits": 2,
+          "key": "unit_price",
+          "label": "Valor unitário",
+          "minimum": 0,
+          "representation": "quantitative",
+          "symbol": "Vu",
+          "unit": "R$/m²",
+          "valueKind": "unit_value"
+        },
+        "element_ids": [
+          "E-1",
+          "E-2",
+          "E-3",
+          "E-4",
+          "E-5",
+          "E-6"
+        ],
+        "independent_variables": [
+          "area"
+        ],
+        "profile": {
+          "classification": "official",
+          "edition": "2011",
+          "label": "ABNT NBR 14653-2:2011",
+          "profileHash": "1aa64e72e2afe6be30d613ab6ab00daf33f31c14b029b1b8e82383c871447d95",
+          "profileId": "NBR14653-2",
+          "profileVersion": "2011.v1"
+        },
+        "projection": {
+          "area": 80
+        },
+        "projections": [
+          {
+            "designation": "Avaliando",
+            "values": {
+              "area": 80
+            }
+          }
+        ],
+        "rows": [
+          {
+            "area": 60,
+            "unit_price": 6000
+          },
+          {
+            "area": 65,
+            "unit_price": 6337
+          },
+          {
+            "area": 70,
+            "unit_price": 6674
+          },
+          {
+            "area": 75,
+            "unit_price": 6600
+          },
+          {
+            "area": 80,
+            "unit_price": 6937
+          },
+          {
+            "area": 85,
+            "unit_price": 7274
+          }
+        ],
+        "transformations": {
+          "area": "identity"
+        },
+        "variable_definitions": [
+          {
+            "csvAliases": [
+              "area"
+            ],
+            "defaultProjection": 80,
+            "displayDigits": 2,
+            "expectedSign": "positive",
+            "key": "area",
+            "label": "Área",
+            "minimum": 0,
+            "representation": "quantitative",
+            "symbol": "A",
+            "unit": "m²"
+          }
+        ]
+      }
+    }
+  ]
+}

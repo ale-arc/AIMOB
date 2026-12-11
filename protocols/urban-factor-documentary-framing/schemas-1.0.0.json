@@ -1,0 +1,869 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:aimob:urban-factor-documentary-framing:schemas:1.0.0",
+  "$defs": {
+    "Contract": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": "1.0.0"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "version",
+        "sha256"
+      ],
+      "additionalProperties": false
+    },
+    "Source": {
+      "type": "object",
+      "properties": {
+        "executionId": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$"
+        },
+        "appraisalId": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$"
+        },
+        "subjectId": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "inputHash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "resultHash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "snapshotHash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "documentHash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "canonicalSampleHash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "meanIntervalContract": {
+          "const": {
+            "version": "1.0.0",
+            "sha256": "6673790e59589fea74975645906c6687ef6bb02a925d4f713c7fe8c3602a44de"
+          }
+        },
+        "familyRef": {
+          "const": {
+            "familyId": "student-mean-ic80-candidate",
+            "familyVersion": "1.0.0",
+            "familyHash": "3089f4820c118b60007abac6087ef580cb86e2aaf4860e505b9ba2846eb3d52a"
+          }
+        },
+        "profile": {
+          "const": {
+            "profileId": "NBR14653-2",
+            "profileVersion": "2011.v5",
+            "profileHash": "9b5744046b6b39af46805c43a4ee0f9b696eee9d3eca56f6b74f9c9ad5d9c151",
+            "classification": "official",
+            "label": "ABNT NBR 14653-2:2011"
+          }
+        }
+      },
+      "required": [
+        "executionId",
+        "appraisalId",
+        "subjectId",
+        "revision",
+        "inputHash",
+        "resultHash",
+        "snapshotHash",
+        "documentHash",
+        "canonicalSampleHash",
+        "meanIntervalContract",
+        "familyRef",
+        "profile"
+      ],
+      "additionalProperties": false
+    },
+    "Item1": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "const": "1"
+        },
+        "key": {
+          "const": "characterization"
+        },
+        "evaluation": {
+          "const": "professional"
+        },
+        "state": {
+          "enum": [
+            "pending",
+            "computed_limited",
+            "not_enquadrado",
+            "unavailable"
+          ]
+        },
+        "candidateGrade": {
+          "enum": [
+            "III",
+            "II",
+            "I",
+            null
+          ]
+        },
+        "gradeCeiling": {
+          "enum": [
+            "III",
+            "II",
+            "I",
+            null
+          ]
+        },
+        "points": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 3
+        },
+        "facts": {
+          "type": "object",
+          "properties": {
+            "referenceKind": {
+              "enum": [
+                "appraised_property",
+                "paradigm_situation"
+              ]
+            }
+          },
+          "required": [
+            "referenceKind"
+          ],
+          "additionalProperties": false
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "id",
+        "key",
+        "evaluation",
+        "state",
+        "candidateGrade",
+        "gradeCeiling",
+        "points",
+        "facts",
+        "reasons"
+      ],
+      "additionalProperties": false
+    },
+    "Item2": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "const": "2"
+        },
+        "key": {
+          "const": "effective_data_count"
+        },
+        "evaluation": {
+          "const": "automatic"
+        },
+        "state": {
+          "enum": [
+            "pending",
+            "computed_limited",
+            "not_enquadrado",
+            "unavailable"
+          ]
+        },
+        "candidateGrade": {
+          "enum": [
+            "III",
+            "II",
+            "I",
+            null
+          ]
+        },
+        "gradeCeiling": {
+          "enum": [
+            "III",
+            "II",
+            "I",
+            null
+          ]
+        },
+        "points": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 3
+        },
+        "facts": {
+          "type": "object",
+          "properties": {
+            "count": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "priceState": {
+              "enum": [
+                "computed",
+                "unavailable"
+              ]
+            }
+          },
+          "required": [
+            "count",
+            "priceState"
+          ],
+          "additionalProperties": false
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "id",
+        "key",
+        "evaluation",
+        "state",
+        "candidateGrade",
+        "gradeCeiling",
+        "points",
+        "facts",
+        "reasons"
+      ],
+      "additionalProperties": false
+    },
+    "Item3": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "const": "3"
+        },
+        "key": {
+          "const": "market_data_identification"
+        },
+        "evaluation": {
+          "const": "professional"
+        },
+        "state": {
+          "enum": [
+            "pending",
+            "computed_limited",
+            "not_enquadrado",
+            "unavailable"
+          ]
+        },
+        "candidateGrade": {
+          "enum": [
+            "III",
+            "II",
+            "I",
+            null
+          ]
+        },
+        "gradeCeiling": {
+          "enum": [
+            "III",
+            "II",
+            "I",
+            null
+          ]
+        },
+        "points": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 3
+        },
+        "facts": {
+          "type": "object",
+          "properties": {
+            "activeIds": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "activeIds"
+          ],
+          "additionalProperties": false
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "id",
+        "key",
+        "evaluation",
+        "state",
+        "candidateGrade",
+        "gradeCeiling",
+        "points",
+        "facts",
+        "reasons"
+      ],
+      "additionalProperties": false
+    },
+    "Item4": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "const": "4"
+        },
+        "key": {
+          "const": "adjustment_interval"
+        },
+        "evaluation": {
+          "const": "automatic"
+        },
+        "state": {
+          "enum": [
+            "pending",
+            "computed_limited",
+            "not_enquadrado",
+            "unavailable"
+          ]
+        },
+        "candidateGrade": {
+          "enum": [
+            "III",
+            "II",
+            "I",
+            null
+          ]
+        },
+        "gradeCeiling": {
+          "enum": [
+            "III",
+            "II",
+            "I",
+            null
+          ]
+        },
+        "points": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 3
+        },
+        "facts": {
+          "type": "object",
+          "properties": {
+            "referenceId": {
+              "const": "NBR2-9.2.2-T3"
+            },
+            "itemId": {
+              "const": "4"
+            },
+            "smallSampleOverride": {
+              "type": "boolean"
+            },
+            "III": {
+              "type": "object",
+              "properties": {
+                "state": {
+                  "enum": [
+                    "computed",
+                    "unavailable"
+                  ]
+                },
+                "lower": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$"
+                },
+                "upper": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$"
+                },
+                "satisfied": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "violatingIds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "reasons": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "state",
+                "lower",
+                "upper",
+                "satisfied",
+                "violatingIds",
+                "reasons"
+              ],
+              "additionalProperties": false
+            },
+            "II": {
+              "type": "object",
+              "properties": {
+                "state": {
+                  "enum": [
+                    "computed",
+                    "unavailable"
+                  ]
+                },
+                "lower": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$"
+                },
+                "upper": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$"
+                },
+                "satisfied": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "violatingIds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "reasons": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "state",
+                "lower",
+                "upper",
+                "satisfied",
+                "violatingIds",
+                "reasons"
+              ],
+              "additionalProperties": false
+            },
+            "I": {
+              "type": "object",
+              "properties": {
+                "state": {
+                  "enum": [
+                    "computed",
+                    "unavailable"
+                  ]
+                },
+                "lower": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$"
+                },
+                "upper": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$"
+                },
+                "satisfied": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "violatingIds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "reasons": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "state",
+                "lower",
+                "upper",
+                "satisfied",
+                "violatingIds",
+                "reasons"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "referenceId",
+            "itemId",
+            "smallSampleOverride",
+            "III",
+            "II",
+            "I"
+          ],
+          "additionalProperties": false
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "id",
+        "key",
+        "evaluation",
+        "state",
+        "candidateGrade",
+        "gradeCeiling",
+        "points",
+        "facts",
+        "reasons"
+      ],
+      "additionalProperties": false
+    },
+    "Result": {
+      "type": "object",
+      "properties": {
+        "contract": {
+          "$ref": "#/$defs/Contract"
+        },
+        "classification": {
+          "const": "limited_documentary_framing"
+        },
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "table3": {
+          "type": "object",
+          "properties": {
+            "referenceId": {
+              "const": "NBR2-9.2.2-T3"
+            },
+            "items": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Item1"
+                },
+                {
+                  "$ref": "#/$defs/Item2"
+                },
+                {
+                  "$ref": "#/$defs/Item3"
+                },
+                {
+                  "$ref": "#/$defs/Item4"
+                }
+              ],
+              "items": false,
+              "minItems": 4,
+              "maxItems": 4
+            }
+          },
+          "required": [
+            "referenceId",
+            "items"
+          ],
+          "additionalProperties": false
+        },
+        "table4": {
+          "type": "object",
+          "properties": {
+            "referenceId": {
+              "const": "NBR2-9.2.2-T4"
+            },
+            "state": {
+              "const": "pending"
+            },
+            "totalPoints": {
+              "type": "null"
+            },
+            "finalGrade": {
+              "type": "null"
+            },
+            "gradeRules": {
+              "const": {
+                "III": {
+                  "minimumPoints": 10,
+                  "mandatoryItems": [
+                    "2",
+                    "4"
+                  ],
+                  "mandatoryMinimumGrade": "III",
+                  "otherItemsMinimumGrade": "II",
+                  "additionalRequirements": {
+                    "referenceId": "NBR2-9.2.2.1",
+                    "items": [
+                      "full_report_modality",
+                      "complete_address_and_source_identification",
+                      "adopted_value_equals_central_tendency_point_estimate"
+                    ]
+                  }
+                },
+                "II": {
+                  "minimumPoints": 6,
+                  "mandatoryItems": [
+                    "2",
+                    "4"
+                  ],
+                  "mandatoryMinimumGrade": "II",
+                  "otherItemsMinimumGrade": "I"
+                },
+                "I": {
+                  "minimumPoints": 4,
+                  "mandatoryItems": [
+                    "1",
+                    "2",
+                    "3",
+                    "4"
+                  ],
+                  "mandatoryMinimumGrade": "I",
+                  "otherItemsMinimumGrade": "I"
+                }
+              }
+            },
+            "gradeIIIRequirements": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "const": "full_report_modality"
+                    },
+                    "state": {
+                      "const": "pending"
+                    },
+                    "reason": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "state",
+                    "reason"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "const": "complete_address_and_source_identification"
+                    },
+                    "state": {
+                      "const": "pending"
+                    },
+                    "reason": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "state",
+                    "reason"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "const": "adopted_value_equals_central_tendency_point_estimate"
+                    },
+                    "state": {
+                      "const": "pending"
+                    },
+                    "reason": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "state",
+                    "reason"
+                  ],
+                  "additionalProperties": false
+                }
+              ],
+              "items": false,
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "reason": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "referenceId",
+            "state",
+            "totalPoints",
+            "finalGrade",
+            "gradeRules",
+            "gradeIIIRequirements",
+            "reason"
+          ],
+          "additionalProperties": false
+        },
+        "hypothetical": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "const": "hypothetical"
+            },
+            "candidateGrade": {
+              "enum": [
+                "III",
+                "II",
+                "I",
+                null
+              ]
+            },
+            "assumedPoints": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 1,
+              "maximum": 12
+            },
+            "assumptions": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "reason": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "state",
+            "candidateGrade",
+            "assumedPoints",
+            "assumptions",
+            "reason"
+          ],
+          "additionalProperties": false
+        },
+        "scientificQualification": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "not_established"
+            },
+            "reasons": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            }
+          },
+          "required": [
+            "status",
+            "reasons"
+          ],
+          "additionalProperties": false
+        },
+        "eligibility": {
+          "type": "object",
+          "properties": {
+            "foundation": {
+              "const": false
+            },
+            "precision": {
+              "const": false
+            },
+            "pointAdoption": {
+              "const": false
+            },
+            "intervalAdoption": {
+              "const": false
+            },
+            "reportConclusion": {
+              "const": false
+            },
+            "reasons": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            }
+          },
+          "required": [
+            "foundation",
+            "precision",
+            "pointAdoption",
+            "intervalAdoption",
+            "reportConclusion",
+            "reasons"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "contract",
+        "classification",
+        "source",
+        "table3",
+        "table4",
+        "hypothetical",
+        "scientificQualification",
+        "eligibility"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

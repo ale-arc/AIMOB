@@ -1,0 +1,35 @@
+{
+  "title": "Vetores de conformidade do domínio do jacobiano por escala de Y",
+  "provenance": "Derivados da definição de g′ de cada transformação: a mudança de variável AICc_Y = AICc_Z − 2·Σ log|g′(yᵢ)| só existe onde g é monótona e derivável com derivada não nula na amostra inteira. Cada vetor enumera as escalas cujo jacobiano a amostra admite, e a razão com que as demais são recusadas.",
+  "reasons": {
+    "log": "O jacobiano de 'log' exige valores estritamente positivos.",
+    "log10": "O jacobiano de 'log10' exige valores estritamente positivos.",
+    "sqrt": "O jacobiano de 'sqrt' exige valores estritamente positivos.",
+    "inverse": "O jacobiano de 'inverse' exige uma amostra de sinal único e sem zero, onde a transformação é monótona.",
+    "square": "O jacobiano de 'square' exige uma amostra de sinal único e sem zero, onde a transformação é monótona.",
+    "inverse_square": "O jacobiano de 'inverse_square' exige uma amostra de sinal único e sem zero, onde a transformação é monótona.",
+    "inverse_sqrt": "O jacobiano de 'inverse_sqrt' exige valores estritamente positivos."
+  },
+  "vectors": [
+    {
+      "shape": "positivos",
+      "values": [1, 2, 3.5],
+      "comparableScales": ["identity", "log", "log10", "inverse", "square", "sqrt", "inverse_square", "inverse_sqrt"]
+    },
+    {
+      "shape": "com zero",
+      "values": [0, 1, 2],
+      "comparableScales": ["identity"]
+    },
+    {
+      "shape": "negativos",
+      "values": [-1, -2, -3.5],
+      "comparableScales": ["identity", "inverse", "square", "inverse_square"]
+    },
+    {
+      "shape": "sinais mistos",
+      "values": [-1, 1, 2],
+      "comparableScales": ["identity"]
+    }
+  ]
+}

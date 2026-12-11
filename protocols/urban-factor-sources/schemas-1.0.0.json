@@ -1,0 +1,880 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:aimob:urban-factor-sources:schemas:1.0.0",
+  "$defs": {
+    "Contract": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "string",
+          "enum": [
+            "1.0.0"
+          ]
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "version",
+        "sha256"
+      ],
+      "additionalProperties": false
+    },
+    "InputField": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "numeric"
+              ]
+            },
+            "unit": {
+              "type": "string"
+            },
+            "minimum": {
+              "type": "number"
+            },
+            "maximum": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "kind",
+            "unit",
+            "minimum",
+            "maximum"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "text"
+              ]
+            },
+            "values": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "kind",
+            "values"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "CharacteristicField": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "minimum": {
+          "type": "number"
+        },
+        "maximum": {
+          "type": "number"
+        },
+        "inputField": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/InputField"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "key",
+        "minimum",
+        "maximum"
+      ],
+      "additionalProperties": false
+    },
+    "ApplicationField": {
+      "type": "object",
+      "properties": {
+        "characteristics": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CharacteristicField"
+          }
+        },
+        "typologies": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "regions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "validFrom": {
+          "type": "string"
+        },
+        "validUntil": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "characteristics",
+        "typologies",
+        "regions",
+        "validFrom",
+        "validUntil"
+      ],
+      "additionalProperties": false
+    },
+    "EvidenceRef": {
+      "type": "object",
+      "properties": {
+        "appraisalId": {
+          "type": "string"
+        },
+        "evidenceId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "appraisalId",
+        "evidenceId"
+      ],
+      "additionalProperties": false
+    },
+    "SourceDocument": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "origin": {
+          "type": "string",
+          "enum": [
+            "technical_entity",
+            "author_study"
+          ]
+        },
+        "authorEntity": {
+          "type": "string"
+        },
+        "methodology": {
+          "type": "string"
+        },
+        "sampling": {
+          "type": "string"
+        },
+        "calculations": {
+          "type": "string"
+        },
+        "composition": {
+          "type": "string",
+          "enum": [
+            "additive_with_separate_offer"
+          ]
+        },
+        "applicationField": {
+          "$ref": "#/$defs/ApplicationField"
+        },
+        "ascertainedAt": {
+          "type": "string"
+        },
+        "reviewedAt": {
+          "type": "string"
+        },
+        "conditions": {
+          "type": "string"
+        },
+        "limitations": {
+          "type": "string"
+        },
+        "evidenceRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/EvidenceRef"
+          }
+        }
+      },
+      "required": [
+        "title",
+        "origin",
+        "authorEntity",
+        "methodology",
+        "sampling",
+        "calculations",
+        "composition",
+        "applicationField",
+        "ascertainedAt",
+        "reviewedAt",
+        "conditions",
+        "limitations",
+        "evidenceRefs"
+      ],
+      "additionalProperties": false
+    },
+    "SourceRef": {
+      "type": "object",
+      "properties": {
+        "sourceId": {
+          "type": "string"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "hash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "sourceId",
+        "version",
+        "hash"
+      ],
+      "additionalProperties": false
+    },
+    "ApplicationAssessment": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "documented",
+            "pending"
+          ]
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "state",
+        "reasons"
+      ],
+      "additionalProperties": false
+    },
+    "ScientificQualification": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "not_established"
+          ]
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "status",
+        "reasons"
+      ],
+      "additionalProperties": false
+    },
+    "SourceVersion": {
+      "type": "object",
+      "properties": {
+        "sourceId": {
+          "type": "string"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "scope": {
+          "type": "string",
+          "enum": [
+            "organization",
+            "case"
+          ]
+        },
+        "appraisalId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "document": {
+          "$ref": "#/$defs/SourceDocument"
+        },
+        "evidenceSnapshots": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "actorId": {
+          "type": "string"
+        },
+        "recordedAt": {
+          "type": "string"
+        },
+        "hash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "application": {
+          "$ref": "#/$defs/ApplicationAssessment"
+        },
+        "scientificQualification": {
+          "$ref": "#/$defs/ScientificQualification"
+        }
+      },
+      "required": [
+        "sourceId",
+        "version",
+        "scope",
+        "appraisalId",
+        "document",
+        "evidenceSnapshots",
+        "actorId",
+        "recordedAt",
+        "hash",
+        "application",
+        "scientificQualification"
+      ],
+      "additionalProperties": false
+    },
+    "Paradigm": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "designation": {
+          "type": "string"
+        },
+        "values": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          }
+        },
+        "texts": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "designation",
+        "values",
+        "texts"
+      ],
+      "additionalProperties": false
+    },
+    "ReferenceConfiguration": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "appraised_property",
+            "paradigm_situation"
+          ]
+        },
+        "justification": {
+          "type": "string"
+        },
+        "paradigm": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Paradigm"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "justification"
+      ],
+      "additionalProperties": false
+    },
+    "ContextKeys": {
+      "type": "object",
+      "properties": {
+        "typologyKey": {
+          "type": "string"
+        },
+        "regionKey": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "typologyKey",
+        "regionKey"
+      ],
+      "additionalProperties": false
+    },
+    "Offer": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "number"
+        },
+        "justification": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "value",
+        "justification"
+      ],
+      "additionalProperties": false
+    },
+    "Factor": {
+      "type": "object",
+      "properties": {
+        "characteristicKey": {
+          "type": "string"
+        },
+        "value": {
+          "type": "number"
+        },
+        "sourceRef": {
+          "$ref": "#/$defs/SourceRef"
+        }
+      },
+      "required": [
+        "characteristicKey",
+        "value",
+        "sourceRef"
+      ],
+      "additionalProperties": false
+    },
+    "Assignment": {
+      "type": "object",
+      "properties": {
+        "elementId": {
+          "type": "string"
+        },
+        "offer": {
+          "$ref": "#/$defs/Offer"
+        },
+        "factors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Factor"
+          }
+        }
+      },
+      "required": [
+        "elementId",
+        "offer",
+        "factors"
+      ],
+      "additionalProperties": false
+    },
+    "Configuration": {
+      "type": "object",
+      "properties": {
+        "contract": {
+          "$ref": "#/$defs/Contract"
+        },
+        "subjectId": {
+          "type": "string"
+        },
+        "reference": {
+          "$ref": "#/$defs/ReferenceConfiguration"
+        },
+        "contextKeys": {
+          "$ref": "#/$defs/ContextKeys"
+        },
+        "assignments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Assignment"
+          }
+        }
+      },
+      "required": [
+        "contract",
+        "subjectId",
+        "reference",
+        "contextKeys",
+        "assignments"
+      ],
+      "additionalProperties": false
+    },
+    "FrozenReference": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "appraised_property",
+            "paradigm_situation"
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "designation": {
+          "type": "string"
+        },
+        "values": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          }
+        },
+        "texts": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "justification": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "id",
+        "designation",
+        "values",
+        "texts",
+        "justification"
+      ],
+      "additionalProperties": false
+    },
+    "ValueCategory": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "unconverted"
+              ]
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "total",
+                "unit"
+              ]
+            },
+            "baseKey": {
+              "type": "string"
+            },
+            "currencyUnit": {
+              "type": "string"
+            },
+            "baseUnit": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "baseKey",
+            "currencyUnit",
+            "baseUnit"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "PriceBasis": {
+      "type": "object",
+      "properties": {
+        "dependentKey": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "unit": {
+          "type": "string"
+        },
+        "category": {
+          "$ref": "#/$defs/ValueCategory"
+        },
+        "baseLabel": {
+          "type": "string"
+        },
+        "referenceBase": {
+          "type": "number"
+        },
+        "source": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "dependentKey",
+        "label",
+        "unit",
+        "category",
+        "baseLabel",
+        "referenceBase",
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "CanonicalElement": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "observedValue": {
+          "anyOf": [
+            {"type": "number"},
+            {"type": "null"}
+          ]
+        },
+        "values": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          }
+        },
+        "texts": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "dataNature": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "collectedAt": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source": {
+          "type": "string"
+        },
+        "excluded": {
+          "type": "boolean"
+        },
+        "justification": {
+          "type": "string"
+        },
+        "baseValue": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "assignment": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Assignment"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "observedValue",
+        "values",
+        "texts",
+        "source",
+        "excluded",
+        "justification"
+      ],
+      "additionalProperties": false
+    },
+    "Preparation": {
+      "type": "object",
+      "properties": {
+        "subjectId": {
+          "type": "string"
+        },
+        "referenceDate": {
+          "type": "string"
+        },
+        "reference": {
+          "$ref": "#/$defs/FrozenReference"
+        },
+        "contextKeys": {
+          "$ref": "#/$defs/ContextKeys"
+        },
+        "priceBasis": {
+          "$ref": "#/$defs/PriceBasis"
+        },
+        "canonicalSampleHash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "elements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CanonicalElement"
+          }
+        },
+        "sourceVersions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SourceVersion"
+          }
+        }
+      },
+      "required": [
+        "subjectId",
+        "referenceDate",
+        "reference",
+        "contextKeys",
+        "priceBasis",
+        "canonicalSampleHash",
+        "elements",
+        "sourceVersions"
+      ],
+      "additionalProperties": false
+    },
+    "Request": {
+      "type": "object",
+      "properties": {
+        "sources_contract": {
+          "$ref": "#/$defs/Contract"
+        },
+        "preparation": {
+          "$ref": "#/$defs/Preparation"
+        }
+      },
+      "required": [
+        "sources_contract",
+        "preparation"
+      ],
+      "additionalProperties": false
+    },
+    "Eligibility": {
+      "type": "object",
+      "properties": {
+        "homogenization": {
+          "const": false
+        },
+        "precision": {
+          "const": false
+        },
+        "adoption": {
+          "const": false
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "homogenization",
+        "precision",
+        "adoption",
+        "reasons"
+      ],
+      "additionalProperties": false
+    },
+    "PreparedResult": {
+      "type": "object",
+      "properties": {
+        "sources_contract": {
+          "$ref": "#/$defs/Contract"
+        },
+        "engine_version": {
+          "type": "string",
+          "enum": [
+            "2.0.0"
+          ]
+        },
+        "input_hash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "subject_property_id": {
+          "type": "string"
+        },
+        "classification": {
+          "type": "string",
+          "enum": [
+            "source_preparation"
+          ]
+        },
+        "preparation": {
+          "$ref": "#/$defs/Preparation"
+        },
+        "scientificQualification": {
+          "$ref": "#/$defs/ScientificQualification"
+        },
+        "eligibility": {
+          "$ref": "#/$defs/Eligibility"
+        }
+      },
+      "required": [
+        "sources_contract",
+        "engine_version",
+        "input_hash",
+        "subject_property_id",
+        "classification",
+        "preparation",
+        "scientificQualification",
+        "eligibility"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

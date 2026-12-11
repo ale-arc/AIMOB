@@ -1,0 +1,10 @@
+{
+  "title": "A redação canônica das recusas do perfil normativo declarado",
+  "provenance": "As três recusas que `resolve_declared_normative_profile` (`aimob_analytics.normative_profiles`) e `resolveDeclaredNormativeProfile` (`apps/api/src/normative/normative-profile.ts`) emitem sobre o perfil que a requisição declara. O schema de `packages/contracts/src/factor-treatment.ts` emite as duas primeiras na borda, antes de a requisição alcançar qualquer motor; a terceira exige verificar o documento, e por isso é do motor.",
+  "canonicalWording": "A redação do runtime TypeScript foi eleita canônica (#339) por ser a mais explícita das duas: 'o seu documento' nomeia de quem é o documento que falta, e 'referência normativa declarada' diz contra o que a comparação foi feita — a referência que veio na requisição, não a fonte registrada. O lado Python foi alinhado a ela. A divergência anterior era só textual: o conjunto de documentos recusado sempre foi o mesmo nos dois lados, e o custo era o profissional receber a mesma recusa escrita de dois jeitos conforme o motor que a emitiu.",
+  "refusals": {
+    "officialDocumentIsServerSide": "O documento de um perfil oficial é carregado somente pelo servidor.",
+    "customNeedsItsDocument": "Um perfil personalizado exige o seu documento verificável.",
+    "customDocumentDiverges": "O documento personalizado diverge da referência normativa declarada."
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "version": "1.0.0",
+  "producer": "2.12.0",
+  "scope": "Candidates kept in the model-search table (after ranking and result_limit); the budget counts fits, never projections.",
+  "originalScaleSign": {
+    "rule": "sign(beta_j) * sign(g_j'(x)) over the regressor sample * sign(h'(y)) over the dependent sample, where g_j and h are the declared transformations; zero derivatives (x = 0 under square) are ignored.",
+    "unavailable": "When g_j' or h' changes sign over the sample the transformation is not monotone there: the sign is unavailable with the reason, never presumed positive or negative.",
+    "expectedSignFilter": "A candidate is refused by sign only when an available original-scale sign contradicts the declared one; an unavailable sign is kept and reported."
+  },
+  "projection": {
+    "routine": "The regression projection of the same model (same rows, scale of Y, regressors and transformations) under linear-numerics/1.0.0 and y-retransformation/1.0.0 with inverse_function.",
+    "estimand": "Inverse transformed conditional mean of Y at each subject; confidence interval of the mean at the declared confidence level.",
+    "unavailable": "A subject outside the transformation domain, or an unidentifiable inverse branch, yields the reason instead of a number."
+  },
+  "legacy": "Absent contract preserves the 2.7.0 search: legacy sign rule, no signs or projections per candidate."
+}

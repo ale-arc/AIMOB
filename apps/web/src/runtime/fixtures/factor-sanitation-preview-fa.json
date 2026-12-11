@@ -1,0 +1,1838 @@
+{
+  "attribute_units": {
+    "area": "m2",
+    "location": "index",
+    "price": "BRL/m2"
+  },
+  "classification": "sanitation_preview",
+  "criterion_ref": {
+    "criterionHash": "5e7426b6aede42518d49d55bb37a648ec01dcf51d87ddba19764782d7d1d254a",
+    "criterionId": "chauvenet-candidate",
+    "criterionVersion": "1.0.0"
+  },
+  "eligibility": {
+    "acts": false,
+    "adoption": false,
+    "precision": false,
+    "preview": false,
+    "reasons": [
+      "Prévia somente leitura; sem qualificação do critério, atos, IC ou adoção."
+    ]
+  },
+  "engine_version": "3.0.0",
+  "homogenizationEvidence": {
+    "analysis": {
+      "activeIds": [
+        "FA-A",
+        "FA-B",
+        "FA-C",
+        "FA-OUT-3",
+        "FA-OUT-4",
+        "FA-OUT-5"
+      ],
+      "homogenized": {
+        "coefficientOfVariationPercent": 34.52697854322926,
+        "count": 6,
+        "elementIds": [
+          "FA-A",
+          "FA-B",
+          "FA-C",
+          "FA-OUT-3",
+          "FA-OUT-4",
+          "FA-OUT-5"
+        ],
+        "mean": 120.83333333333333,
+        "reasons": [],
+        "sampleStandardDeviation": 41.72009907306869,
+        "sampleVariance": 1740.5666666666668,
+        "state": "computed"
+      },
+      "isolated": [
+        {
+          "characteristicKey": "area",
+          "dispersion": {
+            "coefficientOfVariationPercent": 31.1184846143521,
+            "count": 6,
+            "elementIds": [
+              "FA-A",
+              "FA-B",
+              "FA-C",
+              "FA-OUT-3",
+              "FA-OUT-4",
+              "FA-OUT-5"
+            ],
+            "mean": 100.83333333333334,
+            "reasons": [],
+            "sampleStandardDeviation": 31.377805319471705,
+            "sampleVariance": 984.5666666666668,
+            "state": "computed"
+          },
+          "prices": [
+            {
+              "applied": true,
+              "elementId": "FA-A",
+              "value": 81.0
+            },
+            {
+              "applied": false,
+              "elementId": "FA-B",
+              "value": 100.0
+            },
+            {
+              "applied": false,
+              "elementId": "FA-C",
+              "value": 100.0
+            },
+            {
+              "applied": true,
+              "elementId": "FA-OUT-3",
+              "value": 81.0
+            },
+            {
+              "applied": true,
+              "elementId": "FA-OUT-4",
+              "value": 81.0
+            },
+            {
+              "applied": true,
+              "elementId": "FA-OUT-5",
+              "value": 162.0
+            }
+          ]
+        },
+        {
+          "characteristicKey": "location",
+          "dispersion": {
+            "coefficientOfVariationPercent": 35.7616215230589,
+            "count": 6,
+            "elementIds": [
+              "FA-A",
+              "FA-B",
+              "FA-C",
+              "FA-OUT-3",
+              "FA-OUT-4",
+              "FA-OUT-5"
+            ],
+            "mean": 128.33333333333331,
+            "reasons": [],
+            "sampleStandardDeviation": 45.89408095459225,
+            "sampleVariance": 2106.266666666667,
+            "state": "computed"
+          },
+          "prices": [
+            {
+              "applied": true,
+              "elementId": "FA-A",
+              "value": 108.0
+            },
+            {
+              "applied": true,
+              "elementId": "FA-B",
+              "value": 90.0
+            },
+            {
+              "applied": true,
+              "elementId": "FA-C",
+              "value": 140.0
+            },
+            {
+              "applied": true,
+              "elementId": "FA-OUT-3",
+              "value": 108.0
+            },
+            {
+              "applied": true,
+              "elementId": "FA-OUT-4",
+              "value": 108.0
+            },
+            {
+              "applied": true,
+              "elementId": "FA-OUT-5",
+              "value": 216.0
+            }
+          ]
+        }
+      ],
+      "offerAdjusted": {
+        "coefficientOfVariationPercent": 32.7226103905118,
+        "count": 6,
+        "elementIds": [
+          "FA-A",
+          "FA-B",
+          "FA-C",
+          "FA-OUT-3",
+          "FA-OUT-4",
+          "FA-OUT-5"
+        ],
+        "mean": 108.33333333333333,
+        "reasons": [],
+        "sampleStandardDeviation": 35.44949458972111,
+        "sampleVariance": 1256.6666666666665,
+        "state": "computed"
+      },
+      "original": {
+        "coefficientOfVariationPercent": 34.99271061118826,
+        "count": 6,
+        "elementIds": [
+          "FA-A",
+          "FA-B",
+          "FA-C",
+          "FA-OUT-3",
+          "FA-OUT-4",
+          "FA-OUT-5"
+        ],
+        "mean": 116.66666666666667,
+        "reasons": [],
+        "sampleStandardDeviation": 40.824829046386306,
+        "sampleVariance": 1666.666666666667,
+        "state": "computed"
+      },
+      "priceBasis": {
+        "baseLabel": "Área declarada DEMO",
+        "category": {
+          "baseKey": "area",
+          "baseUnit": "m2",
+          "currencyUnit": "BRL",
+          "kind": "unit"
+        },
+        "dependentKey": "price",
+        "label": "Preço observado DEMO",
+        "referenceBase": 10.0,
+        "source": "Base declarada no dicionário e nos dados do caso; comprovação documental específica não estabelecida por esta preparação.",
+        "unit": "BRL/m2"
+      }
+    },
+    "attribute_units": {
+      "area": "m2",
+      "location": "index",
+      "price": "BRL/m2"
+    },
+    "classification": "limited_homogenization",
+    "eligibility": {
+      "adoption": false,
+      "homogenization": false,
+      "precision": false,
+      "reasons": [
+        "Matemática descritiva limitada não qualifica a fonte, o procedimento ou a adoção; IC próprio não publicado."
+      ]
+    },
+    "engine_version": "2.1.1",
+    "exclusionEffect": {
+      "allRecordedIds": [
+        "FA-A",
+        "FA-B",
+        "FA-C",
+        "FA-OUT-3",
+        "FA-OUT-4",
+        "FA-OUT-5"
+      ],
+      "excludedIds": [],
+      "originalActive": {
+        "coefficientOfVariationPercent": 34.99271061118826,
+        "count": 6,
+        "elementIds": [
+          "FA-A",
+          "FA-B",
+          "FA-C",
+          "FA-OUT-3",
+          "FA-OUT-4",
+          "FA-OUT-5"
+        ],
+        "mean": 116.66666666666667,
+        "reasons": [],
+        "sampleStandardDeviation": 40.824829046386306,
+        "sampleVariance": 1666.666666666667,
+        "state": "computed"
+      },
+      "originalAllRecorded": {
+        "coefficientOfVariationPercent": 34.99271061118826,
+        "count": 6,
+        "elementIds": [
+          "FA-A",
+          "FA-B",
+          "FA-C",
+          "FA-OUT-3",
+          "FA-OUT-4",
+          "FA-OUT-5"
+        ],
+        "mean": 116.66666666666667,
+        "reasons": [],
+        "sampleStandardDeviation": 40.824829046386306,
+        "sampleVariance": 1666.666666666667,
+        "state": "computed"
+      },
+      "reason": "Descrição do estado auditado; sem gerar ou confirmar exclusões/reintroduções."
+    },
+    "homogenization": {
+      "elements": [
+        {
+          "additiveMultiplier": "1.1",
+          "combinedMultiplier": 0.9900000000000001,
+          "elementId": "FA-A",
+          "factors": [
+            {
+              "characteristicKey": "location",
+              "delta": "0.2",
+              "isolatedHomogenizedValue": 108.0,
+              "priceContribution": 18.0,
+              "sourceRef": {
+                "hash": "154623c0c663f6f81ecc42cdb84c956ee79616757463b60e58eea16756a4d1b8",
+                "sourceId": "bf95387b-e12b-428f-b5c2-5264de6f4901",
+                "version": 1
+              },
+              "value": 1.2
+            },
+            {
+              "characteristicKey": "area",
+              "delta": "-0.1",
+              "isolatedHomogenizedValue": 81.0,
+              "priceContribution": -9.0,
+              "sourceRef": {
+                "hash": "154623c0c663f6f81ecc42cdb84c956ee79616757463b60e58eea16756a4d1b8",
+                "sourceId": "bf95387b-e12b-428f-b5c2-5264de6f4901",
+                "version": 1
+              },
+              "value": 0.9
+            }
+          ],
+          "homogenizedValue": 99.00000000000001,
+          "observedValue": 100.0,
+          "offer": {
+            "justification": "DEMO: fator de oferta individual declarado para conferir transporte; não é negociação qualificada.",
+            "value": 0.9
+          },
+          "offerAdjustedValue": 90.0
+        },
+        {
+          "additiveMultiplier": "0.9",
+          "combinedMultiplier": 0.9,
+          "elementId": "FA-B",
+          "factors": [
+            {
+              "characteristicKey": "location",
+              "delta": "-0.1",
+              "isolatedHomogenizedValue": 90.0,
+              "priceContribution": -10.0,
+              "sourceRef": {
+                "hash": "154623c0c663f6f81ecc42cdb84c956ee79616757463b60e58eea16756a4d1b8",
+                "sourceId": "bf95387b-e12b-428f-b5c2-5264de6f4901",
+                "version": 1
+              },
+              "value": 0.9
+            }
+          ],
+          "homogenizedValue": 90.0,
+          "observedValue": 100.0,
+          "offer": {
+            "justification": "DEMO: registro sintético de transação sem anúncio; valor neutro explícito com motivo, sem desconto presumido.",
+            "value": 1.0
+          },
+          "offerAdjustedValue": 100.0
+        },
+        {
+          "additiveMultiplier": "1.4",
+          "combinedMultiplier": 1.4,
+          "elementId": "FA-C",
+          "factors": [
+            {
+              "characteristicKey": "location",
+              "delta": "0.4",
+              "isolatedHomogenizedValue": 140.0,
+              "priceContribution": 40.0,
+              "sourceRef": {
+                "hash": "154623c0c663f6f81ecc42cdb84c956ee79616757463b60e58eea16756a4d1b8",
+                "sourceId": "bf95387b-e12b-428f-b5c2-5264de6f4901",
+                "version": 1
+              },
+              "value": 1.4
+            }
+          ],
+          "homogenizedValue": 140.0,
+          "observedValue": 100.0,
+          "offer": {
+            "justification": "DEMO: registro sintético de transação sem anúncio; valor neutro explícito com motivo, sem desconto presumido.",
+            "value": 1.0
+          },
+          "offerAdjustedValue": 100.0
+        },
+        {
+          "additiveMultiplier": "1.1",
+          "combinedMultiplier": 0.9900000000000001,
+          "elementId": "FA-OUT-3",
+          "factors": [
+            {
+              "characteristicKey": "location",
+              "delta": "0.2",
+              "isolatedHomogenizedValue": 108.0,
+              "priceContribution": 18.0,
+              "sourceRef": {
+                "hash": "154623c0c663f6f81ecc42cdb84c956ee79616757463b60e58eea16756a4d1b8",
+                "sourceId": "bf95387b-e12b-428f-b5c2-5264de6f4901",
+                "version": 1
+              },
+              "value": 1.2
+            },
+            {
+              "characteristicKey": "area",
+              "delta": "-0.1",
+              "isolatedHomogenizedValue": 81.0,
+              "priceContribution": -9.0,
+              "sourceRef": {
+                "hash": "154623c0c663f6f81ecc42cdb84c956ee79616757463b60e58eea16756a4d1b8",
+                "sourceId": "bf95387b-e12b-428f-b5c2-5264de6f4901",
+                "version": 1
+              },
+              "value": 0.9
+            }
+          ],
+          "homogenizedValue": 99.00000000000001,
+          "observedValue": 100.0,
+          "offer": {
+            "justification": "DEMO: fator de oferta individual declarado para conferir transporte; não é negociação qualificada.",
+            "value": 0.9
+          },
+          "offerAdjustedValue": 90.0
+        },
+        {
+          "additiveMultiplier": "1.1",
+          "combinedMultiplier": 0.9900000000000001,
+          "elementId": "FA-OUT-4",
+          "factors": [
+            {
+              "characteristicKey": "location",
+              "delta": "0.2",
+              "isolatedHomogenizedValue": 108.0,
+              "priceContribution": 18.0,
+              "sourceRef": {
+                "hash": "154623c0c663f6f81ecc42cdb84c956ee79616757463b60e58eea16756a4d1b8",
+                "sourceId": "bf95387b-e12b-428f-b5c2-5264de6f4901",
+                "version": 1
+              },
+              "value": 1.2
+            },
+            {
+              "characteristicKey": "area",
+              "delta": "-0.1",
+              "isolatedHomogenizedValue": 81.0,
+              "priceContribution": -9.0,
+              "sourceRef": {
+                "hash": "154623c0c663f6f81ecc42cdb84c956ee79616757463b60e58eea16756a4d1b8",
+                "sourceId": "bf95387b-e12b-428f-b5c2-5264de6f4901",
+                "version": 1
+              },
+              "value": 0.9
+            }
+          ],
+          "homogenizedValue": 99.00000000000001,
+          "observedValue": 100.0,
+          "offer": {
+            "justification": "DEMO: fator de oferta individual declarado para conferir transporte; não é negociação qualificada.",
+            "value": 0.9
+          },
+          "offerAdjustedValue": 90.0
+        },
+        {
+          "additiveMultiplier": "1.1",
+          "combinedMultiplier": 0.9900000000000001,
+          "elementId": "FA-OUT-5",
+          "factors": [
+            {
+              "characteristicKey": "location",
+              "delta": "0.2",
+              "isolatedHomogenizedValue": 216.0,
+              "priceContribution": 36.0,
+              "sourceRef": {
+                "hash": "154623c0c663f6f81ecc42cdb84c956ee79616757463b60e58eea16756a4d1b8",
+                "sourceId": "bf95387b-e12b-428f-b5c2-5264de6f4901",
+                "version": 1
+              },
+              "value": 1.2
+            },
+            {
+              "characteristicKey": "area",
+              "delta": "-0.1",
+              "isolatedHomogenizedValue": 162.0,
+              "priceContribution": -18.0,
+              "sourceRef": {
+                "hash": "154623c0c663f6f81ecc42cdb84c956ee79616757463b60e58eea16756a4d1b8",
+                "sourceId": "bf95387b-e12b-428f-b5c2-5264de6f4901",
+                "version": 1
+              },
+              "value": 0.9
+            }
+          ],
+          "homogenizedValue": 198.00000000000003,
+          "observedValue": 200.0,
+          "offer": {
+            "justification": "DEMO: fator de oferta individual declarado para conferir transporte; não é negociação qualificada.",
+            "value": 0.9
+          },
+          "offerAdjustedValue": 180.0
+        }
+      ],
+      "reasons": [],
+      "state": "computed"
+    },
+    "homogenization_contract": {
+      "sha256": "530d37b78d5734f12a08e8df8da7abeb46ca13f04bf477f69c33532879f8c9ec",
+      "version": "1.0.1"
+    },
+    "input_hash": "548f541d7e1b6fae3acb2007f48f9c7600250a57e301c2b7fddf51378244c2d0",
+    "normativeComponents": {
+      "adjustmentIntervals": {
+        "I": {
+          "lower": "0.4",
+          "reasons": [],
+          "satisfied": true,
+          "state": "computed",
+          "upper": "2.5",
+          "violatingIds": []
+        },
+        "II": {
+          "lower": "0.5",
+          "reasons": [],
+          "satisfied": true,
+          "state": "computed",
+          "upper": "2",
+          "violatingIds": []
+        },
+        "III": {
+          "lower": "0.8",
+          "reasons": [],
+          "satisfied": false,
+          "state": "computed",
+          "upper": "1.25",
+          "violatingIds": [
+            "FA-C"
+          ]
+        },
+        "itemId": "4",
+        "referenceId": "NBR2-9.2.2-T3",
+        "smallSampleOverride": false
+      },
+      "b22Alerts": [],
+      "profile": {
+        "classification": "official",
+        "label": "ABNT NBR 14653-2:2011",
+        "profileHash": "9b5744046b6b39af46805c43a4ee0f9b696eee9d3eca56f6b74f9c9ad5d9c151",
+        "profileId": "NBR14653-2",
+        "profileVersion": "2011.v5"
+      }
+    },
+    "preparation": {
+      "canonicalSampleHash": "f1e01867b14b43191586eec38077898d095beb45843b3400d916dd3caa1c3863",
+      "contextKeys": {
+        "regionKey": "region",
+        "typologyKey": "typology"
+      },
+      "elements": [
+        {
+          "assignment": {
+            "elementId": "FA-A",
+            "factors": [
+              {
+                "characteristicKey": "location",
+                "sourceRef": {
+                  "hash": "154623c0c663f6f81ecc42cdb84c956ee79616757463b60e58eea16756a4d1b8",
+                  "sourceId": "bf95387b-e12b-428f-b5c2-5264de6f4901",
+                  "version": 1
+                },
+                "value": 1.2
+              },
+              {
+                "characteristicKey": "area",
+                "sourceRef": {
+                  "hash": "154623c0c663f6f81ecc42cdb84c956ee79616757463b60e58eea16756a4d1b8",
+                  "sourceId": "bf95387b-e12b-428f-b5c2-5264de6f4901",
+                  "version": 1
+                },
+                "value": 0.9
+              }
+            ],
+            "offer": {
+              "justification": "DEMO: fator de oferta individual declarado para conferir transporte; não é negociação qualificada.",
+              "value": 0.9
+            }
+          },
+          "baseValue": 10.0,
+          "collectedAt": "2026-10-01",
+          "dataNature": "offer",
+          "excluded": false,
+          "id": "FA-A",
+          "justification": "",
+          "observedValue": 100.0,
+          "source": "DEMO: observação sintética; não é preço ou negócio imobiliário real.",
+          "texts": {
+            "region": "DEMO_Centro",
+            "typology": "DEMO_urban_residential"
+          },
+          "values": {
+            "area": 10.0,
+            "location": 1.1,
+            "price": 100.0
+          }
+        },
+        {
+          "assignment": {
+            "elementId": "FA-B",
+            "factors": [
+              {
+                "characteristicKey": "location",
+                "sourceRef": {
+                  "hash": "154623c0c663f6f81ecc42cdb84c956ee79616757463b60e58eea16756a4d1b8",
+                  "sourceId": "bf95387b-e12b-428f-b5c2-5264de6f4901",
+                  "version": 1
+                },
+                "value": 0.9
+              }
+            ],
+            "offer": {
+              "justification": "DEMO: registro sintético de transação sem anúncio; valor neutro explícito com motivo, sem desconto presumido.",
+              "value": 1.0
+            }
+          },
+          "baseValue": 11.0,
+          "collectedAt": "2026-10-01",
+          "dataNature": "transaction",
+          "excluded": false,
+          "id": "FA-B",
+          "justification": "",
+          "observedValue": 100.0,
+          "source": "DEMO: observação sintética; não é preço ou negócio imobiliário real.",
+          "texts": {
+            "region": "DEMO_Centro",
+            "typology": "DEMO_urban_residential"
+          },
+          "values": {
+            "area": 11.0,
+            "location": 1.2,
+            "price": 100.0
+          }
+        },
+        {
+          "assignment": {
+            "elementId": "FA-C",
+            "factors": [
+              {
+                "characteristicKey": "location",
+                "sourceRef": {
+                  "hash": "154623c0c663f6f81ecc42cdb84c956ee79616757463b60e58eea16756a4d1b8",
+                  "sourceId": "bf95387b-e12b-428f-b5c2-5264de6f4901",
+                  "version": 1
+                },
+                "value": 1.4
+              }
+            ],
+            "offer": {
+              "justification": "DEMO: registro sintético de transação sem anúncio; valor neutro explícito com motivo, sem desconto presumido.",
+              "value": 1.0
+            }
+          },
+          "baseValue": 12.0,
+          "collectedAt": "2026-10-01",
+          "dataNature": "transaction",
+          "excluded": false,
+          "id": "FA-C",
+          "justification": "",
+          "observedValue": 100.0,
+          "source": "DEMO: observação sintética; não é preço ou negócio imobiliário real.",
+          "texts": {
+            "region": "DEMO_Centro",
+            "typology": "DEMO_urban_residential"
+          },
+          "values": {
+            "area": 12.0,
+            "location": 1.3,
+            "price": 100.0
+          }
+        },
+        {
+          "assignment": {
+            "elementId": "FA-OUT-3",
+            "factors": [
+              {
+                "characteristicKey": "location",
+                "sourceRef": {
+                  "hash": "154623c0c663f6f81ecc42cdb84c956ee79616757463b60e58eea16756a4d1b8",
+                  "sourceId": "bf95387b-e12b-428f-b5c2-5264de6f4901",
+                  "version": 1
+                },
+                "value": 1.2
+              },
+              {
+                "characteristicKey": "area",
+                "sourceRef": {
+                  "hash": "154623c0c663f6f81ecc42cdb84c956ee79616757463b60e58eea16756a4d1b8",
+                  "sourceId": "bf95387b-e12b-428f-b5c2-5264de6f4901",
+                  "version": 1
+                },
+                "value": 0.9
+              }
+            ],
+            "offer": {
+              "justification": "DEMO: fator de oferta individual declarado para conferir transporte; não é negociação qualificada.",
+              "value": 0.9
+            }
+          },
+          "baseValue": 10.0,
+          "collectedAt": "2026-10-01",
+          "dataNature": "offer",
+          "excluded": false,
+          "id": "FA-OUT-3",
+          "justification": "",
+          "observedValue": 100.0,
+          "source": "DEMO: observação sintética; não é preço ou negócio imobiliário real.",
+          "texts": {
+            "region": "DEMO_Centro",
+            "typology": "DEMO_urban_residential"
+          },
+          "values": {
+            "area": 10.0,
+            "location": 1.1,
+            "price": 100.0
+          }
+        },
+        {
+          "assignment": {
+            "elementId": "FA-OUT-4",
+            "factors": [
+              {
+                "characteristicKey": "location",
+                "sourceRef": {
+                  "hash": "154623c0c663f6f81ecc42cdb84c956ee79616757463b60e58eea16756a4d1b8",
+                  "sourceId": "bf95387b-e12b-428f-b5c2-5264de6f4901",
+                  "version": 1
+                },
+                "value": 1.2
+              },
+              {
+                "characteristicKey": "area",
+                "sourceRef": {
+                  "hash": "154623c0c663f6f81ecc42cdb84c956ee79616757463b60e58eea16756a4d1b8",
+                  "sourceId": "bf95387b-e12b-428f-b5c2-5264de6f4901",
+                  "version": 1
+                },
+                "value": 0.9
+              }
+            ],
+            "offer": {
+              "justification": "DEMO: fator de oferta individual declarado para conferir transporte; não é negociação qualificada.",
+              "value": 0.9
+            }
+          },
+          "baseValue": 10.0,
+          "collectedAt": "2026-10-01",
+          "dataNature": "offer",
+          "excluded": false,
+          "id": "FA-OUT-4",
+          "justification": "",
+          "observedValue": 100.0,
+          "source": "DEMO: observação sintética; não é preço ou negócio imobiliário real.",
+          "texts": {
+            "region": "DEMO_Centro",
+            "typology": "DEMO_urban_residential"
+          },
+          "values": {
+            "area": 10.0,
+            "location": 1.1,
+            "price": 100.0
+          }
+        },
+        {
+          "assignment": {
+            "elementId": "FA-OUT-5",
+            "factors": [
+              {
+                "characteristicKey": "location",
+                "sourceRef": {
+                  "hash": "154623c0c663f6f81ecc42cdb84c956ee79616757463b60e58eea16756a4d1b8",
+                  "sourceId": "bf95387b-e12b-428f-b5c2-5264de6f4901",
+                  "version": 1
+                },
+                "value": 1.2
+              },
+              {
+                "characteristicKey": "area",
+                "sourceRef": {
+                  "hash": "154623c0c663f6f81ecc42cdb84c956ee79616757463b60e58eea16756a4d1b8",
+                  "sourceId": "bf95387b-e12b-428f-b5c2-5264de6f4901",
+                  "version": 1
+                },
+                "value": 0.9
+              }
+            ],
+            "offer": {
+              "justification": "DEMO: fator de oferta individual declarado para conferir transporte; não é negociação qualificada.",
+              "value": 0.9
+            }
+          },
+          "baseValue": 10.0,
+          "collectedAt": "2026-10-01",
+          "dataNature": "offer",
+          "excluded": false,
+          "id": "FA-OUT-5",
+          "justification": "",
+          "observedValue": 200.0,
+          "source": "DEMO: observação sintética; não é preço ou negócio imobiliário real.",
+          "texts": {
+            "region": "DEMO_Centro",
+            "typology": "DEMO_urban_residential"
+          },
+          "values": {
+            "area": 10.0,
+            "location": 1.1,
+            "price": 200.0
+          }
+        }
+      ],
+      "priceBasis": {
+        "baseLabel": "Área declarada DEMO",
+        "category": {
+          "baseKey": "area",
+          "baseUnit": "m2",
+          "currencyUnit": "BRL",
+          "kind": "unit"
+        },
+        "dependentKey": "price",
+        "label": "Preço observado DEMO",
+        "referenceBase": 10.0,
+        "source": "Base declarada no dicionário e nos dados do caso; comprovação documental específica não estabelecida por esta preparação.",
+        "unit": "BRL/m2"
+      },
+      "reference": {
+        "designation": "DEMO imóvel fictício sem vistoria",
+        "id": "6d7743cd-c1c7-47e4-9535-ee6afb10c60b",
+        "justification": "DEMO: referência real explicitamente vinculada ao avaliando do caso, sem levantamento de imóvel real.",
+        "kind": "appraised_property",
+        "texts": {
+          "region": "DEMO_Centro",
+          "typology": "DEMO_urban_residential"
+        },
+        "values": {
+          "area": 10.0,
+          "location": 1.2
+        }
+      },
+      "referenceDate": "2026-10-06",
+      "sourceVersions": [
+        {
+          "actorId": "14191e8c-8f6d-4e6a-ae58-ef4b5a58be79",
+          "application": {
+            "reasons": [
+              "Campo declarado e conteúdo documental rastreável; suficiência científica e garantia inferencial não estabelecidas."
+            ],
+            "state": "documented"
+          },
+          "appraisalId": null,
+          "document": {
+            "applicationField": {
+              "characteristics": [
+                {
+                  "inputField": {
+                    "kind": "numeric",
+                    "maximum": 10.0,
+                    "minimum": 0.0,
+                    "unit": "index"
+                  },
+                  "key": "location",
+                  "maximum": 3.0,
+                  "minimum": 0.1
+                },
+                {
+                  "inputField": {
+                    "kind": "numeric",
+                    "maximum": 100.0,
+                    "minimum": 0.0,
+                    "unit": "m2"
+                  },
+                  "key": "area",
+                  "maximum": 3.0,
+                  "minimum": 0.1
+                }
+              ],
+              "regions": [
+                "DEMO_Centro"
+              ],
+              "typologies": [
+                "DEMO_urban_residential"
+              ],
+              "validFrom": "2024-01-01",
+              "validUntil": "2027-12-31"
+            },
+            "ascertainedAt": "2024-01-01",
+            "authorEntity": "DEMO entidade inexistente",
+            "calculations": "DEMO: coeficientes declarados para testar vínculo à versão; F1 não calcula homogeneização, saneamento ou IC.",
+            "composition": "additive_with_separate_offer",
+            "conditions": "DEMO: somente dentro do campo declarado; nenhum uso profissional autorizado.",
+            "evidenceRefs": [
+              {
+                "appraisalId": "fe092d02-d44a-4b0b-9082-e71ae40a5abf",
+                "evidenceId": "d09e91a5-2fac-4764-a927-cf16955bff8c"
+              }
+            ],
+            "limitations": "DEMO: rastreabilidade de conteúdo não comprova ciência, cobertura, adequação de estudo ou caso.",
+            "methodology": "DEMO: composição aditiva com oferta separada, declarada só para conferir contrato e alcance; não é metodologia qualificada.",
+            "origin": "technical_entity",
+            "reviewedAt": "2024-06-30",
+            "sampling": "DEMO: três registros artificiais identificados; nenhuma amostragem de mercado real.",
+            "title": "DEMO F2 - campo de fonte para o exemplo independente F-A"
+          },
+          "evidenceSnapshots": [
+            {
+              "appraisalId": "fe092d02-d44a-4b0b-9082-e71ae40a5abf",
+              "artifact": {
+                "mediaType": "image/png",
+                "path": "c59055c4-a34d-4ce9-aea5-bd7dd0b5ac77/e878950f8091ec010cf5cc723bdea027a8539cf7147cfea199c2f666232dcd4e.png",
+                "sha256": "e878950f8091ec010cf5cc723bdea027a8539cf7147cfea199c2f666232dcd4e",
+                "sizeBytes": 69
+              },
+              "authorId": "14191e8c-8f6d-4e6a-ae58-ef4b5a58be79",
+              "createdRevision": 2,
+              "id": "d09e91a5-2fac-4764-a927-cf16955bff8c",
+              "organizationId": "c59055c4-a34d-4ce9-aea5-bd7dd0b5ac77",
+              "origin": "DEMO: artefato sintético real no Storage para testar vínculo/hash; não é estudo científico ou evidência de imóvel real.",
+              "originalName": "DEMO-F1-evidencia-de-transporte.png",
+              "recordedAt": "2026-10-06T16:47:00.058918914+00:00",
+              "subjectIds": [
+                "76475d07-49ac-4614-b3c2-c8d12cf913cc"
+              ]
+            }
+          ],
+          "hash": "154623c0c663f6f81ecc42cdb84c956ee79616757463b60e58eea16756a4d1b8",
+          "recordedAt": "2026-10-06T18:21:52.976396628+00:00",
+          "scientificQualification": {
+            "reasons": [
+              "Rastreabilidade e campo declarado não comprovam qualificação científica da fonte, da família ou do caso."
+            ],
+            "status": "not_established"
+          },
+          "scope": "organization",
+          "sourceId": "bf95387b-e12b-428f-b5c2-5264de6f4901",
+          "version": 1
+        }
+      ],
+      "subjectId": "6d7743cd-c1c7-47e4-9535-ee6afb10c60b"
+    },
+    "scientificQualification": {
+      "reasons": [
+        "Rastreabilidade e campo declarado não comprovam qualificação científica da fonte, da família ou do caso."
+      ],
+      "status": "not_established"
+    },
+    "sources_contract": {
+      "sha256": "660bfee68ddad8bbd5ed7191cd0d5a419f4d36660e7dfa7db331e5960ff53bf2",
+      "version": "1.0.0"
+    },
+    "subject_property_id": "6d7743cd-c1c7-47e4-9535-ee6afb10c60b",
+    "text_keys": [
+      "typology",
+      "region"
+    ]
+  },
+  "homogenization_contract": {
+    "sha256": "530d37b78d5734f12a08e8df8da7abeb46ca13f04bf477f69c33532879f8c9ec",
+    "version": "1.0.1"
+  },
+  "input_hash": "a2d8c2e0500f74caa257cd21a8f7e97f6cf326f3aff2d1d51154af49300afc83",
+  "preparation": {
+    "canonicalSampleHash": "f1e01867b14b43191586eec38077898d095beb45843b3400d916dd3caa1c3863",
+    "contextKeys": {
+      "regionKey": "region",
+      "typologyKey": "typology"
+    },
+    "elements": [
+      {
+        "assignment": {
+          "elementId": "FA-A",
+          "factors": [
+            {
+              "characteristicKey": "location",
+              "sourceRef": {
+                "hash": "154623c0c663f6f81ecc42cdb84c956ee79616757463b60e58eea16756a4d1b8",
+                "sourceId": "bf95387b-e12b-428f-b5c2-5264de6f4901",
+                "version": 1
+              },
+              "value": 1.2
+            },
+            {
+              "characteristicKey": "area",
+              "sourceRef": {
+                "hash": "154623c0c663f6f81ecc42cdb84c956ee79616757463b60e58eea16756a4d1b8",
+                "sourceId": "bf95387b-e12b-428f-b5c2-5264de6f4901",
+                "version": 1
+              },
+              "value": 0.9
+            }
+          ],
+          "offer": {
+            "justification": "DEMO: fator de oferta individual declarado para conferir transporte; não é negociação qualificada.",
+            "value": 0.9
+          }
+        },
+        "baseValue": 10.0,
+        "collectedAt": "2026-10-01",
+        "dataNature": "offer",
+        "excluded": false,
+        "id": "FA-A",
+        "justification": "",
+        "observedValue": 100.0,
+        "source": "DEMO: observação sintética; não é preço ou negócio imobiliário real.",
+        "texts": {
+          "region": "DEMO_Centro",
+          "typology": "DEMO_urban_residential"
+        },
+        "values": {
+          "area": 10.0,
+          "location": 1.1,
+          "price": 100.0
+        }
+      },
+      {
+        "assignment": {
+          "elementId": "FA-B",
+          "factors": [
+            {
+              "characteristicKey": "location",
+              "sourceRef": {
+                "hash": "154623c0c663f6f81ecc42cdb84c956ee79616757463b60e58eea16756a4d1b8",
+                "sourceId": "bf95387b-e12b-428f-b5c2-5264de6f4901",
+                "version": 1
+              },
+              "value": 0.9
+            }
+          ],
+          "offer": {
+            "justification": "DEMO: registro sintético de transação sem anúncio; valor neutro explícito com motivo, sem desconto presumido.",
+            "value": 1.0
+          }
+        },
+        "baseValue": 11.0,
+        "collectedAt": "2026-10-01",
+        "dataNature": "transaction",
+        "excluded": false,
+        "id": "FA-B",
+        "justification": "",
+        "observedValue": 100.0,
+        "source": "DEMO: observação sintética; não é preço ou negócio imobiliário real.",
+        "texts": {
+          "region": "DEMO_Centro",
+          "typology": "DEMO_urban_residential"
+        },
+        "values": {
+          "area": 11.0,
+          "location": 1.2,
+          "price": 100.0
+        }
+      },
+      {
+        "assignment": {
+          "elementId": "FA-C",
+          "factors": [
+            {
+              "characteristicKey": "location",
+              "sourceRef": {
+                "hash": "154623c0c663f6f81ecc42cdb84c956ee79616757463b60e58eea16756a4d1b8",
+                "sourceId": "bf95387b-e12b-428f-b5c2-5264de6f4901",
+                "version": 1
+              },
+              "value": 1.4
+            }
+          ],
+          "offer": {
+            "justification": "DEMO: registro sintético de transação sem anúncio; valor neutro explícito com motivo, sem desconto presumido.",
+            "value": 1.0
+          }
+        },
+        "baseValue": 12.0,
+        "collectedAt": "2026-10-01",
+        "dataNature": "transaction",
+        "excluded": false,
+        "id": "FA-C",
+        "justification": "",
+        "observedValue": 100.0,
+        "source": "DEMO: observação sintética; não é preço ou negócio imobiliário real.",
+        "texts": {
+          "region": "DEMO_Centro",
+          "typology": "DEMO_urban_residential"
+        },
+        "values": {
+          "area": 12.0,
+          "location": 1.3,
+          "price": 100.0
+        }
+      },
+      {
+        "assignment": {
+          "elementId": "FA-OUT-3",
+          "factors": [
+            {
+              "characteristicKey": "location",
+              "sourceRef": {
+                "hash": "154623c0c663f6f81ecc42cdb84c956ee79616757463b60e58eea16756a4d1b8",
+                "sourceId": "bf95387b-e12b-428f-b5c2-5264de6f4901",
+                "version": 1
+              },
+              "value": 1.2
+            },
+            {
+              "characteristicKey": "area",
+              "sourceRef": {
+                "hash": "154623c0c663f6f81ecc42cdb84c956ee79616757463b60e58eea16756a4d1b8",
+                "sourceId": "bf95387b-e12b-428f-b5c2-5264de6f4901",
+                "version": 1
+              },
+              "value": 0.9
+            }
+          ],
+          "offer": {
+            "justification": "DEMO: fator de oferta individual declarado para conferir transporte; não é negociação qualificada.",
+            "value": 0.9
+          }
+        },
+        "baseValue": 10.0,
+        "collectedAt": "2026-10-01",
+        "dataNature": "offer",
+        "excluded": false,
+        "id": "FA-OUT-3",
+        "justification": "",
+        "observedValue": 100.0,
+        "source": "DEMO: observação sintética; não é preço ou negócio imobiliário real.",
+        "texts": {
+          "region": "DEMO_Centro",
+          "typology": "DEMO_urban_residential"
+        },
+        "values": {
+          "area": 10.0,
+          "location": 1.1,
+          "price": 100.0
+        }
+      },
+      {
+        "assignment": {
+          "elementId": "FA-OUT-4",
+          "factors": [
+            {
+              "characteristicKey": "location",
+              "sourceRef": {
+                "hash": "154623c0c663f6f81ecc42cdb84c956ee79616757463b60e58eea16756a4d1b8",
+                "sourceId": "bf95387b-e12b-428f-b5c2-5264de6f4901",
+                "version": 1
+              },
+              "value": 1.2
+            },
+            {
+              "characteristicKey": "area",
+              "sourceRef": {
+                "hash": "154623c0c663f6f81ecc42cdb84c956ee79616757463b60e58eea16756a4d1b8",
+                "sourceId": "bf95387b-e12b-428f-b5c2-5264de6f4901",
+                "version": 1
+              },
+              "value": 0.9
+            }
+          ],
+          "offer": {
+            "justification": "DEMO: fator de oferta individual declarado para conferir transporte; não é negociação qualificada.",
+            "value": 0.9
+          }
+        },
+        "baseValue": 10.0,
+        "collectedAt": "2026-10-01",
+        "dataNature": "offer",
+        "excluded": false,
+        "id": "FA-OUT-4",
+        "justification": "",
+        "observedValue": 100.0,
+        "source": "DEMO: observação sintética; não é preço ou negócio imobiliário real.",
+        "texts": {
+          "region": "DEMO_Centro",
+          "typology": "DEMO_urban_residential"
+        },
+        "values": {
+          "area": 10.0,
+          "location": 1.1,
+          "price": 100.0
+        }
+      },
+      {
+        "assignment": {
+          "elementId": "FA-OUT-5",
+          "factors": [
+            {
+              "characteristicKey": "location",
+              "sourceRef": {
+                "hash": "154623c0c663f6f81ecc42cdb84c956ee79616757463b60e58eea16756a4d1b8",
+                "sourceId": "bf95387b-e12b-428f-b5c2-5264de6f4901",
+                "version": 1
+              },
+              "value": 1.2
+            },
+            {
+              "characteristicKey": "area",
+              "sourceRef": {
+                "hash": "154623c0c663f6f81ecc42cdb84c956ee79616757463b60e58eea16756a4d1b8",
+                "sourceId": "bf95387b-e12b-428f-b5c2-5264de6f4901",
+                "version": 1
+              },
+              "value": 0.9
+            }
+          ],
+          "offer": {
+            "justification": "DEMO: fator de oferta individual declarado para conferir transporte; não é negociação qualificada.",
+            "value": 0.9
+          }
+        },
+        "baseValue": 10.0,
+        "collectedAt": "2026-10-01",
+        "dataNature": "offer",
+        "excluded": false,
+        "id": "FA-OUT-5",
+        "justification": "",
+        "observedValue": 200.0,
+        "source": "DEMO: observação sintética; não é preço ou negócio imobiliário real.",
+        "texts": {
+          "region": "DEMO_Centro",
+          "typology": "DEMO_urban_residential"
+        },
+        "values": {
+          "area": 10.0,
+          "location": 1.1,
+          "price": 200.0
+        }
+      }
+    ],
+    "priceBasis": {
+      "baseLabel": "Área declarada DEMO",
+      "category": {
+        "baseKey": "area",
+        "baseUnit": "m2",
+        "currencyUnit": "BRL",
+        "kind": "unit"
+      },
+      "dependentKey": "price",
+      "label": "Preço observado DEMO",
+      "referenceBase": 10.0,
+      "source": "Base declarada no dicionário e nos dados do caso; comprovação documental específica não estabelecida por esta preparação.",
+      "unit": "BRL/m2"
+    },
+    "reference": {
+      "designation": "DEMO imóvel fictício sem vistoria",
+      "id": "6d7743cd-c1c7-47e4-9535-ee6afb10c60b",
+      "justification": "DEMO: referência real explicitamente vinculada ao avaliando do caso, sem levantamento de imóvel real.",
+      "kind": "appraised_property",
+      "texts": {
+        "region": "DEMO_Centro",
+        "typology": "DEMO_urban_residential"
+      },
+      "values": {
+        "area": 10.0,
+        "location": 1.2
+      }
+    },
+    "referenceDate": "2026-10-06",
+    "sourceVersions": [
+      {
+        "actorId": "14191e8c-8f6d-4e6a-ae58-ef4b5a58be79",
+        "application": {
+          "reasons": [
+            "Campo declarado e conteúdo documental rastreável; suficiência científica e garantia inferencial não estabelecidas."
+          ],
+          "state": "documented"
+        },
+        "appraisalId": null,
+        "document": {
+          "applicationField": {
+            "characteristics": [
+              {
+                "inputField": {
+                  "kind": "numeric",
+                  "maximum": 10.0,
+                  "minimum": 0.0,
+                  "unit": "index"
+                },
+                "key": "location",
+                "maximum": 3.0,
+                "minimum": 0.1
+              },
+              {
+                "inputField": {
+                  "kind": "numeric",
+                  "maximum": 100.0,
+                  "minimum": 0.0,
+                  "unit": "m2"
+                },
+                "key": "area",
+                "maximum": 3.0,
+                "minimum": 0.1
+              }
+            ],
+            "regions": [
+              "DEMO_Centro"
+            ],
+            "typologies": [
+              "DEMO_urban_residential"
+            ],
+            "validFrom": "2024-01-01",
+            "validUntil": "2027-12-31"
+          },
+          "ascertainedAt": "2024-01-01",
+          "authorEntity": "DEMO entidade inexistente",
+          "calculations": "DEMO: coeficientes declarados para testar vínculo à versão; F1 não calcula homogeneização, saneamento ou IC.",
+          "composition": "additive_with_separate_offer",
+          "conditions": "DEMO: somente dentro do campo declarado; nenhum uso profissional autorizado.",
+          "evidenceRefs": [
+            {
+              "appraisalId": "fe092d02-d44a-4b0b-9082-e71ae40a5abf",
+              "evidenceId": "d09e91a5-2fac-4764-a927-cf16955bff8c"
+            }
+          ],
+          "limitations": "DEMO: rastreabilidade de conteúdo não comprova ciência, cobertura, adequação de estudo ou caso.",
+          "methodology": "DEMO: composição aditiva com oferta separada, declarada só para conferir contrato e alcance; não é metodologia qualificada.",
+          "origin": "technical_entity",
+          "reviewedAt": "2024-06-30",
+          "sampling": "DEMO: três registros artificiais identificados; nenhuma amostragem de mercado real.",
+          "title": "DEMO F2 - campo de fonte para o exemplo independente F-A"
+        },
+        "evidenceSnapshots": [
+          {
+            "appraisalId": "fe092d02-d44a-4b0b-9082-e71ae40a5abf",
+            "artifact": {
+              "mediaType": "image/png",
+              "path": "c59055c4-a34d-4ce9-aea5-bd7dd0b5ac77/e878950f8091ec010cf5cc723bdea027a8539cf7147cfea199c2f666232dcd4e.png",
+              "sha256": "e878950f8091ec010cf5cc723bdea027a8539cf7147cfea199c2f666232dcd4e",
+              "sizeBytes": 69
+            },
+            "authorId": "14191e8c-8f6d-4e6a-ae58-ef4b5a58be79",
+            "createdRevision": 2,
+            "id": "d09e91a5-2fac-4764-a927-cf16955bff8c",
+            "organizationId": "c59055c4-a34d-4ce9-aea5-bd7dd0b5ac77",
+            "origin": "DEMO: artefato sintético real no Storage para testar vínculo/hash; não é estudo científico ou evidência de imóvel real.",
+            "originalName": "DEMO-F1-evidencia-de-transporte.png",
+            "recordedAt": "2026-10-06T16:47:00.058918914+00:00",
+            "subjectIds": [
+              "76475d07-49ac-4614-b3c2-c8d12cf913cc"
+            ]
+          }
+        ],
+        "hash": "154623c0c663f6f81ecc42cdb84c956ee79616757463b60e58eea16756a4d1b8",
+        "recordedAt": "2026-10-06T18:21:52.976396628+00:00",
+        "scientificQualification": {
+          "reasons": [
+            "Rastreabilidade e campo declarado não comprovam qualificação científica da fonte, da família ou do caso."
+          ],
+          "status": "not_established"
+        },
+        "scope": "organization",
+        "sourceId": "bf95387b-e12b-428f-b5c2-5264de6f4901",
+        "version": 1
+      }
+    ],
+    "subjectId": "6d7743cd-c1c7-47e4-9535-ee6afb10c60b"
+  },
+  "preview": {
+    "finalIds": [
+      "FA-A",
+      "FA-B",
+      "FA-OUT-3",
+      "FA-OUT-4"
+    ],
+    "finalStateHash": "7cb9df9315393863db518b8c8311209ca5376532c1c8c299316659676d256b5f",
+    "initialState": {
+      "attributeUnits": {
+        "area": "m2",
+        "location": "index",
+        "price": "BRL/m2"
+      },
+      "canonicalSampleHash": "f1e01867b14b43191586eec38077898d095beb45843b3400d916dd3caa1c3863",
+      "criterionRef": {
+        "criterionHash": "5e7426b6aede42518d49d55bb37a648ec01dcf51d87ddba19764782d7d1d254a",
+        "criterionId": "chauvenet-candidate",
+        "criterionVersion": "1.0.0"
+      },
+      "homogenizationContract": {
+        "sha256": "530d37b78d5734f12a08e8df8da7abeb46ca13f04bf477f69c33532879f8c9ec",
+        "version": "1.0.1"
+      },
+      "priceBasis": {
+        "baseLabel": "Área declarada DEMO",
+        "category": {
+          "baseKey": "area",
+          "baseUnit": "m2",
+          "currencyUnit": "BRL",
+          "kind": "unit"
+        },
+        "dependentKey": "price",
+        "label": "Preço observado DEMO",
+        "referenceBase": 10.0,
+        "source": "Base declarada no dicionário e nos dados do caso; comprovação documental específica não estabelecida por esta preparação.",
+        "unit": "BRL/m2"
+      },
+      "reference": {
+        "designation": "DEMO imóvel fictício sem vistoria",
+        "id": "6d7743cd-c1c7-47e4-9535-ee6afb10c60b",
+        "justification": "DEMO: referência real explicitamente vinculada ao avaliando do caso, sem levantamento de imóvel real.",
+        "kind": "appraised_property",
+        "texts": {
+          "region": "DEMO_Centro",
+          "typology": "DEMO_urban_residential"
+        },
+        "values": {
+          "area": 10.0,
+          "location": 1.2
+        }
+      },
+      "rows": [
+        {
+          "additiveMultiplier": "1.1",
+          "combinedMultiplier": 0.9900000000000001,
+          "elementId": "FA-A",
+          "factors": [
+            {
+              "characteristicKey": "location",
+              "delta": "0.2",
+              "isolatedHomogenizedValue": 108.0,
+              "priceContribution": 18.0,
+              "sourceRef": {
+                "hash": "154623c0c663f6f81ecc42cdb84c956ee79616757463b60e58eea16756a4d1b8",
+                "sourceId": "bf95387b-e12b-428f-b5c2-5264de6f4901",
+                "version": 1
+              },
+              "value": 1.2
+            },
+            {
+              "characteristicKey": "area",
+              "delta": "-0.1",
+              "isolatedHomogenizedValue": 81.0,
+              "priceContribution": -9.0,
+              "sourceRef": {
+                "hash": "154623c0c663f6f81ecc42cdb84c956ee79616757463b60e58eea16756a4d1b8",
+                "sourceId": "bf95387b-e12b-428f-b5c2-5264de6f4901",
+                "version": 1
+              },
+              "value": 0.9
+            }
+          ],
+          "homogenizedValue": 99.00000000000001,
+          "observedValue": 100.0,
+          "offer": {
+            "justification": "DEMO: fator de oferta individual declarado para conferir transporte; não é negociação qualificada.",
+            "value": 0.9
+          },
+          "offerAdjustedValue": 90.0
+        },
+        {
+          "additiveMultiplier": "0.9",
+          "combinedMultiplier": 0.9,
+          "elementId": "FA-B",
+          "factors": [
+            {
+              "characteristicKey": "location",
+              "delta": "-0.1",
+              "isolatedHomogenizedValue": 90.0,
+              "priceContribution": -10.0,
+              "sourceRef": {
+                "hash": "154623c0c663f6f81ecc42cdb84c956ee79616757463b60e58eea16756a4d1b8",
+                "sourceId": "bf95387b-e12b-428f-b5c2-5264de6f4901",
+                "version": 1
+              },
+              "value": 0.9
+            }
+          ],
+          "homogenizedValue": 90.0,
+          "observedValue": 100.0,
+          "offer": {
+            "justification": "DEMO: registro sintético de transação sem anúncio; valor neutro explícito com motivo, sem desconto presumido.",
+            "value": 1.0
+          },
+          "offerAdjustedValue": 100.0
+        },
+        {
+          "additiveMultiplier": "1.4",
+          "combinedMultiplier": 1.4,
+          "elementId": "FA-C",
+          "factors": [
+            {
+              "characteristicKey": "location",
+              "delta": "0.4",
+              "isolatedHomogenizedValue": 140.0,
+              "priceContribution": 40.0,
+              "sourceRef": {
+                "hash": "154623c0c663f6f81ecc42cdb84c956ee79616757463b60e58eea16756a4d1b8",
+                "sourceId": "bf95387b-e12b-428f-b5c2-5264de6f4901",
+                "version": 1
+              },
+              "value": 1.4
+            }
+          ],
+          "homogenizedValue": 140.0,
+          "observedValue": 100.0,
+          "offer": {
+            "justification": "DEMO: registro sintético de transação sem anúncio; valor neutro explícito com motivo, sem desconto presumido.",
+            "value": 1.0
+          },
+          "offerAdjustedValue": 100.0
+        },
+        {
+          "additiveMultiplier": "1.1",
+          "combinedMultiplier": 0.9900000000000001,
+          "elementId": "FA-OUT-3",
+          "factors": [
+            {
+              "characteristicKey": "location",
+              "delta": "0.2",
+              "isolatedHomogenizedValue": 108.0,
+              "priceContribution": 18.0,
+              "sourceRef": {
+                "hash": "154623c0c663f6f81ecc42cdb84c956ee79616757463b60e58eea16756a4d1b8",
+                "sourceId": "bf95387b-e12b-428f-b5c2-5264de6f4901",
+                "version": 1
+              },
+              "value": 1.2
+            },
+            {
+              "characteristicKey": "area",
+              "delta": "-0.1",
+              "isolatedHomogenizedValue": 81.0,
+              "priceContribution": -9.0,
+              "sourceRef": {
+                "hash": "154623c0c663f6f81ecc42cdb84c956ee79616757463b60e58eea16756a4d1b8",
+                "sourceId": "bf95387b-e12b-428f-b5c2-5264de6f4901",
+                "version": 1
+              },
+              "value": 0.9
+            }
+          ],
+          "homogenizedValue": 99.00000000000001,
+          "observedValue": 100.0,
+          "offer": {
+            "justification": "DEMO: fator de oferta individual declarado para conferir transporte; não é negociação qualificada.",
+            "value": 0.9
+          },
+          "offerAdjustedValue": 90.0
+        },
+        {
+          "additiveMultiplier": "1.1",
+          "combinedMultiplier": 0.9900000000000001,
+          "elementId": "FA-OUT-4",
+          "factors": [
+            {
+              "characteristicKey": "location",
+              "delta": "0.2",
+              "isolatedHomogenizedValue": 108.0,
+              "priceContribution": 18.0,
+              "sourceRef": {
+                "hash": "154623c0c663f6f81ecc42cdb84c956ee79616757463b60e58eea16756a4d1b8",
+                "sourceId": "bf95387b-e12b-428f-b5c2-5264de6f4901",
+                "version": 1
+              },
+              "value": 1.2
+            },
+            {
+              "characteristicKey": "area",
+              "delta": "-0.1",
+              "isolatedHomogenizedValue": 81.0,
+              "priceContribution": -9.0,
+              "sourceRef": {
+                "hash": "154623c0c663f6f81ecc42cdb84c956ee79616757463b60e58eea16756a4d1b8",
+                "sourceId": "bf95387b-e12b-428f-b5c2-5264de6f4901",
+                "version": 1
+              },
+              "value": 0.9
+            }
+          ],
+          "homogenizedValue": 99.00000000000001,
+          "observedValue": 100.0,
+          "offer": {
+            "justification": "DEMO: fator de oferta individual declarado para conferir transporte; não é negociação qualificada.",
+            "value": 0.9
+          },
+          "offerAdjustedValue": 90.0
+        },
+        {
+          "additiveMultiplier": "1.1",
+          "combinedMultiplier": 0.9900000000000001,
+          "elementId": "FA-OUT-5",
+          "factors": [
+            {
+              "characteristicKey": "location",
+              "delta": "0.2",
+              "isolatedHomogenizedValue": 216.0,
+              "priceContribution": 36.0,
+              "sourceRef": {
+                "hash": "154623c0c663f6f81ecc42cdb84c956ee79616757463b60e58eea16756a4d1b8",
+                "sourceId": "bf95387b-e12b-428f-b5c2-5264de6f4901",
+                "version": 1
+              },
+              "value": 1.2
+            },
+            {
+              "characteristicKey": "area",
+              "delta": "-0.1",
+              "isolatedHomogenizedValue": 162.0,
+              "priceContribution": -18.0,
+              "sourceRef": {
+                "hash": "154623c0c663f6f81ecc42cdb84c956ee79616757463b60e58eea16756a4d1b8",
+                "sourceId": "bf95387b-e12b-428f-b5c2-5264de6f4901",
+                "version": 1
+              },
+              "value": 0.9
+            }
+          ],
+          "homogenizedValue": 198.00000000000003,
+          "observedValue": 200.0,
+          "offer": {
+            "justification": "DEMO: fator de oferta individual declarado para conferir transporte; não é negociação qualificada.",
+            "value": 0.9
+          },
+          "offerAdjustedValue": 180.0
+        }
+      ],
+      "sanitationPreviewContract": {
+        "sha256": "9ca28f3af76c3f3480634f2ae5b154945c48a8dec82328a20c945439c9bdbf63",
+        "version": "1.0.0"
+      },
+      "sourceVersions": [
+        {
+          "actorId": "14191e8c-8f6d-4e6a-ae58-ef4b5a58be79",
+          "application": {
+            "reasons": [
+              "Campo declarado e conteúdo documental rastreável; suficiência científica e garantia inferencial não estabelecidas."
+            ],
+            "state": "documented"
+          },
+          "appraisalId": null,
+          "document": {
+            "applicationField": {
+              "characteristics": [
+                {
+                  "inputField": {
+                    "kind": "numeric",
+                    "maximum": 10.0,
+                    "minimum": 0.0,
+                    "unit": "index"
+                  },
+                  "key": "location",
+                  "maximum": 3.0,
+                  "minimum": 0.1
+                },
+                {
+                  "inputField": {
+                    "kind": "numeric",
+                    "maximum": 100.0,
+                    "minimum": 0.0,
+                    "unit": "m2"
+                  },
+                  "key": "area",
+                  "maximum": 3.0,
+                  "minimum": 0.1
+                }
+              ],
+              "regions": [
+                "DEMO_Centro"
+              ],
+              "typologies": [
+                "DEMO_urban_residential"
+              ],
+              "validFrom": "2024-01-01",
+              "validUntil": "2027-12-31"
+            },
+            "ascertainedAt": "2024-01-01",
+            "authorEntity": "DEMO entidade inexistente",
+            "calculations": "DEMO: coeficientes declarados para testar vínculo à versão; F1 não calcula homogeneização, saneamento ou IC.",
+            "composition": "additive_with_separate_offer",
+            "conditions": "DEMO: somente dentro do campo declarado; nenhum uso profissional autorizado.",
+            "evidenceRefs": [
+              {
+                "appraisalId": "fe092d02-d44a-4b0b-9082-e71ae40a5abf",
+                "evidenceId": "d09e91a5-2fac-4764-a927-cf16955bff8c"
+              }
+            ],
+            "limitations": "DEMO: rastreabilidade de conteúdo não comprova ciência, cobertura, adequação de estudo ou caso.",
+            "methodology": "DEMO: composição aditiva com oferta separada, declarada só para conferir contrato e alcance; não é metodologia qualificada.",
+            "origin": "technical_entity",
+            "reviewedAt": "2024-06-30",
+            "sampling": "DEMO: três registros artificiais identificados; nenhuma amostragem de mercado real.",
+            "title": "DEMO F2 - campo de fonte para o exemplo independente F-A"
+          },
+          "evidenceSnapshots": [
+            {
+              "appraisalId": "fe092d02-d44a-4b0b-9082-e71ae40a5abf",
+              "artifact": {
+                "mediaType": "image/png",
+                "path": "c59055c4-a34d-4ce9-aea5-bd7dd0b5ac77/e878950f8091ec010cf5cc723bdea027a8539cf7147cfea199c2f666232dcd4e.png",
+                "sha256": "e878950f8091ec010cf5cc723bdea027a8539cf7147cfea199c2f666232dcd4e",
+                "sizeBytes": 69
+              },
+              "authorId": "14191e8c-8f6d-4e6a-ae58-ef4b5a58be79",
+              "createdRevision": 2,
+              "id": "d09e91a5-2fac-4764-a927-cf16955bff8c",
+              "organizationId": "c59055c4-a34d-4ce9-aea5-bd7dd0b5ac77",
+              "origin": "DEMO: artefato sintético real no Storage para testar vínculo/hash; não é estudo científico ou evidência de imóvel real.",
+              "originalName": "DEMO-F1-evidencia-de-transporte.png",
+              "recordedAt": "2026-10-06T16:47:00.058918914+00:00",
+              "subjectIds": [
+                "76475d07-49ac-4614-b3c2-c8d12cf913cc"
+              ]
+            }
+          ],
+          "hash": "154623c0c663f6f81ecc42cdb84c956ee79616757463b60e58eea16756a4d1b8",
+          "recordedAt": "2026-10-06T18:21:52.976396628+00:00",
+          "scientificQualification": {
+            "reasons": [
+              "Rastreabilidade e campo declarado não comprovam qualificação científica da fonte, da família ou do caso."
+            ],
+            "status": "not_established"
+          },
+          "scope": "organization",
+          "sourceId": "bf95387b-e12b-428f-b5c2-5264de6f4901",
+          "version": 1
+        }
+      ],
+      "sourcesContract": {
+        "sha256": "660bfee68ddad8bbd5ed7191cd0d5a419f4d36660e7dfa7db331e5960ff53bf2",
+        "version": "1.0.0"
+      },
+      "textKeys": [
+        "typology",
+        "region"
+      ]
+    },
+    "initialStateHash": "e70b673f209c2339f414cc3e24e69c90f127dab2de9618d9fe30ad7abf50e7da",
+    "reasons": [
+      "O candidato atende ao critério estrito; isso não qualifica a amostra."
+    ],
+    "rounds": [
+      {
+        "candidate": {
+          "canonicalPosition": 5,
+          "distance": 77.1666666666667,
+          "elementId": "FA-OUT-5",
+          "value": 198.00000000000003
+        },
+        "count": 6,
+        "criticalZ": 1.7316643961222453,
+        "decision": "remove_simulated",
+        "expectedCount": {
+          "reason": null,
+          "state": "computed",
+          "value": 0.38620303827472774
+        },
+        "index": 1,
+        "inputIds": [
+          "FA-A",
+          "FA-B",
+          "FA-C",
+          "FA-OUT-3",
+          "FA-OUT-4",
+          "FA-OUT-5"
+        ],
+        "inputStateHash": "e70b673f209c2339f414cc3e24e69c90f127dab2de9618d9fe30ad7abf50e7da",
+        "mean": 120.83333333333333,
+        "outputIds": [
+          "FA-A",
+          "FA-B",
+          "FA-C",
+          "FA-OUT-3",
+          "FA-OUT-4"
+        ],
+        "outputStateHash": "146d8feabaed2176e2b9bc618e59bf1b79bcc1a5d143408c6626cdb8459e5bfa",
+        "sampleStandardDeviation": 41.72009907306869,
+        "sampleVariance": 1740.5666666666668,
+        "stopReason": null,
+        "z": 1.8496280781001215
+      },
+      {
+        "candidate": {
+          "canonicalPosition": 2,
+          "distance": 34.599999999999994,
+          "elementId": "FA-C",
+          "value": 140.0
+        },
+        "count": 5,
+        "criticalZ": 1.6448536269514729,
+        "decision": "remove_simulated",
+        "expectedCount": {
+          "reason": null,
+          "state": "computed",
+          "value": 0.397483723115071
+        },
+        "index": 2,
+        "inputIds": [
+          "FA-A",
+          "FA-B",
+          "FA-C",
+          "FA-OUT-3",
+          "FA-OUT-4"
+        ],
+        "inputStateHash": "146d8feabaed2176e2b9bc618e59bf1b79bcc1a5d143408c6626cdb8459e5bfa",
+        "mean": 105.4,
+        "outputIds": [
+          "FA-A",
+          "FA-B",
+          "FA-OUT-3",
+          "FA-OUT-4"
+        ],
+        "outputStateHash": "7cb9df9315393863db518b8c8311209ca5376532c1c8c299316659676d256b5f",
+        "sampleStandardDeviation": 19.73068675946176,
+        "sampleVariance": 389.29999999999967,
+        "stopReason": null,
+        "z": 1.7536135676274787
+      },
+      {
+        "candidate": {
+          "canonicalPosition": 1,
+          "distance": 6.750000000000014,
+          "elementId": "FA-B",
+          "value": 90.0
+        },
+        "count": 4,
+        "criticalZ": 1.5341205443525465,
+        "decision": "retain",
+        "expectedCount": {
+          "reason": null,
+          "state": "computed",
+          "value": 0.534457610150864
+        },
+        "index": 3,
+        "inputIds": [
+          "FA-A",
+          "FA-B",
+          "FA-OUT-3",
+          "FA-OUT-4"
+        ],
+        "inputStateHash": "7cb9df9315393863db518b8c8311209ca5376532c1c8c299316659676d256b5f",
+        "mean": 96.75000000000001,
+        "outputIds": [
+          "FA-A",
+          "FA-B",
+          "FA-OUT-3",
+          "FA-OUT-4"
+        ],
+        "outputStateHash": "7cb9df9315393863db518b8c8311209ca5376532c1c8c299316659676d256b5f",
+        "sampleStandardDeviation": 4.500000000000008,
+        "sampleVariance": 20.25000000000007,
+        "stopReason": "criterion_met",
+        "z": 1.5000000000000004
+      }
+    ],
+    "state": "criterion_met"
+  },
+  "sanitation_preview_contract": {
+    "sha256": "9ca28f3af76c3f3480634f2ae5b154945c48a8dec82328a20c945439c9bdbf63",
+    "version": "1.0.0"
+  },
+  "scientificQualification": {
+    "reasons": [
+      "Rastreabilidade e campo declarado não comprovam qualificação científica da fonte, da família ou do caso."
+    ],
+    "status": "not_established"
+  },
+  "sources_contract": {
+    "sha256": "660bfee68ddad8bbd5ed7191cd0d5a419f4d36660e7dfa7db331e5960ff53bf2",
+    "version": "1.0.0"
+  },
+  "subject_property_id": "6d7743cd-c1c7-47e4-9535-ee6afb10c60b",
+  "text_keys": [
+    "typology",
+    "region"
+  ]
+}

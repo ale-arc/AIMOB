@@ -1,0 +1,152 @@
+{
+  "input_hash": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+  "elements": [
+    {
+      "id": "EL-1",
+      "observed_unit_price": 5000.0,
+      "contributions": [
+        {
+          "name": "location",
+          "value": 1.0,
+          "contribution": 0.0,
+          "source_id": "SRC-1"
+        }
+      ],
+      "contribution_sum": 0.0,
+      "adjustment_multiplier": 1.0,
+      "offer_factor": 1.0,
+      "homogenized_unit_price": 5000.0
+    },
+    {
+      "id": "EL-2",
+      "observed_unit_price": 5000.0,
+      "contributions": [
+        {
+          "name": "location",
+          "value": 1.0,
+          "contribution": 0.0,
+          "source_id": "SRC-1"
+        }
+      ],
+      "contribution_sum": 0.0,
+      "adjustment_multiplier": 1.0,
+      "offer_factor": 1.0,
+      "homogenized_unit_price": 5000.0
+    },
+    {
+      "id": "EL-3",
+      "observed_unit_price": 5000.0,
+      "contributions": [
+        {
+          "name": "location",
+          "value": 1.0,
+          "contribution": 0.0,
+          "source_id": "SRC-1"
+        }
+      ],
+      "contribution_sum": 0.0,
+      "adjustment_multiplier": 1.0,
+      "offer_factor": 1.0,
+      "homogenized_unit_price": 5000.0
+    }
+  ],
+  "characterization": {
+    "kind": "paradigm_situation",
+    "table3_item_id": "table3-subject-characterization",
+    "foundation_grade_ceiling": "I",
+    "reason": "Situação paradigma declarada: o item de caracterização não alcança grau acima do Grau I no perfil vigente."
+  },
+  "sanitation": {
+    "criterion": "chauvenet",
+    "confidence_level": null,
+    "rounds": [],
+    "excluded_element_ids": [],
+    "stopped_by": "minimum_sample_reached"
+  },
+  "diagnostics": {
+    "numeric_availability": {
+      "name": "numeric_availability",
+      "statistic": null,
+      "p_value": null,
+      "status": "warning",
+      "execution_status": "unavailable",
+      "message": "Dispersão nula na amostra.",
+      "details": {}
+    }
+  },
+  "active_element_ids": ["EL-1", "EL-2", "EL-3"],
+  "central_estimate": 5000.0,
+  "standard_deviation": 0.0,
+  "mean_confidence_interval": {
+    "low": 5000.0,
+    "high": 5000.0
+  },
+  "confidence_level": 0.8,
+  "compliance": {
+    "profile": {
+      "profileId": "NBR14653-2",
+      "profileVersion": "2011.v2",
+      "profileHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "classification": "official",
+      "edition": "2011",
+      "label": "ABNT NBR 14653-2:2011"
+    },
+    "automatic_foundation_ceiling": null,
+    "factor_set": {
+      "grade": null,
+      "interval_source": "grade_intervals",
+      "interval": null,
+      "elements": [
+        {
+          "element_id": "EL-1",
+          "adjustment_multiplier": 1.0,
+          "grade": null
+        },
+        {
+          "element_id": "EL-2",
+          "adjustment_multiplier": 1.0,
+          "grade": null
+        },
+        {
+          "element_id": "EL-3",
+          "adjustment_multiplier": 1.0,
+          "grade": null
+        }
+      ],
+      "outside_element_ids": ["EL-1", "EL-2", "EL-3"]
+    },
+    "precision_grade": null,
+    "precision_state": "not_classifiable",
+    "precision_unclassified_reason": "A amplitude relativa excede o limite de todos os graus da Tabela 5.",
+    "interval_relative_width": null,
+    "arbitration_interval": null,
+    "admissible_value_interval": null,
+    "unavailable_reasons": {
+      "precision_grade": "A amplitude relativa excede o limite de todos os graus da Tabela 5.",
+      "admissible_value_interval": "Estimativa central nula ou incomputável."
+    },
+    "foundation_framing": {
+      "candidate_grade": null,
+      "points": null,
+      "is_final": false,
+      "missing_professional_items": ["table3-market-identification"],
+      "pending_additional_requirements": []
+    },
+    "is_final": false,
+    "normative_warning": "Enquadramento candidato com campos contingentes indisponíveis.",
+    "checks": [
+      {
+        "id": "table3-effective-data-count",
+        "label": "Número de dados efetivamente utilizados",
+        "reference": "Item 9.2.2 Tabela 3",
+        "reference_id": "NBR14653-2:2011:T3.2",
+        "status": "warning",
+        "impact": "foundation",
+        "message": "3 dados utilizados",
+        "group": "table3",
+        "item_id": "2",
+        "candidate_grade": null
+      }
+    ]
+  }
+}

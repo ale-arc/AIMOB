@@ -1,0 +1,72 @@
+import {usePanelDraft} from './panel-drafts';
+import type {ModelSearchMethodResult} from '@aimob/contracts';
+import {runtimeTransformLabel as label} from './transform-labels';
+
+type Candidate=ModelSearchMethodResult['candidates'][number];
+type Props={result:ModelSearchMethodResult;revision:number;executionId:string;editable:boolean;onSelect:(candidate:Candidate,reason:string)=>void};
+/** Métricas de ordenação publicadas pelo motor; ΔAICc e pesos continuam sobre o AICc. */
+const rankingMetrics:Record<string,{label:string;order:string}|undefined>={
+  aicc:{label:'AICc na escala transformada de Y',order:'do menor para o maior'},
+  aicc_original_scale:{label:'AICc na escala original de Y',order:'do menor para o maior'},
+  adjusted_r_squared:{label:'R² ajustado',order:'do maior para o menor'},
+  f_statistic:{label:'F',order:'do maior para o menor'},
+};
+const numeric=(value:number|null)=>value===null?'Indisponível':value.toLocaleString('pt-BR',{maximumFractionDigits:4});
+/** Faixas de ΔAICc publicadas pelo motor; o rótulo descreve suporte relativo, não grau normativo. */
+const evidenceLabels:Record<string,string|undefined>={reference:'Referência',competitive:'Competitivo (ΔAICc ≤ 2)',limited:'Suporte limitado (ΔAICc ≤ 7)',weak:'Suporte fraco (ΔAICc > 7)'};
+const signLabels:Record<string,string>={positive:'positivo',negative:'negativo',zero:'nulo'};
+
+/** Coeficientes, sinal na escala original e projeção do avaliando de um candidato da mesa completa. */
+function CandidateDetail({candidate}:{candidate:Candidate}) {
+  const signs=candidate.original_scale_signs;const projections=candidate.projections??[];
+  return <details><summary>Coeficientes e projeção</summary>
+    <table><thead><tr><th>Termo</th><th>Coeficiente</th><th>Sinal na escala original</th></tr></thead><tbody>
+      {Object.entries(candidate.coefficients).map(([key,value])=>{const reading=signs?.[key];return <tr key={key}>
+        <td>{key}</td><td>{numeric(value)}</td>
+        <td>{reading?reading.sign?`${signLabels[reading.sign]}${reading.contrary_to_expected?' · contrário ao declarado':''}`:`indeterminado: ${reading.unavailable_reason}`:'—'}</td>
+      </tr>;})}
+    </tbody></table>
+    {projections.length>0&&<ul aria-label="Projeção por avaliando">{projections.map((projection,index)=><li key={projection.subject_property_id??index}>
+      {projection.designation??projection.subject_property_id??`Avaliando ${index+1}`}: {projection.point_estimate===null
+        ?`indisponível (${'unavailable_reason' in projection?projection.unavailable_reason:''})`
+        :`${numeric(projection.point_estimate)}${projection.confidence_interval?` · IC ${numeric(projection.confidence_interval.low)} a ${numeric(projection.confidence_interval.high)}`:` · IC indisponível: ${projection.interval_unavailable_reason??''}`}`}
+    </li>)}</ul>}
+  </details>;
+}
+
+export function ModelSearchPanel({result,revision,executionId,editable,onSelect}:Props) {
+  const [reason,setReason,clearReason]=usePanelDraft(`candidate:${executionId}`,()=>'');const config=result.search_configuration;
+  const corrected=result.ranking_metric==='aicc_original_scale';const metric=rankingMetrics[result.ranking_metric];const knownMetric=metric!==undefined;
+  const criterion=metric?.label??'AICc na escala transformada de Y';
+  const counters=[['Combinações possíveis',result.total_candidates],['Examinadas',result.evaluated_candidates],['Aceitas para comparação',result.accepted_candidates],['Orçamento',result.budget],['Descartadas por domínio',result.skipped_invalid_domain],['Singularidade ou cálculo indisponível',result.skipped_singular],['Recusadas por sinal',result.rejected_by_sign]] as const;
+  return <section aria-label="Cobertura e candidatos da busca">
+    <h3>{result.truncated?'Busca incompleta':'Busca completa no espaço configurado'}</h3>
+    {result.truncated&&<p role="alert" className="runtime-notice">Busca parcial: foram examinadas {result.evaluated_candidates.toLocaleString('pt-BR')} de {result.total_candidates.toLocaleString('pt-BR')} combinações possíveis. A ordem da mesa vale para o subconjunto examinado; não comprova o melhor modelo em todo o espaço configurado.</p>}
+    <p>Dados congelados da execução {executionId} · revisão {revision} · motor {result.engine_version}.</p>
+    <dl className="runtime-search-counts">{counters.map(([name,value])=><div key={name}><dt>{name}</dt><dd>{value.toLocaleString('pt-BR')}</dd></div>)}</dl>
+    <p>Examinadas inclui combinações aceitas e descartadas; cada tentativa consome o orçamento, inclusive quando o domínio é inválido. O grupo de singularidade também inclui insuficiência de graus de liberdade e cálculo numérico indisponível. Aceita para comparação não significa aprovação normativa.</p>
+    {config?<details><summary>Configuração efetiva desta execução</summary><dl>
+      <dt>Variável dependente</dt><dd>{config.dependent_variable}</dd>
+      <dt>Escalas de Y e orçamento por escala</dt><dd>{config.scale_budgets.map((scale,index)=><div key={index}>{label(scale.transform)}: {scale.budget.toLocaleString('pt-BR')} tentativas</div>)}</dd>
+      <dt>Variáveis candidatas, na ordem declarada</dt><dd>{config.candidate_variables.join(', ')}</dd>
+      <dt>Transformações por variável</dt><dd>{Object.entries(config.transforms_by_variable).map(([key,transforms])=><div key={key}>{key}: {transforms.map(label).join(', ')}</div>)}</dd>
+      <dt>Máximo de regressoras por modelo</dt><dd>{config.maximum_variables}</dd>
+      <dt>Limite de candidatos na mesa</dt><dd>{config.result_limit}</dd>
+      <dt>Observações usadas</dt><dd>{config.observation_count}</dd>
+      <dt>Sinais esperados</dt><dd>{Object.entries(config.expected_signs).map(([key,sign])=>`${key}: ${sign==='positive'?'positivo':sign==='negative'?'negativo':sign}`).join('; ')||'Nenhum filtro de sinal declarado'}</dd>
+    </dl></details>:<p className="runtime-notice">Configuração efetiva não registrada neste resultado histórico. Os contadores acima são os publicados pela execução; a configuração do rascunho atual não preenche essa ausência.</p>}
+    <p>{knownMetric?`Ordenação por ${criterion}, ${metric.order}, entre as combinações aceitas e examinadas.`:`Critério de ordenação publicado: ${result.ranking_metric}. Esta interface não reconhece sua semântica e mantém os campos originais.`} AICc, F e R² ajustado são apoio estatístico à escolha profissional; não atribuem grau normativo.</p>
+    {result.unavailable_reasons?.['candidates.aicc_original_scale']&&<p>AICc na escala original indisponível: {result.unavailable_reasons['candidates.aicc_original_scale']}</p>}
+    {result.truncated&&<label>Justificativa da escolha na busca parcial<textarea aria-label="Justificativa da escolha na busca parcial" disabled={!editable} value={reason} onChange={event=>setReason(event.target.value)} /><small>A limitação da cobertura e esta justificativa acompanharão a confirmação da nova revisão. O vínculo definitivo da seleção à busca pertence ao fluxo de seleção profissional.</small></label>}
+    {result.accepted_candidates===0&&<p>Nenhuma combinação foi aceita para comparação. Confira os motivos de descarte e a configuração congelada.</p>}
+    {result.candidates.length>0&&<div className="runtime-table-wrap"><table><thead><tr><th>Modelo e escala de Y</th><th>{rankingMetrics[corrected?'aicc_original_scale':'aicc']!.label}</th><th>ΔAICc</th><th>Peso de Akaike</th><th>Evidência relativa</th><th>F — apoio estatístico</th><th>R² ajustado — apoio estatístico</th><th>Maior p das regressoras</th><th>p do modelo</th><th>Coeficientes e projeção</th><th>Escolha profissional</th></tr></thead><tbody>{result.candidates.map(candidate=><tr key={candidate.candidate_hash}>
+      <td>{candidate.variables.map(variable=>`${label(variable.transform)}(${variable.key})`).join(' + ')} · Y: {label(candidate.dependent_transform)}</td>
+      <td>{numeric(corrected?candidate.aicc_original_scale:candidate.aicc)}</td><td>{numeric(candidate.delta_aicc)}</td><td>{numeric(candidate.akaike_weight)}</td>
+      <td>{evidenceLabels[candidate.evidence_classification]??candidate.evidence_classification}</td>
+      <td>{numeric(candidate.f_statistic)}</td><td>{numeric(candidate.adjusted_r_squared)}</td>
+      <td>{numeric(candidate.maximum_regressor_p_value)}</td><td>{numeric(candidate.model_p_value)}</td>
+      <td><CandidateDetail candidate={candidate}/></td>
+      <td><button disabled={!editable||!knownMetric||(result.truncated&&!reason.trim())} onClick={()=>{onSelect(candidate,reason);clearReason();}}>Selecionar candidato</button></td>
+    </tr>)}</tbody></table></div>}
+  </section>;
+}

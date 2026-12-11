@@ -1,0 +1,14 @@
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.png binary
+*.jpg binary
+*.pdf binary
+*.docx binary
+*.bin binary
+
+# Fora da exportação pública (`git archive`): configuração local de agentes de IA.
+AGENTS.md export-ignore
+.claude export-ignore
+.agents export-ignore
+skills-lock.json export-ignore
+AIMOB.code-workspace export-ignore

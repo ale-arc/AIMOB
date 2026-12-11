@@ -1,0 +1,515 @@
+import { Option, Schema } from 'effect';
+import { reviewContractSchema,runtimeReviewRequirementsSchema } from './framing-requirements.js';
+import { lognormalIntervalContractSchema,lognormalIntervalEvidenceSchema } from './lognormal-interval.js';
+import { retransformationContractSchema,regressionRetransformationDetailsSchema } from './runtime-retransformation.js';
+import { diagnosticsContractSchema,diagnosticsMarkersPresent,diagnosticsResultError } from './runtime-diagnostics.js';
+import { inferenceContractSchema,inferenceEvidenceSchema,inferencePolicyDocumentSchema } from './runtime-inference-scope.js';
+import { factorAssignmentSchema,factorReferenceKindSchema,factorSourceVersionSchema,factorSourcesContractSchema } from './runtime-factor-sources.js';
+
+export type MethodJson=null|boolean|number|string|readonly MethodJson[]|{readonly [key:string]:MethodJson};
+export const methodJsonSchema:Schema.Codec<MethodJson>=Schema.suspend(()=>Schema.Union([
+  Schema.Null,Schema.Boolean,Schema.Finite,Schema.String,
+  Schema.Array(methodJsonSchema),Schema.Record(Schema.String,methodJsonSchema),
+]));
+const jsonRecord=Schema.Record(Schema.String,methodJsonSchema);
+function openStruct<const F extends Schema.Struct.Fields>(fields:F){return Schema.StructWithRest(Schema.Struct(fields),[Schema.Record(Schema.String,methodJsonSchema)]);}
+const finiteRecord=Schema.Record(Schema.String,Schema.Finite);
+const optionalFinite=Schema.optional(Schema.NullOr(Schema.Finite));
+const nullableFinite=Schema.NullOr(Schema.Finite);
+const nullableString=Schema.NullOr(Schema.String);
+const optionalString=Schema.optional(nullableString);
+const nullableFiniteRecord=Schema.Record(Schema.String,nullableFinite);
+const matrix=Schema.Record(Schema.String,nullableFiniteRecord);
+const optionalJson=Schema.optional(methodJsonSchema);
+export const methodIntervalSchema=openStruct({low:Schema.Finite,high:Schema.Finite}).check(
+  Schema.makeFilter(interval=>interval.low<=interval.high?undefined:'Intervalo com limites invertidos.'));
+const projectionSchema=openStruct({
+  subject_property_id:optionalString,designation:Schema.optional(Schema.String),
+  point_estimate:Schema.Finite,
+  confidence_interval:Schema.optional(Schema.NullOr(methodIntervalSchema)),
+  prediction_interval:Schema.optional(Schema.NullOr(methodIntervalSchema)),
+  interval_unavailable_reason:optionalString,
+  lognormal_mean_interval:Schema.optional(lognormalIntervalEvidenceSchema),
+  retransformation_details:Schema.optional(regressionRetransformationDetailsSchema),
+}).check(Schema.makeFilter(projection=>
+  projection.confidence_interval!=null||projection.interval_unavailable_reason?.trim()
+    ?undefined:'Intervalo indisponível sem motivo.'));
+const position=Schema.Natural.check(Schema.isGreaterThan(0));
+const elementId=Schema.String.check(Schema.isNonEmpty());
+/** Contribuição do elemento às somas de quadrados, na escala da regressão. */
+export const elementVariationSchema=openStruct({
+  initial:Schema.Finite,initial_percent:nullableFinite,
+  residual:Schema.Finite,residual_percent:nullableFinite,
+  explained:Schema.Finite,explained_percent:nullableFinite,
+});
+export const regressionObservationSchema=openStruct({
+  position,element_id:elementId,
+  observed_original:Schema.Finite,fitted_original:Schema.Finite,residual_original:Schema.Finite,
+  relative_residual:optionalFinite,
+  transformed_fitted:Schema.Finite,transformed_residual:Schema.Finite,leverage:Schema.Finite,
+  studentized_internal:optionalFinite,studentized_external:optionalFinite,cooks_distance:optionalFinite,dffits:optionalFinite,
+  variation:Schema.optional(elementVariationSchema),
+});
+const sanitationSuggestionSchema=openStruct({
+  position,element_id:elementId,statistic:Schema.Finite,threshold:Schema.optional(Schema.Finite),
+  automatic_exclusion:Schema.Literal(false),
+});
+const familyIdentity={criterion:Schema.String,label:Schema.String,threshold:Schema.Finite};
+/** Família de critério: examinou a amostra ou declara cada elemento como valor não examinável. */
+export const sanitationFamilySchema=Schema.Union([
+  openStruct({...familyIdentity,status:Schema.Literal('examined'),suggestions:Schema.Array(sanitationSuggestionSchema)}),
+  openStruct({...familyIdentity,status:Schema.Literal('not_examinable'),reason:Schema.String.check(Schema.isNonEmpty()),
+    not_examined:Schema.Array(openStruct({position,element_id:elementId,reason:Schema.String})).check(Schema.isMinLength(1))}),
+]);
+const currentSanitationSchema=openStruct({
+  sample_hash:Schema.String.check(Schema.isPattern(/^[0-9a-f]{64}$/)),families:Schema.Array(sanitationFamilySchema),
+});
+/** Forma anterior ao saneamento guiado, mantida para ler execuções históricas. */
+const legacySanitationSchema=openStruct({criteria:Schema.String,suggestions:Schema.Array(sanitationSuggestionSchema),families:Schema.optionalKey(Schema.Never)});
+export const sanitationSuggestionsSchema=Schema.Union([currentSanitationSchema,legacySanitationSchema]);
+const plotPoint={position,element_id:elementId};
+const currentPlotsSchema=openStruct({
+  residual_vs_fitted:Schema.Array(openStruct({...plotPoint,fitted:Schema.Finite,residual:Schema.Finite,studentized_internal:nullableFinite})),
+  studentized_band:openStruct({low:Schema.Finite,high:Schema.Finite}),
+  normal_qq:Schema.Array(openStruct({...plotPoint,theoretical_quantile:Schema.Finite,sample_quantile:Schema.Finite})),
+  normal_qq_unavailable_reason:nullableString,
+  adherence:Schema.Array(openStruct({...plotPoint,observed:Schema.Finite,estimated:Schema.Finite})),
+  adherence_axes:openStruct({abscissa:Schema.Literal('observed'),ordinate:Schema.Literal('estimated')}),
+  ordered_residuals:Schema.Array(openStruct({...plotPoint,order:position,fitted:Schema.Finite,residual:Schema.Finite})),
+});
+const legacyPlotsSchema=openStruct({
+  residual_vs_fitted:Schema.Array(openStruct({position,fitted:Schema.Finite,residual:Schema.Finite})),
+  normal_qq:Schema.Array(openStruct({position,theoretical_quantile:Schema.Finite,sample_quantile:Schema.Finite})),
+  adherence:Schema.optionalKey(Schema.Never),
+});
+export const diagnosticPlotsSchema=Schema.Union([currentPlotsSchema,legacyPlotsSchema]);
+export type RegressionDiagnosticPlots=typeof currentPlotsSchema.Type;
+export type RegressionSanitation=typeof currentSanitationSchema.Type;
+export type SanitationFamily=typeof sanitationFamilySchema.Type;
+export type RegressionObservation=typeof regressionObservationSchema.Type;
+/** Séries e sugestões por elemento; execuções anteriores ao saneamento guiado devolvem null. */
+export function elementExamination(result:{diagnostic_plots:typeof diagnosticPlotsSchema.Type;sanitation_suggestions:typeof sanitationSuggestionsSchema.Type}){
+  const plots=result.diagnostic_plots,sanitation=result.sanitation_suggestions;
+  if(!('adherence' in plots)||!('families' in sanitation))return null;
+  return {plots:plots as RegressionDiagnosticPlots,sanitation:sanitation as RegressionSanitation};
+}
+/** Indisponível só com motivo: nunca um 0 % ou um 0 silencioso no lugar da grandeza. */
+const availableOrExplained=<T extends {readonly available:boolean;readonly unavailable_reason:string|null}>(
+  missing:(block:T)=>boolean)=>Schema.makeFilter((block:T)=>{
+  if(!block.available)return block.unavailable_reason?.trim()?undefined:'Diagnóstico indisponível sem motivo.';
+  return missing(block)?'Diagnóstico disponível sem a grandeza.':undefined;
+});
+/**
+ * Diagnóstico complementar da regressão (#725), descritivo: não alimenta grau, compliance
+ * nem enquadramento. Resíduo padronizado = resíduo transformado ÷ desvio-padrão da regressão.
+ * Ajuste na escala de Y: R² = 1 − SQres/SQtot, correlação = √R², desvio-padrão = √(SQres/(n − p)).
+ */
+export const complementaryDiagnosticsSchema=Schema.Struct({
+  normality_bands:Schema.Struct({
+    available:Schema.Boolean,unavailable_reason:nullableString,total:Schema.Natural,
+    bands:Schema.Array(Schema.Struct({
+      limit:Schema.Finite,count:Schema.NullOr(Schema.Natural),
+      observed_percent:nullableFinite,theoretical_percent:Schema.Finite,
+    })),
+  }).check(availableOrExplained(block=>block.bands.some(band=>band.count==null||band.observed_percent==null))),
+  correlations:Schema.Struct({
+    scale:Schema.Literal('transformed'),variables:Schema.Array(Schema.String),isolated:matrix,
+    high_threshold:Schema.Finite,
+    high_pairs:Schema.Array(Schema.Struct({first:Schema.String,second:Schema.String,value:Schema.Finite})),
+    partial_unavailable_reason:nullableString,
+  }),
+  estimate_scale_fit:Schema.Struct({
+    available:Schema.Boolean,unavailable_reason:nullableString,
+    r_squared:nullableFinite,correlation:nullableFinite,standard_deviation:nullableFinite,
+    degrees_of_freedom:Schema.Finite,
+  }).check(availableOrExplained(block=>block.r_squared==null||block.standard_deviation==null)),
+});
+export type ComplementaryDiagnostics=typeof complementaryDiagnosticsSchema.Type;
+const regressionFields={
+  engine_version:Schema.String,policy:methodJsonSchema,input_hash:Schema.String,
+  confidence_level:optionalFinite,confidence_percent:optionalFinite,
+  observation_count:Schema.Natural,degrees_of_freedom:Schema.Finite,
+  coefficients:finiteRecord,standard_errors:nullableFiniteRecord,p_values:nullableFiniteRecord,
+  r_squared:Schema.Finite,multiple_correlation_coefficient:Schema.Finite,adjusted_r_squared:Schema.Finite,
+  f_statistic:nullableFinite,model_p_value:nullableFinite,
+  fitted_values:Schema.Array(Schema.Finite),residuals:Schema.Array(Schema.Finite),diagnostics:jsonRecord,
+  dependent_transformation:Schema.String,retransformation_method:Schema.String,retransformation_details:optionalJson,
+  transformed_fitted_values:Schema.Array(Schema.Finite),transformed_residuals:Schema.Array(Schema.Finite),
+  transformations:Schema.Record(Schema.String,Schema.String),descriptive_statistics:jsonRecord,
+  frequency_distributions:Schema.optional(jsonRecord),correlation_matrix:matrix,partial_correlation_matrix:Schema.optional(matrix),
+  complementary_diagnostics:Schema.optional(complementaryDiagnosticsSchema),
+  anova:methodJsonSchema,coefficient_statistics:jsonRecord,robust_inference:optionalJson,
+  observations:Schema.Array(regressionObservationSchema),sanitation_suggestions:sanitationSuggestionsSchema,
+  diagnostic_plots:diagnosticPlotsSchema,fit_statistics:methodJsonSchema,
+  elasticities:nullableFiniteRecord,sample_ranges:jsonRecord,projection:Schema.optional(Schema.NullOr(projectionSchema)),
+  compliance:optionalJson,projections:Schema.optional(Schema.Array(projectionSchema)),
+  inference_contract:Schema.optional(inferenceContractSchema),inference_scope:Schema.optional(inferenceEvidenceSchema),
+  policy_document:Schema.optional(inferencePolicyDocumentSchema),
+  diagnostics_contract:Schema.optional(diagnosticsContractSchema),
+  numerical_contract:Schema.optional(Schema.Struct({version:Schema.Literal('1.0.0'),sha256:Schema.String.check(Schema.isPattern(/^[a-f0-9]{64}$/))})),
+  retransformation_contract:Schema.optional(retransformationContractSchema),
+  lognormal_interval_contract:Schema.optional(lognormalIntervalContractSchema),
+  dependent_inverse_branch:Schema.optional(Schema.Literals(['positive','negative'])),
+  review_contract:Schema.optional(reviewContractSchema),
+  review_requirements:Schema.optional(runtimeReviewRequirementsSchema),
+};
+export const regressionMethodResultSchema=openStruct(regressionFields).check(
+  Schema.makeFilter(result=>{
+    const ids=new Set<string>();
+    for(const projection of result.projections??[]){
+      const id=projection.subject_property_id;
+      if(id!=null){if(!id.trim()||ids.has(id))return 'Identidade de avaliando ausente ou duplicada.';ids.add(id);}
+    }
+    if((result.engine_version==='2.10.0'||result.engine_version==='2.11.0')&&!result.numerical_contract)return 'Produtor 2.10+ exige o contrato numérico.';
+    if(result.engine_version==='2.11.0'&&(!result.review_contract||!result.review_requirements))return 'Produtor 2.11 exige contrato e requisitos de revisão.';
+    if(result.review_contract||result.review_requirements){
+      const requirements=result.review_requirements;
+      if(!result.review_contract||!requirements||result.review_contract.sha256!==requirements.contract.sha256||!result.inference_contract||!result.diagnostics_contract||!result.numerical_contract)return 'Revisão exige requisitos, referências de inferência e diagnósticos completos.';
+    }
+    if(result.retransformation_contract&&!result.numerical_contract)return 'Contrato de retransformação exige o contrato numérico compartilhado.';
+    const projections=[...(result.projections??[]),...(result.projection?[result.projection]:[])];
+    if(result.lognormal_interval_contract){
+      if(result.retransformation_method!=='lognormal_mean'||!['log','log10'].includes(result.dependent_transformation)||!result.retransformation_contract||!result.inference_contract)return 'Família do IC lognormal exige contratos e escala próprios.';
+      for(const projection of projections){
+        const candidate=projection.lognormal_mean_interval;
+        if(!candidate||candidate.contract.sha256!==result.lognormal_interval_contract.sha256||candidate.inputs.source_log_base!==result.dependent_transformation||candidate.inputs.degrees_of_freedom!==result.degrees_of_freedom||projection.confidence_interval!=null)return 'Região candidata não corresponde à execução ou foi publicada como IC qualificado.';
+      }
+    }else if(projections.some(projection=>projection.lognormal_mean_interval))return 'Evidência lognormal sem contrato próprio.';
+    if(result.engine_version==='2.9.0'&&!result.diagnostics_contract)return 'Produtor 2.9 exige contrato de diagnósticos.';
+    if(result.diagnostics_contract){
+      if(!result.inference_contract||!result.inference_scope||!result.policy_document)return 'Diagnósticos exigem contrato de inferência com política efetiva.';
+      const error=diagnosticsResultError(result);if(error)return error;
+    }else if(diagnosticsMarkersPresent(result))return 'Diagnósticos complementares sem contrato próprio congelado.';
+    return undefined;
+  }));
+/** Sinal de cada regressora na escala original, lido sobre a amostra (model-search-table@1.0.0). */
+const searchSignReadingSchema=openStruct({
+  sign:Schema.NullOr(Schema.Literals(['positive','negative','zero'])),
+  contrary_to_expected:Schema.Boolean,unavailable_reason:optionalString,
+}).check(Schema.makeFilter(reading=>
+  reading.sign!=null||reading.unavailable_reason?.trim()?undefined:'Sinal indefinido sem motivo.'));
+/** Projeção do avaliando pelo candidato: a da regressão do mesmo modelo, ou o motivo da ausência. */
+const searchProjectionSchema=Schema.Union([
+  projectionSchema,
+  openStruct({
+    subject_property_id:optionalString,designation:Schema.optional(Schema.String),
+    point_estimate:Schema.Null,confidence_interval:Schema.Null,
+    unavailable_reason:Schema.String.check(Schema.isNonEmpty()),
+  }),
+]);
+const searchTableContractSchema=Schema.Struct({
+  version:Schema.Literal('1.0.0'),sha256:Schema.String.check(Schema.isPattern(/^[a-f0-9]{64}$/)),
+});
+export const rankedModelSchema=openStruct({
+  rank:Schema.Natural,dependent_transform:Schema.String,
+  variables:Schema.Array(openStruct({key:Schema.String,transform:Schema.String})),
+  aicc:Schema.Finite,aicc_original_scale:nullableFinite,delta_aicc:Schema.Finite,akaike_weight:Schema.Finite,
+  evidence_classification:Schema.String,adjusted_r_squared:Schema.Finite,f_statistic:Schema.Finite,
+  maximum_regressor_p_value:Schema.Finite,model_p_value:Schema.Finite,
+  global_significance_at_5_percent:Schema.Boolean,regressors_significant_at_10_percent:Schema.Boolean,
+  coefficients:finiteRecord,candidate_hash:Schema.String,
+  original_scale_signs:Schema.optional(Schema.Record(Schema.String,searchSignReadingSchema)),
+  projections:Schema.optional(Schema.Array(searchProjectionSchema)),
+});
+export const modelSearchMethodResultSchema=openStruct({
+  engine_version:Schema.String,profile:methodJsonSchema,dependent_transform:Schema.String,
+  dependent_transforms:Schema.Array(Schema.String),ranking_metric:Schema.String,
+  search_configuration:Schema.optionalKey(openStruct({
+    dependent_variable:Schema.String,candidate_variables:Schema.Array(Schema.String),
+    transforms_by_variable:Schema.Record(Schema.String,Schema.Array(Schema.String)),
+    maximum_variables:Schema.Natural,result_limit:Schema.Natural,observation_count:Schema.Natural,
+    expected_signs:Schema.Record(Schema.String,Schema.String),
+    scale_budgets:Schema.Array(openStruct({transform:Schema.String,budget:Schema.Natural})),
+  })),
+  unavailable_reasons:Schema.optional(Schema.Record(Schema.String,Schema.String)),
+  budget:Schema.Natural,total_candidates:Schema.Natural,evaluated_candidates:Schema.Natural,
+  accepted_candidates:Schema.Natural,skipped_invalid_domain:Schema.Natural,skipped_singular:Schema.Natural,
+  rejected_by_sign:Schema.Natural,truncated:Schema.Boolean,candidates:Schema.Array(rankedModelSchema),
+  table_contract:Schema.optional(searchTableContractSchema),
+}).check(Schema.makeFilter(result=>{
+  const table=result.engine_version==='2.12.0';
+  if(table!==(result.table_contract!=null))return 'Produtor 2.12 e contrato da mesa andam juntos.';
+  if(!table&&result.candidates.some(c=>c.original_scale_signs||c.projections))return 'Mesa completa sem contrato próprio.';
+  return undefined;
+}));
+const factorDiagnosticSchema=openStruct({
+  name:Schema.String,statistic:optionalFinite,p_value:optionalFinite,status:Schema.String,
+  execution_status:Schema.String,message:Schema.String,details:methodJsonSchema,
+});
+const factorElementSchema=openStruct({
+  id:Schema.String,observed_unit_price:Schema.Finite,
+  contributions:Schema.Array(openStruct({name:Schema.String,value:Schema.Finite,contribution:Schema.Finite,source_id:Schema.String})),
+  contribution_sum:Schema.Finite,adjustment_multiplier:Schema.Finite,offer_factor:Schema.Finite,homogenized_unit_price:Schema.Finite,
+});
+const foundationSchema=openStruct({
+  candidate_grade:nullableString,points:Schema.NullOr(Schema.Int),is_final:Schema.Boolean,
+  missing_professional_items:Schema.Array(Schema.String),pending_additional_requirements:Schema.Array(Schema.String),
+});
+const factorComplianceSchema=openStruct({
+  profile:methodJsonSchema,automatic_foundation_ceiling:nullableString,
+  factor_set:openStruct({
+    grade:nullableString,interval_source:Schema.String,interval:Schema.NullOr(methodIntervalSchema),
+    elements:Schema.Array(openStruct({element_id:Schema.String,adjustment_multiplier:Schema.Finite,grade:nullableString})),
+    outside_element_ids:Schema.Array(Schema.String),
+  }),
+  precision_grade:nullableString,precision_state:nullableString,precision_unclassified_reason:nullableString,
+  interval_relative_width:nullableFinite,arbitration_interval:Schema.NullOr(methodIntervalSchema),
+  admissible_value_interval:Schema.NullOr(methodIntervalSchema),unavailable_reasons:Schema.Record(Schema.String,Schema.String),
+  foundation_framing:foundationSchema,is_final:Schema.Boolean,normative_warning:Schema.String,
+  checks:Schema.Array(openStruct({
+    id:Schema.String,label:Schema.String,reference:Schema.String,reference_id:Schema.String,status:Schema.String,
+    impact:Schema.String,message:Schema.String,group:Schema.String,item_id:optionalString,candidate_grade:optionalString,
+  })),
+});
+export const factorsMethodResultSchema=openStruct({
+  input_hash:Schema.String,subject_property_id:optionalString,elements:Schema.Array(factorElementSchema),
+  characterization:openStruct({kind:Schema.String,table3_item_id:Schema.String,foundation_grade_ceiling:nullableString,reason:Schema.String}),
+  sanitation:openStruct({
+    criterion:Schema.String,confidence_level:nullableFinite,
+    rounds:Schema.Array(openStruct({
+      round:Schema.Natural,active_element_ids:Schema.Array(Schema.String),mean:Schema.Finite,standard_deviation:Schema.Finite,
+      candidate_element_id:Schema.String,candidate_deviation:Schema.Finite,statistic:nullableFinite,threshold:nullableFinite,
+      decision:Schema.String,reason:Schema.String,
+    })),
+    excluded_element_ids:Schema.Array(Schema.String),stopped_by:Schema.String,
+  }),
+  diagnostics:Schema.Record(Schema.String,factorDiagnosticSchema),active_element_ids:Schema.Array(Schema.String),
+  central_estimate:Schema.Finite,standard_deviation:Schema.Finite,mean_confidence_interval:methodIntervalSchema,
+  confidence_level:Schema.Finite,compliance:factorComplianceSchema,
+});
+/** Frozen preparation: canonical sample, reference, price basis and source versions. */
+export const factorFrozenPreparationSchema=openStruct({
+    subjectId:Schema.String,referenceDate:Schema.String,canonicalSampleHash:Schema.String,
+    reference:openStruct({kind:factorReferenceKindSchema,id:Schema.String,designation:Schema.String,justification:Schema.String}),
+    contextKeys:openStruct({typologyKey:Schema.String,regionKey:Schema.String}),
+    priceBasis:openStruct({dependentKey:Schema.String,label:Schema.String,unit:Schema.String,baseLabel:Schema.String,referenceBase:Schema.Finite,source:Schema.String,
+      category:openStruct({kind:Schema.Literals(['unit','total']),baseKey:Schema.String,currencyUnit:Schema.String,baseUnit:Schema.String})}),
+    elements:Schema.Array(openStruct({
+      id:Schema.String,observedValue:nullableFinite,dataNature:nullableString,collectedAt:nullableString,source:Schema.String,
+      excluded:Schema.Boolean,justification:Schema.String,baseValue:nullableFinite,assignment:Schema.NullOr(factorAssignmentSchema),
+    })),
+    sourceVersions:Schema.Array(factorSourceVersionSchema),
+  });
+/** Canonical factor preparation (producer 2.0.0): sample, reference and frozen sources, with no
+ * homogenization, interval or adoptable estimate. */
+export const factorPreparationResultSchema=openStruct({
+  sources_contract:factorSourcesContractSchema,engine_version:Schema.Literal('2.0.0'),input_hash:Schema.String,
+  subject_property_id:Schema.String,classification:Schema.Literal('source_preparation'),
+  preparation:factorFrozenPreparationSchema,
+  scientificQualification:openStruct({status:Schema.Literal('not_established'),reasons:Schema.Array(Schema.String)}),
+  eligibility:openStruct({homogenization:Schema.Literal(false),precision:Schema.Literal(false),adoption:Schema.Literal(false),reasons:Schema.Array(Schema.String)}),
+});
+export type FactorPreparationResult=typeof factorPreparationResultSchema.Type;
+const ids=Schema.Array(Schema.String);
+const reasons=Schema.Array(Schema.String);
+const computedState=Schema.Literals(['computed','unavailable']);
+const decimalText=Schema.String.check(Schema.isPattern(/^-?\d+(?:\.\d+)?$/));
+export const factorDispersionSchema=openStruct({
+  state:computedState,reasons,elementIds:ids,count:Schema.Natural,mean:nullableFinite,sampleVariance:nullableFinite,
+  sampleStandardDeviation:nullableFinite,coefficientOfVariationPercent:nullableFinite,
+}).check(Schema.makeFilter(dispersion=>dispersion.count===dispersion.elementIds.length?undefined:'Contagem não corresponde ao conjunto congelado.'));
+export type FactorDispersion=typeof factorDispersionSchema.Type;
+const factorSourceRefSchema=openStruct({sourceId:Schema.String,version:Schema.Natural,hash:Schema.String});
+const adjustmentIntervalSchema=openStruct({state:computedState,lower:decimalText,upper:decimalText,satisfied:Schema.NullOr(Schema.Boolean),violatingIds:ids,reasons});
+const homogenizationFields={
+  sources_contract:factorSourcesContractSchema,input_hash:Schema.String,subject_property_id:Schema.String,
+  classification:Schema.Literal('limited_homogenization'),preparation:factorFrozenPreparationSchema,
+  attribute_units:Schema.Record(Schema.String,Schema.String),text_keys:ids,
+  homogenization:openStruct({state:computedState,reasons,elements:Schema.Array(openStruct({
+    elementId:Schema.String,observedValue:Schema.Finite,offer:openStruct({value:Schema.Finite,justification:Schema.String}),
+    offerAdjustedValue:Schema.Finite,additiveMultiplier:decimalText,combinedMultiplier:Schema.Finite,homogenizedValue:Schema.Finite,
+    factors:Schema.Array(openStruct({characteristicKey:Schema.String,value:Schema.Finite,delta:decimalText,sourceRef:factorSourceRefSchema,
+      isolatedHomogenizedValue:Schema.Finite,priceContribution:Schema.Finite})),
+  }))}),
+  analysis:openStruct({activeIds:ids,original:factorDispersionSchema,offerAdjusted:factorDispersionSchema,homogenized:factorDispersionSchema,
+    isolated:Schema.Array(openStruct({characteristicKey:Schema.String,dispersion:factorDispersionSchema,
+      prices:Schema.Array(openStruct({elementId:Schema.String,value:Schema.Finite,applied:Schema.Boolean}))}))}),
+  exclusionEffect:openStruct({allRecordedIds:ids,excludedIds:ids,originalAllRecorded:factorDispersionSchema,originalActive:factorDispersionSchema,reason:Schema.String}),
+  normativeComponents:openStruct({
+    profile:openStruct({profileId:Schema.Literal('NBR14653-2'),profileVersion:Schema.Literal('2011.v5'),
+      profileHash:Schema.Literal('9b5744046b6b39af46805c43a4ee0f9b696eee9d3eca56f6b74f9c9ad5d9c151'),label:Schema.String}),
+    b22Alerts:Schema.Array(openStruct({elementId:Schema.String,characteristicKey:Schema.String,value:Schema.Finite,sourceRef:factorSourceRefSchema,
+      lower:decimalText,upper:decimalText,referenceId:Schema.String,reason:Schema.String})),
+    adjustmentIntervals:openStruct({referenceId:Schema.String,itemId:Schema.Literal('4'),smallSampleOverride:Schema.Boolean,
+      III:adjustmentIntervalSchema,II:adjustmentIntervalSchema,I:adjustmentIntervalSchema}),
+  }),
+  scientificQualification:openStruct({status:Schema.Literal('not_established'),reasons}),
+  eligibility:openStruct({homogenization:Schema.Literal(false),precision:Schema.Literal(false),adoption:Schema.Literal(false),reasons}),
+};
+/** Current homogenization contract (urban-factor-homogenization 1.0.1, producer 2.1.1). */
+export const factorHomogenizationContract={version:'1.0.1',sha256:'530d37b78d5734f12a08e8df8da7abeb46ca13f04bf477f69c33532879f8c9ec'} as const;
+/** Limited additive homogenization over the frozen preparation: never adoptable, no interval. The
+ * historical 1.0.0 record (producer 2.1.0) stays readable; identities never cross. */
+export const factorHomogenizationResultSchema=Schema.Union([
+  openStruct({...homogenizationFields,engine_version:Schema.Literal('2.1.0'),homogenization_contract:openStruct({version:Schema.Literal('1.0.0'),
+    sha256:Schema.Literal('86a1ba2c6ab32ae5b9e6024f9ec0ad8e23cc941814854e92496ab77962a0b023')})}),
+  openStruct({...homogenizationFields,engine_version:Schema.Literal('2.1.1'),homogenization_contract:openStruct({version:Schema.Literal(factorHomogenizationContract.version),
+    sha256:Schema.Literal(factorHomogenizationContract.sha256)})}),
+]).check(Schema.makeFilter(result=>{
+  const same=(left:readonly string[],right:readonly string[])=>left.length===right.length&&left.every((id,index)=>id===right[index]);
+  const active=result.preparation.elements.filter(element=>!element.excluded).map(element=>element.id);
+  const {analysis,homogenization}=result;
+  if(result.subject_property_id!==result.preparation.subjectId||!same(active,analysis.activeIds))return 'Análise não corresponde ao avaliando e ao conjunto ativo congelados.';
+  if([analysis.original,analysis.offerAdjusted,analysis.homogenized,...analysis.isolated.map(effect=>effect.dispersion)].some(dispersion=>!same(dispersion.elementIds,active)))
+    return 'Comparação exige exatamente o mesmo conjunto de comparáveis.';
+  if(homogenization.state==='computed'?!same(homogenization.elements.map(row=>row.elementId),active):homogenization.elements.length>0)
+    return 'Estado matemático não corresponde ao conjunto congelado.';
+  return undefined;
+}));
+export type FactorHomogenizationResult=typeof factorHomogenizationResultSchema.Type;
+/** Current Chauvenet preview contract and criterion (urban-factor-sanitation-preview 1.0.0). */
+export const factorSanitationPreviewContract={version:'1.0.0',sha256:'9ca28f3af76c3f3480634f2ae5b154945c48a8dec82328a20c945439c9bdbf63'} as const;
+export const factorSanitationCriterion={criterionId:'chauvenet-candidate',criterionVersion:'1.0.0',criterionHash:'5e7426b6aede42518d49d55bb37a648ec01dcf51d87ddba19764782d7d1d254a'} as const;
+const previewContractSchema=openStruct({version:Schema.Literal(factorSanitationPreviewContract.version),sha256:Schema.Literal(factorSanitationPreviewContract.sha256)});
+const previewCriterionSchema=openStruct({criterionId:Schema.Literal(factorSanitationCriterion.criterionId),
+  criterionVersion:Schema.Literal(factorSanitationCriterion.criterionVersion),criterionHash:Schema.Literal(factorSanitationCriterion.criterionHash)});
+/** Explicit selection the professional sends to start the preview; there is no default. */
+export const factorSanitationPreviewSelection={contract:factorSanitationPreviewContract,criterion:factorSanitationCriterion} as const;
+export type FactorSanitationPreviewSelection=typeof factorSanitationPreviewSelection;
+const previewStops=Schema.Literals(['criterion_met','operational_floor','insufficient','degenerate','numerically_unavailable','input_unavailable','operational_limit']);
+const previewRoundSchema=openStruct({
+  index:Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)),inputIds:ids,inputStateHash:Schema.String,count:Schema.Natural,
+  mean:nullableFinite,sampleVariance:nullableFinite,sampleStandardDeviation:nullableFinite,criticalZ:nullableFinite,z:nullableFinite,
+  candidate:Schema.NullOr(openStruct({elementId:Schema.String,canonicalPosition:Schema.Natural,value:Schema.Finite,distance:Schema.Finite})),
+  expectedCount:openStruct({state:Schema.Literals(['computed','unavailable','not_examined']),value:nullableFinite,reason:nullableString}).check(Schema.makeFilter(count=>
+    (count.state==='computed')===(count.value!==null)?undefined:'Contagem esperada só tem valor quando calculada.')),
+  decision:Schema.Literals(['remove_simulated','retain','not_examined']),stopReason:Schema.NullOr(previewStops),outputIds:ids,outputStateHash:Schema.String,
+});
+/** Read-only Chauvenet preview over the current homogenization: simulated removals only, never
+ * acts, interval, precision or adoption. The trajectory must chain from the frozen rows. */
+export const factorSanitationPreviewResultSchema=openStruct({
+  sources_contract:factorSourcesContractSchema,sanitation_preview_contract:previewContractSchema,criterion_ref:previewCriterionSchema,
+  engine_version:Schema.Literal('3.0.0'),input_hash:Schema.String,subject_property_id:Schema.String,classification:Schema.Literal('sanitation_preview'),
+  preparation:factorFrozenPreparationSchema,homogenizationEvidence:factorHomogenizationResultSchema,
+  preview:openStruct({state:previewStops,reasons,initialState:openStruct({canonicalSampleHash:Schema.String,rows:Schema.Array(openStruct({elementId:Schema.String}))}),
+    initialStateHash:Schema.String,rounds:Schema.Array(previewRoundSchema),finalIds:ids,finalStateHash:Schema.String}),
+  scientificQualification:openStruct({status:Schema.Literal('not_established'),reasons}),
+  eligibility:openStruct({preview:Schema.Literal(false),acts:Schema.Literal(false),precision:Schema.Literal(false),adoption:Schema.Literal(false),reasons}),
+}).check(Schema.makeFilter(result=>{
+  const same=(left:readonly string[],right:readonly string[])=>left.length===right.length&&left.every((id,index)=>id===right[index]);
+  const {preview,homogenizationEvidence:evidence}=result;
+  if(evidence.engine_version!=='2.1.1'||result.subject_property_id!==result.preparation.subjectId||result.subject_property_id!==evidence.subject_property_id
+    ||preview.initialState.canonicalSampleHash!==result.preparation.canonicalSampleHash)return 'Prévia exige a evidência corrente e a mesma preparação congelada.';
+  const rows=preview.initialState.rows.map(row=>row.elementId);
+  if(!same(rows,evidence.homogenization.elements.map(row=>row.elementId)))return 'Estado inicial diverge das linhas homogeneizadas congeladas.';
+  if(preview.rounds.length>64)return 'Prévia excede o limite de rodadas.';
+  let current:readonly string[]=rows;let stateHash=preview.initialStateHash;
+  for(const [index,round] of preview.rounds.entries()){
+    if(round.index!==index+1||round.count!==round.inputIds.length||!same(round.inputIds,current)||round.inputStateHash!==stateHash)return 'Rodada não corresponde ao estado de entrada publicado.';
+    if(round.stopReason&&(index!==preview.rounds.length-1||round.stopReason!==preview.state))return 'Parada publicada encerra a trajetória e conserva seu estado final.';
+    if(round.candidate&&(rows[round.candidate.canonicalPosition]!==round.candidate.elementId||!round.inputIds.includes(round.candidate.elementId)))return 'Candidato diverge da ordem canônica congelada.';
+    const removed=round.decision==='remove_simulated'?round.candidate?.elementId:undefined;
+    if(round.decision==='remove_simulated'&&!removed)return 'Retirada simulada exige candidato.';
+    if(!same(round.outputIds,current.filter(id=>id!==removed))||(!removed&&round.outputStateHash!==round.inputStateHash))return 'Rodada diverge da retirada simulada ou do estado preservado.';
+    current=round.outputIds;stateHash=round.outputStateHash;
+  }
+  return same(preview.finalIds,current)&&preview.finalStateHash===stateHash?undefined:'Estado final diverge da trajetória.';
+}));
+export type FactorSanitationPreviewResult=typeof factorSanitationPreviewResultSchema.Type;
+/** A factors execution is the historical treatment, the canonical preparation, the limited
+ * homogenization over that preparation or the read-only Chauvenet preview over it. */
+/** Current IC80 candidate contract and family (urban-factor-mean-interval 1.0.0, producer 4.0.0). */
+export const factorMeanIntervalContract={version:'1.0.0',sha256:'6673790e59589fea74975645906c6687ef6bb02a925d4f713c7fe8c3602a44de'} as const;
+export const factorMeanIntervalFamily={familyId:'student-mean-ic80-candidate',familyVersion:'1.0.0',familyHash:'3089f4820c118b60007abac6087ef580cb86e2aaf4860e505b9ba2846eb3d52a'} as const;
+/** Explicit selection of the IC80 candidate; the professional names both, nothing is default. */
+export const factorMeanIntervalSelection={contract:factorMeanIntervalContract,familyRef:factorMeanIntervalFamily} as const;
+export type FactorMeanIntervalSelection=typeof factorMeanIntervalSelection;
+export const factorMeanIntervalNumberSchema=Schema.Union([
+  openStruct({state:Schema.Literal('computed'),value:Schema.Finite,reason:Schema.Null}),
+  openStruct({state:Schema.Literal('unavailable'),value:Schema.Null,reason:Schema.String.check(Schema.isNonEmpty())}),
+]);
+const meanIntervalFields={state:computedState,lower:nullableFinite,upper:nullableFinite,reason:nullableString};
+function meanIntervalState(component:{state:'computed'|'unavailable';lower:number|null;upper:number|null;reason:string|null}){
+  if(component.state==='computed'&&(component.lower===null||component.upper===null||component.reason!==null))return 'Intervalo computado exige os limites publicados e motivo nulo.';
+  if(component.state==='unavailable'&&(component.lower!==null||component.upper!==null||!component.reason))return 'Intervalo indisponível exige motivo e nenhum limite imputado.';
+  return undefined;
+}
+export const factorMeanIntervalIntervalSchema=openStruct(meanIntervalFields).check(Schema.makeFilter(meanIntervalState));
+const factRefSchema=openStruct({id:Schema.String,hash:Schema.String});
+/** IC80 candidate of the arithmetic mean over the current homogenization: evidence only, never
+ * a precision grade, a point or interval adoption, or a report conclusion. */
+export const factorMeanIntervalResultSchema=openStruct({
+  sources_contract:factorSourcesContractSchema,
+  homogenization_contract:openStruct({version:Schema.Literal(factorHomogenizationContract.version),sha256:Schema.Literal(factorHomogenizationContract.sha256)}),
+  mean_interval_contract:openStruct({version:Schema.Literal(factorMeanIntervalContract.version),sha256:Schema.Literal(factorMeanIntervalContract.sha256)}),
+  family_ref:openStruct({familyId:Schema.Literal(factorMeanIntervalFamily.familyId),familyVersion:Schema.Literal(factorMeanIntervalFamily.familyVersion),familyHash:Schema.Literal(factorMeanIntervalFamily.familyHash)}),
+  scope:openStruct({currentHead:openStruct({appraisalId:Schema.String,revision:Schema.Int,documentHash:Schema.String,canonicalSampleHash:Schema.String}),
+    actRefs:Schema.Array(factRefSchema),receiptRefs:Schema.Array(factRefSchema),factorTreatment:Schema.Literal('not_established')}),
+  preparation:factorFrozenPreparationSchema,attribute_units:Schema.Record(Schema.String,Schema.String),text_keys:ids,
+  engine_version:Schema.Literal('4.0.0'),input_hash:Schema.String,subject_property_id:Schema.String,classification:Schema.Literal('limited_mean_interval'),
+  homogenizationEvidence:factorHomogenizationResultSchema,
+  meanInterval:openStruct({
+    state:Schema.Literals(['computed_limited','input_unavailable','insufficient','degenerate','numerically_unavailable']),count:Schema.Natural,activeIds:ids,
+    center:factorMeanIntervalNumberSchema,sampleVariance:factorMeanIntervalNumberSchema,sampleStandardDeviation:factorMeanIntervalNumberSchema,degreesOfFreedom:factorMeanIntervalNumberSchema,quantile:factorMeanIntervalNumberSchema,halfWidth:factorMeanIntervalNumberSchema,
+    candidateInterval:openStruct({...meanIntervalFields,nominalConfidence:Schema.Literal(0.8),estimand:Schema.Literal('arithmetic_mean_in_declared_reference')}).check(Schema.makeFilter(meanIntervalState)),
+    profileBand:factorMeanIntervalIntervalSchema,
+    intersection:openStruct({...meanIntervalFields,inheritsCoverage:Schema.Literal(false)}).check(Schema.makeFilter(meanIntervalState)),
+    originalRelativeWidthPercent:factorMeanIntervalNumberSchema,
+    precision:openStruct({state:Schema.Literal('not_qualified'),candidateGrade:Schema.NullOr(Schema.Literals(['III','II','I','not_enquadrado'])),qualifiedGrade:Schema.Null,referenceId:Schema.String,reason:Schema.String}),
+    foundation:openStruct({state:Schema.Literal('pending'),actualGrade:Schema.Null,favorableCeiling:Schema.Null,documentaryEvidence:Schema.Literal('not_resolved_by_engine'),reason:Schema.String}),
+    target:openStruct({correspondence:Schema.Literals(['declared_same_property','unqualified_paradigm']),conversion:Schema.Literal('not_performed'),reason:Schema.String}),
+  }),
+  scientificQualification:openStruct({status:Schema.Literal('not_established'),reasons}),
+  eligibility:openStruct({precision:Schema.Literal(false),pointAdoption:Schema.Literal(false),intervalAdoption:Schema.Literal(false),reportConclusion:Schema.Literal(false),reasons}),
+}).check(Schema.makeFilter(result=>{
+  const same=(left:readonly string[],right:readonly string[])=>left.length===right.length&&left.every((id,index)=>id===right[index]);
+  const {homogenizationEvidence:evidence,meanInterval:mean}=result;
+  if(evidence.engine_version!=='2.1.1'||result.subject_property_id!==result.preparation.subjectId||result.subject_property_id!==evidence.subject_property_id)
+    return 'IC80 exige a evidência corrente do mesmo avaliando e da preparação congelada.';
+  if(result.scope.currentHead.canonicalSampleHash!==result.preparation.canonicalSampleHash||mean.count!==mean.activeIds.length||!same(mean.activeIds,evidence.analysis.activeIds))
+    return 'Escopo e conjunto efetivo divergem da amostra confirmada publicada.';
+  return undefined;
+}));
+export type FactorMeanIntervalResult=typeof factorMeanIntervalResultSchema.Type;
+export const factorsExecutionResultSchema=Schema.Union([factorPreparationResultSchema,factorHomogenizationResultSchema,factorSanitationPreviewResultSchema,factorMeanIntervalResultSchema,factorsMethodResultSchema]);
+type FactorsExecutionResult=FactorsMethodResult|FactorPreparationResult|FactorHomogenizationResult|FactorSanitationPreviewResult|FactorMeanIntervalResult;
+export function isFactorMeanInterval(result:FactorsExecutionResult):result is FactorMeanIntervalResult{
+  return result.classification==='limited_mean_interval';
+}
+export function isFactorSanitationPreview(result:FactorsExecutionResult):result is FactorSanitationPreviewResult{
+  return result.classification==='sanitation_preview';
+}
+export function isFactorPreparation(result:FactorsExecutionResult):result is FactorPreparationResult{
+  return result.classification==='source_preparation';
+}
+export function isFactorHomogenization(result:FactorsExecutionResult):result is FactorHomogenizationResult{
+  return result.classification==='limited_homogenization';
+}
+export type RegressionMethodResult=typeof regressionMethodResultSchema.Type;
+export type ModelSearchMethodResult=typeof modelSearchMethodResultSchema.Type;
+export type FactorsMethodResult=typeof factorsMethodResultSchema.Type;
+
+const occurrencesViewSchema=openStruct({details:openStruct({
+  threshold:Schema.Finite,occurrences:Schema.Array(openStruct({element_id:elementId,statistic:Schema.Finite})),
+})});
+/** Ocorrências de atípico ou influente pelo elemento; execução sem identificação devolve null. */
+export function diagnosticOccurrences(result:RegressionMethodResult,key:'outliers'|'influence'){
+  const view=Option.getOrUndefined(Schema.decodeUnknownOption(occurrencesViewSchema)(result.diagnostics[key]));
+  return view?{threshold:view.details.threshold,occurrences:view.details.occurrences}:null;
+}
+const rangeViewSchema=openStruct({minimum:Schema.Finite,maximum:Schema.Finite});
+const vifViewSchema=openStruct({details:openStruct({
+  vif_threshold:Schema.Finite,vif:Schema.Record(Schema.String,openStruct({value:Schema.Finite})),
+})});
+/** Faixa amostral e VIF por regressora, prontos para tabela. */
+export function regressionCoherence(result:RegressionMethodResult){
+  const vif=Option.getOrUndefined(Schema.decodeUnknownOption(vifViewSchema)(result.diagnostics.multicollinearity));
+  return {
+    vifThreshold:vif?.details.vif_threshold??null,
+    regressors:Object.keys(result.coefficients).filter(key=>key!=='intercept').map(variable=>{
+      const range=Option.getOrUndefined(Schema.decodeUnknownOption(rangeViewSchema)(result.sample_ranges[variable]));
+      return {variable,minimum:range?.minimum??null,maximum:range?.maximum??null,vif:vif?.details.vif[variable]?.value??null};
+    }),
+  };
+}
+const diagnosticViewSchema=openStruct({status:Schema.optional(Schema.String)});
+export function regressionPresentation(result:RegressionMethodResult){
+  return {
+    coefficients:Object.entries(result.coefficients).map(([key,estimate])=>({key,estimate,standardError:result.standard_errors[key]??null,pValue:result.p_values[key]??null})),
+    observations:result.observations,
+    projections:result.projections??[],
+    diagnostics:Object.entries(result.diagnostics).map(([name,details])=>({
+      name,details,status:Option.getOrUndefined(Schema.decodeUnknownOption(diagnosticViewSchema)(details))?.status,
+    })),
+  };
+}

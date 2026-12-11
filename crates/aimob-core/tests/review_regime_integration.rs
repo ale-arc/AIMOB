@@ -1,0 +1,420 @@
+//! I4 offline-first, end to end: a log-Y regression with the declared lognormal mean goes from
+//! the SQLite document to the frozen review requirements, the professional act by relevance and
+//! the adoption decision. Review never qualifies a family: the candidate lognormal region stays
+//! complementary, CI and PI stay distinct, and no asymmetric arbitration is offered.
+use aimob_core::models::ExecutionMethod;
+use aimob_core::models::ExecutionStatus;
+use aimob_core::{
+    AppraisalService, AttachEvidenceInput, CoreError, DecisionInput, FramingReview,
+    LocalFsBlobStore, LocalProfileInput, SqliteStore,
+    domain::Document,
+    framing::{DiagnosticReview, ItemJudgment, ReviewInput, Statement, TransformedEstimand},
+};
+use serde_json::{Value, json};
+use tempfile::tempdir;
+use uuid::Uuid;
+
+const PNG_BYTES: &[u8] = b"\x89PNG\r\n\x1a\nmock-photo-evidence";
+
+type Service = AppraisalService<SqliteStore, LocalFsBlobStore>;
+
+struct Case {
+    _dir: tempfile::TempDir,
+    service: Service,
+    appraisal: aimob_core::Appraisal,
+    subject_id: Uuid,
+    evidence_id: Uuid,
+    execution: aimob_core::Execution,
+    result: Value,
+}
+
+fn document(subject_id: Uuid) -> Document {
+    let sample: Vec<_> = (0..12)
+        .map(|i| {
+            let area = 60.0 + (i as f64) * 5.0;
+            let factor = if i % 2 == 0 { 1.02 } else { 0.98 };
+            json!({
+                "id": format!("E-{}", i + 1), "values": {"area": area,
+                    "unit_price": 3000.0 * (0.012 * area).exp() * factor},
+                "excluded": false, "justification": "", "source": format!("Imobiliária {}", i + 1),
+                "collectedAt": "2026-11-15", "dataNature": "offer"
+            })
+        })
+        .collect();
+    serde_json::from_value(json!({
+        "title": "Média lognormal ponta a ponta", "purpose": "Determinação de valor de mercado",
+        "objective": "Avaliação de imóvel urbano", "baseDate": "2026-12-10",
+        "dependent": {"key":"unit_price","label":"Valor unitário","unit":"R$/m²","representation":"quantitative"},
+        "variables": [{"key":"area","label":"Área privativa","unit":"m²","representation":"quantitative"}],
+        "subjects": [{"id": subject_id, "designation": "Apartamento 302", "values": {"area": 87.5}}],
+        "sample": sample, "independentVariables": ["area"], "transformations": {"area": "identity"},
+        "dependentTransformation": "log", "confidenceLevel": 0.8, "factors": null,
+        "retransformation": {"method": "lognormal_mean", "assumptions": {
+            "normalErrorJustification": "Resíduos em log examinados no gráfico de probabilidade normal.",
+            "constantVarianceJustification": "Resíduos em log sem tendência contra os valores ajustados."}},
+        "marketDiagnosis": {"text": "Mercado residencial com liquidez regular.", "subjectIds": [subject_id]}
+    }))
+    .expect("document fixture")
+}
+
+fn case() -> Case {
+    let dir = tempdir().expect("tempdir");
+    let store = SqliteStore::open_in_memory().expect("sqlite");
+    let blobs = LocalFsBlobStore::new(dir.path().join("blobs")).expect("blobs");
+    let service = AppraisalService::new(store, blobs);
+    service
+        .save_local_profile(LocalProfileInput {
+            evaluator_name: "Ana Mendes".into(),
+            professional_registration: "CREA-DF 12345/D".into(),
+            office_name: "Mendes Engenharia".into(),
+            city: "Brasília".into(),
+        })
+        .expect("local profile");
+    let subject_id = Uuid::new_v4();
+    let created = service.create_appraisal(document(subject_id)).expect("create");
+    let evidence = service
+        .attach_evidence(
+            created.id,
+            AttachEvidenceInput {
+                expected_revision: 1,
+                subject_ids: vec![subject_id],
+                origin: "Fotografia de fachada".into(),
+                original_name: "fachada.png".into(),
+                media_type: "image/png".into(),
+                bytes: PNG_BYTES.to_vec(),
+            },
+        )
+        .expect("evidence");
+    let mut doc = created.document;
+    doc.evidence.push(evidence.clone());
+    let appraisal = service
+        .update_appraisal(created.id, 1, doc, "Inclusão de evidência fotográfica do avaliando.")
+        .expect("update");
+    let execution = service
+        .run_method(appraisal.id, ExecutionMethod::Regression, appraisal.revision)
+        .expect("regression");
+    assert_eq!(execution.status, ExecutionStatus::Completed, "{:?}", execution.error);
+    let result = execution.result.clone().expect("result");
+    Case { _dir: dir, service, appraisal, subject_id, evidence_id: evidence.id, execution, result }
+}
+
+fn statement(evidence_id: Uuid, text: &str, reference: &str) -> Statement {
+    Statement {
+        justification: text.into(),
+        references: vec![reference.into()],
+        evidence_ids: vec![evidence_id],
+    }
+}
+
+fn review(case: &Case, conclusion: &str, procedure: &str) -> ReviewInput {
+    let e = case.evidence_id;
+    let diagnostics = [
+        "normality",
+        "homoscedasticity",
+        "influence",
+        "autocorrelation",
+        "multicollinearity",
+        "outliers",
+        "robust_comparison",
+    ]
+    .into_iter()
+    .enumerate()
+    .map(|(index, key)| DiagnosticReview {
+        key: key.into(),
+        procedure: if index == 0 { procedure } else { "graphical" }.into(),
+        conclusion: if index == 0 { conclusion } else { "accepted_with_limitations" }.into(),
+        evidence_ref: None,
+        statement: statement(
+            e,
+            &format!("Conferência gráfica do diagnóstico {key} congelado."),
+            if key == "autocorrelation" { "NBR2-A.2.1.4" } else { "NBR2-A.2" },
+        ),
+    })
+    .collect();
+    let requirements = &case.result["review_requirements"];
+    ReviewInput {
+        requirements_ref: Some(
+            serde_json::from_value(json!({"contract": requirements["contract"],
+                "requirementsHash": requirements["requirementsHash"]}))
+            .unwrap(),
+        ),
+        execution_id: case.execution.id,
+        subject_id: case.subject_id,
+        result_hash: case.execution.result_hash.clone().expect("hash"),
+        snapshot_hash: case.execution.snapshot_hash.clone(),
+        profile_hash: case.result["compliance"]["profile"]["profileHash"].as_str().unwrap().into(),
+        professional_name: String::new(),
+        professional_registration: String::new(),
+        final_grade: None,
+        justification: "Conferência profissional do enquadramento sob média lognormal.".into(),
+        item_judgments: [
+            ("1", "Caracterização das variáveis do modelo."),
+            ("3", "Identificação dos dados de mercado."),
+        ]
+        .into_iter()
+        .map(|(id, text)| ItemJudgment {
+            item_id: id.into(),
+            grade: None,
+            statement: statement(e, text, &format!("NBR2-9.2.1-T1:item{id}")),
+        })
+        .collect(),
+        diagnostic_reviews: diagnostics,
+        additional_requirements: vec![],
+        precision_justification: Some(statement(
+            e,
+            "Precisão indisponível: a média lognormal não tem IC qualificado.",
+            "NBR2-9.2.3-T5",
+        )),
+        transformed_estimand: Some(TransformedEstimand {
+            estimand: "Média aritmética condicional na escala original (plug-in lognormal).".into(),
+            limitations: "Região conservadora candidata, sem IC qualificado nem adoção.".into(),
+        }),
+        source_review_id: None,
+    }
+}
+
+fn decision(case: &Case, review: Option<&FramingReview>) -> DecisionInput {
+    let point = case.result["projections"][0]["point_estimate"].as_f64().unwrap();
+    DecisionInput {
+        execution_id: case.execution.id,
+        subject_id: case.subject_id,
+        value: format!("{point:.8}"),
+        justification: "Adoção da estimativa central da média lognormal declarada.".into(),
+        professional_name: String::new(),
+        professional_registration: String::new(),
+        framing_review_id: review.map(|review| review.id),
+        arbitration_insufficiency: None,
+    }
+}
+
+fn invalid(result: aimob_core::Result<impl std::fmt::Debug>) -> String {
+    match result {
+        Err(CoreError::Invalid(message)) => message,
+        other => panic!("esperava Invalid, obtido {other:?}"),
+    }
+}
+
+#[test]
+fn the_frozen_requirements_keep_eligibility_and_distinct_intervals() {
+    let case = case();
+    let result = &case.result;
+    assert_eq!(result["engine_version"], "2.11.0");
+    let families = result["review_requirements"]["families"].as_array().unwrap();
+    assert_eq!(families.len(), 7);
+    for family in families.iter().filter(|family| family["key"] != "robust_comparison") {
+        assert_eq!(family["relevance"], "normative_requirement");
+        assert_eq!(family["required"], true);
+        assert_eq!(family["allowedProcedures"], json!(["graphical", "manual"]));
+    }
+    let projection = &result["projections"][0];
+    // Lognormal mean: no qualified CI, the PI stays its own interval, and the candidate region
+    // is complementary evidence that enables neither precision nor adoption.
+    assert!(projection["confidence_interval"].is_null());
+    assert!(projection["prediction_interval"].is_object());
+    assert_eq!(projection["lognormal_mean_interval"]["eligibility"]["adoption"], false);
+    assert_eq!(projection["lognormal_mean_interval"]["eligibility"]["precision"], false);
+    assert_ne!(projection["precision_state"], "classified");
+    // Market value never borrows the price PI; price keeps its own interval.
+    let admissible = &projection["admissible_value_interval"];
+    assert!(admissible["market_value"].is_null());
+    assert!(projection["arbitration"]["unavailable_reasons"]["market_value"].is_string());
+    // The 8.2.1.5 field is symmetric around the published estimate: no asymmetric
+    // arbitration is built from the transformed scale.
+    let point = projection["point_estimate"].as_f64().unwrap();
+    let field = &projection["arbitration_interval"];
+    let (low, high) = (field["low"].as_f64().unwrap(), field["high"].as_f64().unwrap());
+    assert!(((point - low) - (high - point)).abs() < 1e-6 * point, "{low} {point} {high}");
+}
+
+#[test]
+fn a_negative_act_is_sealed_without_grade_and_cannot_open_adoption() {
+    let case = case();
+    let rejected = case
+        .service
+        .record_framing_review(case.appraisal.id, review(&case, "rejected", "graphical"))
+        .expect("negative act is persistable");
+    assert_eq!(rejected.document["reviewOutcome"]["status"], "rejected");
+    assert!(rejected.document["framing"]["final_grade"].is_null());
+    assert_eq!(rejected.document["framing"]["is_final"], false);
+    assert_eq!(rejected.document["reviewRequirements"], case.result["review_requirements"]);
+    assert_eq!(
+        rejected.document["diagnosticReviews"][0]["evidenceRef"]["id"],
+        "normality:frozen_output"
+    );
+    for act in [None, Some(&rejected)] {
+        let message =
+            invalid(case.service.record_decision(case.appraisal.id, decision(&case, act)));
+        assert!(message.contains("julgamento") || message.contains("Julgamento"), "{message}");
+    }
+}
+
+#[test]
+fn review_cannot_replace_qualification_or_the_frozen_identities() {
+    let case = case();
+    // A statistical procedure needs qualified evidence; the frozen tests are not qualified.
+    let message = invalid(
+        case.service
+            .record_framing_review(case.appraisal.id, review(&case, "accepted", "statistical")),
+    );
+    assert!(message.contains("qualificação"), "{message}");
+    // A grade declared over a rejected act is refused, not silently dropped.
+    let mut graded = review(&case, "rejected", "graphical");
+    graded.final_grade = Some(aimob_engine::linear::framing::FoundationGrade::One);
+    assert!(case.service.record_framing_review(case.appraisal.id, graded).is_err());
+    // Requirements or evidence of another identity are refused.
+    let mut forged = review(&case, "accepted", "graphical");
+    forged.requirements_ref.as_mut().unwrap().requirements_hash = "b".repeat(64);
+    assert!(case.service.record_framing_review(case.appraisal.id, forged).is_err());
+    let mut alien = review(&case, "accepted", "graphical");
+    alien.diagnostic_reviews[0].evidence_ref = Some(
+        serde_json::from_value(json!({"id":"homoscedasticity:frozen_output",
+            "sha256": "c".repeat(64)}))
+        .unwrap(),
+    );
+    assert!(case.service.record_framing_review(case.appraisal.id, alien).is_err());
+}
+
+#[test]
+fn an_accepted_act_opens_adoption_and_the_region_stays_complementary() {
+    let case = case();
+    let accepted = case
+        .service
+        .record_framing_review(case.appraisal.id, review(&case, "accepted", "graphical"))
+        .expect("accepted act");
+    assert_eq!(accepted.document["reviewOutcome"]["status"], "accepted");
+    assert_eq!(accepted.document["framing"]["is_final"], true);
+    let sealed = case
+        .service
+        .record_decision(case.appraisal.id, decision(&case, Some(&accepted)))
+        .expect("decision over an accepted act");
+    let review = &sealed.document["framingReview"]["document"];
+    assert_eq!(review["reviewOutcome"]["status"], "accepted");
+    // The review did not touch the family: the frozen region still blocks adoption.
+    let frozen = case.service.frozen_calculation(case.execution.id).unwrap();
+    let wire = frozen.recognized.into_wire();
+    assert_eq!(
+        wire["projections"][0]["lognormal_mean_interval"]["eligibility"]["status"],
+        "complementary_not_qualified"
+    );
+    // The full report (assembly 5) carries the estimand memory and the act's answer to the
+    // frozen requirements in the calculation memory (10.1 k). Generation may still be refused
+    // by other report requirements of this minimal case; the content is checked on the assembly.
+    let verified = aimob_core::decisions::verify_decision_against_frozen(
+        sealed.clone(),
+        case.appraisal.id,
+        case.service.frozen_calculation(case.execution.id).unwrap(),
+    )
+    .expect("decisão verificada");
+    let prepared = aimob_core::reports::prepare(
+        &verified,
+        Uuid::new_v4(),
+        "2026-12-10T00:00:00Z",
+        aimob_core::report_requirements::ReportModality::Full,
+    )
+    .expect("montagem");
+    assert_eq!(prepared.assembly["assembly_version"], 7);
+    let xml = prepared.assembly.to_string();
+    for expected in [
+        "Memória do estimando (contrato de retransformação 1.0.0",
+        "Média lognormal plug-in",
+        "IC da média condicional lognormal",
+        "Requisitos de revisão da inferência (urban-inference-review 1.0.0",
+        "Obrigação normativa",
+        "Análise gráfica",
+        "Desfecho do ato profissional: aceito.",
+    ] {
+        assert!(xml.contains(expected), "laudo sem: {expected}");
+    }
+}
+
+/// Estado de conclusão: a projeção oferece um julgamento se e somente se `record_decision`
+/// o aceita, e recusa com a mesma razão; um julgamento de outra execução não é oferecido.
+#[test]
+fn the_conclusion_state_offers_exactly_what_the_decision_accepts() {
+    let case = case();
+    let rejected = case
+        .service
+        .record_framing_review(case.appraisal.id, review(&case, "rejected", "graphical"))
+        .expect("negative act");
+    let accepted = case
+        .service
+        .record_framing_review(case.appraisal.id, review(&case, "accepted", "graphical"))
+        .expect("accepted act");
+    let rerun = case
+        .service
+        .run_method(case.appraisal.id, ExecutionMethod::Regression, case.appraisal.revision)
+        .expect("second regression");
+    let search = case
+        .service
+        .run_method(case.appraisal.id, ExecutionMethod::ModelSearch, case.appraisal.revision)
+        .expect("model search");
+
+    let state = case.service.conclusion_state(case.appraisal.id).expect("conclusion state");
+    let pair = |execution_id: Uuid| {
+        let execution = state
+            .executions
+            .iter()
+            .find(|item| item.execution_id == execution_id)
+            .expect("completed execution projected");
+        assert_eq!(execution.subjects.len(), 1);
+        execution.subjects[0].clone()
+    };
+
+    // Same guard, same reason: no judgment, under a negative act, and under an accepted act.
+    let current = pair(case.execution.id);
+    assert_eq!(current.refusal, None);
+    assert_eq!(
+        current.without_review_refusal,
+        Some(invalid(case.service.record_decision(case.appraisal.id, decision(&case, None)))),
+    );
+    assert_eq!(current.reviews.len(), 2);
+    for bound in &current.reviews {
+        let act = [&rejected, &accepted]
+            .into_iter()
+            .find(|act| act.id == bound.framing_review_id)
+            .expect("bound act");
+        assert_eq!(bound.requires_point_estimate, act.document["framing"]["final_grade"] == "III");
+        let outcome = case.service.record_decision(case.appraisal.id, decision(&case, Some(act)));
+        match &bound.refusal {
+            None => assert!(outcome.is_ok(), "{outcome:?}"),
+            Some(reason) => assert_eq!(reason, &invalid(outcome)),
+        }
+    }
+    assert!(
+        current
+            .reviews
+            .iter()
+            .any(|bound| bound.framing_review_id == accepted.id && bound.refusal.is_none())
+    );
+
+    // Acts were recorded over the first execution: the second offers none, and the decision
+    // refuses the same act on it by binding.
+    let other = pair(rerun.id);
+    assert_eq!(other.refusal, None);
+    assert!(other.reviews.is_empty());
+    let mut foreign = decision(&case, Some(&accepted));
+    foreign.execution_id = rerun.id;
+    assert!(
+        invalid(case.service.record_decision(case.appraisal.id, foreign))
+            .contains("não corresponde")
+    );
+
+    // A model search yields no adoptable estimate, with the reason the decision gives.
+    let searched = pair(search.id);
+    let mut over_search = decision(&case, None);
+    over_search.execution_id = search.id;
+    assert_eq!(
+        searched.refusal,
+        Some(invalid(case.service.record_decision(case.appraisal.id, over_search))),
+    );
+    assert!(searched.reviews.is_empty());
+
+    // The decision recorded above appears on its pair at the next read.
+    let after = case.service.conclusion_state(case.appraisal.id).expect("reread");
+    let decided = after
+        .executions
+        .iter()
+        .find(|item| item.execution_id == case.execution.id)
+        .expect("current execution");
+    assert_eq!(decided.subjects[0].decision_ids.len(), 1);
+}

@@ -1,0 +1,24 @@
+{
+  "version": "1.0.0",
+  "fixture": "test/fixtures/amostra-referencia-30.json",
+  "fixtureSha256": "a06cd1c364edc1e3d235dec135eeb31cc3bc6a435fb18891eba88db5898ac232",
+  "independentOracle": "test/reference/independent.v1.json",
+  "independentOracleSha256": "7ac121980e9557e9f92ac452f874a164b3f5ca35454435d718568635909cc3f4",
+  "tolerances": {
+    "coefficient": 1e-7,
+    "statistic": 1e-7,
+    "probability": 1e-7,
+    "anova": 0.00001,
+    "money": 0.00001,
+    "vector": 1e-7,
+    "displayedMoney": 0.0051,
+    "displayedF": 0.0051,
+    "displayedR2": 5.1e-8
+  },
+  "unqualified": [
+    "Equivalência da elasticidade de referência e da elasticidade local AIMOB.",
+    "Equivalência geral de média, moda e mediana após retransformação.",
+    "Diagnósticos completos, enquadramento normativo e homologação profissional.",
+    "Inversa do quadrado nativa; o caso original usa coluna auxiliar explícita."
+  ]
+}

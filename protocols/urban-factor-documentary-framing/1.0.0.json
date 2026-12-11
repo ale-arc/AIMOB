@@ -1,0 +1,80 @@
+{
+  "id": "urban-factor-documentary-framing",
+  "version": "1.0.0",
+  "operation": "read_only_item_plan",
+  "producer": "aimob-factor-framing:1.0.0",
+  "profile": {
+    "profileId": "NBR14653-2",
+    "profileVersion": "2011.v5",
+    "profileHash": "9b5744046b6b39af46805c43a4ee0f9b696eee9d3eca56f6b74f9c9ad5d9c151",
+    "classification": "official",
+    "label": "ABNT NBR 14653-2:2011"
+  },
+  "source": {
+    "method": "factors",
+    "engineVersion": "4.0.0",
+    "meanIntervalContract": "6673790e59589fea74975645906c6687ef6bb02a925d4f713c7fe8c3602a44de",
+    "familyHash": "3089f4820c118b60007abac6087ef580cb86e2aaf4860e505b9ba2846eb3d52a",
+    "frozenCalculationRequired": true,
+    "currentReplacementForbidden": true
+  },
+  "rules": {
+    "quantityThresholds": {
+      "III": 12,
+      "II": 5,
+      "I": 3
+    },
+    "points": {
+      "III": 3,
+      "II": 2,
+      "I": 1
+    },
+    "adjustment": "consume_exact_frozen_F2_checks_without_offer_small_sample_override",
+    "documentaryItems": "1_and_3_pending_without_professional_act",
+    "paradigm": "item1_ceiling_I_without_automatic_documentation",
+    "table4": {
+      "III": {
+        "minimumPoints": 10,
+        "mandatoryItems": [
+          "2",
+          "4"
+        ],
+        "mandatoryMinimumGrade": "III",
+        "otherItemsMinimumGrade": "II",
+        "additionalRequirements": {
+          "referenceId": "NBR2-9.2.2.1",
+          "items": [
+            "full_report_modality",
+            "complete_address_and_source_identification",
+            "adopted_value_equals_central_tendency_point_estimate"
+          ]
+        }
+      },
+      "II": {
+        "minimumPoints": 6,
+        "mandatoryItems": [
+          "2",
+          "4"
+        ],
+        "mandatoryMinimumGrade": "II",
+        "otherItemsMinimumGrade": "I"
+      },
+      "I": {
+        "minimumPoints": 4,
+        "mandatoryItems": [
+          "1",
+          "2",
+          "3",
+          "4"
+        ],
+        "mandatoryMinimumGrade": "I",
+        "otherItemsMinimumGrade": "I"
+      }
+    },
+    "hypothetical": "favorable_documentary_assumptions_explicit_separate_from_actual_totals",
+    "actualTotals": "null_when_documentary_items_or_additional_requirements_pending",
+    "qualification": "not_established",
+    "precisionAdoptionReport": false,
+    "scientificGuaranteeFromDocumentaryScore": false
+  }
+}

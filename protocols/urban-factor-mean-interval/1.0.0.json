@@ -1,0 +1,29 @@
+{
+  "protocolId": "urban-factor-mean-interval",
+  "version": "1.0.0",
+  "producer": "4.0.0",
+  "canonicalization": "utf8-ordinal-json-v1",
+  "sourcesContract": {"version":"1.0.0","sha256":"660bfee68ddad8bbd5ed7191cd0d5a419f4d36660e7dfa7db331e5960ff53bf2"},
+  "homogenizationContract": {"version":"1.0.1","sha256":"530d37b78d5734f12a08e8df8da7abeb46ca13f04bf477f69c33532879f8c9ec"},
+  "family": {
+    "familyId": "student-mean-ic80-candidate",
+    "familyVersion": "1.0.0",
+    "estimand": "arithmetic_mean_of_actual_confirmed_homogenized_prices_in_declared_reference",
+    "nominalConfidence": 0.8,
+    "definition": {"center":"arithmetic_mean","variance":"sample_variance_divisor_n_minus_1","df":"n-1","quantile":"Student inverse CDF at0.90","halfWidth":"q*s/sqrt(n)","candidateInterval":"[C-h,C+h]","profileBand":"[0.85C,1.15C]","intersection":"I intersection B; no inherited coverage","originalWidthPercent":"100*(I.upper-I.lower)/C; never intersection width"},
+    "numerics": {"variant":"f64-scaled-compensated-statistics-normalized-cosine-recurrence-kahan-bisection-libm0.2.16-atan-v1","countDomain":{"minimum":3,"maximum":20000},"quantileDomain":"p0.90 only; integerdf2..19999; privateCDF t in[0,4]; checked bracket0..4; at most80 bisections, adjacent-f64 stop","cdf":"t=sqrt(df)*tan(theta); normalized integral cos^(df-1), even/odd bases, positive recurrence terms with Kahan; no incompleteBeta/LGamma","statistics":"always scale by maximum positive price, compensated normalized moments; actual constant data retain s0 but interval unavailable; lost/nonrepresentable dispersion retains reason","restore":"finite components only; halfWidth and originalWidth use ordinary arithmetic first, reordered/scaled fallback only for nonrepresentable intermediates; no clipping","oracleTolerance":{"quantileAbsolute":5e-12,"componentAbsolute":1e-9,"componentRelative":1e-12},"qualificationLimit":"finite corpus and endpoint references do not prove a uniform bound, source/case applicability or coverage after factor estimation/selection"},
+    "qualification": "not_established"
+  },
+  "rules": {
+    "selection": "Start.factorMeanInterval {contract,familyRef}; explicit current Hom530; runtime exclusively compiles scope/currentHead/refs",
+    "scope": "currentHead binds appraisal/revision/documentHash/canonicalSampleHash; lowercase canonical UUIDs; refs are distinct actual ordered runtime facts; empty refs do not prove absence of selection; factorTreatment not_established",
+    "sample": "actual current confirmed active rows from exact F2; no internal F3/sanitation, hypothetical final sample, restoration or source latest substitution",
+    "qualification": "independent normal observations with common mean/variance is the classical reference, never asserted from a checkbox/credential/signature; factor estimation, dependence and selection require qualification of the complete procedure and exact trajectory",
+    "precision": "Table5 candidate only from original IC80 width, exact f64 <=30/40/50 for III/II/I; above50 not_enquadrado; absent qualification blocks qualified precision and both central point/interval adoption",
+    "foundation": "quantitative F2 components preserved, documentary T3/T4 evidence and actual final grade remain pending; favorable ceiling is never a proven grade",
+    "target": "declared same property is distinct from unqualified paradigm passage; no inverse additive composition or implicit target conversion; IP/arbitration unsupported",
+    "document": "borrowed recognized evidence_only_unqualified is available independently of adoption_basis; no adopted value, fabricated decision, professional conclusion or regression readiness",
+    "availability": "input_unavailable, insufficient, degenerate, numerically_unavailable and computed_limited are explicit; no fake0 interval, clipping or improving precision by intersection",
+    "history": "Sources660, Hom530/86a, F3/criterion and F4 remain unchanged; new input/result/algorithm identities preserve native f64"
+  }
+}

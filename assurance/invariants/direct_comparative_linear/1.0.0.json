@@ -1,0 +1,44 @@
+{
+  "methodCode": "direct_comparative_linear",
+  "invariantsVersion": "1.0.0",
+  "title": "Invariantes operacionais do método comparativo direto com inferência estatística linear",
+  "invariants": [
+    {
+      "id": "total-value-is-unit-value-times-subject-area",
+      "scope": "result_payload",
+      "statement": "O valor total do avaliando é o valor unitário adotado multiplicado pela área do avaliando, dentro do arredondamento declarado pelo contrato.",
+      "verifiableDefinition": "Em toda revisão de resultado que publica área do avaliando e valor unitário adotado, |totalValue − adoptedUnitValue × subjectArea| ≤ 10^(−roundingDecimals)."
+    },
+    {
+      "id": "r-squared-within-the-unit-interval",
+      "scope": "engine",
+      "statement": "O coeficiente de determinação do ajuste pertence ao intervalo fechado entre zero e um.",
+      "verifiableDefinition": "Em toda execução bem-sucedida do motor, 0 ≤ r_squared ≤ 1."
+    },
+    {
+      "id": "confidence-interval-bounds-are-ordered",
+      "scope": "engine",
+      "statement": "O limite inferior do intervalo de confiança nunca excede o superior.",
+      "verifiableDefinition": "Em toda projeção produzida pelo motor, confidence_interval.low ≤ confidence_interval.high."
+    },
+    {
+      "id": "confidence-interval-contains-the-point-estimate",
+      "scope": "engine",
+      "statement": "O intervalo de confiança contém a estimativa pontual que o acompanha.",
+      "verifiableDefinition": "Em toda projeção produzida pelo motor, confidence_interval.low ≤ estimate ≤ confidence_interval.high."
+    },
+    {
+      "id": "admissible-interval-is-the-intersection-of-arbitration-and-confidence",
+      "scope": "engine",
+      "statement": "O intervalo admissível de valor é a interseção do campo de arbítrio com o intervalo de confiança, e é vazio quando a interseção é vazia.",
+      "verifiableDefinition": "Para toda projeção com estimativa positiva, admissible_value_interval devolve exatamente [max(arbitration.low, confidence.low), min(arbitration.high, confidence.high)] quando esse intervalo é não vazio, e nada quando é vazio."
+    },
+    {
+      "id": "projection-is-deterministic",
+      "scope": "engine",
+      "statement": "A mesma entrada produz a mesma projeção, sem qualquer fonte de aleatoriedade — o método comparativo linear não é estocástico e não declara semente.",
+      "verifiableDefinition": "Duas execuções do motor sobre a mesma requisição produzem projeções idênticas na forma canônica, byte a byte."
+    }
+  ],
+  "documentHash": "c28c61f0689072397febebdfc62ffec5738c212ed4d5d8687609bfd48bf7fb47"
+}

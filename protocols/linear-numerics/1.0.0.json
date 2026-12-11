@@ -1,0 +1,15 @@
+{
+  "version": "1.0.0",
+  "solver": "centered_scaled_column_pivoted_householder_qr",
+  "refinement": "four corrections from the original normalized matrix gradient, using compensated products and QR triangular solves; no normal matrix is formed",
+  "residuals": "direct from normalized fitted values; physical SSE and centered TSS checked before publication",
+  "rankTolerance": "machine epsilon * max(observations, parameters) * maximum initial column norm",
+  "minimumReciprocalCondition": 1e-10,
+  "minimumRelativeResidualVariance": 1e-20,
+  "conditionEstimate": "reciprocal infinity-norm condition of R in internally normalized units; not a formal parameter-error bound",
+  "publication": "coefficients and covariance restored to original declared units; nonzero small values preserved",
+  "diagnosticScaling": "normalized residuals for dimensionless moments and Breusch-Pagan target; squared-residual variation below 16 * epsilon * observations * maximum is unavailable",
+  "overflow": "refuse nonfinite or unrepresentable moments, restoration, residual variance or projection; never substitute zero",
+  "zeroResidualVariance": "coefficients remain calculable; inferential statistics and information criteria unavailable with reason",
+  "legacy": "absence preserves earlier algorithm for immutable historical commands"
+}

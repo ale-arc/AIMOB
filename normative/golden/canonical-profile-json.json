@@ -1,0 +1,19 @@
+{
+  "input": {
+    "profileHash": "ignored",
+    "😀": "astral",
+    "": "private-use",
+    "á": "acentuação",
+    "whole": 15.0,
+    "fraction": 0.1,
+    "small": 1e-7,
+    "threshold": 1e-6,
+    "largeFixed": 1e20,
+    "largeExponent": 1e21,
+    "precise": 1.2345678901234567,
+    "subnormal": 5e-324,
+    "negativeZero": -0.0
+  },
+  "expectedCanonical": "{\"fraction\":0.1,\"largeExponent\":1e+21,\"largeFixed\":100000000000000000000,\"negativeZero\":0,\"precise\":1.2345678901234567,\"small\":1e-7,\"subnormal\":5e-324,\"threshold\":0.000001,\"whole\":15,\"á\":\"acentuação\",\"\":\"private-use\",\"😀\":\"astral\"}",
+  "expectedSha256": "e48d562ec08708f4c795067e89839292189ac6f4729bdf3fa6cfe5789b2b8620"
+}

@@ -1,0 +1,86 @@
+{
+  "NBR14653-1@2019.v1": {
+    "profile": {
+      "profileId": "NBR14653-1",
+      "profileVersion": "2019.v1",
+      "profileHash": "3c0ccf7eb5a9158d50c00b160e0fc6f479c3bc22c2f510494fb89eb291620989",
+      "classification": "official"
+    },
+    "lifecycle": "active",
+    "changeKind": "corrected_edition",
+    "errata": [
+      {
+        "id": "errata-1-2019",
+        "label": "Errata 1:2019",
+        "status": "incorporated"
+      }
+    ],
+    "checkedAt": "2026-07-31T12:00:00.000Z",
+    "sourceReference": "ABNT Catálogo"
+  },
+  "NBR14653-2@2011.v1": {
+    "profile": {
+      "profileId": "NBR14653-2",
+      "profileVersion": "2011.v1",
+      "profileHash": "1aa64e72e2afe6be30d613ab6ab00daf33f31c14b029b1b8e82383c871447d95",
+      "classification": "official"
+    },
+    "lifecycle": "active",
+    "changeKind": "edition",
+    "errata": [],
+    "checkedAt": "2026-07-31T12:00:00.000Z",
+    "sourceReference": "ABNT Catálogo"
+  },
+  "NBR14653-2@2011.v2": {
+    "profile": {
+      "profileId": "NBR14653-2",
+      "profileVersion": "2011.v2",
+      "profileHash": "957171fe511e42c89f92a336aecab2ff6854b6ea3ce153c8f367a903054b9d7f",
+      "classification": "official"
+    },
+    "lifecycle": "active",
+    "changeKind": "coverage_expansion",
+    "errata": [],
+    "checkedAt": "2026-08-11T00:00:00.000Z",
+    "sourceReference": "ABNT NBR 14653-2:2011, texto integral — conferência das seções 8.2.1.4, 9.2.2, Tabelas 3/4/5 e Anexo B"
+  },
+  "NBR14653-2@2011.v3": {
+    "profile": {
+      "profileId": "NBR14653-2",
+      "profileVersion": "2011.v3",
+      "profileHash": "4a62141b2ef1bf230c98fcd34a30befa11c9d83972adb3a8f12c5a216e46ed83",
+      "classification": "official"
+    },
+    "lifecycle": "active",
+    "changeKind": "coverage_expansion",
+    "errata": [],
+    "checkedAt": "2026-08-11T00:00:00.000Z",
+    "sourceReference": "ABNT NBR 14653-2:2011, texto integral — conferência da nota da Tabela 5 (9.2.3)"
+  },
+  "NBR14653-2@2011.v4": {
+    "profile": {
+      "profileId": "NBR14653-2",
+      "profileVersion": "2011.v4",
+      "profileHash": "7c2bfa97f5a6fd011fb2f4d7801556aa7d0a633f917a350d6324393f9e70cb39",
+      "classification": "official"
+    },
+    "lifecycle": "active",
+    "changeKind": "gap_resolution",
+    "errata": [],
+    "checkedAt": "2026-08-15T00:00:00.000Z",
+    "sourceReference": "ABNT NBR 14653-2:2011, texto integral, exemplar licenciado do avaliador — conferência do Anexo B integral (B.1 a B.7), de 9.2.2 e Tabela 3, da Tabela 1 item 4 e das ocorrências de 0,50 e 2,00 no texto"
+  },
+  "NBR14653-2@2011.v5": {
+    "profile": {
+      "profileId": "NBR14653-2",
+      "profileVersion": "2011.v5",
+      "profileHash": "9b5744046b6b39af46805c43a4ee0f9b696eee9d3eca56f6b74f9c9ad5d9c151",
+      "classification": "official"
+    },
+    "lifecycle": "active",
+    "changeKind": "coverage_expansion",
+    "errata": [],
+    "checkedAt": "2026-10-03T00:00:00.000Z",
+    "sourceReference": "ABNT NBR 14653-2:2011; exemplar autorizado SHA256 990736a8e623c0f10ba1f3a9cebd876ddc49c28b6038b1d6d4b884e32e9180db; páginas impressas 22-26 e 34-38; Tabelas 1/2/5, 9.2.1.1 e A.5/A.7. Conferência de conteúdo; não é validação profissional."
+  }
+}

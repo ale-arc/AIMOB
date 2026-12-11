@@ -1,0 +1,867 @@
+{
+  "methodCode": "direct_comparative_linear",
+  "casesVersion": "1.1.0",
+  "title": "Casos dourados do método comparativo direto com inferência estatística linear",
+  "provenance": "Cada caso declara sua própria fórmula fechada. A proveniência dos valores esperados é matematicamente independente do motor que eles verificam: nenhum foi obtido executando aimob_analytics. Casos realistas ponta a ponta pertencem a uma versão futura do contrato.",
+  "cases": [
+    {
+      "id": "simple-ols-closed-form",
+      "kind": "closed_form",
+      "title": "Regressão simples contra a fórmula fechada dos mínimos quadrados",
+      "provenance": "Fórmula fechada da regressão linear simples: β = Σ(xᵢ−x̄)(yᵢ−ȳ) / Σ(xᵢ−x̄)², α = ȳ − βx̄, com SQR, SQE e SQT derivadas dos resíduos e o erro-padrão residual em √(SQR/(n−2)). Nenhum valor esperado provém do motor.",
+      "request": {
+        "rows": [
+          {
+            "area": 1.0,
+            "unit_price": 3.0
+          },
+          {
+            "area": 2.0,
+            "unit_price": 5.0
+          },
+          {
+            "area": 3.0,
+            "unit_price": 7.0
+          },
+          {
+            "area": 4.0,
+            "unit_price": 9.0
+          },
+          {
+            "area": 5.0,
+            "unit_price": 12.0
+          }
+        ],
+        "element_ids": [
+          "EL-1",
+          "EL-2",
+          "EL-3",
+          "EL-4",
+          "EL-5"
+        ],
+        "dependent_variable": "unit_price",
+        "independent_variables": [
+          "area"
+        ],
+        "confidence_level": 0.8,
+        "projection": {
+          "area": 3.5
+        }
+      },
+      "expected": {
+        "coefficients": {
+          "intercept": 0.5999999999999996,
+          "area": 2.2
+        },
+        "anova": {
+          "residualSumSquares": 0.4000000000000007,
+          "regressionSumSquares": 48.4,
+          "totalSumSquares": 48.8
+        },
+        "fitStatistics": {
+          "rootMeanSquaredError": 0.2828427124746193,
+          "residualStandardError": 0.36514837167011105
+        },
+        "observationElementIds": [
+          "EL-1",
+          "EL-2",
+          "EL-3",
+          "EL-4",
+          "EL-5"
+        ],
+        "projection": {
+          "estimate": 8.3
+        }
+      }
+    },
+    {
+      "id": "element-identity-alignment",
+      "kind": "rejected_request",
+      "title": "Identificadores de elementos alinhados à amostra e únicos entre si",
+      "provenance": "Integridade referencial da amostra, não fórmula: a identidade imutável de cada dado de mercado sustenta a trilha de exclusão e a ordenação declarada. A saída esperada é a recusa da requisição, com a razão declarada.",
+      "request": {
+        "rows": [
+          {
+            "area": 1.0,
+            "unit_price": 3020.0
+          },
+          {
+            "area": 2.0,
+            "unit_price": 3040.0
+          },
+          {
+            "area": 3.0,
+            "unit_price": 3060.0
+          },
+          {
+            "area": 4.0,
+            "unit_price": 3080.0
+          },
+          {
+            "area": 5.0,
+            "unit_price": 3100.0
+          },
+          {
+            "area": 6.0,
+            "unit_price": 3120.0
+          }
+        ],
+        "dependent_variable": "unit_price",
+        "independent_variables": [
+          "area"
+        ]
+      },
+      "expected": {
+        "rejections": [
+          {
+            "override": {
+              "element_ids": [
+                "EL-1"
+              ]
+            },
+            "messageContains": "um identificador para cada elemento"
+          },
+          {
+            "override": {
+              "element_ids": [
+                "EL-1",
+                "EL-1",
+                "EL-1",
+                "EL-1",
+                "EL-1",
+                "EL-1"
+              ]
+            },
+            "messageContains": "não podem ser repetidos"
+          }
+        ]
+      }
+    },
+    {
+      "id": "residual-plots-preserve-identity-and-normal-quantiles",
+      "kind": "closed_form",
+      "title": "Gráficos de resíduos com identidade preservada e quantis normais de Hazen",
+      "provenance": "Ajuste por álgebra linear direta (β = (XᵀX)⁻¹Xᵀy sobre a dependente em logaritmo), resíduo studentizado interno em eᵢ/(s√(1−hᵢᵢ)) com hᵢᵢ da diagonal da matriz chapéu, e quantil teórico em Φ⁻¹((k−0,5)/n), posição de plotagem de Hazen. Nenhum valor esperado provém do motor.",
+      "request": {
+        "rows": [
+          {
+            "area": 40.0,
+            "parking": 0.0,
+            "unit_price": 7800.0
+          },
+          {
+            "area": 48.0,
+            "parking": 1.0,
+            "unit_price": 7540.0
+          },
+          {
+            "area": 55.0,
+            "parking": 1.0,
+            "unit_price": 7410.0
+          },
+          {
+            "area": 63.0,
+            "parking": 2.0,
+            "unit_price": 7020.0
+          },
+          {
+            "area": 72.0,
+            "parking": 1.0,
+            "unit_price": 6930.0
+          },
+          {
+            "area": 81.0,
+            "parking": 2.0,
+            "unit_price": 6510.0
+          },
+          {
+            "area": 93.0,
+            "parking": 3.0,
+            "unit_price": 6280.0
+          },
+          {
+            "area": 108.0,
+            "parking": 2.0,
+            "unit_price": 5900.0
+          }
+        ],
+        "element_ids": [
+          "QD-1",
+          "QD-2",
+          "QD-3",
+          "QD-4",
+          "QD-5",
+          "QD-6",
+          "QD-7",
+          "QD-8"
+        ],
+        "dependent_variable": "unit_price",
+        "independent_variables": [
+          "area",
+          "parking"
+        ],
+        "dependent_transformation": "log"
+      },
+      "expected": {
+        "diagnosticPlots": {
+          "scale": "transformed_model",
+          "residualVsFitted": [
+            {
+              "position": 1,
+              "elementId": "QD-1",
+              "fitted": 8.96715831427337,
+              "studentizedResidual": -0.81252360807147
+            },
+            {
+              "position": 2,
+              "elementId": "QD-2",
+              "fitted": 8.928444706914393,
+              "studentizedResidual": -0.0594966960738443
+            },
+            {
+              "position": 3,
+              "elementId": "QD-3",
+              "fitted": 8.901066937879472,
+              "studentizedResidual": 1.1474715187564601
+            },
+            {
+              "position": 4,
+              "elementId": "QD-4",
+              "fitted": 8.862353330520493,
+              "studentizedResidual": -0.7961553048011734
+            },
+            {
+              "position": 5,
+              "elementId": "QD-5",
+              "fitted": 8.83457807022324,
+              "studentizedResidual": 1.1463612290912077
+            },
+            {
+              "position": 6,
+              "elementId": "QD-6",
+              "fitted": 8.791953353002128,
+              "studentizedResidual": -1.2950343075637196
+            },
+            {
+              "position": 7,
+              "elementId": "QD-7",
+              "fitted": 8.737595306194626,
+              "studentizedResidual": 1.1944050763261715
+            },
+            {
+              "position": 8,
+              "elementId": "QD-8",
+              "fitted": 8.68635338672458,
+              "studentizedResidual": -0.7488850654583886
+            }
+          ],
+          "normalQq": [
+            {
+              "rank": 1,
+              "position": 6,
+              "elementId": "QD-6",
+              "studentizedResidual": -1.2950343075637196,
+              "theoreticalQuantile": -1.5341205443525463
+            },
+            {
+              "rank": 2,
+              "position": 1,
+              "elementId": "QD-1",
+              "studentizedResidual": -0.81252360807147,
+              "theoreticalQuantile": -0.887146559018876
+            },
+            {
+              "rank": 3,
+              "position": 4,
+              "elementId": "QD-4",
+              "studentizedResidual": -0.7961553048011734,
+              "theoreticalQuantile": -0.4887764111146695
+            },
+            {
+              "rank": 4,
+              "position": 8,
+              "elementId": "QD-8",
+              "studentizedResidual": -0.7488850654583886,
+              "theoreticalQuantile": -0.1573106846101707
+            },
+            {
+              "rank": 5,
+              "position": 2,
+              "elementId": "QD-2",
+              "studentizedResidual": -0.0594966960738443,
+              "theoreticalQuantile": 0.1573106846101707
+            },
+            {
+              "rank": 6,
+              "position": 5,
+              "elementId": "QD-5",
+              "studentizedResidual": 1.1463612290912077,
+              "theoreticalQuantile": 0.4887764111146695
+            },
+            {
+              "rank": 7,
+              "position": 3,
+              "elementId": "QD-3",
+              "studentizedResidual": 1.1474715187564601,
+              "theoreticalQuantile": 0.887146559018876
+            },
+            {
+              "rank": 8,
+              "position": 7,
+              "elementId": "QD-7",
+              "studentizedResidual": 1.1944050763261715,
+              "theoreticalQuantile": 1.5341205443525463
+            }
+          ],
+          "residualHistogram": {
+            "method": "sturges_studentized_residuals",
+            "binCount": 4,
+            "bins": [
+              {
+                "lowerBound": -1.2950343075637196,
+                "upperBound": -0.6726744615912468,
+                "observedCount": 4
+              },
+              {
+                "lowerBound": -0.6726744615912468,
+                "upperBound": -0.05031461561877393,
+                "observedCount": 1
+              },
+              {
+                "lowerBound": -0.05031461561877393,
+                "upperBound": 0.5720452303536989,
+                "observedCount": 0
+              },
+              {
+                "lowerBound": 0.5720452303536989,
+                "upperBound": 1.1944050763261715,
+                "observedCount": 3
+              }
+            ]
+          },
+          "variableRelationships": [
+            {
+              "variable": "area",
+              "scale": "original_sample",
+              "points": [
+                {
+                  "position": 1,
+                  "elementId": "QD-1",
+                  "independentValue": 40.0,
+                  "dependentValue": 7800.0
+                },
+                {
+                  "position": 2,
+                  "elementId": "QD-2",
+                  "independentValue": 48.0,
+                  "dependentValue": 7540.0
+                },
+                {
+                  "position": 3,
+                  "elementId": "QD-3",
+                  "independentValue": 55.0,
+                  "dependentValue": 7410.0
+                },
+                {
+                  "position": 4,
+                  "elementId": "QD-4",
+                  "independentValue": 63.0,
+                  "dependentValue": 7020.0
+                },
+                {
+                  "position": 5,
+                  "elementId": "QD-5",
+                  "independentValue": 72.0,
+                  "dependentValue": 6930.0
+                },
+                {
+                  "position": 6,
+                  "elementId": "QD-6",
+                  "independentValue": 81.0,
+                  "dependentValue": 6510.0
+                },
+                {
+                  "position": 7,
+                  "elementId": "QD-7",
+                  "independentValue": 93.0,
+                  "dependentValue": 6280.0
+                },
+                {
+                  "position": 8,
+                  "elementId": "QD-8",
+                  "independentValue": 108.0,
+                  "dependentValue": 5900.0
+                }
+              ]
+            },
+            {
+              "variable": "parking",
+              "scale": "original_sample",
+              "points": [
+                {
+                  "position": 1,
+                  "elementId": "QD-1",
+                  "independentValue": 0.0,
+                  "dependentValue": 7800.0
+                },
+                {
+                  "position": 2,
+                  "elementId": "QD-2",
+                  "independentValue": 1.0,
+                  "dependentValue": 7540.0
+                },
+                {
+                  "position": 3,
+                  "elementId": "QD-3",
+                  "independentValue": 1.0,
+                  "dependentValue": 7410.0
+                },
+                {
+                  "position": 4,
+                  "elementId": "QD-4",
+                  "independentValue": 2.0,
+                  "dependentValue": 7020.0
+                },
+                {
+                  "position": 5,
+                  "elementId": "QD-5",
+                  "independentValue": 1.0,
+                  "dependentValue": 6930.0
+                },
+                {
+                  "position": 6,
+                  "elementId": "QD-6",
+                  "independentValue": 2.0,
+                  "dependentValue": 6510.0
+                },
+                {
+                  "position": 7,
+                  "elementId": "QD-7",
+                  "independentValue": 3.0,
+                  "dependentValue": 6280.0
+                },
+                {
+                  "position": 8,
+                  "elementId": "QD-8",
+                  "independentValue": 2.0,
+                  "dependentValue": 5900.0
+                }
+              ]
+            }
+          ],
+          "residualRelationships": [
+            {
+              "variable": "area",
+              "independentScale": "original_sample",
+              "residualScale": "transformed_model",
+              "points": [
+                {
+                  "position": 1,
+                  "elementId": "QD-1",
+                  "independentValue": 40.0,
+                  "studentizedResidual": -0.81252360807147
+                },
+                {
+                  "position": 2,
+                  "elementId": "QD-2",
+                  "independentValue": 48.0,
+                  "studentizedResidual": -0.0594966960738443
+                },
+                {
+                  "position": 3,
+                  "elementId": "QD-3",
+                  "independentValue": 55.0,
+                  "studentizedResidual": 1.1474715187564601
+                },
+                {
+                  "position": 4,
+                  "elementId": "QD-4",
+                  "independentValue": 63.0,
+                  "studentizedResidual": -0.7961553048011734
+                },
+                {
+                  "position": 5,
+                  "elementId": "QD-5",
+                  "independentValue": 72.0,
+                  "studentizedResidual": 1.1463612290912077
+                },
+                {
+                  "position": 6,
+                  "elementId": "QD-6",
+                  "independentValue": 81.0,
+                  "studentizedResidual": -1.2950343075637196
+                },
+                {
+                  "position": 7,
+                  "elementId": "QD-7",
+                  "independentValue": 93.0,
+                  "studentizedResidual": 1.1944050763261715
+                },
+                {
+                  "position": 8,
+                  "elementId": "QD-8",
+                  "independentValue": 108.0,
+                  "studentizedResidual": -0.7488850654583886
+                }
+              ]
+            },
+            {
+              "variable": "parking",
+              "independentScale": "original_sample",
+              "residualScale": "transformed_model",
+              "points": [
+                {
+                  "position": 1,
+                  "elementId": "QD-1",
+                  "independentValue": 0.0,
+                  "studentizedResidual": -0.81252360807147
+                },
+                {
+                  "position": 2,
+                  "elementId": "QD-2",
+                  "independentValue": 1.0,
+                  "studentizedResidual": -0.0594966960738443
+                },
+                {
+                  "position": 3,
+                  "elementId": "QD-3",
+                  "independentValue": 1.0,
+                  "studentizedResidual": 1.1474715187564601
+                },
+                {
+                  "position": 4,
+                  "elementId": "QD-4",
+                  "independentValue": 2.0,
+                  "studentizedResidual": -0.7961553048011734
+                },
+                {
+                  "position": 5,
+                  "elementId": "QD-5",
+                  "independentValue": 1.0,
+                  "studentizedResidual": 1.1463612290912077
+                },
+                {
+                  "position": 6,
+                  "elementId": "QD-6",
+                  "independentValue": 2.0,
+                  "studentizedResidual": -1.2950343075637196
+                },
+                {
+                  "position": 7,
+                  "elementId": "QD-7",
+                  "independentValue": 3.0,
+                  "studentizedResidual": 1.1944050763261715
+                },
+                {
+                  "position": 8,
+                  "elementId": "QD-8",
+                  "independentValue": 2.0,
+                  "studentizedResidual": -0.7488850654583886
+                }
+              ]
+            }
+          ],
+          "multivariateSample": {
+            "scale": "original_sample",
+            "variables": [
+              "area",
+              "parking"
+            ],
+            "points": [
+              {
+                "position": 1,
+                "elementId": "QD-1",
+                "dependentValue": 7800.0,
+                "independentValues": {
+                  "area": 40.0,
+                  "parking": 0.0
+                }
+              },
+              {
+                "position": 2,
+                "elementId": "QD-2",
+                "dependentValue": 7540.0,
+                "independentValues": {
+                  "area": 48.0,
+                  "parking": 1.0
+                }
+              },
+              {
+                "position": 3,
+                "elementId": "QD-3",
+                "dependentValue": 7410.0,
+                "independentValues": {
+                  "area": 55.0,
+                  "parking": 1.0
+                }
+              },
+              {
+                "position": 4,
+                "elementId": "QD-4",
+                "dependentValue": 7020.0,
+                "independentValues": {
+                  "area": 63.0,
+                  "parking": 2.0
+                }
+              },
+              {
+                "position": 5,
+                "elementId": "QD-5",
+                "dependentValue": 6930.0,
+                "independentValues": {
+                  "area": 72.0,
+                  "parking": 1.0
+                }
+              },
+              {
+                "position": 6,
+                "elementId": "QD-6",
+                "dependentValue": 6510.0,
+                "independentValues": {
+                  "area": 81.0,
+                  "parking": 2.0
+                }
+              },
+              {
+                "position": 7,
+                "elementId": "QD-7",
+                "dependentValue": 6280.0,
+                "independentValues": {
+                  "area": 93.0,
+                  "parking": 3.0
+                }
+              },
+              {
+                "position": 8,
+                "elementId": "QD-8",
+                "dependentValue": 5900.0,
+                "independentValues": {
+                  "area": 108.0,
+                  "parking": 2.0
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "partial-correlations-from-the-precision-matrix",
+      "kind": "closed_form",
+      "title": "Correlações parciais pela matriz de precisão na escala do modelo",
+      "provenance": "Correlação parcial em −Pᵢⱼ/√(PᵢᵢPⱼⱼ), com P a pseudo-inversa da matriz de correlação das colunas já transformadas (dependente e área em logaritmo, vagas na escala original). Nenhum valor esperado provém do motor.",
+      "request": {
+        "rows": [
+          {
+            "area": 45.0,
+            "parking": 0.0,
+            "unit_price": 7100.0
+          },
+          {
+            "area": 52.0,
+            "parking": 1.0,
+            "unit_price": 6940.0
+          },
+          {
+            "area": 61.0,
+            "parking": 1.0,
+            "unit_price": 6810.0
+          },
+          {
+            "area": 73.0,
+            "parking": 2.0,
+            "unit_price": 6640.0
+          },
+          {
+            "area": 84.0,
+            "parking": 1.0,
+            "unit_price": 6480.0
+          },
+          {
+            "area": 97.0,
+            "parking": 3.0,
+            "unit_price": 6340.0
+          },
+          {
+            "area": 113.0,
+            "parking": 2.0,
+            "unit_price": 6190.0
+          },
+          {
+            "area": 126.0,
+            "parking": 4.0,
+            "unit_price": 6050.0
+          }
+        ],
+        "dependent_variable": "unit_price",
+        "independent_variables": [
+          "area",
+          "parking"
+        ],
+        "dependent_transformation": "log",
+        "transformations": {
+          "area": "log"
+        }
+      },
+      "expected": {
+        "partialCorrelationMatrix": {
+          "unit_price": {
+            "unit_price": 1.0,
+            "area": -0.9941094867522031,
+            "parking": -0.31921531751169746
+          },
+          "area": {
+            "unit_price": -0.9941094867522036,
+            "area": 1.0,
+            "parking": -0.2296184598494321
+          },
+          "parking": {
+            "unit_price": -0.3192153175116904,
+            "area": -0.2296184598494249,
+            "parking": 1.0
+          }
+        },
+        "variableOrder": [
+          "unit_price",
+          "area",
+          "parking"
+        ]
+      }
+    },
+    {
+      "id": "frequency-distributions-follow-declared-representation",
+      "kind": "closed_form",
+      "title": "Distribuições de frequência conforme a representação declarada da variável",
+      "provenance": "Regra de Sturges para a variável quantitativa: k = ⌈1 + log₂ n⌉ classes de largura (máx − mín)/k, com frequência acumulada fechando em 100%. Variável em código alocado usa exatamente os níveis declarados, um por classe. Nenhum valor esperado provém do motor.",
+      "request": {
+        "rows": [
+          {
+            "area": 45.0,
+            "parking": 0.0,
+            "unit_price": 7100.0
+          },
+          {
+            "area": 52.0,
+            "parking": 1.0,
+            "unit_price": 6940.0
+          },
+          {
+            "area": 61.0,
+            "parking": 1.0,
+            "unit_price": 6810.0
+          },
+          {
+            "area": 73.0,
+            "parking": 2.0,
+            "unit_price": 6640.0
+          },
+          {
+            "area": 84.0,
+            "parking": 1.0,
+            "unit_price": 6480.0
+          },
+          {
+            "area": 97.0,
+            "parking": 2.0,
+            "unit_price": 6340.0
+          },
+          {
+            "area": 113.0,
+            "parking": 2.0,
+            "unit_price": 6190.0
+          },
+          {
+            "area": 126.0,
+            "parking": 2.0,
+            "unit_price": 6050.0
+          }
+        ],
+        "dependent_variable": "unit_price",
+        "independent_variables": [
+          "area",
+          "parking"
+        ],
+        "variable_definitions": [
+          {
+            "key": "area",
+            "representation": "quantitative"
+          },
+          {
+            "key": "parking",
+            "representation": "allocated_code",
+            "levels": [
+              {
+                "value": 0
+              },
+              {
+                "value": 1
+              },
+              {
+                "value": 2
+              }
+            ]
+          }
+        ],
+        "dependent_variable_definition": {
+          "key": "unit_price",
+          "representation": "quantitative"
+        }
+      },
+      "expected": {
+        "frequencyDistributions": {
+          "area": {
+            "method": "sturges_equal_width",
+            "binCount": 4,
+            "bins": [
+              {
+                "lowerBound": 45.0,
+                "upperBound": 65.25,
+                "absoluteFrequency": 3,
+                "cumulativePercent": 37.5
+              },
+              {
+                "lowerBound": 65.25,
+                "upperBound": 85.5,
+                "absoluteFrequency": 2,
+                "cumulativePercent": 62.5
+              },
+              {
+                "lowerBound": 85.5,
+                "upperBound": 105.75,
+                "absoluteFrequency": 1,
+                "cumulativePercent": 75.0
+              },
+              {
+                "lowerBound": 105.75,
+                "upperBound": 126.0,
+                "absoluteFrequency": 2,
+                "cumulativePercent": 100.0
+              }
+            ]
+          },
+          "parking": {
+            "method": "declared_discrete_values",
+            "bins": [
+              {
+                "lowerBound": 0.0,
+                "upperBound": 0.0,
+                "absoluteFrequency": 1
+              },
+              {
+                "lowerBound": 1.0,
+                "upperBound": 1.0,
+                "absoluteFrequency": 3
+              },
+              {
+                "lowerBound": 2.0,
+                "upperBound": 2.0,
+                "absoluteFrequency": 4
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "documentHash": "ad3b9b578badb93471e152aec9ed72b2c8f3c07e27eec09f6095c69941e26440"
+}

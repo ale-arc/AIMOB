@@ -1,0 +1,28 @@
+//! Backup, restauração e exportação de diagnóstico (somente sobre SQLite e disco local).
+
+use super::*;
+
+impl AppraisalService<SqliteStore, LocalFsBlobStore> {
+    /// Exports an atomic ZIP backup containing a `VACUUM INTO` SQLite snapshot, referenced blobs, and SHA-256 manifest.
+    pub fn export_backup(&self, destination: &Path) -> Result<BackupExportSummary> {
+        backup::export_backup(&self.store, &self.blobs, destination)
+    }
+
+    /// Writes a diagnostic ZIP with the shell's logs, versions and record counts — no database or blobs.
+    pub fn export_diagnostic(
+        &self,
+        input: DiagnosticInput,
+        destination: &Path,
+    ) -> Result<DiagnosticExportSummary> {
+        diagnostics::export_diagnostic(&self.store, input, destination)
+    }
+
+    /// Validates a backup package completely and restores SQLite + blobs atomically with an optional pre-restore safety backup.
+    pub fn restore_backup(
+        &self,
+        source: &Path,
+        safety_backup_dir: Option<&Path>,
+    ) -> Result<BackupRestoreSummary> {
+        backup::restore_backup(&self.store, &self.blobs, source, safety_backup_dir)
+    }
+}

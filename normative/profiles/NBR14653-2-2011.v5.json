@@ -1,0 +1,642 @@
+{
+  "profileId": "NBR14653-2",
+  "profileVersion": "2011.v5",
+  "edition": "2011",
+  "classification": "official",
+  "label": "ABNT NBR 14653-2:2011",
+  "title": "Avaliação de bens — Parte 2: Imóveis urbanos",
+  "inherits": [
+    {
+      "profileId": "NBR14653-1",
+      "profileVersion": "2019.v1"
+    }
+  ],
+  "references": [
+    {
+      "id": "NBR2-10.1",
+      "section": "10.1",
+      "kind": "full_report"
+    },
+    {
+      "id": "NBR2-10.2",
+      "section": "10.2",
+      "kind": "simplified_report"
+    },
+    {
+      "id": "NBR2-8.2.1.3.5",
+      "section": "8.2.1.3.5",
+      "kind": "offer_price_overestimation"
+    },
+    {
+      "id": "NBR2-8.2.1.4.2",
+      "section": "8.2.1.4.2",
+      "kind": "factor_treatment"
+    },
+    {
+      "id": "NBR2-8.2.1.5",
+      "section": "8.2.1.5",
+      "kind": "arbitration_field"
+    },
+    {
+      "id": "NBR2-9.2.1-T1",
+      "section": "9.2.1",
+      "table": "1",
+      "kind": "foundation_items"
+    },
+    {
+      "id": "NBR2-9.2.1-T2",
+      "section": "9.2.1",
+      "table": "2",
+      "kind": "foundation_framing"
+    },
+    {
+      "id": "NBR2-9.2.2-T3",
+      "section": "9.2.2",
+      "table": "3",
+      "kind": "foundation_items_factors"
+    },
+    {
+      "id": "NBR2-9.2.2-T4",
+      "section": "9.2.2",
+      "table": "4",
+      "kind": "foundation_framing_factors"
+    },
+    {
+      "id": "NBR2-9.2.2.1",
+      "section": "9.2.2.1",
+      "kind": "foundation_framing_factors_additional"
+    },
+    {
+      "id": "NBR2-9.2.2.2-b",
+      "section": "9.2.2.2",
+      "kind": "foundation_points_factors"
+    },
+    {
+      "id": "NBR2-9.2.3-T5",
+      "section": "9.2.3",
+      "table": "5",
+      "kind": "precision"
+    },
+    {
+      "id": "NBR2-9.2.3-T5-note",
+      "section": "9.2.3",
+      "table": "5",
+      "kind": "precision_unclassified"
+    },
+    {
+      "id": "NBR2-A.10",
+      "annex": "A",
+      "section": "A.10",
+      "kind": "admissible_interval"
+    },
+    {
+      "id": "NBR2-A.2",
+      "annex": "A",
+      "section": "A.2",
+      "kind": "model_validity"
+    },
+    {
+      "id": "NBR2-A.5-A.7",
+      "annex": "A",
+      "sections": [
+        "A.5",
+        "A.6",
+        "A.7"
+      ],
+      "kind": "qualitative_variables"
+    },
+    {
+      "id": "NBR2-B.1",
+      "annex": "B",
+      "section": "B.1",
+      "kind": "factor_application_field"
+    },
+    {
+      "id": "NBR2-B.2",
+      "annex": "B",
+      "section": "B.2",
+      "kind": "factor_sample_recommendation"
+    },
+    {
+      "id": "NBR2-B.2.2",
+      "annex": "B",
+      "section": "B.2.2",
+      "kind": "factor_limits"
+    },
+    {
+      "id": "NBR2-B.3",
+      "annex": "B",
+      "section": "B.3",
+      "kind": "factor_sanitation"
+    },
+    {
+      "id": "NBR2-B.5",
+      "annex": "B",
+      "sections": [
+        "B.5",
+        "B.5.1"
+      ],
+      "kind": "factor_provenance"
+    },
+    {
+      "id": "NBR2-B.6",
+      "annex": "B",
+      "section": "B.6",
+      "kind": "factor_heterogenization"
+    },
+    {
+      "id": "NBR2-9.2.1.1",
+      "section": "9.2.1.1",
+      "kind": "foundation_additional"
+    },
+    {
+      "id": "NBR2-A.2.1.4",
+      "section": "A.2.1.4",
+      "kind": "autocorrelation_procedure"
+    }
+  ],
+  "rules": {
+    "micronumerosity": {
+      "referenceId": "NBR2-A.2",
+      "minimumData": {
+        "multiplier": 3,
+        "variableOffset": 1
+      },
+      "classMinimum": {
+        "representations": [
+          "dichotomous",
+          "allocated_code",
+          "adjusted_code"
+        ],
+        "bands": [
+          {
+            "maximumSampleSize": 30,
+            "minimumKind": "absolute",
+            "minimum": 3
+          },
+          {
+            "minimumSampleSizeExclusive": 30,
+            "maximumSampleSize": 100,
+            "minimumKind": "proportion",
+            "minimum": 0.1,
+            "rounding": "ceiling"
+          },
+          {
+            "minimumSampleSizeExclusive": 100,
+            "minimumKind": "absolute",
+            "minimum": 10
+          }
+        ]
+      }
+    },
+    "foundation": {
+      "table1": {
+        "referenceId": "NBR2-9.2.1-T1",
+        "pointsByGrade": {
+          "III": 3,
+          "II": 2,
+          "I": 1
+        },
+        "items": [
+          {
+            "id": "1",
+            "key": "characterization",
+            "evaluation": "professional",
+            "criteria": {
+              "III": "complete_all_analyzed_variables",
+              "II": "complete_model_variables",
+              "I": "paradigm_situation"
+            }
+          },
+          {
+            "id": "2",
+            "key": "effective_data_count",
+            "evaluation": "automatic",
+            "limits": {
+              "III": 6,
+              "II": 4,
+              "I": 3
+            },
+            "formula": "multiplier_times_k_plus_one"
+          },
+          {
+            "id": "3",
+            "key": "market_data_identification",
+            "evaluation": "professional",
+            "criteria": {
+              "III": "all_analyzed_data_variables_photo_and_locally_observed_characteristics",
+              "II": "all_analyzed_data_variables",
+              "I": "effectively_used_data_variables"
+            }
+          },
+          {
+            "id": "4",
+            "key": "extrapolation",
+            "evaluation": "automatic"
+          },
+          {
+            "id": "5",
+            "key": "regressor_significance",
+            "evaluation": "automatic",
+            "maximum": {
+              "III": 0.1,
+              "II": 0.2,
+              "I": 0.3
+            }
+          },
+          {
+            "id": "6",
+            "key": "model_significance",
+            "evaluation": "automatic",
+            "maximum": {
+              "III": 0.01,
+              "II": 0.02,
+              "I": 0.05
+            }
+          }
+        ]
+      },
+      "table2": {
+        "referenceId": "NBR2-9.2.1-T2",
+        "grades": {
+          "III": {
+            "minimumPoints": 16,
+            "mandatoryItems": [
+              "2",
+              "4",
+              "5",
+              "6"
+            ],
+            "mandatoryMinimumGrade": "III",
+            "otherItemsMinimumGrade": "II",
+            "additionalRequirements": {
+              "referenceId": "NBR2-9.2.1.1",
+              "items": [
+                "full_report_modality",
+                "model_market_coherence_and_elasticities",
+                "complete_market_addresses_and_sources",
+                "adopted_central_tendency"
+              ]
+            }
+          },
+          "II": {
+            "minimumPoints": 10,
+            "mandatoryItems": [
+              "2",
+              "4",
+              "5",
+              "6"
+            ],
+            "mandatoryMinimumGrade": "II",
+            "otherItemsMinimumGrade": "I"
+          },
+          "I": {
+            "minimumPoints": 6,
+            "mandatoryItems": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6"
+            ],
+            "mandatoryMinimumGrade": "I",
+            "otherItemsMinimumGrade": "I"
+          }
+        }
+      }
+    },
+    "factorTreatment": {
+      "foundation": {
+        "table3": {
+          "referenceId": "NBR2-9.2.2-T3",
+          "pointsByGrade": {
+            "III": 3,
+            "II": 2,
+            "I": 1
+          },
+          "pointsReferenceId": "NBR2-9.2.2.2-b",
+          "items": [
+            {
+              "id": "1",
+              "key": "characterization",
+              "evaluation": "professional",
+              "criteria": {
+                "III": "complete_all_analyzed_factors",
+                "II": "complete_used_factors",
+                "I": "paradigm_situation"
+              }
+            },
+            {
+              "id": "2",
+              "key": "effective_data_count",
+              "evaluation": "automatic",
+              "limits": {
+                "III": 12,
+                "II": 5,
+                "I": 3
+              }
+            },
+            {
+              "id": "3",
+              "key": "market_data_identification",
+              "evaluation": "professional",
+              "criteria": {
+                "III": "all_characteristics_photo_and_locally_observed",
+                "II": "all_analyzed_characteristics",
+                "I": "characteristics_of_used_factors"
+              }
+            },
+            {
+              "id": "4",
+              "key": "adjustment_interval",
+              "evaluation": "automatic",
+              "intervals": {
+                "III": {
+                  "lower": 0.8,
+                  "upper": 1.25
+                },
+                "II": {
+                  "lower": 0.5,
+                  "upper": 2
+                },
+                "I": {
+                  "lower": 0.4,
+                  "upper": 2.5
+                }
+              },
+              "smallSampleOverride": {
+                "maximumSampleSizeExclusive": 5,
+                "interval": {
+                  "lower": 0.8,
+                  "upper": 1.25
+                },
+                "overridesGradeInterval": true
+              }
+            }
+          ]
+        },
+        "table4": {
+          "referenceId": "NBR2-9.2.2-T4",
+          "grades": {
+            "III": {
+              "minimumPoints": 10,
+              "mandatoryItems": [
+                "2",
+                "4"
+              ],
+              "mandatoryMinimumGrade": "III",
+              "otherItemsMinimumGrade": "II",
+              "additionalRequirements": {
+                "referenceId": "NBR2-9.2.2.1",
+                "items": [
+                  "full_report_modality",
+                  "complete_address_and_source_identification",
+                  "adopted_value_equals_central_tendency_point_estimate"
+                ]
+              }
+            },
+            "II": {
+              "minimumPoints": 6,
+              "mandatoryItems": [
+                "2",
+                "4"
+              ],
+              "mandatoryMinimumGrade": "II",
+              "otherItemsMinimumGrade": "I"
+            },
+            "I": {
+              "minimumPoints": 4,
+              "mandatoryItems": [
+                "1",
+                "2",
+                "3",
+                "4"
+              ],
+              "mandatoryMinimumGrade": "I",
+              "otherItemsMinimumGrade": "I"
+            }
+          }
+        }
+      },
+      "factorLimits": {
+        "referenceId": "NBR2-B.2.2",
+        "recommendationReferenceId": "NBR2-B.2",
+        "perFactor": {
+          "lower": 0.5,
+          "upper": 2
+        },
+        "perFactorPendingConference": false,
+        "nature": "definitional",
+        "consequencePrescribed": false,
+        "admittedBases": [
+          "appraised_property",
+          "paradigm_situation"
+        ],
+        "boundsInclusive": true,
+        "boundsInclusivePrescribed": false
+      },
+      "sanitation": {
+        "referenceId": "NBR2-B.3",
+        "requiredCriterionClass": "consecrated_statistical",
+        "criterionPrescribed": false,
+        "removal": "one_by_one_farthest_from_mean",
+        "reassessmentAfterEachRemoval": true,
+        "reintroductionAllowed": true
+      },
+      "application": {
+        "compositionFormPrescribed": false,
+        "offerFactor": {
+          "referenceId": "NBR2-8.2.1.3.5",
+          "requirement": "consider_offer_price_overestimation",
+          "valuePrescribed": false
+        },
+        "heterogenization": {
+          "referenceId": "NBR2-B.6",
+          "requirement": "avoid_isolated_heterogenizing_factors",
+          "confirmationAfterJointApplication": true
+        }
+      },
+      "provenance": {
+        "referenceId": "NBR2-8.2.1.4.2",
+        "maximumReviewIntervalYears": 4,
+        "origins": [
+          {
+            "id": "technical_entity",
+            "evidence": "manual",
+            "requiredFields": [
+              "entity",
+              "criteria",
+              "region",
+              "validity"
+            ]
+          },
+          {
+            "id": "report_author_study",
+            "evidence": "manual",
+            "requiredFields": [
+              "methodology",
+              "sampling",
+              "calculations"
+            ]
+          }
+        ],
+        "applicationField": {
+          "referenceId": "NBR2-B.5",
+          "axes": [
+            "characteristics",
+            "typology",
+            "region",
+            "validity"
+          ],
+          "useOutsideFieldProhibited": true,
+          "prohibitionReferenceId": "NBR2-B.1"
+        }
+      }
+    },
+    "precision": {
+      "referenceId": "NBR2-9.2.3-T5",
+      "confidenceLevel": 0.8,
+      "maximumRelativeIntervalWidthPercent": {
+        "III": 30,
+        "II": 40,
+        "I": 50
+      },
+      "unclassified": {
+        "referenceId": "NBR2-9.2.3-T5-note",
+        "aboveGrade": "I",
+        "professionalJustification": {
+          "basis": "market_diagnosis",
+          "blocksConclusion": true
+        }
+      }
+    },
+    "arbitration": {
+      "referenceId": "NBR2-8.2.1.5",
+      "maximumDeviationPercent": 15,
+      "statisticalIntervalDistinct": true
+    },
+    "extrapolation": {
+      "referenceId": "NBR2-9.2.1-T1",
+      "prohibitedRepresentations": [
+        "dichotomous",
+        "allocated_code",
+        "adjusted_code"
+      ],
+      "prohibitionReferenceId": "NBR2-A.5-A.7",
+      "characteristicFactors": {
+        "lower": 0.5,
+        "upper": 2
+      },
+      "grades": {
+        "III": {
+          "maximumVariables": 0,
+          "maximumIndividualValueVariationPercent": 0,
+          "maximumSimultaneousValueVariationPercent": 0
+        },
+        "II": {
+          "maximumVariables": 1,
+          "maximumIndividualValueVariationPercent": 15,
+          "maximumSimultaneousValueVariationPercent": null
+        },
+        "I": {
+          "maximumVariables": null,
+          "maximumIndividualValueVariationPercent": 20,
+          "maximumSimultaneousValueVariationPercent": 20
+        }
+      },
+      "prohibitedInterpolationRepresentations": [
+        "dichotomous",
+        "adjusted_code"
+      ]
+    },
+    "admissibleValue": {
+      "referenceId": "NBR2-A.10",
+      "operation": "intersection",
+      "arbitrationField": "plus_minus_percentage",
+      "marketValueInterval": "confidence_interval_80",
+      "priceInterval": "prediction_interval_80"
+    },
+    "reportAdditional": {
+      "full": {
+        "referenceId": "NBR2-10.1",
+        "items": [
+          {
+            "id": "a",
+            "key": "requester"
+          },
+          {
+            "id": "b",
+            "key": "purpose"
+          },
+          {
+            "id": "c",
+            "key": "objective"
+          },
+          {
+            "id": "d",
+            "key": "assumptions_limiting_conditions"
+          },
+          {
+            "id": "e",
+            "key": "property_identification_characterization"
+          },
+          {
+            "id": "f",
+            "key": "market_diagnosis"
+          },
+          {
+            "id": "g",
+            "key": "method_procedure"
+          },
+          {
+            "id": "h",
+            "key": "specification_and_requested_score"
+          },
+          {
+            "id": "i",
+            "key": "market_data_table"
+          },
+          {
+            "id": "j",
+            "key": "variables_qualitative_criteria_scales"
+          },
+          {
+            "id": "k",
+            "key": "treatment_calculation_memory_arbitration_justification_observed_estimated_chart"
+          },
+          {
+            "id": "l",
+            "key": "result_reference_date"
+          },
+          {
+            "id": "m",
+            "key": "professional_qualification_manual_signature"
+          }
+        ]
+      },
+      "simplified": {
+        "referenceId": "NBR2-10.2",
+        "requiredFullItemIds": [
+          "a",
+          "b",
+          "c",
+          "d",
+          "e",
+          "f",
+          "g",
+          "h",
+          "k"
+        ],
+        "presentation": "summarized"
+      }
+    }
+  },
+  "validation": {
+    "validationStatus": "pending_professional_review",
+    "reviewerName": null,
+    "reviewedAt": null,
+    "independentImplementation": null
+  },
+  "profileHash": "9b5744046b6b39af46805c43a4ee0f9b696eee9d3eca56f6b74f9c9ad5d9c151"
+}

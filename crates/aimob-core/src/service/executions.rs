@@ -1,0 +1,268 @@
+//! Execução, selagem e leitura dos cálculos (métodos e fatores).
+
+use super::*;
+use crate::model_search::SearchObserver;
+use crate::sealed_read::{RawExecution, seal};
+use std::ops::ControlFlow;
+
+/// Explicit factor starts over the canonical preparation; each one is still sealed as `factors`.
+enum FactorStart {
+    Homogenization,
+    SanitationPreview(crate::factor_sanitation_preview::Selection),
+    MeanInterval(crate::factor_mean_interval::Selection),
+}
+
+impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
+    /// Projects the sealed dossier state for an exact revision and subject property.
+    pub fn dossier_projection(&self, id: Uuid, revision: i32, subject_id: Uuid) -> Result<Value> {
+        let document = self.load_sealed_document(id, revision)?;
+        dossier::projection(&document, subject_id)
+    }
+
+    /// Compiles, executes directly against `aimob-engine`, and seals a local calculation run.
+    pub fn run_method(
+        &self,
+        appraisal_id: Uuid,
+        method: ExecutionMethod,
+        expected_revision: i32,
+    ) -> Result<Execution> {
+        self.run(appraisal_id, method, expected_revision, None, &|_| ControlFlow::Continue(()))
+    }
+
+    /// Runs the model search under an observer that sees each candidate and may stop the run.
+    /// A stopped search returns `CoreError::Cancelled` and writes nothing: no execution, no
+    /// seal, and the appraisal revision is untouched.
+    pub fn run_model_search(
+        &self,
+        appraisal_id: Uuid,
+        expected_revision: i32,
+        observer: SearchObserver<'_>,
+    ) -> Result<Execution> {
+        self.run(appraisal_id, ExecutionMethod::ModelSearch, expected_revision, None, observer)
+    }
+
+    /// Runs the limited additive homogenization (F2) over the canonical factor preparation.
+    /// It is an explicit start: the plain factors run keeps producing the preparation alone.
+    pub fn run_factor_homogenization(
+        &self,
+        appraisal_id: Uuid,
+        expected_revision: i32,
+    ) -> Result<Execution> {
+        self.run(
+            appraisal_id,
+            ExecutionMethod::Factors,
+            expected_revision,
+            Some(FactorStart::Homogenization),
+            &|_| ControlFlow::Continue(()),
+        )
+    }
+
+    /// Runs the read-only Chauvenet preview (F3) over the current homogenization, under the
+    /// contract and criterion the professional names. The sample is never changed.
+    pub fn run_factor_sanitation_preview(
+        &self,
+        appraisal_id: Uuid,
+        expected_revision: i32,
+        selection: crate::factor_sanitation_preview::Selection,
+    ) -> Result<Execution> {
+        self.run(
+            appraisal_id,
+            ExecutionMethod::Factors,
+            expected_revision,
+            Some(FactorStart::SanitationPreview(selection)),
+            &|_| ControlFlow::Continue(()),
+        )
+    }
+
+    /// Explicitly starts the IC80 candidate under the named contract and family. The interval
+    /// is mathematical evidence over the current homogenization; it is never adoptable.
+    pub fn run_factor_mean_interval(
+        &self,
+        appraisal_id: Uuid,
+        expected_revision: i32,
+        selection: crate::factor_mean_interval::Selection,
+    ) -> Result<Execution> {
+        self.run(
+            appraisal_id,
+            ExecutionMethod::Factors,
+            expected_revision,
+            Some(FactorStart::MeanInterval(selection)),
+            &|_| ControlFlow::Continue(()),
+        )
+    }
+
+    fn run(
+        &self,
+        appraisal_id: Uuid,
+        method: ExecutionMethod,
+        expected_revision: i32,
+        factor_start: Option<FactorStart>,
+        observer: SearchObserver<'_>,
+    ) -> Result<Execution> {
+        let appraisal = self.get_appraisal(appraisal_id)?;
+        if appraisal.revision != expected_revision {
+            return Err(CoreError::conflict("Confirme a revisão atual antes de executar."));
+        }
+        self.validate_evidence_references(appraisal_id, appraisal.revision, &appraisal.document)?;
+
+        let searched =
+            method == ExecutionMethod::Regression && self.searched_same_sample(&appraisal)?;
+        let command = if let Some(start) = factor_start {
+            if appraisal.document.factor_preparation.is_none() {
+                return Err(CoreError::invalid(
+                    "A homogeneização exige a preparação de fatores sobre a amostra auditada.",
+                ));
+            }
+            let sources = self.resolved_factor_sources(appraisal_id, &appraisal.document)?;
+            match start {
+                FactorStart::Homogenization => {
+                    crate::factor_homogenization::prepare(&appraisal.document, &sources)?
+                }
+                FactorStart::SanitationPreview(selection) => {
+                    crate::factor_sanitation_preview::prepare(
+                        &appraisal.document,
+                        &sources,
+                        &selection,
+                    )?
+                }
+                FactorStart::MeanInterval(selection) => crate::factor_mean_interval::prepare(
+                    &appraisal,
+                    &sources,
+                    &self.sealed_factor_facts(appraisal_id)?,
+                    &selection,
+                )?,
+            }
+        } else if method == ExecutionMethod::Factors
+            && appraisal.document.factor_preparation.is_some()
+        {
+            let sources = self.resolved_factor_sources(appraisal_id, &appraisal.document)?;
+            crate::factor_preparation::prepare(&appraisal.document, &sources)?
+        } else {
+            crate::methods::prepare_with_history(&appraisal.document, method, searched)?
+        };
+        let input_wire = command.clone().into_wire();
+        let document_wire = serde_json::to_value(&appraisal.document)?;
+        let mut snapshot = json!({
+            "appraisalId": appraisal_id,
+            "revision": appraisal.revision,
+            "document": document_wire,
+        });
+        if let Some(derived) = variables::derived_columns(&appraisal.document) {
+            snapshot["derivedColumns"] = derived;
+        }
+        let input_hash =
+            seal(&input_wire).map_err(|_| CoreError::invalid("Entrada não canonicalizável."))?;
+        let snapshot_hash =
+            seal(&snapshot).map_err(|_| CoreError::invalid("Snapshot não canonicalizável."))?;
+        let created_at = crate::calendar::now_rfc3339();
+
+        let (status, result, result_hash, error) = match command.execute_observed(observer) {
+            Ok(recognized) => {
+                let wire = recognized.into_wire();
+                let hash = seal(&wire)?;
+                (ExecutionStatus::Completed, Some(wire), Some(hash), None)
+            }
+            Err(aimob_engine::EngineError::Cancelled) => return Err(CoreError::Cancelled),
+            Err(err) => (ExecutionStatus::Failed, None, None, Some(err.to_string())),
+        };
+        let completed_at = Some(crate::calendar::now_rfc3339());
+        let record = NewExecutionRecord {
+            id: Uuid::new_v4(),
+            appraisal_id,
+            revision: appraisal.revision,
+            method,
+            input: input_wire,
+            snapshot,
+            input_hash,
+            snapshot_hash,
+            engine_version: ENGINE_VERSION.to_string(),
+            status,
+            result,
+            result_hash,
+            error,
+            created_at,
+            completed_at,
+        };
+        let execution = self.store.insert_execution(&record)?.verify()?;
+        Ok(variables::annotate(execution, &appraisal.document))
+    }
+
+    /// Whether a completed model search of this appraisal already explored the current sample,
+    /// read from the frozen calculation of each search so the sealed snapshot decides it.
+    fn searched_same_sample(&self, appraisal: &Appraisal) -> Result<bool> {
+        let mut searched = Vec::new();
+        for execution in self.sealed_executions(appraisal.id)? {
+            if execution.method == ExecutionMethod::ModelSearch
+                && execution.status == ExecutionStatus::Completed
+            {
+                let frozen = self.frozen_calculation(execution.id)?;
+                searched.push(frozen.snapshot["document"].clone());
+            }
+        }
+        Ok(crate::inference::searched_same_sample(&appraisal.document, &searched))
+    }
+
+    /// The executions of an appraisal through the sealed read, without the derived annotations:
+    /// any tampered result refuses the whole list.
+    pub(crate) fn sealed_executions(&self, appraisal_id: Uuid) -> Result<Vec<Execution>> {
+        self.store.list_executions(appraisal_id)?.into_iter().map(RawExecution::verify).collect()
+    }
+
+    /// Lists executions for an appraisal, rejecting tampered completed calculations on read.
+    pub fn list_executions(&self, appraisal_id: Uuid) -> Result<Vec<Execution>> {
+        let mut documents = BTreeMap::new();
+        self.sealed_executions(appraisal_id)?
+            .into_iter()
+            .map(|execution| {
+                if !variables::estimates_subjects(&execution) {
+                    return Ok(execution);
+                }
+                let document = match documents.entry(execution.revision) {
+                    Entry::Occupied(entry) => entry.into_mut(),
+                    Entry::Vacant(entry) => {
+                        entry.insert(self.load_sealed_document(appraisal_id, execution.revision)?)
+                    }
+                };
+                Ok(variables::annotate(execution, document))
+            })
+            .collect()
+    }
+
+    /// Loads a single execution record and verifies its sealed result hash if completed.
+    pub fn get_execution(&self, execution_id: Uuid) -> Result<Execution> {
+        let execution = self.store.get_execution(execution_id)?.verify()?;
+        if !variables::estimates_subjects(&execution) {
+            return Ok(execution);
+        }
+        let document = self.load_sealed_document(execution.appraisal_id, execution.revision)?;
+        Ok(variables::annotate(execution, &document))
+    }
+
+    /// Published frozen read: the sealed read of the execution with its input, snapshot and
+    /// result checked against their seals. The only way the service reaches a stored payload.
+    pub fn frozen_calculation(&self, execution_id: Uuid) -> Result<FrozenCalculation> {
+        self.store.get_execution_with_payload(execution_id)?.verify()
+    }
+
+    /// Read-only documentary plan of a sealed IC80 execution; never stored, never adoptable.
+    pub fn factor_documentary_framing(&self, execution_id: Uuid) -> Result<Value> {
+        crate::factor_documentary_framing::project(&self.frozen_calculation(execution_id)?)
+    }
+
+    /// Read-only candidate magnitudes of a sealed IC80 execution in its frozen reference.
+    pub fn factor_value_conversion(&self, execution_id: Uuid) -> Result<Value> {
+        crate::factor_value_conversion::project(&self.frozen_calculation(execution_id)?)
+    }
+
+    /// Computes the on-demand response curve of a sealed regression for one subject and variable.
+    /// The curve is a reading of the frozen input: it neither changes nor enters the result hash.
+    pub fn response_curve(
+        &self,
+        execution_id: Uuid,
+        subject_id: Uuid,
+        variable: &str,
+    ) -> Result<Value> {
+        let frozen = self.frozen_calculation(execution_id)?;
+        model_behavior::response_curve(&frozen, subject_id, variable)
+    }
+}

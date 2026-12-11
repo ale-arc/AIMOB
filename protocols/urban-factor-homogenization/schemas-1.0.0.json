@@ -1,0 +1,633 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:aimob:urban-factor-homogenization:schemas:1.0.0",
+  "$defs": {
+    "Contract": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": "1.0.0"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "version",
+        "sha256"
+      ],
+      "additionalProperties": false
+    },
+    "Profile": {
+      "type": "object",
+      "properties": {
+        "profileId": {
+          "const": "NBR14653-2"
+        },
+        "profileVersion": {
+          "const": "2011.v5"
+        },
+        "profileHash": {
+          "const": "9b5744046b6b39af46805c43a4ee0f9b696eee9d3eca56f6b74f9c9ad5d9c151"
+        },
+        "classification": {
+          "const": "official"
+        },
+        "label": {
+          "const": "ABNT NBR 14653-2:2011"
+        }
+      },
+      "required": [
+        "profileId",
+        "profileVersion",
+        "profileHash",
+        "classification",
+        "label"
+      ],
+      "additionalProperties": false
+    },
+    "Dispersion": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "computed",
+            "unavailable"
+          ]
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "elementIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "mean": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "sampleVariance": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "sampleStandardDeviation": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "coefficientOfVariationPercent": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "state",
+        "reasons",
+        "elementIds",
+        "count",
+        "mean",
+        "sampleVariance",
+        "sampleStandardDeviation",
+        "coefficientOfVariationPercent"
+      ],
+      "additionalProperties": false
+    },
+    "FactorContribution": {
+      "type": "object",
+      "properties": {
+        "characteristicKey": {
+          "type": "string"
+        },
+        "value": {
+          "type": "number"
+        },
+        "delta": {
+          "type": "string"
+        },
+        "sourceRef": {
+          "$ref": "urn:aimob:urban-factor-sources:schemas:1.0.0#/$defs/SourceRef"
+        },
+        "isolatedHomogenizedValue": {
+          "type": "number"
+        },
+        "priceContribution": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "characteristicKey",
+        "value",
+        "delta",
+        "sourceRef",
+        "isolatedHomogenizedValue",
+        "priceContribution"
+      ],
+      "additionalProperties": false
+    },
+    "RowEffect": {
+      "type": "object",
+      "properties": {
+        "elementId": {
+          "type": "string"
+        },
+        "observedValue": {
+          "type": "number"
+        },
+        "offer": {
+          "$ref": "urn:aimob:urban-factor-sources:schemas:1.0.0#/$defs/Offer"
+        },
+        "offerAdjustedValue": {
+          "type": "number"
+        },
+        "factors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FactorContribution"
+          }
+        },
+        "additiveMultiplier": {
+          "type": "string"
+        },
+        "combinedMultiplier": {
+          "type": "number"
+        },
+        "homogenizedValue": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "elementId",
+        "observedValue",
+        "offer",
+        "offerAdjustedValue",
+        "factors",
+        "additiveMultiplier",
+        "combinedMultiplier",
+        "homogenizedValue"
+      ],
+      "additionalProperties": false
+    },
+    "Homogenization": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "computed",
+            "unavailable"
+          ]
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "elements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RowEffect"
+          }
+        }
+      },
+      "required": [
+        "state",
+        "reasons",
+        "elements"
+      ],
+      "additionalProperties": false
+    },
+    "IsolatedEffect": {
+      "type": "object",
+      "properties": {
+        "characteristicKey": {
+          "type": "string"
+        },
+        "prices": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "elementId": {
+                "type": "string"
+              },
+              "value": {
+                "type": "number"
+              },
+              "applied": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "elementId",
+              "value",
+              "applied"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "dispersion": {
+          "$ref": "#/$defs/Dispersion"
+        }
+      },
+      "required": [
+        "characteristicKey",
+        "prices",
+        "dispersion"
+      ],
+      "additionalProperties": false
+    },
+    "Analysis": {
+      "type": "object",
+      "properties": {
+        "activeIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "priceBasis": {
+          "$ref": "urn:aimob:urban-factor-sources:schemas:1.0.0#/$defs/PriceBasis"
+        },
+        "original": {
+          "$ref": "#/$defs/Dispersion"
+        },
+        "offerAdjusted": {
+          "$ref": "#/$defs/Dispersion"
+        },
+        "isolated": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/IsolatedEffect"
+          }
+        },
+        "homogenized": {
+          "$ref": "#/$defs/Dispersion"
+        }
+      },
+      "required": [
+        "activeIds",
+        "priceBasis",
+        "original",
+        "offerAdjusted",
+        "isolated",
+        "homogenized"
+      ],
+      "additionalProperties": false
+    },
+    "ExclusionEffect": {
+      "type": "object",
+      "properties": {
+        "allRecordedIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "excludedIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "originalAllRecorded": {
+          "$ref": "#/$defs/Dispersion"
+        },
+        "originalActive": {
+          "$ref": "#/$defs/Dispersion"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "allRecordedIds",
+        "excludedIds",
+        "originalAllRecorded",
+        "originalActive",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "B22Alert": {
+      "type": "object",
+      "properties": {
+        "elementId": {
+          "type": "string"
+        },
+        "characteristicKey": {
+          "type": "string"
+        },
+        "value": {
+          "type": "number"
+        },
+        "sourceRef": {
+          "$ref": "urn:aimob:urban-factor-sources:schemas:1.0.0#/$defs/SourceRef"
+        },
+        "lower": {
+          "const": "0.5"
+        },
+        "upper": {
+          "const": "2"
+        },
+        "referenceId": {
+          "const": "NBR2-B.2.2"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "elementId",
+        "characteristicKey",
+        "value",
+        "sourceRef",
+        "lower",
+        "upper",
+        "referenceId",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "IntervalCheck": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "computed",
+            "unavailable"
+          ]
+        },
+        "lower": {
+          "type": "string"
+        },
+        "upper": {
+          "type": "string"
+        },
+        "satisfied": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "violatingIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "state",
+        "lower",
+        "upper",
+        "satisfied",
+        "violatingIds",
+        "reasons"
+      ],
+      "additionalProperties": false
+    },
+    "AdjustmentIntervals": {
+      "type": "object",
+      "properties": {
+        "referenceId": {
+          "const": "NBR2-9.2.2-T3"
+        },
+        "itemId": {
+          "const": "4"
+        },
+        "smallSampleOverride": {
+          "type": "boolean"
+        },
+        "III": {
+          "$ref": "#/$defs/IntervalCheck"
+        },
+        "II": {
+          "$ref": "#/$defs/IntervalCheck"
+        },
+        "I": {
+          "$ref": "#/$defs/IntervalCheck"
+        }
+      },
+      "required": [
+        "referenceId",
+        "itemId",
+        "smallSampleOverride",
+        "III",
+        "II",
+        "I"
+      ],
+      "additionalProperties": false
+    },
+    "NormativeComponents": {
+      "type": "object",
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/Profile"
+        },
+        "b22Alerts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/B22Alert"
+          }
+        },
+        "adjustmentIntervals": {
+          "$ref": "#/$defs/AdjustmentIntervals"
+        }
+      },
+      "required": [
+        "profile",
+        "b22Alerts",
+        "adjustmentIntervals"
+      ],
+      "additionalProperties": false
+    },
+    "Eligibility": {
+      "type": "object",
+      "properties": {
+        "homogenization": {
+          "const": false
+        },
+        "precision": {
+          "const": false
+        },
+        "adoption": {
+          "const": false
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "homogenization",
+        "precision",
+        "adoption",
+        "reasons"
+      ],
+      "additionalProperties": false
+    },
+    "Request": {
+      "type": "object",
+      "properties": {
+        "sources_contract": {
+          "type": "object",
+          "properties": {
+            "version": {
+              "const": "1.0.0"
+            },
+            "sha256": {
+              "const": "660bfee68ddad8bbd5ed7191cd0d5a419f4d36660e7dfa7db331e5960ff53bf2"
+            }
+          },
+          "required": [
+            "version",
+            "sha256"
+          ],
+          "additionalProperties": false
+        },
+        "homogenization_contract": {
+          "$ref": "#/$defs/Contract"
+        },
+        "preparation": {
+          "$ref": "urn:aimob:urban-factor-sources:schemas:1.0.0#/$defs/Preparation"
+        },
+        "attribute_units": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "text_keys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "sources_contract",
+        "homogenization_contract",
+        "preparation",
+        "attribute_units",
+        "text_keys"
+      ],
+      "additionalProperties": false
+    },
+    "Result": {
+      "type": "object",
+      "properties": {
+        "sources_contract": {
+          "type": "object",
+          "properties": {
+            "version": {
+              "const": "1.0.0"
+            },
+            "sha256": {
+              "const": "660bfee68ddad8bbd5ed7191cd0d5a419f4d36660e7dfa7db331e5960ff53bf2"
+            }
+          },
+          "required": [
+            "version",
+            "sha256"
+          ],
+          "additionalProperties": false
+        },
+        "homogenization_contract": {
+          "$ref": "#/$defs/Contract"
+        },
+        "engine_version": {
+          "const": "2.1.0"
+        },
+        "input_hash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "subject_property_id": {
+          "type": "string"
+        },
+        "classification": {
+          "const": "limited_homogenization"
+        },
+        "preparation": {
+          "$ref": "urn:aimob:urban-factor-sources:schemas:1.0.0#/$defs/Preparation"
+        },
+        "attribute_units": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "text_keys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "homogenization": {
+          "$ref": "#/$defs/Homogenization"
+        },
+        "analysis": {
+          "$ref": "#/$defs/Analysis"
+        },
+        "exclusionEffect": {
+          "$ref": "#/$defs/ExclusionEffect"
+        },
+        "normativeComponents": {
+          "$ref": "#/$defs/NormativeComponents"
+        },
+        "scientificQualification": {
+          "$ref": "urn:aimob:urban-factor-sources:schemas:1.0.0#/$defs/ScientificQualification"
+        },
+        "eligibility": {
+          "$ref": "#/$defs/Eligibility"
+        }
+      },
+      "required": [
+        "sources_contract",
+        "homogenization_contract",
+        "engine_version",
+        "input_hash",
+        "subject_property_id",
+        "classification",
+        "preparation",
+        "attribute_units",
+        "text_keys",
+        "homogenization",
+        "analysis",
+        "exclusionEffect",
+        "normativeComponents",
+        "scientificQualification",
+        "eligibility"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,152 @@
+{
+  "policyId": "statistical-policy",
+  "policyVersion": "1.2.0",
+  "classification": "reference",
+  "label": "Política estatística de referência — prática consagrada, não normativa",
+  "title": "Limiares de classificação, alerta e triagem da inferência estatística",
+  "sources": [
+    {
+      "id": "belsley-kuh-welsch-1980",
+      "kind": "literature",
+      "provenance": "BELSLEY, D. A.; KUH, E.; WELSCH, R. E. Regression Diagnostics: Identifying Influential Data and Sources of Collinearity. New York: Wiley, 1980."
+    },
+    {
+      "id": "cook-1977",
+      "kind": "literature",
+      "provenance": "COOK, R. D. Detection of Influential Observations in Linear Regression. Technometrics, v. 19, n. 1, p. 15-18, 1977."
+    },
+    {
+      "id": "bollen-jackman-1990",
+      "kind": "literature",
+      "provenance": "BOLLEN, K. A.; JACKMAN, R. W. Regression Diagnostics: An Expository Treatment of Outliers and Influential Cases. In: FOX, J.; LONG, J. S. (ed.). Modern Methods of Data Analysis. Newbury Park: Sage, 1990."
+    },
+    {
+      "id": "marquardt-1970",
+      "kind": "literature",
+      "provenance": "MARQUARDT, D. W. Generalized Inverses, Ridge Regression, Biased Linear Estimation, and Nonlinear Estimation. Technometrics, v. 12, n. 3, p. 591-612, 1970."
+    },
+    {
+      "id": "practice-vif-attention-band",
+      "kind": "consolidated_practice",
+      "provenance": "Faixa intermediária de atenção do fator de inflação da variância, de uso corrente em conjunto com o limite de revisão. É gradação de leitura para revisão profissional, não critério de exclusão, e não substitui o limite de revisão."
+    },
+    {
+      "id": "fisher-1925",
+      "kind": "literature",
+      "provenance": "FISHER, R. A. Statistical Methods for Research Workers. Edinburgh: Oliver & Boyd, 1925."
+    },
+    {
+      "id": "durbin-watson-1951",
+      "kind": "literature",
+      "provenance": "DURBIN, J.; WATSON, G. S. Testing for Serial Correlation in Least Squares Regression II. Biometrika, v. 38, n. 1-2, p. 159-178, 1951."
+    },
+    {
+      "id": "tukey-1977",
+      "kind": "literature",
+      "provenance": "TUKEY, J. W. Exploratory Data Analysis. Reading: Addison-Wesley, 1977."
+    },
+    {
+      "id": "chauvenet-1863",
+      "kind": "literature",
+      "provenance": "CHAUVENET, W. A Manual of Spherical and Practical Astronomy. v. 2. Philadelphia: Lippincott, 1863."
+    },
+    {
+      "id": "practice-correlation-screening",
+      "kind": "consolidated_practice",
+      "provenance": "Triagem de colinearidade entre pares de regressoras por coeficiente de correlação elevado: uso corrente na engenharia de avaliações, sem autoria única atribuível. O limiar é de alerta para revisão profissional, jamais de exclusão automática."
+    },
+    {
+      "id": "practice-durbin-watson-band",
+      "kind": "consolidated_practice",
+      "provenance": "Banda de triagem de uso corrente para a estatística de Durbin-Watson. A faixa não é prescrita por Durbin e Watson (1951), que definiram a estatística e suas tabelas de valores críticos; ela é convenção de leitura rápida e não substitui a interpretação profissional."
+    },
+    {
+      "id": "mackinnon-white-1985",
+      "kind": "literature",
+      "provenance": "MACKINNON, J. G.; WHITE, H. Some Heteroskedasticity-Consistent Covariance Matrix Estimators with Improved Finite Sample Properties. Journal of Econometrics, v. 29, n. 3, p. 305-325, 1985."
+    },
+    {
+      "id": "urban-serial-policy-657",
+      "kind": "consolidated_practice",
+      "provenance": "Decisão profissional de produto registrada em https://github.com/ale-arc/AIMOB/issues/657#issuecomment-6003315701; alpha serial de 5%, não limite normativo."
+    }
+  ],
+  "thresholds": {
+    "residualOutlier": {
+      "sourceId": "belsley-kuh-welsch-1980",
+      "statistic": "studentized_residual_internal",
+      "comparison": "absolute_at_least",
+      "value": 2
+    },
+    "influentialPoint": {
+      "sourceId": "bollen-jackman-1990",
+      "statisticSourceId": "cook-1977",
+      "statistic": "cooks_distance",
+      "comparison": "greater_than",
+      "formula": "numerator_over_observations",
+      "numerator": 4
+    },
+    "influenceReferenceLines": {
+      "sourceId": "belsley-kuh-welsch-1980",
+      "dffitsMultiplier": 2,
+      "dfbetasMultiplier": 2
+    },
+    "multicollinearity": {
+      "sourceId": "marquardt-1970",
+      "statistic": "variance_inflation_factor",
+      "comparison": "less_than",
+      "value": 10,
+      "attentionValue": 5,
+      "attentionSourceId": "practice-vif-attention-band"
+    },
+    "correlationAlert": {
+      "sourceId": "practice-correlation-screening",
+      "statistic": "pearson_correlation",
+      "comparison": "absolute_greater_than",
+      "value": 0.8
+    },
+    "diagnosticSignificanceLevel": {
+      "sourceId": "fisher-1925",
+      "value": 0.05,
+      "appliesTo": [
+        "normality",
+        "homoscedasticity"
+      ]
+    },
+    "autocorrelationScreening": {
+      "sourceId": "practice-durbin-watson-band",
+      "statisticSourceId": "durbin-watson-1951",
+      "statistic": "durbin_watson",
+      "noAlertMinimum": 1.5,
+      "noAlertMaximum": 2.5
+    },
+    "sanitationCriteria": {
+      "studentizedResidual": {
+        "sourceId": "belsley-kuh-welsch-1980",
+        "thresholdKey": "residualOutlier"
+      },
+      "chauvenet": {
+        "sourceId": "chauvenet-1863",
+        "maximumExpectedOccurrences": 0.5
+      },
+      "tukeyBoxplot": {
+        "sourceId": "tukey-1977",
+        "innerFenceMultiplier": 1.5,
+        "outerFenceMultiplier": 3
+      }
+    },
+    "robustInferenceReference": {
+      "sourceId": "mackinnon-white-1985",
+      "referenceCovarianceType": "HC3"
+    },
+    "serialSignificanceLevel": {
+      "sourceId": "urban-serial-policy-657",
+      "value": 0.05,
+      "appliesTo": [
+        "durbin_watson_inferential",
+        "breusch_godfrey_lm_1"
+      ]
+    }
+  },
+  "policyHash": "6c87ea11df1c81553374d0794a2b3e17c6cc063c01810c5a62ee9b1b1f665c29"
+}

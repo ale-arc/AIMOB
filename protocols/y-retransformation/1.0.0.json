@@ -1,0 +1,22 @@
+{
+  "version": "1.0.0",
+  "requiredNumericalContract": "linear-numerics/1.0.0",
+  "inverse_function": {
+    "point": "g^-1(mu_hat), where mu_hat estimates E[g(Y)|X]",
+    "estimand": "Inverse transformed conditional mean; not universally E[Y|X], median or mode.",
+    "confidenceInterval": "Monotone branch inverse of Student t interval for mu; targets g^-1(mu), not original-scale mean in general.",
+    "predictionInterval": "Monotone branch inverse of Student t interval for an individual g(Y); constant variance, normal errors and model specification assumptions apply."
+  },
+  "lognormal_mean": {
+    "scales": ["log", "log10"],
+    "point": "exp(a*mu_hat + a^2*s^2/2), a=1 for log, a=ln(10) for log10",
+    "variance": "s^2=SSE/(n-p) in transformed units",
+    "assumptions": "Conditional normal errors with zero mean and variance constant across X; explicit justifications required, diagnostics cannot prove these assumptions.",
+    "estimand": "Plug-in conditional arithmetic mean under declared lognormal model; not finite-sample unbiased.",
+    "confidenceInterval": "Unavailable: uncertainty in variance is not qualified by an interval for mu alone.",
+    "predictionInterval": "Uncorrected monotone inverse of transformed individual prediction interval; never multiply its endpoints by the mean correction factor."
+  },
+  "domain": "Every point and complete interval must lie inside one admissible inverse branch; modern negative sqrt predictions are refused.",
+  "unimplemented": ["smearing", "lognormal_mode", "unbiased_lognormal_mean", "heteroscedastic_mean_correction"],
+  "legacy": "Absent reference preserves historical inverse_function semantics, outputs and hashes."
+}

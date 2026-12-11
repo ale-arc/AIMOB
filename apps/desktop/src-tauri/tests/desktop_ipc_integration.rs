@@ -1,0 +1,1683 @@
+use aimob_core::models::{ExecutionMethod, ExecutionStatus};
+use aimob_core::{
+    BACKUP_FORMAT_VERSION, DecisionInput, FramingReviewInput, LocalProfileInput,
+    backup::BackupEntryKind,
+    domain::Document,
+    dossier::{Inspection, InspectionStatus},
+    framing::{AdditionalRequirement, DiagnosticReview, ItemJudgment, Statement},
+    report_pdf::{
+        ConverterDetector, ConverterInfo, ConverterKind, NO_CONVERTER_REASON, PdfConverter,
+    },
+    report_requirements::ReportModality::Full,
+    sample_import::{
+        Choice, Decision as ImportDecision, ImportInput, Mapping, Mode, StateEncoding,
+    },
+    sha256_hex,
+};
+use aimob_desktop::{
+    commands::{UploadEvidenceRequest, ops},
+    error::ErrorCode,
+    files::{
+        MAX_EVIDENCE_BYTES, default_report_filename, materialize_preview_file, read_bounded_file,
+        sanitize_file_stem, verified_extension, write_exported_docx,
+    },
+    state::DesktopState,
+};
+use aimob_engine::{linear::framing::FoundationGrade, report::validate_docx_invariants};
+use serde_json::json;
+use std::{fs, path::Path, sync::Arc};
+use tempfile::tempdir;
+use uuid::Uuid;
+
+mod journey {
+    pub mod factors;
+}
+mod wire;
+use wire::WireFixtures;
+
+/// Completa o que o laudo completo exige do caso: justificativa do método e categoria de Y.
+fn complete_report_fields(doc: &mut Document) {
+    doc.method_justification = "Mercado com dados homogêneos suficientes para inferência.".into();
+    doc.dependent_category = Some("unit".into());
+    doc.base_variable = Some("area".into());
+}
+
+/// Registra a coerência lida numa regressão e executa de novo sobre a revisão com o veredito: o
+/// laudo completo exige a manifestação de coerência da execução da decisão.
+async fn with_coherence_verdict(
+    state: &DesktopState,
+    appraisal: aimob_core::Appraisal,
+    first: aimob_core::Execution,
+) -> (aimob_core::Appraisal, aimob_core::Execution) {
+    let appraisal_id = appraisal.id.to_string();
+    let mut doc = appraisal.document.clone();
+    doc.model_coherence = vec![aimob_core::model_behavior::CoherenceVerdict {
+        variable: "area".into(),
+        verdict: aimob_core::model_behavior::CoherenceVerdictKind::Coherent,
+        justification: "Sinal e elasticidade da área coerentes com o mercado local.".into(),
+        execution_id: first.id,
+        result_hash: first.result_hash.clone().expect("selo do resultado"),
+    }];
+    let updated = ops::update_appraisal(
+        state,
+        &appraisal_id,
+        appraisal.revision,
+        doc,
+        "Coerência do modelo registrada.",
+    )
+    .await
+    .expect("veredito de coerência");
+    let execution = ops::run_method(state, &appraisal_id, "regression", updated.revision)
+        .await
+        .expect("regressão final");
+    assert_eq!(execution.result_hash, first.result_hash);
+    (updated, execution)
+}
+
+const PNG_BYTES: &[u8] = b"\x89PNG\r\n\x1a\nmock-photo-evidence";
+const PROFILE_HASH: &str = "9b5744046b6b39af46805c43a4ee0f9b696eee9d3eca56f6b74f9c9ad5d9c151";
+
+fn sample_document(subject_id: Uuid) -> Document {
+    let sample: Vec<_> = (0..12)
+        .map(|i| {
+            let area = 60.0 + (i as f64) * 5.0;
+            let noise = if i % 2 == 0 { 8.0 } else { -8.0 };
+            let unit_price = 5000.0 + 30.0 * area + noise;
+            json!({
+                "id": format!("E-{}", i + 1),
+                "values": { "area": area, "unit_price": unit_price },
+                "excluded": false,
+                "justification": "",
+                "source": format!("Imobiliária Modelo {}", i + 1),
+                "collectedAt": "2026-11-15",
+                "dataNature": "offer"
+            })
+        })
+        .collect();
+
+    serde_json::from_value(json!({
+        "title": "Apartamento SQN 210 Asa Norte",
+        "purpose": "Determinação de valor de mercado",
+        "objective": "Avaliação judicial de imóvel urbano",
+        "baseDate": "2026-11-21",
+        "dependent": {
+            "key": "unit_price",
+            "label": "Valor unitário",
+            "unit": "R$/m²",
+            "representation": "quantitative"
+        },
+        "variables": [
+            {
+                "key": "area",
+                "label": "Área privativa",
+                "unit": "m²",
+                "representation": "quantitative"
+            }
+        ],
+        "subjects": [
+            {
+                "id": subject_id,
+                "designation": "Apartamento 302",
+                "values": { "area": 87.5 },
+                "dossier": {
+                    "characterization": {
+                        "address": "SQN 210 Bloco A Ap 302, Brasília/DF",
+                        "registration": "Matrícula 12.345 — 2º Ofício",
+                        "documentaryDescription": "Apartamento residencial de 87,50 m² privativos.",
+                        "physicalDescription": "Três quartos, sala, cozinha, dois banheiros e vaga.",
+                        "occupation": "Ocupado pelo proprietário"
+                    },
+                    "assumptions": "Presume-se regularidade dominial da matrícula.",
+                    "limitations": "Vistoria visual sem ensaios destrutivos."
+                }
+            }
+        ],
+        "sample": sample,
+        "independentVariables": ["area"],
+        "transformations": { "area": "identity" },
+        "dependentTransformation": "identity",
+        "confidenceLevel": 0.8,
+        "factors": null,
+        "requester": {
+            "name": "Vara Cível de Exemplo",
+            "identification": "Processo 0000000-00.2026.0.00.0000",
+            "contact": "pericias@example.com"
+        },
+        "marketDiagnosis": {
+            "text": "Mercado residencial com liquidez regular e demanda estável na Asa Norte.",
+            "subjectIds": [subject_id]
+        }
+    }))
+    .expect("valid sample document")
+}
+
+#[test]
+fn open_in_dir_removes_files_no_record_references() {
+    let dir = tempdir().expect("tempdir");
+    let state = DesktopState::open_in_dir(dir.path()).expect("first open");
+    let orphan = state.blobs_dir().join("sha256").join(format!("{}.png", sha256_hex(b"orfao")));
+    fs::write(&orphan, b"orfao").expect("orphan left by an interrupted deletion");
+    drop(state);
+
+    DesktopState::open_in_dir(dir.path()).expect("reopen");
+
+    assert!(!orphan.exists(), "a abertura deveria remover o arquivo sem referência");
+}
+
+#[test]
+fn open_in_dir_initializes_wal_database_and_blob_store_on_clean_directory() {
+    let dir = tempdir().expect("tempdir");
+    let app_dir = dir.path().join("aimob-data");
+
+    let state = DesktopState::open_in_dir(&app_dir).expect("desktop state should initialize");
+    assert_eq!(state.data_dir(), app_dir.as_path());
+    assert!(state.db_path().is_file(), "aimob.db should exist");
+    assert!(state.blobs_dir().join("sha256").is_dir(), "blobs/sha256 should exist");
+
+    let header = fs::read(state.db_path()).expect("read sqlite header");
+    assert!(header.len() >= 20, "sqlite file should have full header");
+    assert_eq!(&header[..16], b"SQLite format 3\0");
+    assert_eq!(header[18], 2, "sqlite write format version should be WAL (2)");
+    assert_eq!(header[19], 2, "sqlite read format version should be WAL (2)");
+
+    let profile = state.service().get_local_profile().expect("default profile readable");
+    assert_eq!(profile.evaluator_name, "");
+
+    let err =
+        DesktopState::open_in_dir(Path::new("")).err().expect("empty data directory must fail");
+    assert_eq!(err.code, ErrorCode::Invalid);
+}
+
+#[test]
+fn files_module_sanitizes_materializes_and_exports_safely() {
+    assert_eq!(verified_extension("application/pdf").expect("pdf"), "pdf");
+    assert_eq!(verified_extension("image/png").expect("png"), "png");
+    assert_eq!(verified_extension("image/jpeg").expect("jpg"), "jpg");
+    assert_eq!(
+        verified_extension(
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        )
+        .expect("docx"),
+        "docx"
+    );
+    assert_eq!(
+        verified_extension("application/x-msdownload").expect_err("exe rejected").code,
+        ErrorCode::Invalid
+    );
+
+    assert_eq!(sanitize_file_stem("../../etc/passwd.pdf", "evidencia"), "passwd");
+    assert_eq!(sanitize_file_stem("CON.pdf", "evidencia"), "arquivo-CON");
+    assert_eq!(sanitize_file_stem("laudo:final*v1?.docx", "laudo"), "laudo_final_v1_");
+    assert_eq!(sanitize_file_stem("...", "evidencia"), "evidencia");
+
+    let id = Uuid::parse_str("12345678-1234-4123-8123-1234567890ab").expect("uuid");
+    assert_eq!(default_report_filename(id), "aimob-laudo-12345678.docx");
+
+    let dir = tempdir().expect("tempdir");
+    let preview_root = dir.path().join("preview");
+    let sha = "a".repeat(64);
+    let pdf_bytes = b"%PDF-1.7\nhello";
+
+    let first = materialize_preview_file(
+        &preview_root,
+        "evidence",
+        &sha,
+        "../../matricula:01.pdf",
+        "application/pdf",
+        pdf_bytes,
+    )
+    .expect("first materialize");
+    assert_eq!(first.file_name, "matricula_01.pdf");
+    assert_eq!(fs::read(&first.path).expect("read preview"), pdf_bytes);
+
+    let second = materialize_preview_file(
+        &preview_root,
+        "evidence",
+        &sha,
+        "../../matricula:01.pdf",
+        "application/pdf",
+        pdf_bytes,
+    )
+    .expect("idempotent materialize");
+    assert_eq!(second.path, first.path);
+
+    let exported_no_ext = dir.path().join("exports").join("laudo-final");
+    let final_path = write_exported_docx(&exported_no_ext, b"PK\x03\x04docx").expect("export");
+    assert_eq!(final_path.extension().and_then(|e| e.to_str()), Some("docx"));
+    assert_eq!(fs::read(&final_path).expect("read exported"), b"PK\x03\x04docx");
+
+    assert_eq!(
+        read_bounded_file(Path::new(""), MAX_EVIDENCE_BYTES).expect_err("empty").code,
+        ErrorCode::Invalid
+    );
+    assert_eq!(
+        read_bounded_file(&dir.path().join("missing.pdf"), MAX_EVIDENCE_BYTES)
+            .expect_err("missing")
+            .code,
+        ErrorCode::NotFound
+    );
+}
+
+#[tokio::test]
+async fn profile_appraisal_crud_history_and_sample_import_commands_work() {
+    let dir = tempdir().expect("tempdir");
+    let state = DesktopState::open_in_dir(dir.path()).expect("open state");
+
+    let initial_profile = ops::get_local_profile(&state).await.expect("get profile");
+    assert!(initial_profile.evaluator_name.is_empty());
+
+    let saved_profile = ops::save_local_profile(
+        &state,
+        LocalProfileInput {
+            evaluator_name: "Ana Mendes".into(),
+            professional_registration: "CREA-DF 12345/D".into(),
+            office_name: "Mendes Engenharia".into(),
+            city: "Brasília".into(),
+        },
+    )
+    .await
+    .expect("save profile");
+    assert_eq!(saved_profile.evaluator_name, "Ana Mendes");
+
+    let subject_id = Uuid::new_v4();
+    let created =
+        ops::create_appraisal(&state, sample_document(subject_id)).await.expect("create appraisal");
+    let appraisal_id = created.id.to_string();
+    assert_eq!(created.revision, 1);
+
+    let listed = ops::list_appraisals(&state).await.expect("list appraisals");
+    assert_eq!(listed.len(), 1);
+    assert_eq!(listed[0].id, created.id);
+
+    let fetched = ops::get_appraisal(&state, &appraisal_id).await.expect("get appraisal");
+    assert_eq!(fetched.document_hash, created.document_hash);
+
+    let invalid_id_err = ops::get_appraisal(&state, "nao-eh-uuid").await.expect_err("invalid uuid");
+    assert_eq!(invalid_id_err.code, ErrorCode::Invalid);
+
+    let mut updated_doc = fetched.document.clone();
+    updated_doc.title = "Apartamento SQN 210 Atualizado".into();
+    let updated = ops::update_appraisal(
+        &state,
+        &appraisal_id,
+        1,
+        updated_doc.clone(),
+        "Revisão de título da avaliação.",
+    )
+    .await
+    .expect("update appraisal");
+    assert_eq!(updated.revision, 2);
+
+    let stale_err = ops::update_appraisal(
+        &state,
+        &appraisal_id,
+        1,
+        updated_doc,
+        "Tentativa com revisão obsoleta.",
+    )
+    .await
+    .expect_err("stale revision must conflict");
+    assert_eq!(stale_err.code, ErrorCode::Conflict);
+
+    let history = ops::list_appraisal_history(&state, &appraisal_id).await.expect("history");
+    assert_eq!(history.len(), 2);
+
+    let import_input = ImportInput {
+        csv: "id;area;unit_price\nE-13;120;8500".into(),
+        mapping: Mapping {
+            id_column: "id".into(),
+            state_column: None,
+            justification_column: None,
+            state_encoding: StateEncoding::Canonical,
+            version: 1,
+            columns: Vec::new(),
+        },
+        mode: Mode::Merge,
+        source: None,
+    };
+    let import_reason = "Inclusão de elemento amostral adicional via CSV.";
+    let preview =
+        ops::preview_sample_import(&state, &appraisal_id, 2, &import_input, &[], import_reason)
+            .await
+            .expect("preview sample import");
+    assert!(preview.can_confirm);
+    assert_eq!(preview.after.active, 13);
+
+    let blank_hash_err = ops::confirm_sample_import(
+        &state,
+        &appraisal_id,
+        2,
+        &import_input,
+        "   ",
+        &[ImportDecision {
+            id: "E-13".into(),
+            choice: Some(Choice::Incoming),
+            duplicate: None,
+            justification: "Confirmação explícita da importação.".into(),
+        }],
+        import_reason,
+    )
+    .await
+    .expect_err("blank previewHash rejected");
+    assert_eq!(blank_hash_err.code, ErrorCode::Invalid);
+
+    let confirmed = ops::confirm_sample_import(
+        &state,
+        &appraisal_id,
+        2,
+        &import_input,
+        &preview.hash,
+        &[],
+        import_reason,
+    )
+    .await
+    .expect("confirm sample import");
+    assert_eq!(confirmed.revision, 3);
+    assert_eq!(confirmed.document.sample.len(), 13);
+
+    ops::delete_appraisal(&state, &appraisal_id).await.expect("delete appraisal");
+    assert!(ops::list_appraisals(&state).await.expect("empty list").is_empty());
+}
+
+#[tokio::test]
+async fn evidence_upload_open_and_run_method_enforce_validation_and_integrity() {
+    let dir = tempdir().expect("tempdir");
+    let state = DesktopState::open_in_dir(dir.path().join("app-data")).expect("open state");
+    let subject_id = Uuid::new_v4();
+    let created =
+        ops::create_appraisal(&state, sample_document(subject_id)).await.expect("create appraisal");
+    let appraisal_id = created.id.to_string();
+
+    let neither_err = ops::upload_evidence(
+        &state,
+        UploadEvidenceRequest {
+            appraisal_id: appraisal_id.clone(),
+            expected_revision: 1,
+            subject_ids: vec![subject_id.to_string()],
+            origin: "Vistoria".into(),
+            original_name: "foto.png".into(),
+            media_type: "image/png".into(),
+            bytes: None,
+            file_path: None,
+        },
+    )
+    .await
+    .expect_err("neither bytes nor filePath rejected");
+    assert_eq!(neither_err.code, ErrorCode::Invalid);
+
+    let both_err = ops::upload_evidence(
+        &state,
+        UploadEvidenceRequest {
+            appraisal_id: appraisal_id.clone(),
+            expected_revision: 1,
+            subject_ids: vec![subject_id.to_string()],
+            origin: "Vistoria".into(),
+            original_name: "foto.png".into(),
+            media_type: "image/png".into(),
+            bytes: Some(b"\x89PNG\r\n\x1a\ninline".to_vec()),
+            file_path: Some("some/file.png".into()),
+        },
+    )
+    .await
+    .expect_err("both bytes and filePath rejected");
+    assert_eq!(both_err.code, ErrorCode::Invalid);
+
+    let missing_file_err = ops::upload_evidence(
+        &state,
+        UploadEvidenceRequest {
+            appraisal_id: appraisal_id.clone(),
+            expected_revision: 1,
+            subject_ids: vec![subject_id.to_string()],
+            origin: "Vistoria".into(),
+            original_name: "foto.png".into(),
+            media_type: "image/png".into(),
+            bytes: None,
+            file_path: Some(dir.path().join("nao-existe.png").to_string_lossy().into_owned()),
+        },
+    )
+    .await
+    .expect_err("missing file rejected");
+    assert_eq!(missing_file_err.code, ErrorCode::NotFound);
+
+    let unsafe_name_err = ops::upload_evidence(
+        &state,
+        UploadEvidenceRequest {
+            appraisal_id: appraisal_id.clone(),
+            expected_revision: 1,
+            subject_ids: vec![subject_id.to_string()],
+            origin: "Foto inline".into(),
+            original_name: "../../fachada.png".into(),
+            media_type: "image/png".into(),
+            bytes: Some(b"\x89PNG\r\n\x1a\nfachada-bytes".to_vec()),
+            file_path: None,
+        },
+    )
+    .await
+    .expect_err("path separators in originalName rejected");
+    assert_eq!(unsafe_name_err.code, ErrorCode::Invalid);
+
+    let png_bytes = b"\x89PNG\r\n\x1a\nfachada-bytes".to_vec();
+    let inline_ref = ops::upload_evidence(
+        &state,
+        UploadEvidenceRequest {
+            appraisal_id: appraisal_id.clone(),
+            expected_revision: 1,
+            subject_ids: vec![subject_id.to_string()],
+            origin: "Foto inline".into(),
+            original_name: "fachada.png".into(),
+            media_type: "image/png".into(),
+            bytes: Some(png_bytes.clone()),
+            file_path: None,
+        },
+    )
+    .await
+    .expect("inline upload succeeds");
+
+    let pdf_path = dir.path().join("matricula-original.pdf");
+    let pdf_bytes = b"%PDF-1.7\nconteudo-matricula".to_vec();
+    fs::write(&pdf_path, &pdf_bytes).expect("write temp pdf");
+    let file_ref = ops::upload_evidence(
+        &state,
+        UploadEvidenceRequest {
+            appraisal_id: appraisal_id.clone(),
+            expected_revision: 1,
+            subject_ids: vec![subject_id.to_string()],
+            origin: "Cartório local".into(),
+            original_name: "CON.pdf".into(),
+            media_type: "application/pdf".into(),
+            bytes: None,
+            file_path: Some(pdf_path.to_string_lossy().into_owned()),
+        },
+    )
+    .await
+    .expect("filePath upload succeeds");
+
+    let mut doc = created.document.clone();
+    doc.evidence.push(inline_ref.clone());
+    doc.evidence.push(file_ref.clone());
+    let updated = ops::update_appraisal(
+        &state,
+        &appraisal_id,
+        1,
+        doc,
+        "Vinculação de evidências fotográfica e documental.",
+    )
+    .await
+    .expect("update appraisal with evidences");
+    assert_eq!(updated.revision, 2);
+
+    let opened_first = ops::prepare_open_evidence(
+        &state,
+        &appraisal_id,
+        2,
+        &subject_id.to_string(),
+        &file_ref.id.to_string(),
+    )
+    .await
+    .expect("prepare open evidence");
+    assert_eq!(opened_first.file_name, "arquivo-CON.pdf");
+    assert_eq!(fs::read(&opened_first.path).expect("read preview pdf"), pdf_bytes);
+
+    let opened_second = ops::prepare_open_evidence(
+        &state,
+        &appraisal_id,
+        2,
+        &subject_id.to_string(),
+        &file_ref.id.to_string(),
+    )
+    .await
+    .expect("idempotent prepare open evidence");
+    assert_eq!(opened_second.path, opened_first.path);
+
+    let invalid_method = ops::run_method(&state, &appraisal_id, "xgboost", 2)
+        .await
+        .expect_err("invalid method rejected");
+    assert_eq!(invalid_method.code, ErrorCode::Invalid);
+    assert_eq!(invalid_method.message, "Método não reconhecido: xgboost");
+
+    let execution =
+        ops::run_method(&state, &appraisal_id, "regression", 2).await.expect("run regression");
+    assert_eq!(execution.status, ExecutionStatus::Completed);
+    assert_eq!(execution.method, ExecutionMethod::Regression);
+    let executions = ops::list_executions(&state, &appraisal_id).await.expect("list executions");
+    assert_eq!(executions.len(), 1);
+    assert_eq!(executions[0].id, execution.id);
+
+    let curve =
+        ops::response_curve(&state, &execution.id.to_string(), &subject_id.to_string(), "area")
+            .await
+            .expect("response curve");
+    assert_eq!(curve["variable"], "area");
+    assert!(curve["points"].as_array().is_some_and(|points| points.len() >= 15));
+    let bad_subject = ops::response_curve(&state, &execution.id.to_string(), "x", "area")
+        .await
+        .expect_err("invalid subject id rejected");
+    assert_eq!(bad_subject.code, ErrorCode::Invalid);
+
+    // Tamper stored evidence blob on disk -> integrity failure on open.
+    let blob_path = state.blobs_dir().join(&file_ref.artifact.path);
+    fs::write(&blob_path, b"%PDF-1.7\nadulterado").expect("tamper blob");
+    let tampered_err = ops::prepare_open_evidence(
+        &state,
+        &appraisal_id,
+        2,
+        &subject_id.to_string(),
+        &file_ref.id.to_string(),
+    )
+    .await
+    .expect_err("tampered blob must fail integrity");
+    assert_eq!(tampered_err.code, ErrorCode::Integrity);
+}
+
+fn valid_diagnostics(evidence_id: Uuid) -> Vec<DiagnosticReview> {
+    [
+        ("normality", "graphical", "NBR2-A.2"),
+        ("homoscedasticity", "graphical", "NBR2-A.2"),
+        ("influence", "graphical", "NBR2-A.2"),
+        ("autocorrelation", "graphical", "NBR2-A.2.1.4"),
+        ("multicollinearity", "graphical", "NBR2-A.2"),
+        ("outliers", "graphical", "NBR2-A.2"),
+        ("robust_comparison", "manual", "NBR2-A.2"),
+    ]
+    .into_iter()
+    .map(|(key, procedure, reference)| DiagnosticReview {
+        evidence_ref: None,
+        key: key.into(),
+        procedure: procedure.into(),
+        conclusion: "accepted_with_limitations".into(),
+        statement: Statement {
+            justification: format!(
+                "Conferência técnica do diagnóstico {key} com exame completo da memória."
+            ),
+            references: vec![reference.into()],
+            evidence_ids: vec![evidence_id],
+        },
+    })
+    .collect()
+}
+
+#[tokio::test]
+async fn framing_decision_and_docx_report_export_and_open_end_to_end() {
+    let dir = tempdir().expect("tempdir");
+    let state = DesktopState::open_in_dir(dir.path().join("app-data")).expect("open state");
+
+    ops::save_local_profile(
+        &state,
+        LocalProfileInput {
+            evaluator_name: "Ana Mendes".into(),
+            professional_registration: "CREA-DF 12345/D".into(),
+            office_name: "Mendes Engenharia".into(),
+            city: "Brasília".into(),
+        },
+    )
+    .await
+    .expect("save profile");
+
+    let subject_id = Uuid::new_v4();
+    let created =
+        ops::create_appraisal(&state, sample_document(subject_id)).await.expect("create appraisal");
+    let appraisal_id = created.id.to_string();
+
+    let evidence = ops::upload_evidence(
+        &state,
+        UploadEvidenceRequest {
+            appraisal_id: appraisal_id.clone(),
+            expected_revision: 1,
+            subject_ids: vec![subject_id.to_string()],
+            origin: "Fotografia de fachada e vistoria local".into(),
+            original_name: "fachada.png".into(),
+            media_type: "image/png".into(),
+            bytes: Some(PNG_BYTES.to_vec()),
+            file_path: None,
+        },
+    )
+    .await
+    .expect("upload photo evidence");
+    let evidence_id = evidence.id;
+
+    let mut doc = created.document;
+    doc.evidence.push(evidence);
+    for element in &mut doc.sample {
+        element.address = Some(format!("Quadra SQN 210, elemento {}", element.id));
+        element.observed_locally = true;
+        element.photo_evidence_ids = vec![evidence_id];
+    }
+    if let Some(dossier) = doc.subjects[0].dossier.as_mut() {
+        dossier.inspection = Some(Inspection {
+            status: InspectionStatus::Performed,
+            performed_at: Some("2026-11-18".into()),
+            responsible: "Ana Mendes".into(),
+            reason: String::new(),
+            limitations: "Sem acesso à cobertura técnica.".into(),
+            evidence_ids: vec![evidence_id],
+            scope: None,
+            inspector: None,
+        });
+        let keys: Vec<_> = doc.variables.iter().map(|v| v.key.clone()).collect();
+        for key in keys {
+            dossier
+                .characterization
+                .value_origins
+                .insert(key, aimob_core::characterization::ValueOrigin::Inspection);
+        }
+    }
+    complete_report_fields(&mut doc);
+    let updated = ops::update_appraisal(
+        &state,
+        &appraisal_id,
+        1,
+        doc,
+        "Inclusão de evidência fotográfica e vistoria.",
+    )
+    .await
+    .expect("update appraisal");
+
+    let first = ops::run_method(&state, &appraisal_id, "regression", updated.revision)
+        .await
+        .expect("run regression");
+    let (_, execution) = with_coherence_verdict(&state, updated, first).await;
+    let result = execution.result.as_ref().expect("regression result");
+    let point_estimate =
+        result["projections"][0]["point_estimate"].as_f64().expect("point estimate");
+
+    let additional_requirements = [
+        "full_report_modality",
+        "model_market_coherence_and_elasticities",
+        "complete_market_addresses_and_sources",
+        "adopted_central_tendency",
+    ]
+    .into_iter()
+    .map(|key| AdditionalRequirement {
+        key: key.into(),
+        statement: Statement {
+            justification: format!(
+                "Requisito adicional {key} verificado e comprovado nos autos do caso."
+            ),
+            references: vec!["NBR2-9.2.1.1".into()],
+            evidence_ids: vec![evidence_id],
+        },
+    })
+    .collect();
+
+    let review =
+        ops::record_framing_review(
+            &state,
+            &appraisal_id,
+            FramingReviewInput {
+                requirements_ref: None,
+                execution_id: execution.id,
+                subject_id,
+                result_hash: execution.result_hash.clone().expect("result hash"),
+                snapshot_hash: execution.snapshot_hash.clone(),
+                profile_hash: PROFILE_HASH.into(),
+                professional_name: String::new(),
+                professional_registration: String::new(),
+                final_grade: Some(FoundationGrade::Three),
+                justification:
+                    "Enquadramento em Grau III sustentado pelos seis itens e requisitos 9.2.1.1."
+                        .into(),
+                item_judgments: vec![
+                    ItemJudgment {
+                        item_id: "1".into(),
+                        grade: Some(FoundationGrade::Three),
+                        statement: Statement {
+                            justification:
+                                "Caracterização completa do avaliando com todas as variáveis."
+                                    .into(),
+                            references: vec!["NBR2-9.2.1-T1:item1".into()],
+                            evidence_ids: vec![evidence_id],
+                        },
+                    },
+                    ItemJudgment {
+                        item_id: "3".into(),
+                        grade: Some(FoundationGrade::Three),
+                        statement: Statement {
+                            justification:
+                                "Identificação local e fotográfica completa de todos os dados."
+                                    .into(),
+                            references: vec!["NBR2-9.2.1-T1:item3".into()],
+                            evidence_ids: vec![evidence_id],
+                        },
+                    },
+                ],
+                diagnostic_reviews: valid_diagnostics(evidence_id),
+                additional_requirements,
+                precision_justification: None,
+                transformed_estimand: None,
+                source_review_id: None,
+            },
+        )
+        .await
+        .expect("record framing review");
+
+    let reviews = ops::list_framing_reviews(&state, &appraisal_id).await.expect("list reviews");
+    assert_eq!(reviews.len(), 1);
+    assert_eq!(reviews[0].id, review.id);
+
+    let basis = ops::adoption_basis(
+        &state,
+        &appraisal_id,
+        &execution.id.to_string(),
+        &subject_id.to_string(),
+    )
+    .await
+    .expect("adoption basis");
+    assert_eq!(basis.point_estimate, format!("{point_estimate:.8}"));
+    assert!(
+        ops::adoption_basis(&state, &appraisal_id, "x", &subject_id.to_string()).await.is_err()
+    );
+    assert!(ops::list_decisions(&state, &appraisal_id).await.expect("list").is_empty());
+
+    let decision = ops::record_decision(
+        &state,
+        &appraisal_id,
+        DecisionInput {
+            execution_id: execution.id,
+            subject_id,
+            value: basis.point_estimate.clone(),
+            justification: "Adoção integral da estimativa de tendência central conforme Grau III."
+                .into(),
+            professional_name: String::new(),
+            professional_registration: String::new(),
+            framing_review_id: Some(review.id),
+            arbitration_insufficiency: None,
+        },
+    )
+    .await
+    .expect("record decision");
+
+    let decisions = ops::list_decisions(&state, &appraisal_id).await.expect("list decisions");
+    assert_eq!(decisions.len(), 1);
+    assert_eq!(decisions[0].id, decision.id);
+
+    let report = ops::generate_report_docx(&state, &appraisal_id, &decision.id.to_string(), Full)
+        .await
+        .expect("generate docx report");
+    assert_eq!(report.status, "ready");
+    let artifact = report.artifact.as_ref().expect("report artifact");
+
+    let reports = ops::list_reports(&state, &appraisal_id).await.expect("list reports");
+    assert_eq!(reports.len(), 1);
+    assert_eq!(reports[0].id, report.id);
+
+    let report_id = report.id.to_string();
+    let export_target = dir.path().join("exports").join("laudo-oficial");
+    let export_res = ops::export_report_docx_to_path(&state, &report_id, &export_target)
+        .await
+        .expect("export docx report");
+    assert!(export_res.exported);
+    let exported_path = export_res.path.expect("exported path");
+    assert!(exported_path.ends_with(".docx"));
+    let exported_bytes = fs::read(&exported_path).expect("read exported docx");
+    assert_eq!(exported_bytes.len(), export_res.size_bytes);
+    assert_eq!(export_res.sha256, artifact.sha256);
+    validate_docx_invariants(&exported_bytes).expect("exported docx invariants");
+
+    assert_eq!(
+        ops::export_report_docx_to_path(&state, &report_id, Path::new("   "))
+            .await
+            .expect_err("blank export path")
+            .code,
+        ErrorCode::Invalid
+    );
+    assert_eq!(
+        ops::export_report_docx_to_path(&state, &report_id, dir.path())
+            .await
+            .expect_err("directory export path")
+            .code,
+        ErrorCode::Invalid
+    );
+
+    let opened_first =
+        ops::prepare_open_report_docx(&state, &report_id).await.expect("prepare open docx");
+    assert_eq!(opened_first.file_name, default_report_filename(report.id));
+    assert_eq!(opened_first.sha256, artifact.sha256);
+    let opened_bytes = fs::read(&opened_first.path).expect("read preview docx");
+    validate_docx_invariants(&opened_bytes).expect("preview docx invariants");
+
+    let opened_second = ops::prepare_open_report_docx(&state, &report_id)
+        .await
+        .expect("idempotent prepare open docx");
+    assert_eq!(opened_second.path, opened_first.path);
+
+    let docx_blob_path = state.blobs_dir().join(&artifact.path);
+    fs::write(&docx_blob_path, b"not-a-valid-docx").expect("tamper docx blob");
+    let tampered_docx_err = ops::prepare_open_report_docx(&state, &report_id)
+        .await
+        .expect_err("tampered docx blob fails integrity");
+    assert_eq!(tampered_docx_err.code, ErrorCode::Integrity);
+}
+
+#[tokio::test]
+async fn full_offline_journey_through_backup_and_clean_directory_restore() {
+    let source_dir = tempdir().expect("source tempdir");
+    let state = DesktopState::open_in_dir(source_dir.path().join("app-data"))
+        .expect("open state")
+        .with_converter_detector(Arc::new(FakeDetector(true)));
+    let clean_dir = tempdir().expect("clean restore tempdir");
+    let mut wire = WireFixtures::new(&[source_dir.path(), clean_dir.path()]);
+
+    // 1. Local evaluator profile
+    let profile_input = LocalProfileInput {
+        evaluator_name: "Ana Mendes".into(),
+        professional_registration: "CREA-DF 12345/D".into(),
+        office_name: "Mendes Engenharia".into(),
+        city: "Brasília".into(),
+    };
+    wire.command("save_local_profile", json!({ "input": profile_input }), "localProfile");
+    let profile = ops::save_local_profile(&state, profile_input).await.expect("save profile");
+    assert_eq!(profile.evaluator_name, "Ana Mendes");
+    wire.record_probed("localProfile", &profile);
+    wire.command("get_local_profile", json!({}), "localProfile");
+    let app_info = ops::app_info();
+    assert_eq!(app_info.app_version, env!("CARGO_PKG_VERSION"));
+    wire.command("get_app_info", json!({}), "appInfo");
+    wire.record_probed("appInfo", &app_info);
+    let preferences = aimob_desktop::updates::UpdatePreferences { check_on_startup: false };
+    wire.command(
+        "save_update_preferences",
+        json!({ "preferences": preferences }),
+        "updatePreferences",
+    );
+    let preferences =
+        ops::save_update_preferences(&state, preferences).expect("save update preferences");
+    wire.command("get_update_preferences", json!({}), "updatePreferences");
+    assert_eq!(ops::get_update_preferences(&state), preferences);
+    wire.record_probed("updatePreferences", &preferences);
+    // The check against a served manifest lives in `updates_integration.rs`; here only its shape.
+    wire.command("check_for_update", json!({}), "updateCheck");
+    wire.record_probed(
+        "updateCheck",
+        &aimob_desktop::updates::UpdateCheck {
+            available: Some(aimob_desktop::updates::AvailableUpdate {
+                version: "99.0.0".into(),
+                notes: Some("Correções do laudo.".into()),
+                published_at: Some("2026-12-01T12:00:00Z".into()),
+            }),
+            ..aimob_desktop::updates::UpdateCheck::without_update(
+                aimob_desktop::updates::UpdateStatus::Available,
+            )
+        },
+    );
+    for status in [
+        aimob_desktop::updates::UpdateStatus::Disabled,
+        aimob_desktop::updates::UpdateStatus::UpToDate,
+        aimob_desktop::updates::UpdateStatus::Unavailable,
+    ] {
+        wire.add_variants(
+            "updateCheck",
+            &aimob_desktop::updates::UpdateCheck::without_update(status),
+        );
+    }
+    wire.command("install_update", json!({ "version": "99.0.0" }), "installUpdateResult");
+    wire.record_probed(
+        "installUpdateResult",
+        &aimob_desktop::updates::InstallUpdateResult {
+            version: "99.0.0".into(),
+            backup_path: state
+                .backups_dir()
+                .join("aimob-pre-update-99.0.0-20261201-120000.zip")
+                .to_string_lossy()
+                .into_owned(),
+        },
+    );
+
+    // 2. Create appraisal
+    let subject_id = Uuid::new_v4();
+    let document = sample_document(subject_id);
+    wire.command("create_appraisal", json!({ "document": document }), "appraisal");
+    let created = ops::create_appraisal(&state, document).await.expect("create appraisal");
+    let appraisal_id = created.id.to_string();
+    wire.record_probed("appraisal", &created);
+    wire.command("get_appraisal", json!({ "appraisalId": appraisal_id }), "appraisal");
+    // Listed before the inspection exists: the inspection's correlated fields are pinned only in
+    // the history, which carries the hand-built `not_performed` sample.
+    let listed = ops::list_appraisals(&state).await.expect("list appraisals");
+    wire.command("list_appraisals", json!({}), "appraisals");
+    wire.record_probed("appraisals", &listed);
+    wire.command(
+        "find_import_mapping",
+        json!({ "headers": ["id", "area", "unit_price", "source"] }),
+        "importMapping",
+    );
+    let no_mapping = ops::find_import_mapping(
+        &state,
+        vec!["id".into(), "area".into(), "unit_price".into(), "source".into()],
+    )
+    .await
+    .expect("find import mapping");
+    wire.record("importMapping", &no_mapping);
+    // An `.xls` is a binary container that only the reader's own tests assemble: the arguments
+    // carry its signature bytes (the replay checks they deserialize), the response is built here.
+    wire.command("read_workbook", json!({ "bytes": [0xd0, 0xcf, 0x11, 0xe0] }), "workbook");
+    wire.record_probed(
+        "workbook",
+        &aimob_core::workbook::Workbook {
+            sheets: vec![aimob_core::workbook::Sheet {
+                name: "Amostra".into(),
+                rows: vec![vec!["id".into(), "area".into()], vec!["E-1".into(), "60".into()]],
+            }],
+        },
+    );
+
+    // 3. Import sample CSV
+    let import_input = ImportInput {
+        csv: "id;area;unit_price;source\nE-13;120;8600;Imobiliária Modelo 13".into(),
+        mapping: Mapping {
+            id_column: "id".into(),
+            state_column: None,
+            justification_column: None,
+            state_encoding: StateEncoding::Canonical,
+            version: 1,
+            columns: Vec::new(),
+        },
+        mode: Mode::Merge,
+        source: None,
+    };
+    let import_reason = "Inclusão de elemento amostral adicional para jornada ponta a ponta.";
+    let preview =
+        ops::preview_sample_import(&state, &appraisal_id, 1, &import_input, &[], import_reason)
+            .await
+            .expect("preview sample import");
+    assert!(preview.can_confirm);
+    wire.command(
+        "preview_sample_import",
+        json!({
+            "appraisalId": appraisal_id, "expectedRevision": 1, "input": import_input,
+            "decisions": [], "justification": import_reason
+        }),
+        "sampleImportPreview",
+    );
+    wire.record("sampleImportPreview", &preview);
+    wire.command(
+        "confirm_sample_import",
+        json!({
+            "appraisalId": appraisal_id, "expectedRevision": 1, "input": import_input,
+            "previewHash": preview.hash, "decisions": [], "justification": import_reason
+        }),
+        "appraisal",
+    );
+    let after_import = ops::confirm_sample_import(
+        &state,
+        &appraisal_id,
+        1,
+        &import_input,
+        &preview.hash,
+        &[],
+        import_reason,
+    )
+    .await
+    .expect("confirm sample import");
+    assert_eq!(after_import.revision, 2);
+    assert_eq!(after_import.document.sample.len(), 13);
+
+    // 4. Attach local evidence file from disk and bind inspection in revision 3
+    let local_photo_path = source_dir.path().join("fachada-local.png");
+    fs::write(&local_photo_path, PNG_BYTES).expect("write local evidence file");
+    let upload = UploadEvidenceRequest {
+        appraisal_id: appraisal_id.clone(),
+        expected_revision: 2,
+        subject_ids: vec![subject_id.to_string()],
+        origin: "Vistoria presencial com registro fotográfico".into(),
+        original_name: "fachada-local.png".into(),
+        media_type: "image/png".into(),
+        bytes: None,
+        file_path: Some(local_photo_path.to_string_lossy().into_owned()),
+    };
+    wire.command("upload_evidence", json!({ "input": upload }), "evidence");
+    let evidence = ops::upload_evidence(&state, upload).await.expect("upload disk evidence");
+    let evidence_id = evidence.id;
+    wire.record_probed("evidence", &evidence);
+
+    let mut doc = after_import.document;
+    doc.evidence.push(evidence);
+    for element in &mut doc.sample {
+        element.address = Some(format!("Quadra SQN 210, elemento {}", element.id));
+        element.observed_locally = true;
+        element.photo_evidence_ids = vec![evidence_id];
+    }
+    if let Some(dossier) = doc.subjects[0].dossier.as_mut() {
+        dossier.inspection = Some(Inspection {
+            status: InspectionStatus::Performed,
+            performed_at: Some("2026-11-20".into()),
+            responsible: "Ana Mendes".into(),
+            reason: String::new(),
+            limitations: "Sem acesso à cobertura.".into(),
+            evidence_ids: vec![evidence_id],
+            scope: None,
+            inspector: None,
+        });
+        let keys: Vec<_> = doc.variables.iter().map(|v| v.key.clone()).collect();
+        for key in keys {
+            dossier
+                .characterization
+                .value_origins
+                .insert(key, aimob_core::characterization::ValueOrigin::Inspection);
+        }
+    }
+    complete_report_fields(&mut doc);
+    wire.command(
+        "update_appraisal",
+        json!({
+            "appraisalId": appraisal_id, "expectedRevision": 2, "document": doc,
+            "justification": "Registro de vistoria e fotografia da fachada."
+        }),
+        "appraisal",
+    );
+    let ready_case = ops::update_appraisal(
+        &state,
+        &appraisal_id,
+        2,
+        doc,
+        "Registro de vistoria e fotografia da fachada.",
+    )
+    .await
+    .expect("update appraisal with evidence");
+    assert_eq!(ready_case.revision, 3);
+
+    // 5. Run model-search, as the client does: through its own command, with a progress channel
+    // (`__CHANNEL__:<id>` is how the webview serializes a `Channel` argument).
+    wire.command(
+        "run_model_search",
+        json!({ "appraisalId": appraisal_id, "expectedRevision": 3, "onProgress": "__CHANNEL__:1" }),
+        "execution",
+    );
+    let progress = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let sink = Arc::clone(&progress);
+    let search_exec = ops::run_model_search(&state, &appraisal_id, 3, move |seen| {
+        sink.lock().expect("progress").push(seen);
+    })
+    .await
+    .expect("run model-search");
+    assert_eq!(search_exec.status, ExecutionStatus::Completed);
+    let last_progress = *progress.lock().expect("progress").last().expect("search progress");
+    wire.record("searchProgress", &last_progress);
+    wire.add_variants("execution", &search_exec);
+    wire.command("cancel_execution", json!({ "appraisalId": appraisal_id }), "cancelled");
+    let cancelled = ops::cancel_execution(&state, &appraisal_id).expect("cancel execution");
+    assert!(!cancelled, "nothing is running after the search ends");
+    wire.record_probed("cancelled", &cancelled);
+    let search_candidates = search_exec.result.as_ref().expect("search result")["candidates"]
+        .as_array()
+        .expect("candidates");
+    assert!(!search_candidates.is_empty());
+
+    // 6. Run regression
+    wire.command(
+        "run_method",
+        json!({ "appraisalId": appraisal_id, "method": "regression", "expectedRevision": 3 }),
+        "execution",
+    );
+    let first_regression =
+        ops::run_method(&state, &appraisal_id, "regression", 3).await.expect("run regression");
+    assert_eq!(first_regression.status, ExecutionStatus::Completed);
+    let (ready_case, regression_exec) =
+        with_coherence_verdict(&state, ready_case, first_regression).await;
+    assert_eq!(ready_case.revision, 4);
+    let point_estimate = regression_exec.result.as_ref().expect("regression result")["projections"]
+        [0]["point_estimate"]
+        .as_f64()
+        .expect("point estimate");
+    wire.record_probed("execution", &regression_exec);
+    wire.command(
+        "response_curve",
+        json!({ "executionId": regression_exec.id, "subjectId": subject_id, "variable": "area" }),
+        "responseCurve",
+    );
+    let curve = ops::response_curve(
+        &state,
+        &regression_exec.id.to_string(),
+        &subject_id.to_string(),
+        "area",
+    )
+    .await
+    .expect("response curve");
+    wire.record("responseCurve", &curve);
+
+    // 7. Record professional framing review
+    let additional_requirements = [
+        "full_report_modality",
+        "model_market_coherence_and_elasticities",
+        "complete_market_addresses_and_sources",
+        "adopted_central_tendency",
+    ]
+    .into_iter()
+    .map(|key| AdditionalRequirement {
+        key: key.into(),
+        statement: Statement {
+            justification: format!("Requisito {key} conferido integralmente nos autos."),
+            references: vec!["NBR2-9.2.1.1".into()],
+            evidence_ids: vec![evidence_id],
+        },
+    })
+    .collect();
+
+    let review_input = FramingReviewInput {
+        requirements_ref: None,
+        execution_id: regression_exec.id,
+        subject_id,
+        result_hash: regression_exec.result_hash.clone().expect("result hash"),
+        snapshot_hash: regression_exec.snapshot_hash.clone(),
+        profile_hash: PROFILE_HASH.into(),
+        professional_name: String::new(),
+        professional_registration: String::new(),
+        final_grade: Some(FoundationGrade::Three),
+        justification: "Enquadramento em Grau III sustentado pela amostra ampliada.".into(),
+        item_judgments: vec![
+            ItemJudgment {
+                item_id: "1".into(),
+                grade: Some(FoundationGrade::Three),
+                statement: Statement {
+                    justification: "Caracterização completa do avaliando.".into(),
+                    references: vec!["NBR2-9.2.1-T1:item1".into()],
+                    evidence_ids: vec![evidence_id],
+                },
+            },
+            ItemJudgment {
+                item_id: "3".into(),
+                grade: Some(FoundationGrade::Three),
+                statement: Statement {
+                    justification: "Identificação fotográfica e endereço completos.".into(),
+                    references: vec!["NBR2-9.2.1-T1:item3".into()],
+                    evidence_ids: vec![evidence_id],
+                },
+            },
+        ],
+        diagnostic_reviews: valid_diagnostics(evidence_id),
+        additional_requirements,
+        precision_justification: None,
+        transformed_estimand: None,
+        source_review_id: None,
+    };
+    wire.command(
+        "record_framing_review",
+        json!({ "appraisalId": appraisal_id, "input": review_input }),
+        "framingReview",
+    );
+    let review = ops::record_framing_review(&state, &appraisal_id, review_input)
+        .await
+        .expect("record framing review");
+    wire.record_probed("framingReview", &review);
+    wire.command(
+        "adoption_basis",
+        json!({ "appraisalId": appraisal_id, "executionId": regression_exec.id, "subjectId": subject_id }),
+        "adoptionBasis",
+    );
+    let basis = ops::adoption_basis(
+        &state,
+        &appraisal_id,
+        &regression_exec.id.to_string(),
+        &subject_id.to_string(),
+    )
+    .await
+    .expect("adoption basis");
+    wire.record("adoptionBasis", &basis);
+
+    // 8. Record value adoption decision
+    let decision_input = DecisionInput {
+        execution_id: regression_exec.id,
+        subject_id,
+        value: format!("{point_estimate:.8}"),
+        justification: "Adoção da estimativa de tendência central do modelo linear.".into(),
+        professional_name: String::new(),
+        professional_registration: String::new(),
+        framing_review_id: Some(review.id),
+        arbitration_insufficiency: None,
+    };
+    wire.command(
+        "record_decision",
+        json!({ "appraisalId": appraisal_id, "input": decision_input }),
+        "decision",
+    );
+    let decision =
+        ops::record_decision(&state, &appraisal_id, decision_input).await.expect("record decision");
+    wire.record_probed("decision", &decision);
+    let conclusion = ops::conclusion_state(&state, &appraisal_id).await.expect("conclusion state");
+    wire.command("conclusion_state", json!({ "appraisalId": appraisal_id }), "conclusionState");
+    wire.record_probed("conclusionState", &conclusion);
+    let report_args =
+        json!({ "appraisalId": appraisal_id, "decisionId": decision.id, "reportKind": Full });
+    let readiness = ops::report_readiness(&state, &appraisal_id, &decision.id.to_string(), Full)
+        .await
+        .expect("report readiness");
+    wire.command("report_readiness", report_args.clone(), "reportReadiness");
+    wire.record_probed("reportReadiness", &readiness);
+
+    // 9. Generate and validate DOCX
+    let report = ops::generate_report_docx(&state, &appraisal_id, &decision.id.to_string(), Full)
+        .await
+        .expect("generate docx");
+    assert_eq!(report.status, "ready");
+    wire.command("generate_report_docx", report_args, "report");
+    wire.record_probed("report", &report);
+    let history = ops::list_appraisal_history(&state, &appraisal_id).await.expect("history");
+    wire.command("list_appraisal_history", json!({ "appraisalId": appraisal_id }), "history");
+    wire.record_probed("history", &history);
+    wire.add_variants("history", &without_inspection(&history));
+    // Lists reuse the single-record schemas; only the model-search run adds a shape of its own.
+    let listed_runs = ops::list_executions(&state, &appraisal_id).await.expect("executions");
+    wire.command("list_executions", json!({ "appraisalId": appraisal_id }), "executions");
+    let (search_runs, other_runs): (Vec<_>, Vec<_>) =
+        listed_runs.into_iter().partition(|run| run.id == search_exec.id);
+    wire.record_probed("executions", &search_runs);
+    wire.add_variants("executions", &other_runs[..1].to_vec());
+    let report_id = report.id.to_string();
+    let exported_docx = source_dir.path().join("laudo-exportado.docx");
+    let exported_report = ops::export_report_docx_to_path(&state, &report_id, &exported_docx)
+        .await
+        .expect("export docx");
+    wire.command(
+        "export_report_docx",
+        json!({ "reportId": report_id, "destinationPath": exported_docx }),
+        "exportReportResult",
+    );
+    wire.record_probed("exportReportResult", &exported_report);
+    let opened_docx =
+        ops::prepare_open_report_docx(&state, &report_id).await.expect("open report docx");
+    wire.command("open_report_docx", json!({ "reportId": report_id }), "openedFile");
+    wire.record_probed("openedFile", &opened_docx);
+    let original_docx =
+        ops::read_verified_report_docx(&state, &report_id).await.expect("read docx");
+    validate_docx_invariants(&original_docx.bytes).expect("original docx invariants");
+    assert_eq!(sha256_hex(&original_docx.bytes), original_docx.sha256);
+
+    // 9a. PDF derived from the verified DOCX by an installed converter (a double here)
+    let converters = ops::report_pdf_converters(&state).await.expect("pdf converters");
+    assert_eq!(converters.converters.len(), 1);
+    assert!(converters.unavailable_reason.is_none());
+    wire.command("report_pdf_converters", json!({}), "reportPdfConverters");
+    wire.record_probed("reportPdfConverters", &converters);
+    let pdf = ops::generate_report_pdf(&state, &report_id, None).await.expect("generate pdf");
+    assert_eq!(pdf.docx_sha256, original_docx.sha256);
+    assert_eq!(pdf.artifact.sha256, sha256_hex(FAKE_PDF));
+    wire.command(
+        "generate_report_pdf",
+        json!({ "reportId": report_id, "converter": null }),
+        "reportPdf",
+    );
+    wire.record_probed("reportPdf", &pdf);
+    let pdfs = ops::list_report_pdfs(&state, &report_id).await.expect("list pdfs");
+    assert_eq!(pdfs, vec![pdf.clone()]);
+    wire.command("list_report_pdfs", json!({ "reportId": report_id }), "reportPdfs");
+    wire.record_probed("reportPdfs", &pdfs);
+    let opened_pdf =
+        ops::prepare_open_report_pdf(&state, &pdf.id.to_string()).await.expect("open pdf");
+    assert_eq!(fs::read(&opened_pdf.path).expect("staged pdf"), FAKE_PDF);
+    assert_eq!(opened_pdf.media_type, "application/pdf");
+    assert!(opened_pdf.file_name.ends_with(".pdf"), "{}", opened_pdf.file_name);
+    wire.command("open_report_pdf", json!({ "reportPdfId": pdf.id }), "openedFile");
+    wire.add_variants("openedFile", &opened_pdf);
+    let unchanged_docx =
+        ops::read_verified_report_docx(&state, &report_id).await.expect("docx after pdf");
+    assert_eq!(unchanged_docx.bytes, original_docx.bytes);
+
+    // 9b. Deletion impact lists every cascaded record before anything is removed
+    let impact =
+        ops::appraisal_deletion_impact(&state, &appraisal_id).await.expect("deletion impact");
+    assert_eq!(impact.revisions, 4);
+    assert_eq!(impact.executions, 3);
+    assert_eq!(impact.framing_reviews, 1);
+    assert_eq!(impact.decisions, 1);
+    assert_eq!(impact.reports, 1);
+    assert_eq!(impact.report_pdfs, 1);
+    assert_eq!(ops::list_appraisals(&state).await.expect("still listed").len(), 1);
+    wire.command(
+        "appraisal_deletion_impact",
+        json!({ "appraisalId": appraisal_id }),
+        "appraisalDeletionImpact",
+    );
+    wire.record_probed("appraisalDeletionImpact", &impact);
+
+    // 10. Export atomic ZIP backup
+    let backup_file = source_dir.path().join("jornada-completa-backup.zip");
+    let exported = ops::export_backup_to_path(&state, &backup_file).await.expect("export backup");
+    assert!(exported.exported);
+    wire.command("export_backup", json!({ "destinationPath": backup_file }), "exportBackupResult");
+    wire.record_probed("exportBackupResult", &exported);
+    let diagnostic_file = source_dir.path().join("jornada-completa-diagnostico.zip");
+    let diagnostic =
+        ops::export_diagnostic_to_path(&state, &diagnostic_file).await.expect("export diagnostic");
+    wire.command(
+        "export_diagnostic",
+        json!({ "destinationPath": diagnostic_file }),
+        "exportDiagnosticResult",
+    );
+    wire.record_probed("exportDiagnosticResult", &diagnostic);
+    assert_eq!(
+        diagnostic.manifest.expect("diagnostic manifest").counts.expect("counts").appraisals,
+        1
+    );
+    let manifest = exported.manifest.expect("manifest");
+    assert_eq!(manifest.format_version, BACKUP_FORMAT_VERSION);
+    assert_eq!(manifest.counts.appraisals, 1);
+    assert_eq!(manifest.counts.revisions, 4);
+    assert_eq!(manifest.counts.executions, 3);
+    assert_eq!(manifest.counts.framing_reviews, 1);
+    assert_eq!(manifest.counts.decisions, 1);
+    assert_eq!(manifest.counts.reports, 1);
+    assert_eq!(manifest.counts.blobs, 3, "evidence, DOCX and the derived PDF");
+    assert!(
+        manifest.files.iter().any(|f| f.path == "aimob.db" && f.kind == BackupEntryKind::Database)
+    );
+
+    // 10b. Inspecting the package previews date and counts without touching live state
+    let inspected =
+        ops::inspect_backup_at_path(&state, &backup_file).await.expect("inspect backup");
+    wire.command("inspect_backup", json!({ "sourcePath": backup_file }), "inspectBackupResult");
+    wire.record_probed("inspectBackupResult", &inspected);
+    assert_eq!(inspected.source_path.as_deref(), Some(backup_file.to_string_lossy().as_ref()));
+    let preview = inspected.manifest.expect("preview manifest");
+    assert_eq!(preview.created_at, manifest.created_at);
+    assert_eq!(preview.counts, manifest.counts);
+
+    // 11. Reject corrupted ZIP without affecting live state
+    let corrupted_backup = source_dir.path().join("corrompido.zip");
+    let mut corrupted_bytes = fs::read(&backup_file).expect("read backup zip");
+    let last_idx = corrupted_bytes.len() - 1;
+    corrupted_bytes[last_idx] ^= 0xff;
+    fs::write(&corrupted_backup, corrupted_bytes).expect("write corrupted backup");
+    let inspect_err = ops::inspect_backup_at_path(&state, &corrupted_backup)
+        .await
+        .expect_err("corrupted backup rejected on preview");
+    assert_eq!(inspect_err.code, ErrorCode::Integrity);
+    let corrupt_err = ops::restore_backup_from_path(&state, &corrupted_backup)
+        .await
+        .expect_err("corrupted backup rejected");
+    assert_eq!(corrupt_err.code, ErrorCode::Integrity);
+    assert_eq!(ops::list_appraisals(&state).await.expect("live appraisals intact").len(), 1);
+
+    // 12. Restore backup into a clean directory and verify all hashes and records
+    let clean_state = DesktopState::open_in_dir(clean_dir.path().join("clean-app-data"))
+        .expect("open clean state");
+    let restored = ops::restore_backup_from_path(&clean_state, &backup_file)
+        .await
+        .expect("restore into clean dir");
+    assert!(restored.restored);
+    wire.command("restore_backup", json!({ "sourcePath": backup_file }), "restoreBackupResult");
+    wire.record_probed("restoreBackupResult", &restored);
+    assert!(restored.safety_backup_path.is_some());
+    assert_eq!(restored.manifest.expect("restored manifest").counts, manifest.counts);
+
+    let restored_profile = ops::get_local_profile(&clean_state).await.expect("restored profile");
+    assert_eq!(restored_profile.evaluator_name, "Ana Mendes");
+    assert_eq!(restored_profile.professional_registration, "CREA-DF 12345/D");
+
+    let restored_cases = ops::list_appraisals(&clean_state).await.expect("restored cases");
+    assert_eq!(restored_cases.len(), 1);
+    assert_eq!(restored_cases[0].id, created.id);
+    assert_eq!(restored_cases[0].revision, 4);
+    assert_eq!(restored_cases[0].document_hash, ready_case.document_hash);
+    assert_eq!(restored_cases[0].document.sample.len(), 13);
+
+    let restored_history =
+        ops::list_appraisal_history(&clean_state, &appraisal_id).await.expect("restored history");
+    assert_eq!(restored_history.len(), 4);
+
+    let opened_evidence = ops::prepare_open_evidence(
+        &clean_state,
+        &appraisal_id,
+        3,
+        &subject_id.to_string(),
+        &evidence_id.to_string(),
+    )
+    .await
+    .expect("open restored evidence");
+    assert_eq!(fs::read(&opened_evidence.path).expect("read restored png"), PNG_BYTES);
+    assert_eq!(opened_evidence.sha256, sha256_hex(PNG_BYTES));
+    wire.command(
+        "open_evidence",
+        json!({
+            "appraisalId": appraisal_id, "revision": 3, "subjectId": subject_id,
+            "evidenceId": evidence_id
+        }),
+        "openedFile",
+    );
+    wire.add_variants("openedFile", &opened_evidence);
+
+    let restored_execs =
+        ops::list_executions(&clean_state, &appraisal_id).await.expect("restored execs");
+    assert_eq!(restored_execs.len(), 3);
+    let restored_reg =
+        restored_execs.iter().find(|e| e.id == regression_exec.id).expect("restored regression");
+    assert_eq!(restored_reg.input_hash, regression_exec.input_hash);
+    assert_eq!(restored_reg.snapshot_hash, regression_exec.snapshot_hash);
+    assert_eq!(restored_reg.result_hash, regression_exec.result_hash);
+    let restored_search =
+        restored_execs.iter().find(|e| e.id == search_exec.id).expect("restored search");
+    assert_eq!(restored_search.result_hash, search_exec.result_hash);
+
+    let restored_reviews =
+        ops::list_framing_reviews(&clean_state, &appraisal_id).await.expect("restored reviews");
+    assert_eq!(restored_reviews.len(), 1);
+    assert_eq!(restored_reviews[0].id, review.id);
+    assert_eq!(restored_reviews[0].hash, review.hash);
+    wire.command("list_framing_reviews", json!({ "appraisalId": appraisal_id }), "framingReviews");
+    wire.record_probed("framingReviews", &restored_reviews);
+
+    let restored_decisions =
+        ops::list_decisions(&clean_state, &appraisal_id).await.expect("restored decisions");
+    assert_eq!(restored_decisions.len(), 1);
+    assert_eq!(restored_decisions[0].id, decision.id);
+    assert_eq!(restored_decisions[0].hash, decision.hash);
+    wire.command("list_decisions", json!({ "appraisalId": appraisal_id }), "decisions");
+    wire.record_probed("decisions", &restored_decisions);
+
+    let restored_reports =
+        ops::list_reports(&clean_state, &appraisal_id).await.expect("restored reports");
+    assert_eq!(restored_reports.len(), 1);
+    assert_eq!(restored_reports[0].assembly_hash, report.assembly_hash);
+    wire.command("list_reports", json!({ "appraisalId": appraisal_id }), "reports");
+    wire.record_probed("reports", &restored_reports);
+    let restored_docx =
+        ops::read_verified_report_docx(&clean_state, &report_id).await.expect("read restored docx");
+    assert_eq!(restored_docx.sha256, original_docx.sha256);
+    assert_eq!(restored_docx.bytes, original_docx.bytes);
+    validate_docx_invariants(&restored_docx.bytes).expect("restored docx invariants");
+    let restored_pdf = ops::prepare_open_report_pdf(&clean_state, &pdf.id.to_string())
+        .await
+        .expect("open restored pdf");
+    assert_eq!(fs::read(&restored_pdf.path).expect("restored pdf"), FAKE_PDF);
+
+    // 13. Removals answer with no body (`null` on the wire)
+    wire.command("delete_import_mapping", json!({ "signature": "id|area" }), "unit");
+    wire.command("delete_appraisal", json!({ "appraisalId": appraisal_id }), "unit");
+    let deleted: () =
+        ops::delete_appraisal(&clean_state, &appraisal_id).await.expect("delete appraisal");
+    wire.record("unit", &deleted);
+
+    journey::factors::record(&mut wire, source_dir.path()).await;
+    wire.verify_or_update();
+}
+
+/// The `not_performed` inspection the journey never reaches, built over the latest revision:
+/// the inspection's status and date are pinned together (see `wire::PINS`).
+fn without_inspection(
+    history: &[aimob_core::AppraisalRevision],
+) -> Vec<aimob_core::AppraisalRevision> {
+    let mut revision = history[0].clone();
+    let dossier = revision.document.subjects[0].dossier.as_mut().expect("dossier");
+    dossier.inspection = Some(Inspection {
+        status: InspectionStatus::NotPerformed,
+        performed_at: None,
+        responsible: "Ana Mendes".into(),
+        reason: "Acesso ao imóvel negado pelo ocupante.".into(),
+        limitations: "Caracterização baseada apenas na documentação.".into(),
+        evidence_ids: Vec::new(),
+        scope: None,
+        inspector: None,
+    });
+    vec![revision]
+}
+
+const FAKE_PDF: &[u8] = b"%PDF-1.7\n1 0 obj << >> endobj\ntrailer\n%%EOF\n";
+
+/// Converter double: the journey never depends on Word or LibreOffice being installed.
+struct FakePdfConverter;
+
+impl PdfConverter for FakePdfConverter {
+    fn info(&self) -> ConverterInfo {
+        ConverterInfo::new(ConverterKind::LibreOffice, "24.2.7.2")
+    }
+
+    fn convert(&self, docx: &[u8]) -> aimob_core::Result<Vec<u8>> {
+        validate_docx_invariants(docx).expect("converter receives the verified DOCX");
+        Ok(FAKE_PDF.to_vec())
+    }
+}
+
+struct FakeDetector(bool);
+
+impl ConverterDetector for FakeDetector {
+    fn detect(&self) -> Vec<Box<dyn PdfConverter>> {
+        if self.0 { vec![Box::new(FakePdfConverter)] } else { Vec::new() }
+    }
+}
+
+#[tokio::test]
+async fn without_converter_the_pdf_is_explained_and_refused() {
+    let dir = tempdir().expect("tempdir");
+    let state = DesktopState::open_in_dir(dir.path())
+        .expect("open state")
+        .with_converter_detector(Arc::new(FakeDetector(false)));
+
+    let availability = ops::report_pdf_converters(&state).await.expect("availability");
+    assert!(availability.converters.is_empty());
+    assert_eq!(availability.unavailable_reason.as_deref(), Some(NO_CONVERTER_REASON));
+
+    let err = ops::generate_report_pdf(&state, &Uuid::new_v4().to_string(), None)
+        .await
+        .expect_err("no converter");
+    assert_eq!(err.code, ErrorCode::Invalid);
+    assert_eq!(err.message, NO_CONVERTER_REASON);
+}
+
+/// F5 (#707): the factor memory commands reach the core and refuse what the core refuses.
+#[tokio::test]
+async fn factor_memory_commands_refuse_unknown_origins_and_price_adoption() {
+    use aimob_core::factor_documents::{AdoptionIntent, AdoptionKind, Objective};
+    let dir = tempdir().expect("tempdir");
+    let state = DesktopState::open_in_dir(dir.path()).expect("open state");
+    let subject_id = Uuid::new_v4();
+    let appraisal =
+        ops::create_appraisal(&state, sample_document(subject_id)).await.expect("create");
+    let appraisal_id = appraisal.id.to_string();
+    let unknown = Uuid::new_v4().to_string();
+
+    assert!(ops::list_factor_documents(&state, &appraisal_id).await.expect("list").is_empty());
+    let err = ops::generate_factor_document(&state, &unknown, &subject_id.to_string(), "k".into())
+        .await
+        .expect_err("unknown execution");
+    assert_eq!(err.code, ErrorCode::NotFound);
+    let err = ops::generate_factor_document(&state, "x", &subject_id.to_string(), "k".into())
+        .await
+        .expect_err("invalid id");
+    assert_eq!(err.code, ErrorCode::Invalid);
+    assert_eq!(
+        ops::factor_document_readiness(&state, &unknown).await.expect_err("unknown").code,
+        ErrorCode::NotFound
+    );
+    let blank = ops::export_factor_document_docx_to_path(&state, &unknown, Path::new("   "))
+        .await
+        .expect_err("blank path");
+    assert_eq!(blank.code, ErrorCode::Invalid);
+
+    let intent = |objective| AdoptionIntent {
+        execution_id: Uuid::new_v4(),
+        subject_id,
+        objective,
+        kind: AdoptionKind::Central,
+        interval_requested: false,
+    };
+    let price = ops::factor_adoption_domain(&state, &appraisal_id, intent(Objective::Price))
+        .await
+        .expect_err("price");
+    assert!(price.message.contains("Preço de transação"), "{}", price.message);
+    let missing =
+        ops::factor_adoption_domain(&state, &appraisal_id, intent(Objective::MarketValue))
+            .await
+            .expect_err("unknown execution");
+    assert_eq!(missing.code, ErrorCode::NotFound);
+    // Nothing was written: the case stays at its first revision.
+    assert_eq!(ops::get_appraisal(&state, &appraisal_id).await.expect("get").revision, 1);
+}
+
+/// Progress observed by the test: every value the IPC sink received, in arrival order.
+type Seen = Arc<std::sync::Mutex<Vec<aimob_core::model_search::SearchProgress>>>;
+
+#[tokio::test]
+async fn model_search_progress_arrives_in_order_and_ends_at_the_evaluated_total() {
+    let dir = tempdir().expect("tempdir");
+    let state = DesktopState::open_in_dir(dir.path().join("app-data")).expect("open state");
+    let created =
+        ops::create_appraisal(&state, sample_document(Uuid::new_v4())).await.expect("create");
+    let appraisal_id = created.id.to_string();
+
+    let seen: Seen = Arc::default();
+    let sink = Arc::clone(&seen);
+    let observed = ops::run_model_search(&state, &appraisal_id, 1, move |progress| {
+        sink.lock().unwrap().push(progress);
+    })
+    .await
+    .expect("observed search");
+    let plain = ops::run_method(&state, &appraisal_id, "model-search", 1).await.expect("plain");
+
+    assert_eq!(observed.status, ExecutionStatus::Completed);
+    assert_eq!(observed.result_hash, plain.result_hash);
+    let seen = seen.lock().unwrap().clone();
+    assert_eq!(seen.first().map(|p| p.evaluated), Some(0));
+    assert!(seen.windows(2).all(|pair| pair[0].evaluated <= pair[1].evaluated));
+    let last = seen.last().expect("progress");
+    assert_eq!(last.evaluated, last.planned);
+    assert_eq!(observed.result.as_ref().unwrap()["evaluated_candidates"], json!(last.evaluated));
+}
+
+#[tokio::test]
+async fn cancel_execution_stops_the_running_search_and_nothing_is_written() {
+    let dir = tempdir().expect("tempdir");
+    let state = DesktopState::open_in_dir(dir.path().join("app-data")).expect("open state");
+    let created =
+        ops::create_appraisal(&state, sample_document(Uuid::new_v4())).await.expect("create");
+    let appraisal_id = created.id.to_string();
+    assert!(!ops::cancel_execution(&state, &appraisal_id).expect("nothing to cancel"));
+
+    // The search pauses at its first candidate until the test has tried a second one and
+    // cancelled, so both happen while it is certainly running.
+    let (reached, wait_reached) = std::sync::mpsc::channel::<()>();
+    let (release, wait_release) = std::sync::mpsc::channel::<()>();
+    let wait_release = std::sync::Mutex::new(wait_release);
+    let seen: Seen = Arc::default();
+    let sink = Arc::clone(&seen);
+    let running = tokio::spawn({
+        let state = state.clone();
+        let appraisal_id = appraisal_id.clone();
+        async move {
+            ops::run_model_search(&state, &appraisal_id, 1, move |progress| {
+                sink.lock().unwrap().push(progress);
+                if progress.evaluated == 1 {
+                    reached.send(()).unwrap();
+                    wait_release.lock().unwrap().recv().unwrap();
+                }
+            })
+            .await
+        }
+    });
+    tokio::task::spawn_blocking(move || wait_reached.recv().unwrap()).await.unwrap();
+
+    let second = ops::run_model_search(&state, &appraisal_id, 1, |_| {})
+        .await
+        .expect_err("second search on the same appraisal");
+    assert_eq!(second.code, ErrorCode::Conflict);
+    assert!(ops::cancel_execution(&state, &appraisal_id).expect("cancel"));
+    release.send(()).unwrap();
+
+    let outcome = running.await.unwrap().expect_err("cancelled search");
+    assert_eq!(outcome.code, ErrorCode::Cancelled);
+    let evaluated: Vec<usize> = seen.lock().unwrap().iter().map(|p| p.evaluated).collect();
+    assert_eq!(evaluated, vec![0, 1]);
+    assert!(ops::list_executions(&state, &appraisal_id).await.expect("list").is_empty());
+    assert_eq!(ops::get_appraisal(&state, &appraisal_id).await.expect("get").revision, 1);
+
+    // The appraisal is free again once the cancelled search has ended.
+    let after = ops::run_model_search(&state, &appraisal_id, 1, |_| {}).await.expect("again");
+    assert_eq!(after.status, ExecutionStatus::Completed);
+}

@@ -1,0 +1,19 @@
+[install]
+# Keep strict dependency boundaries between workspaces.
+linker = "isolated"
+
+# `bun lint` replaces ESLint. Bun's defaults already enable ESLint recommended, typescript-eslint
+# recommended and the React rules-of-hooks/exhaustive-deps/jsx-key; the rules below add what the
+# old eslint.config.js asked for on top of that.
+[lint]
+ignorePatterns = ["**/dist/", "**/coverage/", "**/node_modules/", "target/", ".claude/"]
+
+[lint.rules]
+"typescript/consistent-type-imports" = "error"
+"typescript/no-explicit-any" = "off"
+"typescript/no-unused-vars" = ["error", { argsIgnorePattern = "^_" }]
+
+# React Compiler rules from eslint-plugin-react-hooks' recommended preset, plus Fast Refresh.
+[[lint.overrides]]
+files = ["apps/web/src/**/*.ts", "apps/web/src/**/*.tsx"]
+rules = { "react-hooks/rules-of-hooks" = "error", "react-hooks/exhaustive-deps" = "warn", "react-hooks/static-components" = "error", "react-hooks/use-memo" = "error", "react-hooks/preserve-manual-memoization" = "error", "react-hooks/incompatible-library" = "warn", "react-hooks/immutability" = "error", "react-hooks/globals" = "error", "react-hooks/refs" = "error", "react-hooks/set-state-in-effect" = "error", "react-hooks/error-boundaries" = "error", "react-hooks/purity" = "error", "react-hooks/set-state-in-render" = "error", "react-hooks/unsupported-syntax" = "warn", "react-hooks/config" = "error", "react-hooks/gating" = "error", "react/only-export-components" = ["warn", { allowConstantExport = true }] }

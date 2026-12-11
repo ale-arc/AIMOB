@@ -1,0 +1,2 @@
+export const runtimeTransforms=[{key:'identity',label:'Direta'},{key:'log',label:'Log natural'},{key:'log10',label:'Log base 10'},{key:'inverse',label:'Inversa'},{key:'square',label:'Quadrática'},{key:'sqrt',label:'Raiz quadrada'},{key:'inverse_square',label:'Inversa do quadrado (1/x²)'},{key:'inverse_sqrt',label:'Inversa da raiz (1/√x)'}] as const;
+export const runtimeTransformLabel=(key:string)=>runtimeTransforms.find(transform=>transform.key===key)?.label??key;
