@@ -159,7 +159,7 @@ pub enum Residual {
         monthly_net_income: Vec<String>,
         income_source: SourceEvidence,
         stabilization: SourceEvidence,
-        exit_capitalization_rate: CapitalizationRate,
+        exit_capitalization_rate: Box<CapitalizationRate>,
     },
     /// Ausência de residual, com justificativa expressa.
     NoneJustified { justification: SourceEvidence },
