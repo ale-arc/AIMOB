@@ -1,4 +1,4 @@
-// Release local do instalador Windows (#745). O GitHub Actions está desligado (AGENTS.md): compilar,
+// Release local do instalador Windows (#745). A CI do GitHub Actions só valida: compilar,
 // assinar e montar o manifesto do updater acontecem nesta máquina, com credenciais que nunca entram
 // no repositório. Uso: `bun run release:windows [--unsigned] [--notes <arquivo>]`.
 //

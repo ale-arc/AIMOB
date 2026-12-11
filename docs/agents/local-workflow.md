@@ -19,7 +19,7 @@ As regras de escopo ficam em [`gate-scope.mjs`](../../scripts/agents/gate-scope.
 
 O gate padrão não roda o `rust:check`, que o `rust:clippy --all-targets` já cobre, nem o build de release (`rust:build`), que só pega erros do próprio perfil e custa mais de um minuto mesmo incremental. Use `bun run verify:local --release` antes de gerar uma versão ou quando a mudança mexer em perfil, `cfg` ou configuração de build. O `--e2e` já compila o app de release.
 
-O comando é obrigatório no fluxo de publicação, e o hook `pre-push` que o executa é padrão. Como o GitHub Actions está desligado, o hook é a única barreira automática antes do push.
+O comando é obrigatório no fluxo de publicação, e o hook `pre-push` que o executa é padrão. O hook barra o push; a CI do GitHub Actions repete as trilhas JS e Rust depois, em cada PR e na `main`.
 
 - O `postinstall` da raiz roda `hooks.mjs install --soft` a cada `bun install`. A instalação usa o diretório de hooks indicado pelo Git, sem modificar `core.hooksPath`, e por isso vale para a checkout principal e para todas as worktrees.
 - Um `pre-push` existente de outra origem é preservado. A instalação branda só avisa e não reprova o `bun install`; `bun run hooks:install` continua falhando nesse caso, com orientação de integração manual.

@@ -19,7 +19,7 @@ bun run dev:desktop
 
 ## Validação
 
-Não há CI no GitHub Actions: toda validação roda localmente. Antes de abrir o PR, rode
+A CI do GitHub Actions roda as mesmas trilhas em todo PR, mas valide antes localmente. Antes de abrir o PR, rode
 
 ```sh
 bun run verify:local

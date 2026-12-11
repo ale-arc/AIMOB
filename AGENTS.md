@@ -28,9 +28,8 @@ Para validar antes da publicação, verificar a instalação de skills ou recupe
 
 ### CI e GitHub Actions
 
-GitHub Actions atingiu a cota de minutos e não deve ser utilizado nem ter gatilhos automáticos habilitados.
-- Não crie ou reative gatilhos de CI (`push`/`pull_request`) no GitHub Actions.
-- Todas as validações de código (testes, tipagem, linting e build) devem ser executadas e verificadas localmente. `bun run verify:local` cobre as quatro, com as trilhas JS e Rust em paralelo, e é o que o hook `pre-push` executa. Ele só roda as trilhas que o diff contra `origin/main` pede; `--full` força as duas. O build de release fica de fora; acrescente `--release` quando a mudança mexer em perfil, `cfg` ou build, e antes de gerar uma versão.
+O workflow `.github/workflows/ci.yml` roda as trilhas JS e Rust do gate em todo PR e em todo push na `main`, em Windows. Ele não substitui a validação local:
+- Antes do push, rode `bun run verify:local`. Ele cobre testes, tipagem, linting e build, com as trilhas JS e Rust em paralelo, e é o que o hook `pre-push` executa. Ele só roda as trilhas que o diff contra `origin/main` pede; `--full` força as duas. O build de release fica de fora; acrescente `--release` quando a mudança mexer em perfil, `cfg` ou build, e antes de gerar uma versão.
 
 ### Armadilhas
 
