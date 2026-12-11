@@ -4,11 +4,9 @@
 //! acompanha cada registro apenas para auditoria. O navegador só desenha e formata.
 
 use super::influence::Influence;
+use super::policy::Screening;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
-
-/// Limiar de triagem do resíduo studentizado (prática estatística, sem efeito normativo direto).
-pub const STUDENTIZED_THRESHOLD: f64 = 2.0;
 
 const NO_RESIDUAL_VARIANCE: &str = "Variância residual nula ou abaixo da resolução numérica: o resíduo studentizado não é calculável.";
 
@@ -46,6 +44,9 @@ pub struct ElementEvidence<'a> {
     pub fitted_transformed: &'a [f64],
     pub influence: &'a Influence,
     pub has_residual_variance: bool,
+    /// Limiares efetivos: o resíduo discrepante das sugestões e da faixa dos gráficos é o
+    /// mesmo do diagnóstico `outliers`.
+    pub screening: Screening<'a>,
 }
 
 /// Triagem de uma medida por elemento: o que atende ao critério e o que não pôde ser examinado.
@@ -241,7 +242,7 @@ impl ElementEvidence<'_> {
             .collect();
         json!({
             "residual_vs_fitted": residual_vs_fitted,
-            "studentized_band": {"low": -STUDENTIZED_THRESHOLD, "high": STUDENTIZED_THRESHOLD},
+            "studentized_band": {"low": -self.screening.outlier_limit(), "high": self.screening.outlier_limit()},
             "normal_qq": normal_qq,
             "normal_qq_unavailable_reason": (!self.has_residual_variance).then_some(NO_RESIDUAL_VARIANCE),
             // ADR 0029: observado na abscissa, estimado na ordenada.
@@ -256,17 +257,18 @@ impl ElementEvidence<'_> {
     /// cada elemento como valor não examinável, com o motivo; nunca devolve lista vazia.
     /// Examinada a amostra, o elemento de resíduo indefinido sai em `not_examined`.
     pub fn suggestions(&self, sample_hash: &str) -> Value {
+        let threshold = self.screening.outlier_limit();
         let family = if self.has_residual_variance {
             let studentized = &self.influence.studentized_internal;
             let suggestions: Vec<_> = (0..self.count())
                 .filter_map(|i| studentized[i].map(|value| (i, value)))
-                .filter(|(_, value)| value.abs() > STUDENTIZED_THRESHOLD)
+                .filter(|(_, value)| self.screening.outlier(*value))
                 .map(|(i, value)| {
                     json!({
                         "position": i + 1,
                         "element_id": self.ids[i],
                         "statistic": clean_8(value),
-                        "threshold": STUDENTIZED_THRESHOLD,
+                        "threshold": threshold,
                         "automatic_exclusion": false,
                     })
                 })
@@ -286,7 +288,7 @@ impl ElementEvidence<'_> {
         let mut family = family;
         family["criterion"] = json!("studentized_residual");
         family["label"] = json!("Resíduo studentizado");
-        family["threshold"] = json!(STUDENTIZED_THRESHOLD);
+        family["threshold"] = json!(threshold);
         json!({"sample_hash": sample_hash, "families": [family]})
     }
 }
@@ -339,6 +341,7 @@ mod tests {
             fitted_transformed: fitted,
             influence,
             has_residual_variance,
+            screening: Screening(None),
         }
     }
 

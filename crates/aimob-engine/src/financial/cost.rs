@@ -10,10 +10,12 @@
 //! seladas com a revisão.
 //!
 //! O resultado é só a reprodução R das benfeitorias: terreno não entra nem sai, e R não é o custo
-//! de reedição CB (C2). Nenhuma fonte é qualificada aqui, de modo que a adoção é sempre recusada.
+//! de reedição CB, que a depreciação deduz em [`depreciation`] (C2). Nenhuma fonte é qualificada
+//! aqui, de modo que a adoção é sempre recusada.
 mod budget;
 mod coverage;
 mod cub;
+pub mod depreciation;
 
 pub use budget::{
     Budget, BudgetDetail, BudgetLine, Incidence, IncidenceRate, LineAmount, RateBase, RateRole,
@@ -485,14 +487,11 @@ impl Composition {
         sources.chain(components)
     }
 
-    /// Confere fontes, escopo e cobertura e compõe a reprodução; recusa em vez de imputar zero.
-    pub fn reproduce(&self) -> Result<Reproduction> {
+    /// Fontes do caso conferidas, prontas para precificar componentes de orçamento ou CUB.
+    pub(crate) fn context(&self) -> Result<Context<'_>> {
         source_contract::date(&self.base_date)?;
         if self.sources.len() > MAX_SOURCES {
             return Err(invalid("Declare no máximo 100 fontes de custo."));
-        }
-        if self.components.is_empty() || self.components.len() > MAX_COMPONENTS {
-            return Err(invalid("A composição exige de 1 a 500 componentes identificados."));
         }
         let mut context = Context {
             sources: BTreeMap::new(),
@@ -509,6 +508,15 @@ impl Composition {
                 format!("source:{}:chargeRegime", source.id)
             });
         }
+        Ok(context)
+    }
+
+    /// Confere fontes, escopo e cobertura e compõe a reprodução; recusa em vez de imputar zero.
+    pub fn reproduce(&self) -> Result<Reproduction> {
+        if self.components.is_empty() || self.components.len() > MAX_COMPONENTS {
+            return Err(invalid("A composição exige de 1 a 500 componentes identificados."));
+        }
+        let mut context = self.context()?;
         let mut ids = BTreeSet::new();
         let mut scopes = BTreeSet::new();
         for component in &self.components {

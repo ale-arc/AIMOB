@@ -106,6 +106,8 @@ const availableOrExplained=<T extends {readonly available:boolean;readonly unava
 /**
  * Diagnóstico complementar da regressão (#725), descritivo: não alimenta grau, compliance
  * nem enquadramento. Resíduo padronizado = resíduo transformado ÷ desvio-padrão da regressão.
+ * Faixa de normalidade: o resíduo no limite está dentro dela, empate dentro de
+ * 64·ε·max(|valor|, |limite|) (ADR 0053).
  * Ajuste na escala de Y: R² = 1 − SQres/SQtot, correlação = √R², desvio-padrão = √(SQres/(n − p)).
  */
 export const complementaryDiagnosticsSchema=Schema.Struct({

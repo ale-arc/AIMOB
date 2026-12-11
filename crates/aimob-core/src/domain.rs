@@ -188,6 +188,10 @@ pub struct Document {
     /// casos sem custo.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cost_composition: Option<aimob_engine::financial::cost::Composition>,
+    /// Depreciação das benfeitorias e base de reedição sobre a composição do custo (C2); ausente
+    /// nos casos sem depreciação.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cost_depreciation: Option<aimob_engine::financial::cost::depreciation::Depreciation>,
 }
 
 fn identity() -> String {
@@ -272,6 +276,7 @@ impl Document {
         crate::income_dcf::validate(self)?;
         crate::involutive::validate(self)?;
         crate::cost_composition::validate(self)?;
+        crate::cost_depreciation::validate(self)?;
         if self.variables.len() > 250 || self.subjects.len() > 100 || self.sample.len() > 20000 {
             return Err(CoreError::invalid(
                 "Documento excede os limites de variáveis, avaliandos ou amostra.",
