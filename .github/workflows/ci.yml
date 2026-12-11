@@ -1,6 +1,9 @@
-# As mesmas trilhas do `bun run verify:local --full`, cada uma num job: JS e Rust não dependem uma
-# da outra. Roda em Windows, a plataforma do aplicativo. O release, o teste de fumaça (e2e) e o
-# instalador continuam locais. Actions fixadas por SHA; o Dependabot as atualiza.
+# As mesmas trilhas do `bun run verify:local`, com o mesmo escopo: o job `scope` lê o diff contra
+# origin/main com scripts/agents/gate-scope.mjs e dispensa a trilha que a mudança não toca. Mudar um
+# workflow, ou um push na main, roda tudo. A trilha Rust se divide em dois jobs paralelos, lint e
+# testes, porque o clippy e o build de testes compilam coisas diferentes e somavam o tempo. Roda em
+# Windows, a plataforma do aplicativo. O release, o teste de fumaça (e2e) e o instalador continuam
+# locais. Actions fixadas por SHA; o Dependabot as atualiza.
 name: CI
 
 on:
@@ -16,9 +19,33 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+env:
+  CARGO_TERM_COLOR: always
+  # Só tabelas de linha no perfil dev: os backtraces mantêm arquivo e linha, e o link no Windows
+  # deixa de gerar PDBs completos, que pesam no tempo e no cache. Asserções e overflow seguem ligados.
+  CARGO_PROFILE_DEV_DEBUG: line-tables-only
+
 jobs:
+  scope:
+    name: Escopo
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      js: ${{ steps.scope.outputs.js }}
+      rust: ${{ steps.scope.outputs.rust }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      # Node puro: o escopo e a conferência de versão não precisam de `bun install`.
+      - run: node scripts/release/version.mjs check
+      - id: scope
+        run: node scripts/agents/ci-scope.mjs
+
   js:
     name: JS (lint, typecheck, test, bundle)
+    needs: scope
+    if: needs.scope.outputs.js == 'true'
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
@@ -30,20 +57,41 @@ jobs:
           bun-version: canary
       - run: bun --revision
       - run: bun install --frozen-lockfile
-      - run: bun run version:check
       - run: bun run contracts:build
       - run: bun run js:lint
       - run: bun run js:typecheck
       - run: bun run js:test
       - run: bun run js:bundle
 
-  rust:
-    name: Rust (fmt, clippy, test, reference)
+  rust-lint:
+    name: Rust (fmt, clippy)
+    needs: scope
+    if: needs.scope.outputs.rust == 'true'
     runs-on: windows-latest
-    timeout-minutes: 60
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Instala o toolchain de rust-toolchain.toml antes do cache, cuja chave usa a versão do rustc.
+      - run: rustup toolchain install
+      # A chave do cache inclui o id do job: lint e testes guardam caches separados.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      # Só o executor dos scripts do package.json: fmt e clippy não pedem `bun install`.
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: canary
+      - run: bun run rust:fmt
+      - run: bun run rust:clippy
+
+  rust-test:
+    name: Rust (test, reference)
+    needs: scope
+    if: needs.scope.outputs.rust == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
@@ -51,13 +99,25 @@ jobs:
       - uses: taiki-e/install-action@6b1983e84476c97f6b18dcdbcd440e2c7b9cb579 # v2.91.0
         with:
           tool: cargo-nextest
-      # A campanha de referência roda no bun e lê packages/contracts.
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: canary
+      - run: bun run rust:test
+      # A campanha de referência lê packages/contracts; o install e o build deles vêm depois dos
+      # testes, que não precisam deles, para a falha comum aparecer antes.
       - run: bun install --frozen-lockfile
       - run: bun run contracts:build
-      - run: bun run rust:fmt
-      - run: bun run rust:clippy
-      - run: bun run rust:test
       - run: bun run rust:reference
+
+  # O ruleset da main exige um check com este nome. Ele resume os dois jobs Rust e o escopo: passa
+  # quando a trilha foi dispensada, falha se algum deles falhou ou foi cancelado. Também é o que
+  # barra o merge quando o `scope` falha, já que os jobs que dependem dele ficariam "skipped".
+  rust:
+    name: Rust (fmt, clippy, test, reference)
+    needs: [scope, rust-lint, rust-test]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - if: needs.scope.result != 'success' || contains(fromJSON('["failure", "cancelled"]'), needs.rust-lint.result) || contains(fromJSON('["failure", "cancelled"]'), needs.rust-test.result)
+        run: exit 1

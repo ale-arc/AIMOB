@@ -42,6 +42,14 @@ export function scopeOf(paths) {
   return reasons;
 }
 
+// Escopo da CI: o do gate local, salvo que mudar um workflow roda as duas trilhas, já que é a única
+// forma de ver o workflow novo funcionando. `null` (sem diff) também roda as duas.
+export function ciScopeOf(paths) {
+  if (!paths) return new Map(BOTH.map(lane => [lane, null]));
+  const workflow = paths.find(path => path.startsWith('.github/workflows/'));
+  return workflow ? new Map(BOTH.map(lane => [lane, workflow])) : scopeOf(paths);
+}
+
 // Arquivos mudados desde o ponto em que a branch saiu de origin/main, incluindo o que não foi
 // commitado e os arquivos novos ainda fora do índice. `null` quando não dá para saber.
 export function changedFiles(root) {
