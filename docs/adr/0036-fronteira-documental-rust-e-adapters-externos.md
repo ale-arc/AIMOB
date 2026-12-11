@@ -17,7 +17,7 @@ O fluxo produtivo atual possui boas garantias: o NestJS congela o payload, o Pos
 - o `report-exchange` atual fabrica caminhos, tamanhos e hashes sem publicar artefatos reais;
 - erros transitórios, não conformidade determinística e incidentes de integridade recebem tratamento de retry insuficientemente distinto.
 
-A decisão foi confirmada em sessão HITL de wayfinding em [Definir a fronteira documental Rust e os adapters externos](https://github.com/ale-arc/AIMOB/issues/430). Ela especifica responsabilidades e invariantes; não implementa o renderer Rust nem promove qualquer build.
+A decisão foi confirmada em sessão HITL de wayfinding em [Definir a fronteira documental Rust e os adapters externos](https://github.com/ale-arc/aimob-privado/issues/430). Ela especifica responsabilidades e invariantes; não implementa o renderer Rust nem promove qualquer build.
 
 ## Decisão
 
@@ -216,5 +216,5 @@ Documentos históricos continuam sendo servidos pelos bytes e hashes originais. 
 - Persistência e contratos terão de separar o hash legado das novas famílias e impedir hashes de artefato fornecidos pelo chamador.
 - O caminho `report-exchange` exigirá inventário e migração explícita de consumidores antes da retirada.
 - Reconciliação/GC de órfãos e custódia das cápsulas tornam-se obrigações operacionais mensuráveis.
-- [Definir os gates locais e o critério de prontidão da migração](https://github.com/ale-arc/AIMOB/issues/431) definirá comandos, thresholds, corpus, evidência e aprovação necessários para qualificar esta fronteira; esta ADR não promove o renderer Rust.
+- [Definir os gates locais e o critério de prontidão da migração](https://github.com/ale-arc/aimob-privado/issues/431) definirá comandos, thresholds, corpus, evidência e aprovação necessários para qualificar esta fronteira; esta ADR não promove o renderer Rust.
 - A decisão não implementa schemas, renderer, adapters, banco, fila, armazenamento ou retirada de runtime.

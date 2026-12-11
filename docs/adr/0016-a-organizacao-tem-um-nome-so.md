@@ -24,11 +24,11 @@ rótulo tantas vezes quantas fossem as organizações da pessoa — que é justa
 situação em que o nome importa.
 
 A divergência ficou visível na
-[#308](https://github.com/ale-arc/AIMOB/issues/308), que deixou a implementação em
+[#308](https://github.com/ale-arc/aimob-privado/issues/308), que deixou a implementação em
 memória fiel ao nome do bootstrap; com banco, o mesmo caminho continuava exibindo
 o rótulo padrão. A decisão foi tomada na issue [A organização nascida do bootstrap
 se apresenta pelo nome que o operador
-deu](https://github.com/ale-arc/AIMOB/issues/342).
+deu](https://github.com/ale-arc/aimob-privado/issues/342).
 
 ## Decisão
 

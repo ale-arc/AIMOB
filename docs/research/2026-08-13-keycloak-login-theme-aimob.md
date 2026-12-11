@@ -1,7 +1,7 @@
 # Pesquisa: tematizar a tela de login do Keycloak com a marca AIMOB
 
 - **Data:** 2026-08-13
-- **Ticket:** [#148](https://github.com/ale-arc/AIMOB/issues/148) (parte de #143)
+- **Ticket:** [#148](https://github.com/ale-arc/aimob-privado/issues/148) (parte de #143)
 - **Pergunta:** como aplicar a identidade visual do AIMOB (IBM Plex, estilo dos cards do SPA) à página de login do Keycloak 26 rodando no container do `compose.yaml`?
 - **Fontes primárias:** guia oficial de temas do Keycloak ([keycloak.org/ui-customization/themes](https://www.keycloak.org/ui-customization/themes)), guia de containers ([keycloak.org/server/containers](https://www.keycloak.org/server/containers)), guia de import/export ([keycloak.org/server/importExport](https://www.keycloak.org/server/importExport)), código-fonte do Keycloak na tag `26.6.3` (mesma versão do `compose.yaml`), e docs do Keycloakify ([docs.keycloakify.dev](https://docs.keycloakify.dev/)).
 

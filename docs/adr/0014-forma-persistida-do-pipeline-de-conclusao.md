@@ -6,7 +6,7 @@
 
 ## Contexto
 
-A [#316](https://github.com/ale-arc/AIMOB/issues/316) fez o pacote documental publicado
+A [#316](https://github.com/ale-arc/aimob-privado/issues/316) fez o pacote documental publicado
 virar estado consultável da organização. O registro existe, responde por HTTP e sabe
 dizer quem o sustenta — e some no restart, porque `ConclusionPipelineService` guarda os
 oito acervos em memória de processo, mais um nono campo que lembra o que já foi relatado.
@@ -29,9 +29,9 @@ domínio que hoje precisa entrar nelas. Decidir antes de implementar existe para
 divergência apareça agora, e não como recusa do banco no meio da fatia vertical.
 
 Esta decisão fixa a forma. A implementação é a
-[#334](https://github.com/ale-arc/AIMOB/issues/334), que esta issue bloqueia. A decisão
+[#334](https://github.com/ale-arc/aimob-privado/issues/334), que esta issue bloqueia. A decisão
 foi tomada na issue [Decidir a forma persistida do pipeline de
-conclusão](https://github.com/ale-arc/AIMOB/issues/332).
+conclusão](https://github.com/ale-arc/aimob-privado/issues/332).
 
 ## Decisão
 
@@ -301,11 +301,11 @@ responsabilidade que o pacote não afirma.
   verdade; a outra metade é justamente a que a outbox exigiria, porque quem anuncia é
   `ProfessionalIdentity`.
 - A prova de que o append-only e o isolamento valem no banco roda contra Postgres de
-  verdade, em toda PR. A [#328](https://github.com/ale-arc/AIMOB/issues/328) acabou de
+  verdade, em toda PR. A [#328](https://github.com/ale-arc/aimob-privado/issues/328) acabou de
   tirar essa restrição da onda operacional: o CI provisiona um banco descartável pelo
   runner do próprio repositório e reprova quando a suíte sai pulada do relatório — o que
   antes seria "declare que rodou local" agora é passo de CI. A
-  [#329](https://github.com/ale-arc/AIMOB/issues/329) estendeu o passo a toda suíte de
+  [#329](https://github.com/ale-arc/aimob-privado/issues/329) estendeu o passo a toda suíte de
   integração: basta o sufixo `.integration.spec.ts` e o par único de URLs, sem script
   nem passo próprios por borda; `docs/verification/postgres-integration.md` descreve o
   padrão. A #334 herda isso como critério, e não como ressalva.

@@ -10,7 +10,7 @@ O AIMOB já possui um caso de avaliação (`AppraisalCase`) que organiza finalid
 
 O caso pode conter vários avaliandos. O contrato atual de `SubjectProperty[]` exige designações únicas, mas não oferece ainda uma identidade estável própria para cada avaliando. Os contratos e as tabelas de execução e laudo também ainda usam principalmente `appraisalId`. Se consumidores puderem escolher um avaliando pela posição do array, pelo primeiro resultado ou pela versão mais recente, um único caso poderá produzir uma decisão, um laudo ou uma revisão pertencente a outro avaliando.
 
-A questão da issue [#8](https://github.com/ale-arc/AIMOB/issues/8) exige uma unidade canônica que una responsabilidade profissional e rastreabilidade sem transformar o resultado automático, o laudo, a assinatura ou a aprovação institucional em sinônimos.
+A questão da issue [#8](https://github.com/ale-arc/aimob-privado/issues/8) exige uma unidade canônica que una responsabilidade profissional e rastreabilidade sem transformar o resultado automático, o laudo, a assinatura ou a aprovação institucional em sinônimos.
 
 ## Decisão
 

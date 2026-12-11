@@ -251,7 +251,7 @@ Esta ADR define arquitetura e interfaces, não implementa a migração, não esc
 - `packages/contracts/src/index.ts:1-1403` concentra contratos de várias capacidades em um único entrypoint.
 - [ADR 0003](0003-professional-appraisal-aggregate.md) fixa conclusão por avaliando, manifesto e coordenação por referências exatas.
 - [ADR 0004](0004-method-homologability-evidence.md) fixa `AssuranceProfile`, `MethodAssuranceContract`, matriz de evidências, falha fechada e gates separados.
-- A decisão humana foi confirmada passo a passo e em síntese na issue [Definir os módulos profundos e seams da arquitetura-alvo](https://github.com/ale-arc/AIMOB/issues/10).
+- A decisão humana foi confirmada passo a passo e em síntese na issue [Definir os módulos profundos e seams da arquitetura-alvo](https://github.com/ale-arc/aimob-privado/issues/10).
 
 Essas evidências demonstram a necessidade e a forma dos seams. Elas não provam que a arquitetura-alvo já esteja implementada nem que contratos, evidências ou validações externas ainda ausentes tenham sido satisfeitos.
 
@@ -263,7 +263,7 @@ Emendar não autoriza reescrever em silêncio, que é justamente o que `docs/age
 
 ### Emenda 1 — o provisionamento institucional é módulo próprio (2026-08-13, #200)
 
-**O conflito.** A [#178](https://github.com/ale-arc/AIMOB/issues/178) criou `apps/api/src/provisioning/` com a porta do provedor de identidade, sua fake e o adaptador Keycloak; a [#182](https://github.com/ale-arc/AIMOB/issues/182) e a [#185](https://github.com/ale-arc/AIMOB/issues/185) penduraram convite, reenvio e gestão de membros nessa fronteira. O nome vem do glossário — `CONTEXT.md` define "Provisionamento institucional" —, mas a organização-alvo da seção 11 não listava o módulo, e a interface externa que a seção 2 atribuía ao `ProfessionalIdentity`, "verificar uma identidade/credencial por ports externos", lida ao pé da letra reivindicava o ato que a porta nova executa. Nem o doc da porta nem uma ADR nova explicitaram o conflito, como `docs/agents/domain.md` exige.
+**O conflito.** A [#178](https://github.com/ale-arc/aimob-privado/issues/178) criou `apps/api/src/provisioning/` com a porta do provedor de identidade, sua fake e o adaptador Keycloak; a [#182](https://github.com/ale-arc/aimob-privado/issues/182) e a [#185](https://github.com/ale-arc/aimob-privado/issues/185) penduraram convite, reenvio e gestão de membros nessa fronteira. O nome vem do glossário — `CONTEXT.md` define "Provisionamento institucional" —, mas a organização-alvo da seção 11 não listava o módulo, e a interface externa que a seção 2 atribuía ao `ProfessionalIdentity`, "verificar uma identidade/credencial por ports externos", lida ao pé da letra reivindicava o ato que a porta nova executa. Nem o doc da porta nem uma ADR nova explicitaram o conflito, como `docs/agents/domain.md` exige.
 
 **A decisão.** `Provisioning` é um módulo profundo próprio, ao lado de `professional-identity/`, e não uma capacidade dentro dele. Quatro razões:
 
@@ -288,7 +288,7 @@ Nada de comportamento mudou: a emenda é registro. O código que a #178, a #182 
 
 ### Emenda 2 — o port publicado é a porta, e a regra de reconhecimento fica com o dono (2026-08-13, #229)
 
-**O conflito.** Havia duas portas para o mesmo acervo de identidades profissionais verificadas, e o código usava as duas: `ProfessionalAssuranceValidationService` injetava `ProfessionalIdentityService`, enquanto `ConclusionPipelineService` injetava o port `PROFESSIONAL_IDENTITY_REPOSITORY` diretamente. A segunda forma foi decidida de propósito pela [#192](https://github.com/ale-arc/AIMOB/issues/192) — as identidades passariam a viver atrás de um provider injetável, com critério de aceite dedicado a um segundo serviço injetando o port e listando as identidades de um tenant — e a [#193](https://github.com/ale-arc/AIMOB/issues/193) foi o primeiro consumidor real desse critério.
+**O conflito.** Havia duas portas para o mesmo acervo de identidades profissionais verificadas, e o código usava as duas: `ProfessionalAssuranceValidationService` injetava `ProfessionalIdentityService`, enquanto `ConclusionPipelineService` injetava o port `PROFESSIONAL_IDENTITY_REPOSITORY` diretamente. A segunda forma foi decidida de propósito pela [#192](https://github.com/ale-arc/aimob-privado/issues/192) — as identidades passariam a viver atrás de um provider injetável, com critério de aceite dedicado a um segundo serviço injetando o port e listando as identidades de um tenant — e a [#193](https://github.com/ale-arc/aimob-privado/issues/193) foi o primeiro consumidor real desse critério.
 
 Só que esta ADR dizia outra coisa. O Contexto nomeia como problema a ser deixado para trás exatamente a forma da segunda porta — módulos que "expõem repositórios próprios, enquanto o fluxo de laudo consulta vários deles" —, a seção 10 mandava usar "a interface publicada", e a seção 12 rejeitava "acesso cruzado a repositórios/tabelas". Nem a #192 nem a #193 explicitaram o conflito, como `docs/agents/domain.md` exige. Esta emenda é a dívida que elas deixaram, na ocasião que a própria seção 1 previa: o segundo consumidor real agora existe.
 
@@ -301,7 +301,7 @@ Duas consequências práticas:
 - O escopo por organização deixa de ser esquecível. As funções de reconhecimento recebem o repositório e a organização, nunca uma lista já materializada por quem pergunta — é assim que a identidade de outro tenant permanece indistinguível da inexistente em todas as bordas.
 - `ProfessionalIdentityService` continua sendo a porta do que só ele faz: verificar credencial junto ao conselho, e servir a rota HTTP do próprio módulo. Ele não é intermediário obrigatório para leitura.
 
-As duas funções de reconhecimento são irmãs por lugar, não por construção, e a assimetria é conhecida: `requireApprovedArtRrtProfessional` delega o veredito a `checkArtRrtProfessional`, nos contratos, enquanto `requireApprovedReviewerIdentity` o resolve no próprio módulo. A seção 11 diz que `packages/contracts/` "não possui workflow, persistência ou decisão de domínio", então quem está na forma-alvo é a função nova. `checkArtRrtProfessional` foi para os contratos na [#171](https://github.com/ale-arc/AIMOB/issues/171) porque duas bordas e um resolvedor de política precisavam da mesma autoridade; o reconhecimento do revisor tem uma borda só.
+As duas funções de reconhecimento são irmãs por lugar, não por construção, e a assimetria é conhecida: `requireApprovedArtRrtProfessional` delega o veredito a `checkArtRrtProfessional`, nos contratos, enquanto `requireApprovedReviewerIdentity` o resolve no próprio módulo. A seção 11 diz que `packages/contracts/` "não possui workflow, persistência ou decisão de domínio", então quem está na forma-alvo é a função nova. `checkArtRrtProfessional` foi para os contratos na [#171](https://github.com/ale-arc/aimob-privado/issues/171) porque duas bordas e um resolvedor de política precisavam da mesma autoridade; o reconhecimento do revisor tem uma borda só.
 
 A convergência, porém, não é a troca de lugar de um arquivo, e esta emenda não a decide. `resolveProfessionalPolicy` também vive nos contratos e consome `checkArtRrtProfessional` ali mesmo, e `packages/contracts/` não pode importar de `apps/api/`: trazer a política da ART/RRT para dentro do módulo exigiria decidir antes o que acontece com o resolvedor. O que a seção 11 proíbe e o que os contratos hoje hospedam não coincidem, e a pergunta é maior que estas duas funções — se a política profissional é exceção declarada àquela regra, ou se o resolvedor é que está do lado errado. Fica registrada como aberta. *(Resolvido pela Emenda 6: a convergência migrou a política de julgamento para `apps/api/src/professional-identity/professional-policy.ts` e eliminou a assimetria).*
 
@@ -322,7 +322,7 @@ O Contexto não foi alterado. Ele descreve o acoplamento de 2026-08-01 — repos
 
 ### Emenda 3 — o nascimento da organização é ato do provisionamento (2026-08-13, #186)
 
-**O conflito.** A [#186](https://github.com/ale-arc/AIMOB/issues/186) implementou o bootstrap operacional — o comando que cria uma organização nova e provisiona seu primeiro `administrator` com convite, na forma que a [#162](https://github.com/ale-arc/AIMOB/issues/162) decidiu — dentro de `provisioning/`, criando e, na compensação, desfazendo a linha de `organizations`. A tabela da seção 2 não dava a `Provisioning` nenhum pedaço de `organizations`, e a seção 10 manda que outro módulo não escreva nas tabelas de um dono. Só que `organizations` não tinha dono declarado para o ato de **existir**: `organization/` administra as configurações de uma organização que já existe (segregação, revisão, hash), e até aqui organizações nasciam por seed, fora de qualquer módulo. `CONTEXT.md` ganhou o termo "Bootstrap operacional" junto com a implementação; esta emenda registra onde o ato mora, como `docs/agents/domain.md` exige.
+**O conflito.** A [#186](https://github.com/ale-arc/aimob-privado/issues/186) implementou o bootstrap operacional — o comando que cria uma organização nova e provisiona seu primeiro `administrator` com convite, na forma que a [#162](https://github.com/ale-arc/aimob-privado/issues/162) decidiu — dentro de `provisioning/`, criando e, na compensação, desfazendo a linha de `organizations`. A tabela da seção 2 não dava a `Provisioning` nenhum pedaço de `organizations`, e a seção 10 manda que outro módulo não escreva nas tabelas de um dono. Só que `organizations` não tinha dono declarado para o ato de **existir**: `organization/` administra as configurações de uma organização que já existe (segregação, revisão, hash), e até aqui organizações nasciam por seed, fora de qualquer módulo. `CONTEXT.md` ganhou o termo "Bootstrap operacional" junto com a implementação; esta emenda registra onde o ato mora, como `docs/agents/domain.md` exige.
 
 **A decisão.** O nascimento da organização — e somente ele — pertence a `Provisioning`. Três razões:
 
@@ -340,7 +340,7 @@ Nada de comportamento muda além do que a própria #186 introduz; a emenda é o 
 
 ### Emenda 4 — a credencial verificada anuncia, e quem afirmou sob ela reavalia (2026-08-14, #316)
 
-**O conflito.** A [#316](https://github.com/ale-arc/AIMOB/issues/316) precisava que um pacote documental já publicado deixasse de ser afirmado quando a credencial da ART/RRT que o publicou parasse de sustentá-lo. Nada na plataforma observava a credencial mudar de estado, e a issue nomeou as três formas possíveis de refazer a pergunta: a verificação notifica quem depende dela, uma varredura periódica, ou refazê-la só quando alguém consulta. A escolhida foi a primeira, e ela criou um port de saída em `ProfessionalIdentity` — `PROFESSIONAL_CREDENTIAL_OBSERVER` — que o módulo da conclusão implementa.
+**O conflito.** A [#316](https://github.com/ale-arc/aimob-privado/issues/316) precisava que um pacote documental já publicado deixasse de ser afirmado quando a credencial da ART/RRT que o publicou parasse de sustentá-lo. Nada na plataforma observava a credencial mudar de estado, e a issue nomeou as três formas possíveis de refazer a pergunta: a verificação notifica quem depende dela, uma varredura periódica, ou refazê-la só quando alguém consulta. A escolhida foi a primeira, e ela criou um port de saída em `ProfessionalIdentity` — `PROFESSIONAL_CREDENTIAL_OBSERVER` — que o módulo da conclusão implementa.
 
 Isso contraria duas coisas escritas aqui. A seção 2 dava a `ProfessionalIdentity` interface externa apenas de verificar e de reconhecer, e as duas são de entrada: nada dizia que ele anuncia. A seção 3 desenha `PI --> PA` numa direção só, e o port acrescenta a aresta de volta. A seção 10, por sua vez, reserva "eventos/outbox ... para efeitos assíncronos, projeções e reações posteriores ao commit", e a notificação daqui é síncrona, dentro da requisição que verificou a credencial.
 
@@ -367,17 +367,17 @@ O comportamento que a emenda cobre é o que a #316 introduz; o que ela decide é
 
 ### Emenda 5 — o pacote documental publicado e a memória do relato pertencem à conclusão (2026-08-14, #332)
 
-**O conflito.** A [#332](https://github.com/ale-arc/AIMOB/issues/332) decidiu a forma
+**O conflito.** A [#332](https://github.com/ale-arc/aimob-privado/issues/332) decidiu a forma
 persistida dos acervos do pipeline de conclusão ([ADR
 0014](0014-forma-persistida-do-pipeline-de-conclusao.md)), e para isso precisou dizer de
 quem é cada tabela. A linha `ProfessionalAppraisal` da seção 2 nomeava manifesto,
 assinatura, revisão profissional, estado de conclusão e supersessão — e mais nada. Dois
-acervos que a [#316](https://github.com/ale-arc/AIMOB/issues/316) criou ficaram sem dono
+acervos que a [#316](https://github.com/ale-arc/aimob-privado/issues/316) criou ficaram sem dono
 declarado: o **pacote documental publicado**, que o `CONTEXT.md` já define como estado
 consultável da organização, e a **memória do que já foi relatado** sobre a sustentação
 dele. O vínculo de ART/RRT ao manifesto também não estava na lista, embora a seção 8 já o
 descrevesse como parte da responsabilidade que a conclusão sela. A
-[#316](https://github.com/ale-arc/AIMOB/issues/316) não explicitou a lacuna, como
+[#316](https://github.com/ale-arc/aimob-privado/issues/316) não explicitou a lacuna, como
 `docs/agents/domain.md` exige.
 
 **A decisão.** Os três pertencem a `ProfessionalAppraisal`. Três razões:

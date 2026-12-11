@@ -9,11 +9,11 @@
 A ADR 0005 §2 estabelece `MethodExecution` como o módulo proprietário de "snapshot de entrada, envelope, job/outbox, hashes, estados e índice de resultados", com a interface externa de "iniciar uma execução a partir de referências confirmadas e consultar seu estado/resultado sem revelar fila ou persistência". A §12 rejeita explicitamente o "acesso cruzado a repositórios/tabelas: o que se rejeita é o consumidor alcançar o estado de outro módulo e interpretá-lo por conta própria".
 
 Apesar dessa definição, a implementação acumulou acoplamentos práticos:
-1. A tabela `model_runs` continuava compartilhada diretamente entre a regressão linear comparativa, a busca de modelos e a vertical de fatores ([#133](https://github.com/ale-arc/AIMOB/issues/133)), diferenciadas pelo `job_type`. Dois módulos da API (`model-runs` e `methods/comparative-factors`) escreviam diretamente na mesma tabela, sem que um deles fosse seu dono formal.
+1. A tabela `model_runs` continuava compartilhada diretamente entre a regressão linear comparativa, a busca de modelos e a vertical de fatores ([#133](https://github.com/ale-arc/aimob-privado/issues/133)), diferenciadas pelo `job_type`. Dois módulos da API (`model-runs` e `methods/comparative-factors`) escreviam diretamente na mesma tabela, sem que um deles fosse seu dono formal.
 2. O adapter de transporte do worker em Python (`services/worker/src/aimob_worker/queue.py`) conhecia o nome da tabela `model_runs` em quatro instruções SQL de transição de fila (`claim`, `complete`, `fail` e `recover` por heartbeat expirado), propagando estado e resultado diretamente para a tabela de corridas.
 3. Não havia uma declaração formal sobre o destino dos registros históricos e sobre a disciplina estrita de verificação contra PostgreSQL real para alterações na máquina de estados da fila.
 
-A decisão foi tomada em sessão síncrona de wayfinding (grilling + domain modeling) na issue [Decidir a forma da execução persistida por vertical de método](https://github.com/ale-arc/AIMOB/issues/301).
+A decisão foi tomada em sessão síncrona de wayfinding (grilling + domain modeling) na issue [Decidir a forma da execução persistida por vertical de método](https://github.com/ale-arc/aimob-privado/issues/301).
 
 ## Decisão
 
@@ -43,5 +43,5 @@ A decisão foi tomada em sessão síncrona de wayfinding (grilling + domain mode
 ## Consequências
 
 - A persistência de execuções de fatores (`PostgresFactorTreatmentRepository`) e das demais verticais converge para o repositório publicado por `MethodExecution` (`PostgresModelRunRepository` / `MethodExecutionRepository`).
-- A implementação concreta dessas mudanças é endereçada e verificada em PostgreSQL real pelo ticket [#302](https://github.com/ale-arc/AIMOB/issues/302).
+- A implementação concreta dessas mudanças é endereçada e verificada em PostgreSQL real pelo ticket [#302](https://github.com/ale-arc/aimob-privado/issues/302).
 - Novas verticais de métodos adicionadas em ondas futuras (custo, renda, DEA, redes neurais) reutilizarão o seam comum de execução sem necessidade de alterações no worker ou criação de tabelas paralelas de controle de fila.

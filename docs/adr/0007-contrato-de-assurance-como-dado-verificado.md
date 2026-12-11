@@ -23,7 +23,7 @@ O `CONTEXT.md` é explícito: referência sem hash verificável não satisfaz um
 promessa. Duas promessas estavam de pé sem nada por trás.
 
 A decisão foi tomada em sessão humana síncrona na issue
-[Tornar reais os casos dourados do contrato de assurance linear](https://github.com/ale-arc/AIMOB/issues/88).
+[Tornar reais os casos dourados do contrato de assurance linear](https://github.com/ale-arc/aimob-privado/issues/88).
 
 ## Decisão
 
@@ -64,7 +64,7 @@ A decisão foi tomada em sessão humana síncrona na issue
    mudança material cria versão nova e marca a supersessão. Aqui a exceção se
    sustenta porque o `contractHash` fabricado **não constitui linhagem**: não há
    referente persistido algum: o comando de execução nunca foi persistido
-   (a persistência é decisão da [#87](https://github.com/ale-arc/AIMOB/issues/87)),
+   (a persistência é decisão da [#87](https://github.com/ale-arc/aimob-privado/issues/87)),
    nenhum `MethodExecution` gravado o cita e nenhuma evidência liberada o
    carrega. Reescrever não apaga história — não havia história. Bump para 1.1.0
    registraria supersessão de um documento que nunca existiu, o que seria a
@@ -74,7 +74,7 @@ A decisão foi tomada em sessão humana síncrona na issue
    usa o vocabulário 1:1 das famílias que o motor computa — os códigos anteriores
    (`R2_CHECK`, `F_TEST_CHECK`, …) só existiam em testes. Famílias que o motor só
    emite quando a condição ocorre — a indisponibilidade numérica da
-   [#89](https://github.com/ale-arc/AIMOB/issues/89) é a primeira — entram em
+   [#89](https://github.com/ale-arc/aimob-privado/issues/89) é a primeira — entram em
    `conditionalDiagnostics`, separadas: exigi-las bloquearia como "diagnóstico
    obrigatório ausente" toda execução em que nada deu errado. A varredura que
    prova o 1:1 roda sobre execuções que exercem cada família, saudável e
@@ -93,7 +93,7 @@ A decisão foi tomada em sessão humana síncrona na issue
 ## Consequências
 
 - O `contractHash` da 1.0.0 real congela somente após a
-  [#90](https://github.com/ale-arc/AIMOB/issues/90) definir o conteúdo de
+  [#90](https://github.com/ale-arc/aimob-privado/issues/90) definir o conteúdo de
   `tolerances` — o que a ADR 0008 fez, destravando este congelamento.
 - A árvore `assurance/` passa a ter um leitor de manifesto único por runtime;
   política estatística e contrato entram pela mesma porta, com a mesma regra de
@@ -113,7 +113,7 @@ A decisão foi tomada em sessão humana síncrona na issue
   runtimes: comportamento numérico diferente sob a mesma versão gravada tornaria
   irreprodutível justamente o que este contrato promete. Nenhum perfil normativo
   ou artefato de release fixa a versão do motor, então a liberação da
-  [#52](https://github.com/ale-arc/AIMOB/issues/52) segue válida.
+  [#52](https://github.com/ale-arc/aimob-privado/issues/52) segue válida.
 - A semente sai do motor, do comando, do compilador e dos caminhos que só a
   encaminhavam. Ela permanece, como registro histórico e sem migração, na coluna
   `model_runs.seed`, no `modelConfiguration` do rascunho e na superfície web que

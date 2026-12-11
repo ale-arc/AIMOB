@@ -6,11 +6,11 @@
 
 ## Contexto
 
-A [#316](https://github.com/ale-arc/AIMOB/issues/316) fez com que um pacote documental já publicado relatasse o desamparo quando a credencial de responsabilidade técnica (ART/RRT) que o sustentava deixasse de valer. No entanto, o gatilho da reavaliação continuou dependendo da verificação manual — um gesto humano. Uma anuidade que vence no mundo real não alterava nada no sistema até que alguém, por iniciativa própria, mandasse verificar novamente aquela pessoa. O caso paradigmático — a credencial que expira — não era detectado pela plataforma de forma autônoma.
+A [#316](https://github.com/ale-arc/aimob-privado/issues/316) fez com que um pacote documental já publicado relatasse o desamparo quando a credencial de responsabilidade técnica (ART/RRT) que o sustentava deixasse de valer. No entanto, o gatilho da reavaliação continuou dependendo da verificação manual — um gesto humano. Uma anuidade que vence no mundo real não alterava nada no sistema até que alguém, por iniciativa própria, mandasse verificar novamente aquela pessoa. O caso paradigmático — a credencial que expira — não era detectado pela plataforma de forma autônoma.
 
-A [#331](https://github.com/ale-arc/AIMOB/issues/331) ([ADR 0015](0015-a-consulta-ao-conselho-e-ato-da-plataforma.md)) estabeleceu que a consulta ao conselho é ato da plataforma atrás de `ProfessionalRegistryPort`, e não um veredito informado pelo chamador. Com essa porta consolidada, tornou-se viável a reconsulta autônoma e periódica.
+A [#331](https://github.com/ale-arc/aimob-privado/issues/331) ([ADR 0015](0015-a-consulta-ao-conselho-e-ato-da-plataforma.md)) estabeleceu que a consulta ao conselho é ato da plataforma atrás de `ProfessionalRegistryPort`, e não um veredito informado pelo chamador. Com essa porta consolidada, tornou-se viável a reconsulta autônoma e periódica.
 
-A decisão foi tomada na issue [A plataforma reconsulta as credenciais que sustentam pacote publicado](https://github.com/ale-arc/AIMOB/issues/333).
+A decisão foi tomada na issue [A plataforma reconsulta as credenciais que sustentam pacote publicado](https://github.com/ale-arc/aimob-privado/issues/333).
 
 ## Decisão
 

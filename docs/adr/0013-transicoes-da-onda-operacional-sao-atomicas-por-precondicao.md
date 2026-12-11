@@ -33,7 +33,7 @@ Havia ainda uma guarda inalcançável: `cancelJob` recusava `status === 'complet
 e nenhum caminho do serviço grava `'completed'`.
 
 A decisão foi tomada na issue [Decidir a atomicidade das transições de estado da
-onda operacional](https://github.com/ale-arc/AIMOB/issues/296).
+onda operacional](https://github.com/ale-arc/aimob-privado/issues/296).
 
 ## Decisão
 
@@ -102,5 +102,5 @@ precondição resolve.
   foi removida — o CI provisiona um Postgres descartável pelo runner do próprio
   repositório e executa a suíte em toda PR, reprovando inclusive quando ela
   sairia pulada do relatório; ver `docs/verification/postgres-integration.md`. A
-  [#329](https://github.com/ale-arc/AIMOB/issues/329) estendeu o mesmo passo às demais
+  [#329](https://github.com/ale-arc/aimob-privado/issues/329) estendeu o mesmo passo às demais
   suítes de integração, e unificou os nomes das variáveis de banco.*

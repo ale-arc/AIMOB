@@ -6,7 +6,7 @@
 
 ## Contexto
 
-A numeração das migrações pula da 035 para a 037 — a 036 nunca existiu no histórico do git. O validador do runner exigia contiguidade estrita (1..N) e abortava com "Migration manifest is not contiguous at 037_linear_studies.sql (expected version 36)" antes de aplicar qualquer migração: nenhum banco novo subia via compose, e a verificação de rascunhos contra Postgres era impossível a partir de um volume limpo ([#159](https://github.com/ale-arc/AIMOB/issues/159)). Ao mesmo tempo, bancos existentes já registraram no ledger (`aimob_internal.schema_migrations`) as versões 037 em diante com seus nomes de arquivo e checksums atuais.
+A numeração das migrações pula da 035 para a 037 — a 036 nunca existiu no histórico do git. O validador do runner exigia contiguidade estrita (1..N) e abortava com "Migration manifest is not contiguous at 037_linear_studies.sql (expected version 36)" antes de aplicar qualquer migração: nenhum banco novo subia via compose, e a verificação de rascunhos contra Postgres era impossível a partir de um volume limpo ([#159](https://github.com/ale-arc/aimob-privado/issues/159)). Ao mesmo tempo, bancos existentes já registraram no ledger (`aimob_internal.schema_migrations`) as versões 037 em diante com seus nomes de arquivo e checksums atuais.
 
 Três formas foram consideradas:
 

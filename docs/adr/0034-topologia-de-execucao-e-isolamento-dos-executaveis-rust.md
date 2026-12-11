@@ -10,7 +10,7 @@ A [ADR 0032](0032-rust-como-runtime-alvo-do-backend-e-do-motor.md) tornou Rust o
 
 O servidor atual já possui garantias que não podem desaparecer na troca de runtime: `aimob_api` e `aimob_worker` operam sem superuser ou `BYPASSRLS`; o tenant da API é contexto local da transação; `background_jobs` conserva claim, lease, heartbeat, cancelamento e tentativas; `LISTEN/NOTIFY` é apenas um acelerador sobre polling; e o runner de migrações mantém manifesto, checksums, baselines, lacuna reservada e ledger próprios. A [ADR 0033](0033-protocolo-de-equivalencia-e-promocao-do-motor-rust.md) acrescenta que o modo de paralelismo integra o escopo qualificado do motor.
 
-A decisão foi confirmada em sessão HITL de wayfinding em [Definir a topologia de execução e o isolamento dos executáveis Rust](https://github.com/ale-arc/AIMOB/issues/428). Ela define a forma operacional a implementar; não cria runtime produtivo nem promove qualquer componente Rust.
+A decisão foi confirmada em sessão HITL de wayfinding em [Definir a topologia de execução e o isolamento dos executáveis Rust](https://github.com/ale-arc/aimob-privado/issues/428). Ela define a forma operacional a implementar; não cria runtime produtivo nem promove qualquer componente Rust.
 
 ## Decisão
 
@@ -143,4 +143,4 @@ Esta ADR não define:
 - ordem das verticais e retirada de NestJS, Python ou do runner anterior;
 - promoção de qualquer build Rust a `qualified` ou `authoritative`.
 
-Essas decisões permanecem nos tickets próprios do mapa [Migrar o AIMOB para TypeScript + Rust + PostgreSQL com paridade linear](https://github.com/ale-arc/AIMOB/issues/421).
+Essas decisões permanecem nos tickets próprios do mapa [Migrar o AIMOB para TypeScript + Rust + PostgreSQL com paridade linear](https://github.com/ale-arc/aimob-privado/issues/421).

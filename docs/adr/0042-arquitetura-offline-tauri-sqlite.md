@@ -3,7 +3,7 @@
 - Status: Accepted
 - Data: 2026-11-21
 - Branch: `reformulacao-offline`
-- Mapa: [#684](https://github.com/ale-arc/AIMOB/issues/684)
+- Mapa: [#684](https://github.com/ale-arc/aimob-privado/issues/684)
 
 ## Contexto e conflito com a ADR 0040
 

@@ -25,7 +25,7 @@ A premissa registrada na #287 de que a inspeção de um programa de referência 
 
 O divisor consagrado, portanto, é o **observado** — e é o que o campo já entregue mede.
 
-Decidido em sessão humana na issue [Decidir o divisor e o rótulo do percentual residual no livro de resíduos](https://github.com/ale-arc/AIMOB/issues/287).
+Decidido em sessão humana na issue [Decidir o divisor e o rótulo do percentual residual no livro de resíduos](https://github.com/ale-arc/aimob-privado/issues/287).
 
 ## Decisão
 

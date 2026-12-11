@@ -19,7 +19,7 @@ Até aqui, duas coisas aconteciam nas verticais de método:
    centenas de linhas de tipagem que envelheciam sozinhas e sem garantia de
    sincronia com o Python.
 
-A vertical de fatores ([#133](https://github.com/ale-arc/AIMOB/issues/133))
+A vertical de fatores ([#133](https://github.com/ale-arc/aimob-privado/issues/133))
 seguiu esse mesmo formato deliberadamente, para não inventar um terceiro padrão:
 o resultado viajava opaco e a leitura passava por uma guarda estreita que
 conferia só os campos que a jornada lia, recusando com a razão em vez de
@@ -27,7 +27,7 @@ derrubar a tela. A guarda existia justamente porque não havia schema — ela er
 sintoma declarado, não solução.
 
 A decisão foi tomada em sessão síncrona de wayfinding (grilling + domain modeling)
-na issue [Decidir o protocolo versionado do resultado de execução](https://github.com/ale-arc/AIMOB/issues/299).
+na issue [Decidir o protocolo versionado do resultado de execução](https://github.com/ale-arc/aimob-privado/issues/299).
 
 ## Decisão
 
@@ -64,7 +64,7 @@ na issue [Decidir o protocolo versionado do resultado de execução](https://git
    identidades de governança distintos.
 6. **Migração vertical incremental.** A migração é realizada vertical por
    vertical:
-   - **Fase 1**: A vertical de tratamento por fatores ([#300](https://github.com/ale-arc/AIMOB/issues/300))
+   - **Fase 1**: A vertical de tratamento por fatores ([#300](https://github.com/ale-arc/aimob-privado/issues/300))
      é migrada primeiro ponta a ponta (motor, API, contratos e tela), removendo a
      guarda provisória de leitura.
    - **Fase 2**: Abertura e execução de tickets no backlog para migrar a

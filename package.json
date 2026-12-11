@@ -38,7 +38,6 @@
     "version:check": "bun scripts/release/version.mjs check",
     "release:bump": "bun scripts/release/version.mjs bump",
     "release:windows": "bun scripts/release/windows.mjs",
-    "release:public": "bun scripts/release/public-mirror.mjs",
     "verify:local": "bun scripts/agents/verify-local.mjs",
     "skills:check": "bun scripts/agents/skills-check.mjs",
     "hooks:install": "bun scripts/agents/hooks.mjs install",

@@ -1,6 +1,6 @@
 # Rotina local do agente
 
-Decisões definidas na discussão de [Padronizar recuperação de ferramentas, gates locais e integridade das skills](https://github.com/ale-arc/AIMOB/issues/652).
+Decisões definidas na discussão de [Padronizar recuperação de ferramentas, gates locais e integridade das skills](https://github.com/ale-arc/aimob-privado/issues/652).
 
 Os controles são executados pelos comandos abaixo. Os comandos individuais continuam disponíveis conforme a [validação local do README](../../README.md#validação-local); suas implementações vivem em [package.json](../../package.json).
 

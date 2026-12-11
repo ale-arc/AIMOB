@@ -6,7 +6,7 @@
 
 ## Contexto
 
-O protótipo aprovado da [#98](https://github.com/ale-arc/AIMOB/issues/98) (seção 7) e a implementação entregue na [#134](https://github.com/ale-arc/AIMOB/issues/134) desenhavam o gráfico de aderência com o **valor estimado na abscissa** ($X$) e o **valor observado na ordenada** ($Y$).
+O protótipo aprovado da [#98](https://github.com/ale-arc/aimob-privado/issues/98) (seção 7) e a implementação entregue na [#134](https://github.com/ale-arc/aimob-privado/issues/134) desenhavam o gráfico de aderência com o **valor estimado na abscissa** ($X$) e o **valor observado na ordenada** ($Y$).
 
 A ABNT NBR 14653-2:2011, no item sobre verificação do poder de predição do modelo (A.2.1.1), prescreve expressamente a orientação inversa:
 
@@ -14,7 +14,7 @@ A ABNT NBR 14653-2:2011, no item sobre verificação do poder de predição do m
 
 Como a reta de referência do gráfico é a identidade ($y = x$), a inversão dos eixos equivale a uma reflexão em torno da bissetriz do primeiro quadrante, preservando a leitura da dispersão. Contudo, a norma é explícita sobre a alocação de cada variável aos eixos cartesianos. Manter o protótipo da #98 contraria a letra da norma; seguir a norma contraria a convenção visual daquele protótipo.
 
-A divergência foi identificada durante a resolução da [#287](https://github.com/ale-arc/AIMOB/issues/287) ([ADR 0017](0017-um-so-percentual-residual-dividido-pelo-observado.md)) e aberta para decisão técnica formal na [issue #376](https://github.com/ale-arc/AIMOB/issues/376).
+A divergência foi identificada durante a resolução da [#287](https://github.com/ale-arc/aimob-privado/issues/287) ([ADR 0017](0017-um-so-percentual-residual-dividido-pelo-observado.md)) e aberta para decisão técnica formal na [issue #376](https://github.com/ale-arc/aimob-privado/issues/376).
 
 ## Decisão
 

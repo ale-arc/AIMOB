@@ -10,7 +10,7 @@ A ADR 0001 estabeleceu a taxonomia das promessas normativas e os três portões 
 
 As tabelas correspondentes foram criadas na migração [034_governance_lifecycle.sql](../../infra/database/migrations/034_governance_lifecycle.sql), mas `GovernanceLifecycleService` manteve os três acervos em `Map`s de processo. Reiniciar a aplicação apagava quais aprovações, releases e claims a organização formalizou.
 
-A persistência dos portões de governança tinha como bloqueadores a persistência dos perfis de assurance ([#344](https://github.com/ale-arc/AIMOB/issues/344)) e dos manifestos de conclusão ([#334](https://github.com/ale-arc/AIMOB/issues/334)), porque a migração 034 definia chaves estrangeiras para essas tabelas que estavam vazias. Com o fechamento de ambos, este ticket ([#348](https://github.com/ale-arc/AIMOB/issues/348)) implementa a persistência em PostgreSQL.
+A persistência dos portões de governança tinha como bloqueadores a persistência dos perfis de assurance ([#344](https://github.com/ale-arc/aimob-privado/issues/344)) e dos manifestos de conclusão ([#334](https://github.com/ale-arc/aimob-privado/issues/334)), porque a migração 034 definia chaves estrangeiras para essas tabelas que estavam vazias. Com o fechamento de ambos, este ticket ([#348](https://github.com/ale-arc/aimob-privado/issues/348)) implementa a persistência em PostgreSQL.
 
 ## Decisão
 

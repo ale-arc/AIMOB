@@ -1,6 +1,6 @@
 # Pesquisa: criação e convite de usuários via Keycloak Admin API
 
-- **Ticket:** [#147](https://github.com/ale-arc/AIMOB/issues/147) (parte de #143)
+- **Ticket:** [#147](https://github.com/ale-arc/aimob-privado/issues/147) (parte de #143)
 - **Data:** 2026-08-13
 - **Versão de referência:** Keycloak 26 (o `compose.yaml` usa `quay.io/keycloak/keycloak:26.6.3`, perfil `identity`)
 - **Fontes primárias:** OpenAPI oficial da Admin REST API ([`docs-api/latest/rest-api/openapi.json`](https://www.keycloak.org/docs-api/latest/rest-api/openapi.json)), [Server Administration Guide](https://www.keycloak.org/docs/latest/server_admin/index.html), [guia de import/export](https://www.keycloak.org/server/importExport), código-fonte do Keycloak no branch `release/26.4`, e os arquivos locais `infra/keycloak/aimob-realm.json`, `compose.yaml`, `apps/api/src/auth/oidc-tenant.resolver.ts` e `infra/database/migrations/001_foundation.sql`.

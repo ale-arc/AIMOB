@@ -10,7 +10,7 @@ A [ADR 0032](0032-rust-como-runtime-alvo-do-backend-e-do-motor.md) definiu Rust 
 
 Faltava ordenar essas decisões numa rota implementável que reduzisse o risco sem criar um segundo produto, um big bang ou dois donos produtivos da mesma capacidade. A ordem precisa manter o AIMOB implantável em cada incremento, preservar a jornada LP-01 a LP-09 do método comparativo linear, distinguir compatibilidade, validação profissional, homologabilidade e aprovação institucional e declarar quando Python, NestJS e as dependências server-side do Bun e do Node podem realmente sair.
 
-A decisão foi confirmada em sessão HITL de wayfinding em [Definir a ordem das ondas de migração e a retirada de NestJS e Python](https://github.com/ale-arc/AIMOB/issues/433). Esta ADR ordena o trabalho e os atos de autoridade. Ela não implementa a migração, não ativa runtime, não executa corte, não valida profissionalmente o método e não declara paridade ou conformidade normativa.
+A decisão foi confirmada em sessão HITL de wayfinding em [Definir a ordem das ondas de migração e a retirada de NestJS e Python](https://github.com/ale-arc/aimob-privado/issues/433). Esta ADR ordena o trabalho e os atos de autoridade. Ela não implementa a migração, não ativa runtime, não executa corte, não valida profissionalmente o método e não declara paridade ou conformidade normativa.
 
 ## Decisão
 
@@ -180,7 +180,7 @@ A especificação de execução mantém um ticket pai por fundamento ou `Cutover
 
 Cada ticket referencia esta ADR e as ADRs específicas que o governam, possui critério de aceite verificável localmente e declara `Blocked by` também por dependência nativa do GitHub. Dúvida arquitetural genuinamente nova volta a um mapa Wayfinder; implementação não redecide as escolhas confirmadas.
 
-O DAG foi materializado em [Spec: executar a migração incremental do AIMOB para Rust por ondas W0-W17](https://github.com/ale-arc/AIMOB/issues/439), com 100 sub-issues, 333 dependências nativas, 66 tickets técnicos `ready-for-agent` e 34 atos `ready-for-human`. As únicas raízes livres são [F01 — Selar o inventário de AuthorityScopes e CutoverGroups](https://github.com/ale-arc/AIMOB/issues/440) e [F04 — Criar a workspace Rust e os executáveis isolados](https://github.com/ale-arc/AIMOB/issues/443). Essa frente inicial permite fechar inventário e toolchain em paralelo; nenhuma onda de autoridade está livre.
+O DAG foi materializado em [Spec: executar a migração incremental do AIMOB para Rust por ondas W0-W17](https://github.com/ale-arc/aimob-privado/issues/439), com 100 sub-issues, 333 dependências nativas, 66 tickets técnicos `ready-for-agent` e 34 atos `ready-for-human`. As únicas raízes livres são [F01 — Selar o inventário de AuthorityScopes e CutoverGroups](https://github.com/ale-arc/aimob-privado/issues/440) e [F04 — Criar a workspace Rust e os executáveis isolados](https://github.com/ale-arc/aimob-privado/issues/443). Essa frente inicial permite fechar inventário e toolchain em paralelo; nenhuma onda de autoridade está livre.
 
 ## Alternativas consideradas e recusadas
 
