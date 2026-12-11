@@ -135,12 +135,16 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
                         &selection,
                     )?
                 }
-                FactorStart::MeanInterval(selection) => crate::factor_mean_interval::prepare(
-                    &appraisal,
-                    &sources,
-                    &self.sealed_factor_facts(appraisal_id)?,
-                    &selection,
-                )?,
+                FactorStart::MeanInterval(selection) => {
+                    let facts = self.sealed_factor_facts(appraisal_id)?;
+                    let sanitation =
+                        crate::factor_mean_interval::sanitation(&appraisal, &facts, |revision| {
+                            self.load_sealed_document(appraisal_id, revision)
+                        })?;
+                    crate::factor_mean_interval::prepare(
+                        &appraisal, &sources, &facts, sanitation, &selection,
+                    )?
+                }
             }
         } else if method == ExecutionMethod::Factors
             && appraisal.document.factor_preparation.is_some()

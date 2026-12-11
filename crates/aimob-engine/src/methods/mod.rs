@@ -169,6 +169,9 @@ pub struct AdoptionBasis {
     pub maximum_deviation_percent: Option<f64>,
     pub sample_count: usize,
     pub statistics: ReportStatistics,
+    /// Only the central estimate can be adopted (qualified factor IC80, #47): the value must be
+    /// the point estimate and no arbitration happens.
+    pub central_only: bool,
 }
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct ReportStatistics {
@@ -185,6 +188,51 @@ enum Meaning {
     FactorHomogenization(Box<crate::factors::homogenization::ResultMeaning>),
     FactorSanitationPreview(Box<crate::factors::sanitation_preview::ResultMeaning>),
     FactorMeanInterval(Box<crate::factors::mean_interval::ResultMeaning>),
+}
+/// Central market-value basis of a qualified IC80: C, I, B and I∩B of the same subject; price,
+/// IP and arbitration have no basis. Outside the scope the named reasons are the refusal.
+fn factor_mean_interval_basis(
+    result: &crate::factors::mean_interval::ResultMeaning,
+    subject_id: &str,
+) -> Result<AdoptionBasis, EngineError> {
+    if result.subject_property_id != subject_id {
+        return Err(EngineError::Domain("IC80 candidato pertence a outro avaliando.".into()));
+    }
+    let Some(qualified) = &result.qualified else {
+        let mut reason =
+            "IC80 candidato não qualificado: adoção pontual e intervalar indisponíveis.".to_owned();
+        if !result.reasons.is_empty() {
+            reason.push(' ');
+            reason.push_str(&result.reasons.join(" "));
+        }
+        return Err(EngineError::Domain(reason));
+    };
+    let interval = |b: crate::factors::mean_interval::Bounds| {
+        let interval = Interval { low: b.lower, high: b.upper };
+        interval.validate().map(|()| interval)
+    };
+    let no_price =
+        "O IC80 da média dos fatores não é intervalo de predição: preço e IP não são suportados.";
+    Ok(AdoptionBasis {
+        subject_id: subject_id.into(),
+        point_estimate: qualified.center,
+        confidence_interval: Some(interval(qualified.interval)?),
+        prediction_interval: None,
+        arbitration_interval: Some(interval(qualified.band)?),
+        arbitration_unavailable_reason: None,
+        admissible_value_interval: AdmissibleIntervals {
+            market_value: Some(interval(qualified.intersection)?),
+            price: None,
+        },
+        unavailable_reasons: BTreeMap::from([
+            ("prediction_interval".to_string(), no_price.to_string()),
+            ("price".to_string(), no_price.to_string()),
+        ]),
+        maximum_deviation_percent: None,
+        sample_count: qualified.count,
+        statistics: ReportStatistics::default(),
+        central_only: true,
+    })
 }
 #[derive(Clone, Debug)]
 pub struct RecognizedResult {
@@ -252,14 +300,7 @@ impl RecognizedResult {
                 }
                 .into(),
             )),
-            Meaning::FactorMeanInterval(result) => Err(EngineError::Domain(
-                if result.subject_property_id != subject_id {
-                    "IC80 candidato pertence a outro avaliando."
-                } else {
-                    "IC80 candidato não qualificado: adoção pontual e intervalar indisponíveis."
-                }
-                .into(),
-            )),
+            Meaning::FactorMeanInterval(result) => factor_mean_interval_basis(result, subject_id),
         }
     }
     /// Memória do modelo para o laudo; só a regressão a publica.

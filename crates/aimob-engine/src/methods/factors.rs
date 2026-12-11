@@ -107,6 +107,7 @@ pub(super) fn adoption_basis(
         maximum_deviation_percent: None,
         sample_count: result.calculation.active_element_ids.len(),
         statistics: ReportStatistics::default(),
+        central_only: false,
     })
 }
 fn interval(source: &Option<crate::factors::Interval>) -> Option<Interval> {

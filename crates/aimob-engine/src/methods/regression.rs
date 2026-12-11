@@ -396,5 +396,6 @@ pub(super) fn adoption_basis(
             adjusted_r_squared: Some(result.calculation.adjusted_r_squared),
             f_statistic: result.calculation.f_statistic,
         },
+        central_only: false,
     })
 }

@@ -923,13 +923,13 @@
         "expectedRevision": 3,
         "selection": {
           "contract": {
-            "sha256": "6673790e59589fea74975645906c6687ef6bb02a925d4f713c7fe8c3602a44de",
-            "version": "1.0.0"
+            "sha256": "aae924ddba94d0906032413d7dfd79d2cbb0757017bc776075777ac5d10153f0",
+            "version": "1.1.0"
           },
           "familyRef": {
-            "familyHash": "3089f4820c118b60007abac6087ef580cb86e2aaf4860e505b9ba2846eb3d52a",
+            "familyHash": "abb73018a15da6d346c03759e788990cf4c0856d8256b663929117e8ea44946a",
             "familyId": "student-mean-ic80-candidate",
-            "familyVersion": "1.0.0"
+            "familyVersion": "1.1.0"
           }
         }
       },
@@ -10439,19 +10439,41 @@
       "sizeBytes": 1
     },
     "factorAdoptionDomain": {
-      "adoptedValue": null,
+      "adoptedValue": 120.83333333333333,
       "eligibility": {
-        "intervalAdoption": false,
-        "pointAdoption": false,
-        "precision": false,
+        "intervalAdoption": true,
+        "pointAdoption": true,
+        "precision": true,
         "reasons": [
-          "IC80 candidato sem qualificação efetiva do procedimento/fatores/fontes e trajetória; adoção pontual e intervalar bloqueadas.",
-          "Refs vazias não comprovam ausência de seleção; declaração/credencial/assinatura não conferem cobertura."
+          "Adoção central de valor de mercado: pontual igual a C; intervalar com I e B separados e I∩B sem cobertura herdada. Preço, IP e arbitramento seguem recusados."
         ],
-        "reportConclusion": false
+        "reportConclusion": true
       },
-      "eligible": false,
-      "evaluationInterval": null,
+      "eligible": true,
+      "evaluationInterval": {
+        "admissible": {
+          "inheritsCoverage": false,
+          "lower": 102.70833333333333,
+          "reason": null,
+          "state": "computed",
+          "upper": 138.95833333333331
+        },
+        "confidenceInterval": {
+          "estimand": "arithmetic_mean_in_declared_reference",
+          "lower": 95.69584136435003,
+          "nominalConfidence": 0.8,
+          "reason": null,
+          "state": "computed",
+          "upper": 145.97082530231663
+        },
+        "inheritsCoverage": false,
+        "profileBand": {
+          "lower": 102.70833333333333,
+          "reason": null,
+          "state": "computed",
+          "upper": 138.95833333333331
+        }
+      },
       "evidence": {
         "candidateInterval": {
           "estimand": "arithmetic_mean_in_declared_reference",
@@ -10525,27 +10547,39 @@
       },
       "probabilityAssigned": false,
       "reasons": [
-        "IC80 candidato sem qualificação efetiva do procedimento/fatores/fontes e trajetória; adoção pontual e intervalar bloqueadas.",
-        "Refs vazias não comprovam ausência de seleção; declaração/credencial/assinatura não conferem cobertura."
+        "Adoção central de valor de mercado: pontual igual a C; intervalar com I e B separados e I∩B sem cobertura herdada. Preço, IP e arbitramento seguem recusados."
       ],
-      "regime": "factor-central-evidence-only",
+      "regime": "factor-central-market-value",
       "scientificQualification": {
+        "coverage": "nominal",
+        "familyRef": {
+          "familyHash": "abb73018a15da6d346c03759e788990cf4c0856d8256b663929117e8ea44946a",
+          "familyId": "student-mean-ic80-candidate",
+          "familyVersion": "1.1.0"
+        },
+        "limitations": [],
+        "outOfScope": [],
         "reasons": [
-          "Rastreabilidade e campo declarado não comprovam qualificação científica da fonte, da família ou do caso."
+          "IC80 qualificado no escopo do estudo da família: fatores externos e fixos, com proveniência e no campo de aplicação; referência no próprio avaliando; amostra sem exclusões ou saneada por Chauvenet com atos F4 confirmados."
         ],
-        "status": "not_established"
+        "status": "qualified_in_scope",
+        "studyRef": {
+          "studyHash": "415ca03c87490d85f14aadb4491edc49e6e958ca39f2bd6b01b678ce8ee2e7e1",
+          "studyId": "student-mean-ic80-scope-qualification",
+          "studyVersion": "1.0.0"
+        }
       },
       "source": {
         "appraisalId": "00000000-0000-4000-8000-00000000000a",
         "contract": {
-          "sha256": "6673790e59589fea74975645906c6687ef6bb02a925d4f713c7fe8c3602a44de",
-          "version": "1.0.0"
+          "sha256": "aae924ddba94d0906032413d7dfd79d2cbb0757017bc776075777ac5d10153f0",
+          "version": "1.1.0"
         },
         "executionId": "00000000-0000-4000-8000-00000000000b",
         "familyRef": {
-          "familyHash": "3089f4820c118b60007abac6087ef580cb86e2aaf4860e505b9ba2846eb3d52a",
+          "familyHash": "abb73018a15da6d346c03759e788990cf4c0856d8256b663929117e8ea44946a",
           "familyId": "student-mean-ic80-candidate",
-          "familyVersion": "1.0.0"
+          "familyVersion": "1.1.0"
         },
         "inputHash": "0000000000000000000000000000000000000000000000000000000000000028",
         "resultHash": "0000000000000000000000000000000000000000000000000000000000000029",
@@ -10553,8 +10587,8 @@
         "snapshotHash": "000000000000000000000000000000000000000000000000000000000000002a",
         "subjectId": "00000000-0000-4000-8000-000000000009"
       },
-      "state": "blocked",
-      "version": "1.0.0"
+      "state": "eligible",
+      "version": "1.1.0"
     },
     "factorDocument": {
       "appraisalId": "00000000-0000-4000-8000-00000000000a",
@@ -10591,8 +10625,8 @@
         {
           "key": "factor_family_qualification",
           "label": "IC80, fatores, fontes e trajetória qualificados",
-          "reason": "IC80 candidato sem qualificação efetiva do procedimento/fatores/fontes e trajetória; adoção pontual e intervalar bloqueadas. Refs vazias não comprovam ausência de seleção; declaração/credencial/assinatura não conferem cobertura.",
-          "satisfied": false
+          "reason": null,
+          "satisfied": true
         },
         {
           "key": "foundation",
@@ -10603,55 +10637,44 @@
         {
           "key": "precision",
           "label": "Precisão própria qualificada",
-          "reason": "Largura original candidata não estabelece precisão qualificada; acima50 não enquadra, motivo não fabrica grau.",
-          "satisfied": false
+          "reason": null,
+          "satisfied": true
         },
         {
           "key": "point_adoption",
           "label": "Adoção central pontual",
-          "reason": "IC80 candidato sem qualificação efetiva do procedimento/fatores/fontes e trajetória; adoção pontual e intervalar bloqueadas. Refs vazias não comprovam ausência de seleção; declaração/credencial/assinatura não conferem cobertura.",
-          "satisfied": false
+          "reason": null,
+          "satisfied": true
         },
         {
           "key": "interval_adoption",
           "label": "Adoção central intervalar",
-          "reason": "IC80 candidato sem qualificação efetiva do procedimento/fatores/fontes e trajetória; adoção pontual e intervalar bloqueadas. Refs vazias não comprovam ausência de seleção; declaração/credencial/assinatura não conferem cobertura.",
-          "satisfied": false
+          "reason": null,
+          "satisfied": true
         },
         {
           "key": "professional_responsibility",
           "label": "Responsabilidade técnica desta versão",
-          "reason": "Esta memória de evidências não possui conclusão profissional e responsabilidade vinculadas à versão. Declaração nominal não comprova habilitação.",
-          "satisfied": false
-        },
-        {
-          "key": "independent_review",
-          "label": "Revisão independente desta versão",
-          "reason": "Nenhum ato de revisão profissional independente concluiu esta memória de evidências.",
-          "satisfied": false
-        },
-        {
-          "key": "signatures",
-          "label": "Assinaturas desta versão",
-          "reason": "Assinaturas vinculadas a uma conclusão profissional não foram comprovadas; bytes de arquivo não conferem assinatura.",
+          "reason": "Nenhuma decisão selada pelo perfil local adota este cálculo para o avaliando; declaração nominal não comprova habilitação.",
           "satisfied": false
         }
       ],
+      "decisionId": null,
       "publishable": false,
       "regime": "factor-evidence-only",
       "scope": {
         "appraisalId": "00000000-0000-4000-8000-00000000000a",
         "assemblyHash": "000000000000000000000000000000000000000000000000000000000000002c",
         "contract": {
-          "sha256": "6673790e59589fea74975645906c6687ef6bb02a925d4f713c7fe8c3602a44de",
-          "version": "1.0.0"
+          "sha256": "aae924ddba94d0906032413d7dfd79d2cbb0757017bc776075777ac5d10153f0",
+          "version": "1.1.0"
         },
         "documentId": "00000000-0000-4000-8000-00000000000c",
         "documentSha256": "000000000000000000000000000000000000000000000000000000000000002b",
         "familyRef": {
-          "familyHash": "3089f4820c118b60007abac6087ef580cb86e2aaf4860e505b9ba2846eb3d52a",
+          "familyHash": "abb73018a15da6d346c03759e788990cf4c0856d8256b663929117e8ea44946a",
           "familyId": "student-mean-ic80-candidate",
-          "familyVersion": "1.0.0"
+          "familyVersion": "1.1.0"
         },
         "inputHash": "0000000000000000000000000000000000000000000000000000000000000028",
         "resultHash": "0000000000000000000000000000000000000000000000000000000000000029",
@@ -10661,7 +10684,7 @@
         "subjectId": "00000000-0000-4000-8000-000000000009"
       },
       "state": "blocked",
-      "version": "1.0.0"
+      "version": "1.1.0"
     },
     "factorDocumentaryFraming": {
       "classification": "limited_documentary_framing",
@@ -10691,10 +10714,23 @@
         "state": "hypothetical"
       },
       "scientificQualification": {
+        "coverage": "nominal",
+        "familyRef": {
+          "familyHash": "abb73018a15da6d346c03759e788990cf4c0856d8256b663929117e8ea44946a",
+          "familyId": "student-mean-ic80-candidate",
+          "familyVersion": "1.1.0"
+        },
+        "limitations": [],
+        "outOfScope": [],
         "reasons": [
-          "Rastreabilidade e campo declarado não comprovam qualificação científica da fonte, da família ou do caso."
+          "IC80 qualificado no escopo do estudo da família: fatores externos e fixos, com proveniência e no campo de aplicação; referência no próprio avaliando; amostra sem exclusões ou saneada por Chauvenet com atos F4 confirmados."
         ],
-        "status": "not_established"
+        "status": "qualified_in_scope",
+        "studyRef": {
+          "studyHash": "415ca03c87490d85f14aadb4491edc49e6e958ca39f2bd6b01b678ce8ee2e7e1",
+          "studyId": "student-mean-ic80-scope-qualification",
+          "studyVersion": "1.0.0"
+        }
       },
       "source": {
         "appraisalId": "00000000-0000-4000-8000-00000000000a",
@@ -10702,14 +10738,14 @@
         "documentHash": "000000000000000000000000000000000000000000000000000000000000002f",
         "executionId": "00000000-0000-4000-8000-00000000000b",
         "familyRef": {
-          "familyHash": "3089f4820c118b60007abac6087ef580cb86e2aaf4860e505b9ba2846eb3d52a",
+          "familyHash": "abb73018a15da6d346c03759e788990cf4c0856d8256b663929117e8ea44946a",
           "familyId": "student-mean-ic80-candidate",
-          "familyVersion": "1.0.0"
+          "familyVersion": "1.1.0"
         },
         "inputHash": "0000000000000000000000000000000000000000000000000000000000000028",
         "meanIntervalContract": {
-          "sha256": "6673790e59589fea74975645906c6687ef6bb02a925d4f713c7fe8c3602a44de",
-          "version": "1.0.0"
+          "sha256": "aae924ddba94d0906032413d7dfd79d2cbb0757017bc776075777ac5d10153f0",
+          "version": "1.1.0"
         },
         "profile": {
           "classification": "official",
@@ -12302,10 +12338,23 @@
         "value": 41.60688325900684
       },
       "scientificQualification": {
+        "coverage": "nominal",
+        "familyRef": {
+          "familyHash": "abb73018a15da6d346c03759e788990cf4c0856d8256b663929117e8ea44946a",
+          "familyId": "student-mean-ic80-candidate",
+          "familyVersion": "1.1.0"
+        },
+        "limitations": [],
+        "outOfScope": [],
         "reasons": [
-          "Rastreabilidade e campo declarado não comprovam qualificação científica da fonte, da família ou do caso."
+          "IC80 qualificado no escopo do estudo da família: fatores externos e fixos, com proveniência e no campo de aplicação; referência no próprio avaliando; amostra sem exclusões ou saneada por Chauvenet com atos F4 confirmados."
         ],
-        "status": "not_established"
+        "status": "qualified_in_scope",
+        "studyRef": {
+          "studyHash": "415ca03c87490d85f14aadb4491edc49e6e958ca39f2bd6b01b678ce8ee2e7e1",
+          "studyId": "student-mean-ic80-scope-qualification",
+          "studyVersion": "1.0.0"
+        }
       },
       "source": {
         "appraisalId": "00000000-0000-4000-8000-00000000000a",
@@ -12313,14 +12362,14 @@
         "documentHash": "000000000000000000000000000000000000000000000000000000000000002f",
         "executionId": "00000000-0000-4000-8000-00000000000b",
         "familyRef": {
-          "familyHash": "3089f4820c118b60007abac6087ef580cb86e2aaf4860e505b9ba2846eb3d52a",
+          "familyHash": "abb73018a15da6d346c03759e788990cf4c0856d8256b663929117e8ea44946a",
           "familyId": "student-mean-ic80-candidate",
-          "familyVersion": "1.0.0"
+          "familyVersion": "1.1.0"
         },
         "inputHash": "0000000000000000000000000000000000000000000000000000000000000028",
         "meanIntervalContract": {
-          "sha256": "6673790e59589fea74975645906c6687ef6bb02a925d4f713c7fe8c3602a44de",
-          "version": "1.0.0"
+          "sha256": "aae924ddba94d0906032413d7dfd79d2cbb0757017bc776075777ac5d10153f0",
+          "version": "1.1.0"
         },
         "profile": {
           "classification": "official",
@@ -17471,7 +17520,7 @@
       "executionId": "00000000-0000-4000-8000-000000000001",
       "id": "00000000-0000-4000-8000-000000000016",
       "seal": {
-        "assemblyVersion": 7,
+        "assemblyVersion": 8,
         "modality": "full"
       },
       "status": "ready"
@@ -17884,7 +17933,7 @@
         "executionId": "00000000-0000-4000-8000-000000000001",
         "id": "00000000-0000-4000-8000-000000000016",
         "seal": {
-          "assemblyVersion": 7,
+          "assemblyVersion": 8,
           "modality": "full"
         },
         "status": "ready"
@@ -35481,6 +35530,22 @@
       {
         "appraisalId": "00000000-0000-4000-8000-00000000000a",
         "completedAt": "2026-01-01T00:31:00+00:00",
+        "conversions": [
+          {
+            "baseLabel": "Área declarada DEMO",
+            "baseUnit": "m2",
+            "baseValue": 10.0,
+            "baseVariable": "area",
+            "derivedCategory": "total",
+            "derivedValue": 1208.3333333333333,
+            "designation": "DEMO imóvel fictício sem vistoria",
+            "formula": "total = unitário × Área declarada DEMO",
+            "modeledCategory": "unit",
+            "modeledUnit": "BRL/m2",
+            "modeledValue": 120.83333333333333,
+            "subjectId": "00000000-0000-4000-8000-000000000009"
+          }
+        ],
         "createdAt": "2026-01-01T00:32:00+00:00",
         "engineVersion": "aimob-engine:0.1.0",
         "error": null,
@@ -35493,22 +35558,21 @@
             "location": "index",
             "price": "BRL/m2"
           },
-          "classification": "limited_mean_interval",
+          "classification": "qualified_mean_interval",
           "eligibility": {
-            "intervalAdoption": false,
-            "pointAdoption": false,
-            "precision": false,
+            "intervalAdoption": true,
+            "pointAdoption": true,
+            "precision": true,
             "reasons": [
-              "IC80 candidato sem qualificação efetiva do procedimento/fatores/fontes e trajetória; adoção pontual e intervalar bloqueadas.",
-              "Refs vazias não comprovam ausência de seleção; declaração/credencial/assinatura não conferem cobertura."
+              "Adoção central de valor de mercado: pontual igual a C; intervalar com I e B separados e I∩B sem cobertura herdada. Preço, IP e arbitramento seguem recusados."
             ],
-            "reportConclusion": false
+            "reportConclusion": true
           },
-          "engine_version": "4.0.0",
+          "engine_version": "4.1.0",
           "family_ref": {
-            "familyHash": "3089f4820c118b60007abac6087ef580cb86e2aaf4860e505b9ba2846eb3d52a",
+            "familyHash": "abb73018a15da6d346c03759e788990cf4c0856d8256b663929117e8ea44946a",
             "familyId": "student-mean-ic80-candidate",
-            "familyVersion": "1.0.0"
+            "familyVersion": "1.1.0"
           },
           "homogenizationEvidence": {
             "analysis": {
@@ -36517,10 +36581,10 @@
             },
             "precision": {
               "candidateGrade": "I",
-              "qualifiedGrade": null,
-              "reason": "Largura original candidata não estabelece precisão qualificada; acima50 não enquadra, motivo não fabrica grau.",
+              "qualifiedGrade": "I",
+              "reason": "Grau pela largura original de I; a interseção I∩B nunca melhora a precisão.",
               "referenceId": "NBR2-9.3-Table5",
-              "state": "not_qualified"
+              "state": "qualified"
             },
             "profileBand": {
               "lower": 102.70833333333333,
@@ -36579,8 +36643,8 @@
             }
           },
           "mean_interval_contract": {
-            "sha256": "6673790e59589fea74975645906c6687ef6bb02a925d4f713c7fe8c3602a44de",
-            "version": "1.0.0"
+            "sha256": "aae924ddba94d0906032413d7dfd79d2cbb0757017bc776075777ac5d10153f0",
+            "version": "1.1.0"
           },
           "preparation": {
             "canonicalSampleHash": "000000000000000000000000000000000000000000000000000000000000002e",
@@ -36975,10 +37039,23 @@
             "subjectId": "00000000-0000-4000-8000-000000000009"
           },
           "scientificQualification": {
+            "coverage": "nominal",
+            "familyRef": {
+              "familyHash": "abb73018a15da6d346c03759e788990cf4c0856d8256b663929117e8ea44946a",
+              "familyId": "student-mean-ic80-candidate",
+              "familyVersion": "1.1.0"
+            },
+            "limitations": [],
+            "outOfScope": [],
             "reasons": [
-              "Rastreabilidade e campo declarado não comprovam qualificação científica da fonte, da família ou do caso."
+              "IC80 qualificado no escopo do estudo da família: fatores externos e fixos, com proveniência e no campo de aplicação; referência no próprio avaliando; amostra sem exclusões ou saneada por Chauvenet com atos F4 confirmados."
             ],
-            "status": "not_established"
+            "status": "qualified_in_scope",
+            "studyRef": {
+              "studyHash": "415ca03c87490d85f14aadb4491edc49e6e958ca39f2bd6b01b678ce8ee2e7e1",
+              "studyId": "student-mean-ic80-scope-qualification",
+              "studyVersion": "1.0.0"
+            }
           },
           "scope": {
             "actRefs": [],
@@ -36988,8 +37065,11 @@
               "documentHash": "000000000000000000000000000000000000000000000000000000000000002f",
               "revision": 3
             },
-            "factorTreatment": "not_established",
-            "receiptRefs": []
+            "factorTreatment": "engine_assessed",
+            "receiptRefs": [],
+            "sanitation": {
+              "kind": "none"
+            }
           },
           "sources_contract": {
             "sha256": "660bfee68ddad8bbd5ed7191cd0d5a419f4d36660e7dfa7db331e5960ff53bf2",
@@ -37009,6 +37089,22 @@
       {
         "appraisalId": "00000000-0000-4000-8000-00000000000a",
         "completedAt": null,
+        "conversions": [
+          {
+            "baseLabel": "Área declarada DEMO",
+            "baseUnit": "m2",
+            "baseValue": 10.0,
+            "baseVariable": "area",
+            "derivedCategory": "total",
+            "derivedValue": 1208.3333333333333,
+            "designation": "DEMO imóvel fictício sem vistoria",
+            "formula": "total = unitário × Área declarada DEMO",
+            "modeledCategory": "unit",
+            "modeledUnit": "BRL/m2",
+            "modeledValue": 120.83333333333333,
+            "subjectId": "00000000-0000-4000-8000-000000000009"
+          }
+        ],
         "createdAt": "2026-01-01T00:32:00+00:00",
         "engineVersion": "aimob-engine:0.1.0",
         "error": null,
@@ -37021,22 +37117,21 @@
             "location": "index",
             "price": "BRL/m2"
           },
-          "classification": "limited_mean_interval",
+          "classification": "qualified_mean_interval",
           "eligibility": {
-            "intervalAdoption": false,
-            "pointAdoption": false,
-            "precision": false,
+            "intervalAdoption": true,
+            "pointAdoption": true,
+            "precision": true,
             "reasons": [
-              "IC80 candidato sem qualificação efetiva do procedimento/fatores/fontes e trajetória; adoção pontual e intervalar bloqueadas.",
-              "Refs vazias não comprovam ausência de seleção; declaração/credencial/assinatura não conferem cobertura."
+              "Adoção central de valor de mercado: pontual igual a C; intervalar com I e B separados e I∩B sem cobertura herdada. Preço, IP e arbitramento seguem recusados."
             ],
-            "reportConclusion": false
+            "reportConclusion": true
           },
-          "engine_version": "4.0.0",
+          "engine_version": "4.1.0",
           "family_ref": {
-            "familyHash": "3089f4820c118b60007abac6087ef580cb86e2aaf4860e505b9ba2846eb3d52a",
+            "familyHash": "abb73018a15da6d346c03759e788990cf4c0856d8256b663929117e8ea44946a",
             "familyId": "student-mean-ic80-candidate",
-            "familyVersion": "1.0.0"
+            "familyVersion": "1.1.0"
           },
           "homogenizationEvidence": {
             "analysis": {
@@ -38045,10 +38140,10 @@
             },
             "precision": {
               "candidateGrade": "I",
-              "qualifiedGrade": null,
-              "reason": "Largura original candidata não estabelece precisão qualificada; acima50 não enquadra, motivo não fabrica grau.",
+              "qualifiedGrade": "I",
+              "reason": "Grau pela largura original de I; a interseção I∩B nunca melhora a precisão.",
               "referenceId": "NBR2-9.3-Table5",
-              "state": "not_qualified"
+              "state": "qualified"
             },
             "profileBand": {
               "lower": 102.70833333333333,
@@ -38107,8 +38202,8 @@
             }
           },
           "mean_interval_contract": {
-            "sha256": "6673790e59589fea74975645906c6687ef6bb02a925d4f713c7fe8c3602a44de",
-            "version": "1.0.0"
+            "sha256": "aae924ddba94d0906032413d7dfd79d2cbb0757017bc776075777ac5d10153f0",
+            "version": "1.1.0"
           },
           "preparation": {
             "canonicalSampleHash": "000000000000000000000000000000000000000000000000000000000000002e",
@@ -38503,10 +38598,23 @@
             "subjectId": "00000000-0000-4000-8000-000000000009"
           },
           "scientificQualification": {
+            "coverage": "nominal",
+            "familyRef": {
+              "familyHash": "abb73018a15da6d346c03759e788990cf4c0856d8256b663929117e8ea44946a",
+              "familyId": "student-mean-ic80-candidate",
+              "familyVersion": "1.1.0"
+            },
+            "limitations": [],
+            "outOfScope": [],
             "reasons": [
-              "Rastreabilidade e campo declarado não comprovam qualificação científica da fonte, da família ou do caso."
+              "IC80 qualificado no escopo do estudo da família: fatores externos e fixos, com proveniência e no campo de aplicação; referência no próprio avaliando; amostra sem exclusões ou saneada por Chauvenet com atos F4 confirmados."
             ],
-            "status": "not_established"
+            "status": "qualified_in_scope",
+            "studyRef": {
+              "studyHash": "415ca03c87490d85f14aadb4491edc49e6e958ca39f2bd6b01b678ce8ee2e7e1",
+              "studyId": "student-mean-ic80-scope-qualification",
+              "studyVersion": "1.0.0"
+            }
           },
           "scope": {
             "actRefs": [],
@@ -38516,8 +38624,11 @@
               "documentHash": "000000000000000000000000000000000000000000000000000000000000002f",
               "revision": 3
             },
-            "factorTreatment": "not_established",
-            "receiptRefs": []
+            "factorTreatment": "engine_assessed",
+            "receiptRefs": [],
+            "sanitation": {
+              "kind": "none"
+            }
           },
           "sources_contract": {
             "sha256": "660bfee68ddad8bbd5ed7191cd0d5a419f4d36660e7dfa7db331e5960ff53bf2",
@@ -38537,6 +38648,22 @@
       {
         "appraisalId": "00000000-0000-4000-8000-00000000000a",
         "completedAt": "2026-01-01T00:31:00+00:00",
+        "conversions": [
+          {
+            "baseLabel": "Área declarada DEMO",
+            "baseUnit": "m2",
+            "baseValue": 10.0,
+            "baseVariable": "area",
+            "derivedCategory": "total",
+            "derivedValue": 1208.3333333333333,
+            "designation": "DEMO imóvel fictício sem vistoria",
+            "formula": "total = unitário × Área declarada DEMO",
+            "modeledCategory": "unit",
+            "modeledUnit": "BRL/m2",
+            "modeledValue": 120.83333333333333,
+            "subjectId": "00000000-0000-4000-8000-000000000009"
+          }
+        ],
         "createdAt": "2026-01-01T00:32:00+00:00",
         "engineVersion": "aimob-engine:0.1.0",
         "error": null,
@@ -38549,22 +38676,21 @@
             "location": "index",
             "price": "BRL/m2"
           },
-          "classification": "limited_mean_interval",
+          "classification": "qualified_mean_interval",
           "eligibility": {
-            "intervalAdoption": false,
-            "pointAdoption": false,
-            "precision": false,
+            "intervalAdoption": true,
+            "pointAdoption": true,
+            "precision": true,
             "reasons": [
-              "IC80 candidato sem qualificação efetiva do procedimento/fatores/fontes e trajetória; adoção pontual e intervalar bloqueadas.",
-              "Refs vazias não comprovam ausência de seleção; declaração/credencial/assinatura não conferem cobertura."
+              "Adoção central de valor de mercado: pontual igual a C; intervalar com I e B separados e I∩B sem cobertura herdada. Preço, IP e arbitramento seguem recusados."
             ],
-            "reportConclusion": false
+            "reportConclusion": true
           },
-          "engine_version": "4.0.0",
+          "engine_version": "4.1.0",
           "family_ref": {
-            "familyHash": "3089f4820c118b60007abac6087ef580cb86e2aaf4860e505b9ba2846eb3d52a",
+            "familyHash": "abb73018a15da6d346c03759e788990cf4c0856d8256b663929117e8ea44946a",
             "familyId": "student-mean-ic80-candidate",
-            "familyVersion": "1.0.0"
+            "familyVersion": "1.1.0"
           },
           "homogenizationEvidence": {
             "analysis": {
@@ -39573,10 +39699,10 @@
             },
             "precision": {
               "candidateGrade": "I",
-              "qualifiedGrade": null,
-              "reason": "Largura original candidata não estabelece precisão qualificada; acima50 não enquadra, motivo não fabrica grau.",
+              "qualifiedGrade": "I",
+              "reason": "Grau pela largura original de I; a interseção I∩B nunca melhora a precisão.",
               "referenceId": "NBR2-9.3-Table5",
-              "state": "not_qualified"
+              "state": "qualified"
             },
             "profileBand": {
               "lower": 102.70833333333333,
@@ -39635,8 +39761,8 @@
             }
           },
           "mean_interval_contract": {
-            "sha256": "6673790e59589fea74975645906c6687ef6bb02a925d4f713c7fe8c3602a44de",
-            "version": "1.0.0"
+            "sha256": "aae924ddba94d0906032413d7dfd79d2cbb0757017bc776075777ac5d10153f0",
+            "version": "1.1.0"
           },
           "preparation": {
             "canonicalSampleHash": "000000000000000000000000000000000000000000000000000000000000002e",
@@ -40031,10 +40157,23 @@
             "subjectId": "00000000-0000-4000-8000-000000000009"
           },
           "scientificQualification": {
+            "coverage": "nominal",
+            "familyRef": {
+              "familyHash": "abb73018a15da6d346c03759e788990cf4c0856d8256b663929117e8ea44946a",
+              "familyId": "student-mean-ic80-candidate",
+              "familyVersion": "1.1.0"
+            },
+            "limitations": [],
+            "outOfScope": [],
             "reasons": [
-              "Rastreabilidade e campo declarado não comprovam qualificação científica da fonte, da família ou do caso."
+              "IC80 qualificado no escopo do estudo da família: fatores externos e fixos, com proveniência e no campo de aplicação; referência no próprio avaliando; amostra sem exclusões ou saneada por Chauvenet com atos F4 confirmados."
             ],
-            "status": "not_established"
+            "status": "qualified_in_scope",
+            "studyRef": {
+              "studyHash": "415ca03c87490d85f14aadb4491edc49e6e958ca39f2bd6b01b678ce8ee2e7e1",
+              "studyId": "student-mean-ic80-scope-qualification",
+              "studyVersion": "1.0.0"
+            }
           },
           "scope": {
             "actRefs": [],
@@ -40044,8 +40183,11 @@
               "documentHash": "000000000000000000000000000000000000000000000000000000000000002f",
               "revision": 3
             },
-            "factorTreatment": "not_established",
-            "receiptRefs": []
+            "factorTreatment": "engine_assessed",
+            "receiptRefs": [],
+            "sanitation": {
+              "kind": "none"
+            }
           },
           "sources_contract": {
             "sha256": "660bfee68ddad8bbd5ed7191cd0d5a419f4d36660e7dfa7db331e5960ff53bf2",
@@ -67054,7 +67196,7 @@
         "executionId": "00000000-0000-4000-8000-000000000001",
         "id": "00000000-0000-4000-8000-000000000016",
         "seal": {
-          "assemblyVersion": 7
+          "assemblyVersion": 8
         },
         "status": "ready"
       },
@@ -67089,7 +67231,7 @@
         "executionId": "00000000-0000-4000-8000-000000000001",
         "id": "00000000-0000-4000-8000-000000000016",
         "seal": {
-          "assemblyVersion": 7,
+          "assemblyVersion": 8,
           "modality": "simplified"
         },
         "status": "ready"
@@ -68210,7 +68352,7 @@
           "executionId": "00000000-0000-4000-8000-000000000001",
           "id": "00000000-0000-4000-8000-000000000016",
           "seal": {
-            "assemblyVersion": 7
+            "assemblyVersion": 8
           },
           "status": "ready"
         }
@@ -68249,7 +68391,7 @@
           "executionId": "00000000-0000-4000-8000-000000000001",
           "id": "00000000-0000-4000-8000-000000000016",
           "seal": {
-            "assemblyVersion": 7,
+            "assemblyVersion": 8,
             "modality": "simplified"
           },
           "status": "ready"

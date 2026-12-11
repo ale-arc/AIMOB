@@ -184,7 +184,17 @@ fn verified_profile(document: &Value) -> Result<Value> {
 
 /// Lê o perfil da parte 2 com que a execução foi selada e o da parte 1 que ele herda.
 pub fn effective_profiles(frozen: &FrozenCalculation) -> Result<EffectiveProfiles> {
-    let urban = if frozen.execution.method == ExecutionMethod::Factors {
+    let urban = if frozen.execution.method == ExecutionMethod::Factors
+        && frozen.input.get("mean_interval_contract").is_some()
+    {
+        // O IC80 de fatores (#47) lê o perfil que a homogeneização selou no próprio resultado.
+        let wire = frozen.recognized.clone().into_wire();
+        aimob_engine::normative::resolve_reference(
+            &wire["homogenizationEvidence"]["normativeComponents"]["profile"],
+            None,
+        )
+        .map_err(CoreError::integrity)?
+    } else if frozen.execution.method == ExecutionMethod::Factors {
         // O pedido de fatores traz a referência do perfil (com o padrão do motor quando omitida)
         // e, se personalizado, o próprio documento.
         let request: aimob_engine::factors::FactorTreatmentRequest =

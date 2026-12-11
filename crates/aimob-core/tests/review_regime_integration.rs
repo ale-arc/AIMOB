@@ -312,7 +312,7 @@ fn an_accepted_act_opens_adoption_and_the_region_stays_complementary() {
         aimob_core::report_requirements::ReportModality::Full,
     )
     .expect("montagem");
-    assert_eq!(prepared.assembly["assembly_version"], 7);
+    assert_eq!(prepared.assembly["assembly_version"], 8);
     let xml = prepared.assembly.to_string();
     for expected in [
         "Memória do estimando (contrato de retransformação 1.0.0",

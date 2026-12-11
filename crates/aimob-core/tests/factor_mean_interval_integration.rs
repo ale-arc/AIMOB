@@ -1,5 +1,5 @@
-//! F5 (#707): explicit IC80 candidate of the mean over the current homogenization. The scope is
-//! compiled from the current head and the sealed F4 facts; the interval is never adoptable.
+//! F5 (#707): explicit IC80 of the mean over the current homogenization. The scope is compiled
+//! from the current head and the sealed F4 facts; #47 qualifies it inside the studied scope.
 
 mod factor_case;
 
@@ -45,18 +45,22 @@ fn explicit_selection_roundtrips_and_refuses_sequences_or_unknown_fields() {
 }
 
 #[test]
-fn the_interval_is_limited_evidence_over_the_current_head_and_never_adoptable() {
+fn the_interval_over_the_current_head_without_exclusions_is_qualified() {
     let (_dir, service, case, _) = library_case_with(dispersed);
     let execution = service.run_factor_mean_interval(case.id, case.revision, selected()).unwrap();
     assert_eq!((execution.method.as_str(), execution.status.as_str()), ("factors", "completed"));
     let frozen = service.frozen_calculation(execution.id).unwrap();
     let wire = frozen.recognized.clone().into_wire();
-    assert_eq!(wire["classification"], "limited_mean_interval");
-    assert_eq!(wire["engine_version"], "4.0.0");
+    assert_eq!(wire["classification"], "qualified_mean_interval");
+    assert_eq!(wire["engine_version"], "4.1.0");
     assert_eq!(wire["meanInterval"]["state"], "computed_limited");
     assert_eq!(wire["meanInterval"]["count"], 6);
-    assert_eq!(wire["meanInterval"]["precision"]["qualifiedGrade"], Value::Null);
-    assert_eq!(wire["eligibility"]["pointAdoption"], false);
+    assert_eq!(
+        wire["meanInterval"]["precision"]["qualifiedGrade"],
+        wire["meanInterval"]["precision"]["candidateGrade"]
+    );
+    assert_eq!(wire["eligibility"]["pointAdoption"], true);
+    assert_eq!(wire["scope"]["sanitation"], json!({"kind": "none"}));
     let head = &wire["scope"]["currentHead"];
     assert_eq!(head["appraisalId"], case.id.to_string());
     assert_eq!(head["revision"], case.revision);
@@ -64,10 +68,10 @@ fn the_interval_is_limited_evidence_over_the_current_head_and_never_adoptable() 
     assert_eq!(wire["scope"]["actRefs"], json!([]));
 
     let subject = case.document.subjects[0].id.to_string();
-    let refused = frozen.recognized.adoption_basis(&subject).unwrap_err().to_string();
-    assert!(refused.contains("adoção pontual e intervalar indisponíveis"), "{refused}");
+    let basis = frozen.recognized.adoption_basis(&subject).unwrap();
+    assert!(basis.central_only && basis.prediction_interval.is_none());
     let evidence = frozen.recognized.factor_document_evidence(&subject).unwrap();
-    assert_eq!(evidence.status, "evidence_only_unqualified");
+    assert_eq!(evidence.status, "qualified_in_scope");
     assert_eq!(service.get_appraisal(case.id).unwrap().revision, case.revision);
 }
 
@@ -152,11 +156,16 @@ fn the_web_fixture_is_the_current_wire_of_the_interval() {
         updated_at: "2026-12-10T00:00:00Z".into(),
     };
     let facts = SealedFacts { acts: Vec::new(), receipts: Vec::new() };
-    let wire = factor_mean_interval::prepare(&appraisal, &[source], &facts, &selected())
-        .unwrap()
-        .execute()
-        .unwrap()
-        .into_wire();
+    let sanitation = factor_mean_interval::sanitation(&appraisal, &facts, |_| {
+        unreachable!("sem exclusões, nenhuma revisão é lida")
+    })
+    .unwrap();
+    let wire =
+        factor_mean_interval::prepare(&appraisal, &[source], &facts, sanitation, &selected())
+            .unwrap()
+            .execute()
+            .unwrap()
+            .into_wire();
     let path = concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../../apps/web/src/runtime/fixtures/factor-mean-interval-fa.json"

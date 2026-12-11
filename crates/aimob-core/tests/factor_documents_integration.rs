@@ -1,5 +1,6 @@
 //! F5 (#707): the factor evidence memory is produced once per key from a sealed IC80
-//! execution, re-verified on every read, and never concludes; the adoption domain is blocked.
+//! execution, re-verified on every read, and never concludes by itself; readiness and the
+//! adoption domain follow the qualification of #47.
 
 mod factor_case;
 
@@ -89,7 +90,7 @@ fn the_memory_is_produced_once_per_key_and_reread_from_its_seals() {
 }
 
 #[test]
-fn readiness_and_adoption_stay_blocked_with_their_reasons() {
+fn readiness_lists_what_is_missing_and_adoption_follows_the_current_qualified_head() {
     let (_dir, service, case, _) = library_case_with(dispersed);
     let execution = service.run_factor_mean_interval(case.id, case.revision, selected()).unwrap();
     let subject = case.document.subjects[0].id;
@@ -110,7 +111,17 @@ fn readiness_and_adoption_stay_blocked_with_their_reasons() {
             .clone()
     };
     assert_eq!(satisfied(&readiness, "current_source_head"), json!(true));
-    assert_eq!(satisfied(&readiness, "signatures"), json!(false));
+    assert_eq!(satisfied(&readiness, "factor_family_qualification"), json!(true));
+    // No decision sealed by the local profile yet, and foundation stays item-by-item pending.
+    assert_eq!(satisfied(&readiness, "professional_responsibility"), json!(false));
+    assert_eq!(satisfied(&readiness, "foundation"), json!(false));
+    let keys: Vec<&str> = readiness["checks"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|c| c["key"].as_str().unwrap())
+        .collect();
+    assert!(!keys.contains(&"independent_review") && !keys.contains(&"signatures"), "{keys:?}");
 
     for (objective, kind) in [
         (Objective::Price, AdoptionKind::Central),
@@ -124,11 +135,9 @@ fn readiness_and_adoption_stay_blocked_with_their_reasons() {
     }
     let central = intent(execution.id, subject, Objective::MarketValue, AdoptionKind::Central);
     let domain = service.factor_adoption_domain(case.id, central.clone()).unwrap();
-    assert_eq!((&domain["state"], &domain["eligible"]), (&json!("blocked"), &json!(false)));
-    assert_eq!(
-        (&domain["adoptedValue"], &domain["evaluationInterval"]),
-        (&Value::Null, &Value::Null)
-    );
+    assert_eq!((&domain["state"], &domain["eligible"]), (&json!("eligible"), &json!(true)));
+    assert!(domain["adoptedValue"].is_number());
+    assert_eq!(domain["evaluationInterval"]["inheritsCoverage"], false);
     assert!(service.factor_adoption_domain(Uuid::new_v4(), central.clone()).is_err());
 
     // A later revision keeps the memory historical and adds the stale-head reason.
@@ -139,6 +148,7 @@ fn readiness_and_adoption_stay_blocked_with_their_reasons() {
     let stale = service.factor_document_readiness(produced.id).unwrap();
     assert_eq!(satisfied(&stale, "current_source_head"), json!(false));
     let domain = service.factor_adoption_domain(case.id, central).unwrap();
+    assert_eq!((&domain["state"], &domain["adoptedValue"]), (&json!("blocked"), &Value::Null));
     let reasons = domain["reasons"].as_array().unwrap();
     assert!(reasons.iter().any(|r| r.as_str().unwrap().contains("O caso mudou")));
 }

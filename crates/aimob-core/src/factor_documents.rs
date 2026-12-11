@@ -1,9 +1,10 @@
 //! Factor evidence memory and adoption domain of the offline edition (F5, #707).
 //!
 //! The memory transcribes one sealed IC80 execution, its documentary plan, its conversion and
-//! the F4 acts it cites into an immutable DOCX evidence draft. Producing it never concludes a
-//! report: readiness lists what is missing and stays blocked, and the adoption domain answers
-//! with the reasons a central adoption cannot happen, without assigning a value or interval.
+//! the F4 acts it cites into an immutable DOCX evidence draft. The memory never concludes a
+//! report itself: the conclusion goes into the case report through a sealed decision (#47).
+//! Readiness lists what is missing, and the adoption domain answers with the central market
+//! value of a qualified IC80, or with the reasons the interval stays evidence.
 use crate::{
     CoreError, Result, factor_documentary_framing, factor_value_conversion,
     models::{Artifact, ExecutionMethod, FrozenCalculation},
@@ -232,13 +233,19 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
         Ok(document)
     }
 
-    /// What the memory still lacks to become a concluded report. Always blocked: the engine
-    /// cannot qualify the family, and responsibility, review and signatures are not proved.
+    /// What the memory still lacks to become a concluded report (#47): current revision,
+    /// qualified family, foundation item by item, precision, central adoption and the
+    /// responsibility of a decision sealed by the local profile over this execution and subject.
+    /// Independent review is no longer required; it returns only with second-person review.
     pub fn factor_document_readiness(&self, id: Uuid) -> Result<Value> {
         let document = self.sealed_factor_document(id)?;
         let frozen = self.frozen_calculation(document.execution_id)?;
         let evidence = evidence(&frozen, document.subject_id)?;
         let current = self.get_appraisal(document.appraisal_id)?;
+        let decision = self.list_decisions(document.appraisal_id)?.into_iter().find(|decision| {
+            decision.execution_id == document.execution_id
+                && decision.subject_id == document.subject_id
+        });
         let current_head = current.revision == frozen.execution.revision
             && evidence.scope["currentHead"]["documentHash"] == current.document_hash;
         let eligibility = evidence.eligibility;
@@ -257,7 +264,7 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
             check(
                 "factor_family_qualification",
                 "IC80, fatores, fontes e trajetória qualificados",
-                evidence.scientific_qualification["status"] == "qualified"
+                evidence.scientific_qualification["status"] == "qualified_in_scope"
                     && eligibility["reportConclusion"] == true,
                 &reasons,
             ),
@@ -288,25 +295,16 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
             check(
                 "professional_responsibility",
                 "Responsabilidade técnica desta versão",
-                false,
-                RESPONSIBILITY,
-            ),
-            check(
-                "independent_review",
-                "Revisão independente desta versão",
-                false,
-                "Nenhum ato de revisão profissional independente concluiu esta memória de evidências.",
-            ),
-            check(
-                "signatures",
-                "Assinaturas desta versão",
-                false,
-                "Assinaturas vinculadas a uma conclusão profissional não foram comprovadas; bytes de arquivo não conferem assinatura.",
+                decision.is_some(),
+                "Nenhuma decisão selada pelo perfil local adota este cálculo para o avaliando; declaração nominal não comprova habilitação.",
             ),
         ];
+        let ready = checks.iter().all(|check| check["satisfied"] == true);
         Ok(json!({
-            "version": "1.0.0", "regime": "factor-evidence-only", "state": "blocked",
+            "version": "1.1.0", "regime": "factor-evidence-only",
+            "state": if ready { "ready" } else { "blocked" },
             "canSubmit": false, "canApprove": false, "publishable": false,
+            "decisionId": decision.as_ref().map(|decision| decision.id),
             "scope": {"documentId": document.id, "appraisalId": document.appraisal_id,
                 "sourceExecutionId": document.execution_id, "subjectId": document.subject_id,
                 "revision": frozen.execution.revision, "inputHash": frozen.execution.input_hash,
@@ -342,16 +340,32 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
         let evidence = evidence(&frozen, intent.subject_id)?;
         let current = self.get_appraisal(appraisal_id)?;
         let mut reasons = reasons(&evidence)?;
-        if current.revision != frozen.execution.revision
-            || evidence.scope["currentHead"]["documentHash"] != current.document_hash
-        {
+        let stale = current.revision != frozen.execution.revision
+            || evidence.scope["currentHead"]["documentHash"] != current.document_hash;
+        if stale {
             reasons.push(STALE_HEAD.into());
         }
         let execution = &frozen.execution;
         let interval = evidence.mean_interval;
+        // Central market value of a qualified IC80 over the current revision: the point is C
+        // with no resulting interval; a requested interval evaluation publishes I and B apart
+        // and the admissible I∩B, which inherits no coverage.
+        let eligible = !stale && evidence.eligibility["pointAdoption"] == true;
+        let (adopted, evaluation) = if eligible {
+            let evaluation = intent.interval_requested.then(|| {
+                json!({"confidenceInterval": interval["candidateInterval"],
+                    "profileBand": interval["profileBand"], "admissible": interval["intersection"],
+                    "inheritsCoverage": false})
+            });
+            (interval["center"]["value"].clone(), evaluation.unwrap_or(Value::Null))
+        } else {
+            (Value::Null, Value::Null)
+        };
         Ok(json!({
-            "version": "1.0.0", "regime": "factor-central-evidence-only", "state": "blocked",
-            "eligible": false,
+            "version": "1.1.0",
+            "regime": if eligible { "factor-central-market-value" } else { "factor-central-evidence-only" },
+            "state": if eligible { "eligible" } else { "blocked" },
+            "eligible": eligible,
             "intent": {"objective": "market_value", "kind": "central",
                 "intervalRequested": intent.interval_requested},
             "source": {"appraisalId": appraisal_id, "executionId": execution.id,
@@ -365,7 +379,7 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
                 "target": interval["target"]},
             "scientificQualification": evidence.scientific_qualification,
             "eligibility": evidence.eligibility,
-            "probabilityAssigned": false, "evaluationInterval": null, "adoptedValue": null,
+            "probabilityAssigned": false, "evaluationInterval": evaluation, "adoptedValue": adopted,
             "reasons": reasons,
         }))
     }

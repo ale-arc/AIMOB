@@ -4,20 +4,30 @@ import current from '../../../apps/web/src/runtime/fixtures/factor-document-fa.j
 import {factorAdoptionDomainSchema,factorDocumentReadinessSchema,factorDocumentSchema} from '../src/factor-document.js';
 
 const clone=<T>(value:T):T=>structuredClone(value);
+const readiness=Schema.decodeUnknownSync(factorDocumentReadinessSchema);
+const adoption=Schema.decodeUnknownSync(factorAdoptionDomainSchema);
 
 describe('memória de fatores (F5)',()=>{
   test('decodifica a memória, a prontidão e o domínio de adoção reais',()=>{
     expect(Schema.decodeUnknownSync(factorDocumentSchema)(current.document).idempotencyKey).toBe('fixture');
-    expect(Schema.decodeUnknownSync(factorDocumentReadinessSchema)(current.readiness).state).toBe('blocked');
-    expect(Schema.decodeUnknownSync(factorAdoptionDomainSchema)(current.adoption).adoptedValue).toBeNull();
+    expect(readiness(current.readiness).publishable).toBe(false);
+    const domain=adoption(current.adoption);
+    expect(domain.state).toBe('eligible');
+    expect(domain.adoptedValue).toBe(current.adoption.evidence.center.value);
+    expect(domain.evaluationInterval?.inheritsCoverage).toBe(false);
   });
-  test('recusa conclusão, aprovação ou valor adotado',()=>{
-    const approvable={...clone(current.readiness),canApprove:true};
-    expect(()=>Schema.decodeUnknownSync(factorDocumentReadinessSchema)(approvable)).toThrow();
-    const adopted={...clone(current.adoption),adoptedValue:123};
-    expect(()=>Schema.decodeUnknownSync(factorAdoptionDomainSchema)(adopted)).toThrow();
-    const eligible={...clone(current.adoption),eligible:true};
-    expect(()=>Schema.decodeUnknownSync(factorAdoptionDomainSchema)(eligible)).toThrow();
+  test('recusa aprovação, prontidão incoerente ou adoção sem regime elegível',()=>{
+    expect(()=>readiness({...clone(current.readiness),canApprove:true})).toThrow();
+    const ready={...clone(current.readiness),state:current.readiness.state==='ready'?'blocked':'ready'};
+    expect(()=>readiness(ready)).toThrow();
+    const blocked={...clone(current.adoption),state:'blocked'};
+    expect(()=>adoption(blocked)).toThrow();
+    const valueless={...clone(current.adoption),adoptedValue:null};
+    expect(()=>adoption(valueless)).toThrow();
+    const covered=clone(current.adoption);covered.evaluationInterval.inheritsCoverage=true as never;
+    expect(()=>adoption(covered)).toThrow();
+    const probable={...clone(current.adoption),probabilityAssigned:true};
+    expect(()=>adoption(probable)).toThrow();
   });
   test('recusa campo fora do contrato',()=>{
     const extra={...clone(current.document),conclusion:'adopted'};

@@ -36,7 +36,7 @@ function mount(overrides: Partial<AimobClient>) {
   );
 }
 
-it('gera a memória com chave nova, lista a da execução e mostra a prontidão bloqueada', async () => {
+it('gera a memória com chave nova, lista a da execução e mostra a prontidão', async () => {
   const stored: FactorDocument[] = [];
   const keys: string[] = [];
   mount({
@@ -55,10 +55,11 @@ it('gera a memória com chave nova, lista a da execução e mostra a prontidão 
   expect(keys).toHaveLength(1);
   fireEvent.click(within(list).getByRole('button', { name: 'Consultar prontidão' }));
   const checks = await screen.findByRole('list', { name: 'Prontidão da memória' });
-  expect(within(checks).getByText(/Pendente: Assinaturas desta versão/)).toBeVisible();
+  expect(within(checks).getByText(/Atendido: IC80, fatores, fontes e trajetória qualificados/)).toBeVisible();
+  expect(within(checks).queryByText(/Assinaturas|Revisão independente/)).toBeNull();
 });
 
-it('o domínio de adoção é consultado como central e fica bloqueado com motivos', async () => {
+it('o domínio de adoção central qualificado mostra C e I, B e I∩B separados', async () => {
   let asked: unknown;
   mount({
     listFactorDocuments: async () => [],
@@ -68,7 +69,29 @@ it('o domínio de adoção é consultado como central e fica bloqueado com motiv
     },
   });
   fireEvent.click(screen.getByRole('button', { name: 'Consultar domínio de adoção central' }));
-  expect(await screen.findByText(/Adoção central bloqueada/)).toBeVisible();
+  expect(await screen.findByText(/Adoção central elegível: valor de mercado igual a C/)).toBeVisible();
   expect(asked).toMatchObject({ objective: 'market_value', kind: 'central' });
+  const evaluation = screen.getByRole('list', { name: 'Avaliação intervalar' });
+  expect(within(evaluation).getByText(/IC80 da média \(I\)/)).toBeVisible();
+  expect(within(evaluation).getByText(/Campo de arbítrio \(B\)/)).toBeVisible();
+  expect(within(evaluation).getByText(/I∩B, sem cobertura de 80% herdada/)).toBeVisible();
   expect(screen.getByText(adoption.reasons[0]!)).toBeVisible();
+});
+
+it('o domínio de adoção fora do escopo fica bloqueado com motivos', async () => {
+  const blocked = {
+    ...adoption,
+    version: '1.1.0' as const,
+    regime: 'factor-central-evidence-only' as const,
+    state: 'blocked' as const,
+    eligible: false,
+    adoptedValue: null,
+    evaluationInterval: null,
+    reasons: ['Prévia obsoleta.'],
+  };
+  mount({ listFactorDocuments: async () => [], factorAdoptionDomain: async () => blocked });
+  fireEvent.click(screen.getByRole('button', { name: 'Consultar domínio de adoção central' }));
+  expect(await screen.findByText(/Adoção central bloqueada/)).toBeVisible();
+  expect(screen.queryByRole('list', { name: 'Avaliação intervalar' })).toBeNull();
+  expect(screen.getByText('Prévia obsoleta.')).toBeVisible();
 });

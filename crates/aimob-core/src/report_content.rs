@@ -40,7 +40,7 @@ fn unavailable(reason: Option<&str>) -> String {
 }
 
 /// Decimal do motor (texto canônico) com as casas de exibição, meio para longe do zero.
-fn shown(canonical: &str) -> String {
+pub(crate) fn shown(canonical: &str) -> String {
     canonical
         .parse::<Decimal>()
         .map(|value| {

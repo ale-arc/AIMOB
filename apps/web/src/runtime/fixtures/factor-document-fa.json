@@ -1,18 +1,40 @@
 {
   "adoption": {
-    "adoptedValue": null,
+    "adoptedValue": 122.51,
     "eligibility": {
-      "intervalAdoption": false,
-      "pointAdoption": false,
-      "precision": false,
+      "intervalAdoption": true,
+      "pointAdoption": true,
+      "precision": true,
       "reasons": [
-        "IC80 candidato sem qualificação efetiva do procedimento/fatores/fontes e trajetória; adoção pontual e intervalar bloqueadas.",
-        "Refs vazias não comprovam ausência de seleção; declaração/credencial/assinatura não conferem cobertura."
+        "Adoção central de valor de mercado: pontual igual a C; intervalar com I e B separados e I∩B sem cobertura herdada. Preço, IP e arbitramento seguem recusados."
       ],
-      "reportConclusion": false
+      "reportConclusion": true
     },
-    "eligible": false,
-    "evaluationInterval": null,
+    "eligible": true,
+    "evaluationInterval": {
+      "admissible": {
+        "inheritsCoverage": false,
+        "lower": 108.34209119766317,
+        "reason": null,
+        "state": "computed",
+        "upper": 136.67790880233684
+      },
+      "confidenceInterval": {
+        "estimand": "arithmetic_mean_in_declared_reference",
+        "lower": 108.34209119766317,
+        "nominalConfidence": 0.8,
+        "reason": null,
+        "state": "computed",
+        "upper": 136.67790880233684
+      },
+      "inheritsCoverage": false,
+      "profileBand": {
+        "lower": 104.1335,
+        "reason": null,
+        "state": "computed",
+        "upper": 140.88649999999998
+      }
+    },
     "evidence": {
       "candidateInterval": {
         "estimand": "arithmetic_mean_in_declared_reference",
@@ -86,50 +108,62 @@
     },
     "probabilityAssigned": false,
     "reasons": [
-      "IC80 candidato sem qualificação efetiva do procedimento/fatores/fontes e trajetória; adoção pontual e intervalar bloqueadas.",
-      "Refs vazias não comprovam ausência de seleção; declaração/credencial/assinatura não conferem cobertura."
+      "Adoção central de valor de mercado: pontual igual a C; intervalar com I e B separados e I∩B sem cobertura herdada. Preço, IP e arbitramento seguem recusados."
     ],
-    "regime": "factor-central-evidence-only",
+    "regime": "factor-central-market-value",
     "scientificQualification": {
+      "coverage": "nominal",
+      "familyRef": {
+        "familyHash": "abb73018a15da6d346c03759e788990cf4c0856d8256b663929117e8ea44946a",
+        "familyId": "student-mean-ic80-candidate",
+        "familyVersion": "1.1.0"
+      },
+      "limitations": [],
+      "outOfScope": [],
       "reasons": [
-        "Rastreabilidade e campo declarado não comprovam qualificação científica da fonte, da família ou do caso."
+        "IC80 qualificado no escopo do estudo da família: fatores externos e fixos, com proveniência e no campo de aplicação; referência no próprio avaliando; amostra sem exclusões ou saneada por Chauvenet com atos F4 confirmados."
       ],
-      "status": "not_established"
+      "status": "qualified_in_scope",
+      "studyRef": {
+        "studyHash": "415ca03c87490d85f14aadb4491edc49e6e958ca39f2bd6b01b678ce8ee2e7e1",
+        "studyId": "student-mean-ic80-scope-qualification",
+        "studyVersion": "1.0.0"
+      }
     },
     "source": {
-      "appraisalId": "6059ecd1-f496-4dab-ad12-96f7791317e1",
+      "appraisalId": "78d4bccf-d87e-4083-9810-74acb13fa305",
       "contract": {
-        "sha256": "6673790e59589fea74975645906c6687ef6bb02a925d4f713c7fe8c3602a44de",
-        "version": "1.0.0"
+        "sha256": "aae924ddba94d0906032413d7dfd79d2cbb0757017bc776075777ac5d10153f0",
+        "version": "1.1.0"
       },
-      "executionId": "ce63f8a0-0418-4e20-9ede-d3eb98af1e4a",
+      "executionId": "9d4403ff-53fc-4f30-9bb1-e1cb0370261a",
       "familyRef": {
-        "familyHash": "3089f4820c118b60007abac6087ef580cb86e2aaf4860e505b9ba2846eb3d52a",
+        "familyHash": "abb73018a15da6d346c03759e788990cf4c0856d8256b663929117e8ea44946a",
         "familyId": "student-mean-ic80-candidate",
-        "familyVersion": "1.0.0"
+        "familyVersion": "1.1.0"
       },
-      "inputHash": "4ce98fb8e764ef703d26e11fc9261b10e56d5dc63d28c4c823dd846853e101ac",
-      "resultHash": "58a048820e505c4aea615a8fd3fa4ca42625d5080982601a473f635b87dec009",
+      "inputHash": "5253fd5ace9fa7e0791e77211c4fec37034adb34e63c178ce1a45ca69eef5678",
+      "resultHash": "802e4f66ebd89e2bad440c97302f1ea26a2c8551e127c692e0ced80ea1f1a79b",
       "revision": 3,
-      "snapshotHash": "4b6f3a043607ffa4b70a8b6490de5e79f3dbb6a25dc1d85f4b39ce7501cdfb7f",
+      "snapshotHash": "73de1e5cf48b2cdb1b1309ea75c78d7b26252cc3a126e09658d382861a22658b",
       "subjectId": "6d7743cd-c1c7-47e4-9535-ee6afb10c60b"
     },
-    "state": "blocked",
-    "version": "1.0.0"
+    "state": "eligible",
+    "version": "1.1.0"
   },
   "document": {
-    "appraisalId": "6059ecd1-f496-4dab-ad12-96f7791317e1",
+    "appraisalId": "78d4bccf-d87e-4083-9810-74acb13fa305",
     "artifact": {
       "mediaType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-      "path": "sha256/9c996ca622c80a05d8278c1dc3f5fef9ddc733a931bac55b6099f888ec472245.docx",
-      "sha256": "9c996ca622c80a05d8278c1dc3f5fef9ddc733a931bac55b6099f888ec472245",
-      "sizeBytes": 184012
+      "path": "sha256/ee45cee603459123c8da6dbfc79acfd495b83175ae36cecc92d7717bd1d13077.docx",
+      "sha256": "ee45cee603459123c8da6dbfc79acfd495b83175ae36cecc92d7717bd1d13077",
+      "sizeBytes": 188032
     },
-    "assemblyHash": "5934faae35f6319cd8fdc10af93ea7edab6e9618651898d5621ddbb4e0ed9a54",
-    "commandHash": "6d86b3c17146b036613f4cd5d6aeb0eb53d36df0522f2b3444118eb27fb7e27c",
-    "createdAt": "2026-12-11T01:56:48.033689900+00:00",
-    "executionId": "ce63f8a0-0418-4e20-9ede-d3eb98af1e4a",
-    "id": "81a79439-cba1-4f12-be1b-6cb24cfe6ebf",
+    "assemblyHash": "41274dd2926321ec0e39f0c3a7465083c9c8e74e9224f1ec46e9f5e06fc668d3",
+    "commandHash": "8fe6cc06ebd6dd8d24b52ce22ab652d85e905f5e60c4cae923436e202166e7fe",
+    "createdAt": "2026-12-11T18:50:03.316672200+00:00",
+    "executionId": "9d4403ff-53fc-4f30-9bb1-e1cb0370261a",
+    "id": "f6347117-e87c-45f6-8530-9c8fb514b57f",
     "idempotencyKey": "fixture",
     "subjectId": "6d7743cd-c1c7-47e4-9535-ee6afb10c60b"
   },
@@ -152,8 +186,8 @@
       {
         "key": "factor_family_qualification",
         "label": "IC80, fatores, fontes e trajetória qualificados",
-        "reason": "IC80 candidato sem qualificação efetiva do procedimento/fatores/fontes e trajetória; adoção pontual e intervalar bloqueadas. Refs vazias não comprovam ausência de seleção; declaração/credencial/assinatura não conferem cobertura.",
-        "satisfied": false
+        "reason": null,
+        "satisfied": true
       },
       {
         "key": "foundation",
@@ -164,64 +198,53 @@
       {
         "key": "precision",
         "label": "Precisão própria qualificada",
-        "reason": "Largura original candidata não estabelece precisão qualificada; acima50 não enquadra, motivo não fabrica grau.",
-        "satisfied": false
+        "reason": null,
+        "satisfied": true
       },
       {
         "key": "point_adoption",
         "label": "Adoção central pontual",
-        "reason": "IC80 candidato sem qualificação efetiva do procedimento/fatores/fontes e trajetória; adoção pontual e intervalar bloqueadas. Refs vazias não comprovam ausência de seleção; declaração/credencial/assinatura não conferem cobertura.",
-        "satisfied": false
+        "reason": null,
+        "satisfied": true
       },
       {
         "key": "interval_adoption",
         "label": "Adoção central intervalar",
-        "reason": "IC80 candidato sem qualificação efetiva do procedimento/fatores/fontes e trajetória; adoção pontual e intervalar bloqueadas. Refs vazias não comprovam ausência de seleção; declaração/credencial/assinatura não conferem cobertura.",
-        "satisfied": false
+        "reason": null,
+        "satisfied": true
       },
       {
         "key": "professional_responsibility",
         "label": "Responsabilidade técnica desta versão",
-        "reason": "Esta memória de evidências não possui conclusão profissional e responsabilidade vinculadas à versão. Declaração nominal não comprova habilitação.",
-        "satisfied": false
-      },
-      {
-        "key": "independent_review",
-        "label": "Revisão independente desta versão",
-        "reason": "Nenhum ato de revisão profissional independente concluiu esta memória de evidências.",
-        "satisfied": false
-      },
-      {
-        "key": "signatures",
-        "label": "Assinaturas desta versão",
-        "reason": "Assinaturas vinculadas a uma conclusão profissional não foram comprovadas; bytes de arquivo não conferem assinatura.",
+        "reason": "Nenhuma decisão selada pelo perfil local adota este cálculo para o avaliando; declaração nominal não comprova habilitação.",
         "satisfied": false
       }
     ],
+    "decisionId": null,
     "publishable": false,
     "regime": "factor-evidence-only",
     "scope": {
-      "appraisalId": "6059ecd1-f496-4dab-ad12-96f7791317e1",
-      "assemblyHash": "5934faae35f6319cd8fdc10af93ea7edab6e9618651898d5621ddbb4e0ed9a54",
+      "appraisalId": "78d4bccf-d87e-4083-9810-74acb13fa305",
+      "assemblyHash": "41274dd2926321ec0e39f0c3a7465083c9c8e74e9224f1ec46e9f5e06fc668d3",
       "contract": {
-        "sha256": "6673790e59589fea74975645906c6687ef6bb02a925d4f713c7fe8c3602a44de",
-        "version": "1.0.0"
+        "sha256": "aae924ddba94d0906032413d7dfd79d2cbb0757017bc776075777ac5d10153f0",
+        "version": "1.1.0"
       },
-      "documentId": "81a79439-cba1-4f12-be1b-6cb24cfe6ebf",
-      "documentSha256": "9c996ca622c80a05d8278c1dc3f5fef9ddc733a931bac55b6099f888ec472245",
+      "documentId": "f6347117-e87c-45f6-8530-9c8fb514b57f",
+      "documentSha256": "ee45cee603459123c8da6dbfc79acfd495b83175ae36cecc92d7717bd1d13077",
       "familyRef": {
-        "familyHash": "3089f4820c118b60007abac6087ef580cb86e2aaf4860e505b9ba2846eb3d52a",
+        "familyHash": "abb73018a15da6d346c03759e788990cf4c0856d8256b663929117e8ea44946a",
         "familyId": "student-mean-ic80-candidate",
-        "familyVersion": "1.0.0"
+        "familyVersion": "1.1.0"
       },
-      "inputHash": "4ce98fb8e764ef703d26e11fc9261b10e56d5dc63d28c4c823dd846853e101ac",
-      "resultHash": "58a048820e505c4aea615a8fd3fa4ca42625d5080982601a473f635b87dec009",
+      "inputHash": "5253fd5ace9fa7e0791e77211c4fec37034adb34e63c178ce1a45ca69eef5678",
+      "resultHash": "802e4f66ebd89e2bad440c97302f1ea26a2c8551e127c692e0ced80ea1f1a79b",
       "revision": 3,
-      "snapshotHash": "4b6f3a043607ffa4b70a8b6490de5e79f3dbb6a25dc1d85f4b39ce7501cdfb7f",
-      "sourceExecutionId": "ce63f8a0-0418-4e20-9ede-d3eb98af1e4a",
+      "snapshotHash": "73de1e5cf48b2cdb1b1309ea75c78d7b26252cc3a126e09658d382861a22658b",
+      "sourceExecutionId": "9d4403ff-53fc-4f30-9bb1-e1cb0370261a",
       "subjectId": "6d7743cd-c1c7-47e4-9535-ee6afb10c60b"
     },
     "state": "blocked",
-    "version": "1.0.0"
+    "version": "1.1.0"
   }
 }

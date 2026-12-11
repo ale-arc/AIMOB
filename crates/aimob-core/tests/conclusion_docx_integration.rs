@@ -957,7 +957,7 @@ fn end_to_end_appraisal_to_verified_docx_report_and_tamper_detection() {
 
     // 1b. A modalidade integra a montagem, o título e o selo.
     assert_eq!(assembly_a["report_kind"], json!("full"));
-    assert_eq!(assembly_a["assembly_version"], json!(7));
+    assert_eq!(assembly_a["assembly_version"], json!(8));
 
     // 1c. Rodapé técnico (#778): a versão do AIMOB que gera e a `engine_version` gravada na
     // execução que sustenta a decisão, não a do binário que monta, quando as duas diferem.
@@ -1142,7 +1142,7 @@ fn end_to_end_appraisal_to_verified_docx_report_and_tamper_detection() {
     assert_eq!(artifact.media_type, DOCX_MEDIA_TYPE);
     assert!(artifact.path.starts_with("sha256/"));
     assert!(artifact.path.ends_with(".docx"));
-    let simplified_seal = Some(ReportSeal { assembly_version: 7, modality: Some(Simplified) });
+    let simplified_seal = Some(ReportSeal { assembly_version: 8, modality: Some(Simplified) });
     assert_eq!(report.seal, simplified_seal);
 
     let listed = service.list_reports(rev3.id).expect("list reports");
@@ -1180,28 +1180,34 @@ fn end_to_end_appraisal_to_verified_docx_report_and_tamper_detection() {
         factors_exec.engine_version
     )));
 
-    // 3a. O selo da montagem 7 confere com a versão do AIMOB gravada na geração, não com a do
-    // binário que verifica: um laudo gerado pela 0.0.1 continua verificando, e o mesmo selo sem a
-    // versão gravada não confere.
+    // 3a. O selo das montagens 8 e 7 confere com a versão do AIMOB gravada na geração, não com a
+    // do binário que verifica: um laudo gerado pela 0.0.1 continua verificando, e o mesmo selo
+    // sem a versão gravada não confere. Fora de fatores, a 7 difere da 8 só pelo número.
     let copy = SealedCopy {
         from: report.id,
         appraisal: updated.id,
         decision: decision.id,
         execution: execution.id,
     };
-    for recorded in [Some("0.0.1"), None] {
-        let older_id = Uuid::new_v4();
-        let (mut assembly, _) =
-            build_assembly_payload(&verified, older_id, &report.created_at, Full).expect("v7");
-        assembly["app_version"] = json!("0.0.1");
-        let older_hash = aimob_engine::canonical::canonical_hash(&assembly).expect("hash");
-        copy.insert(&service, older_id, &older_hash, recorded);
-        let found = service.get_report(older_id);
-        if recorded.is_some() {
-            let seal = found.expect("laudo da 0.0.1 verificado").seal;
-            assert_eq!(seal, Some(ReportSeal { assembly_version: 7, modality: Some(Full) }));
-        } else {
-            assert!(matches!(found, Err(CoreError::Integrity(_))), "{found:?}");
+    for version in [8, 7] {
+        for recorded in [Some("0.0.1"), None] {
+            let older_id = Uuid::new_v4();
+            let (mut assembly, _) =
+                build_assembly_payload(&verified, older_id, &report.created_at, Full).expect("v8");
+            assembly["app_version"] = json!("0.0.1");
+            assembly["assembly_version"] = json!(version);
+            let older_hash = aimob_engine::canonical::canonical_hash(&assembly).expect("hash");
+            copy.insert(&service, older_id, &older_hash, recorded);
+            let found = service.get_report(older_id);
+            if recorded.is_some() {
+                let seal = found.expect("laudo da 0.0.1 verificado").seal;
+                assert_eq!(
+                    seal,
+                    Some(ReportSeal { assembly_version: version, modality: Some(Full) })
+                );
+            } else {
+                assert!(matches!(found, Err(CoreError::Integrity(_))), "{found:?}");
+            }
         }
     }
 
@@ -1356,7 +1362,7 @@ impl SealedCopy {
     }
 }
 
-/// Montagem 6 a partir da 7: sem o rodapé técnico de versões.
+/// Montagem 6 a partir da atual (8, igual à 7 fora de fatores): sem o rodapé técnico de versões.
 fn v6_assembly_from(current: serde_json::Value) -> serde_json::Value {
     let mut v6 = current;
     let fields = v6.as_object_mut().expect("objeto");
@@ -1521,7 +1527,7 @@ fn laudo_completo_e_aceito_quando_nenhum_requisito_esta_pendente() {
     assert!(readiness.can_generate && readiness.refusals.is_empty());
 
     let report = service.generate_report_docx(coherent.id, decision.id, Full).expect("completo");
-    assert_eq!(report.seal, Some(ReportSeal { assembly_version: 7, modality: Some(Full) }));
+    assert_eq!(report.seal, Some(ReportSeal { assembly_version: 8, modality: Some(Full) }));
     let (_, bytes) = service.read_report_docx(report.id).expect("ler laudo");
     let xml = String::from_utf8_lossy(&bytes);
     assert!(xml.contains("LAUDO DE AVALIAÇÃO COMPLETO"));

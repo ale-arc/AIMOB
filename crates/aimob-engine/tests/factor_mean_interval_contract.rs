@@ -1,3 +1,5 @@
+//! Contract 1.0.0 of the IC80 candidate, kept as history: its results stay evidence and are
+//! recognized as prior to the qualification of #47 (see `factor_mean_interval_qualification`).
 use aimob_engine::canonical::canonical_hash;
 use aimob_engine::{
     factors::mean_interval,
@@ -15,8 +17,8 @@ fn request(prices: &[f64]) -> Value {
     let sample:Vec<_>=elements.iter().map(|e|json!({"id":e["id"],"values":e["values"],"texts":e["texts"],"dataNature":e["dataNature"],"collectedAt":e["collectedAt"],"source":e["source"],"excluded":false,"justification":""})).collect();
     let mut wire = json!({"sources_contract":{"version":"1.0.0","sha256":"660bfee68ddad8bbd5ed7191cd0d5a419f4d36660e7dfa7db331e5960ff53bf2"},
       "homogenization_contract":{"version":"1.0.1","sha256":"530d37b78d5734f12a08e8df8da7abeb46ca13f04bf477f69c33532879f8c9ec"},
-      "mean_interval_contract":mean_interval::contract(),
-      "family_ref":mean_interval::family_ref(),
+      "mean_interval_contract":mean_interval::historical_contract(),
+      "family_ref":mean_interval::historical_family_ref(),
       "attribute_units":{"price":"BRL/m2","area":"m2"},"text_keys":["region","typology"],
       "preparation":{"subjectId":"12345678-1234-4234-8234-123456789abc","referenceDate":"2026-10-06",
         "contextKeys":{"regionKey":"region","typologyKey":"typology"},
@@ -30,11 +32,11 @@ fn request(prices: &[f64]) -> Value {
 #[test]
 fn an_independent_df2_mean_interval_is_limited_evidence_without_point_or_interval_adoption() {
     assert_eq!(
-        mean_interval::contract().sha256,
+        mean_interval::historical_contract().sha256,
         "6673790e59589fea74975645906c6687ef6bb02a925d4f713c7fe8c3602a44de"
     );
     assert_eq!(
-        mean_interval::family_ref().family_hash,
+        mean_interval::historical_family_ref().family_hash,
         "3089f4820c118b60007abac6087ef580cb86e2aaf4860e505b9ba2846eb3d52a"
     );
     let wire = request(&[99.0, 108.0, 126.0]);
@@ -45,8 +47,8 @@ fn an_independent_df2_mean_interval_is_limited_evidence_without_point_or_interva
     if let Ok(folder) = std::env::var("AIMOB_F5_CAPTURE_FOLDER") {
         std::fs::create_dir_all(&folder).unwrap();
         for (name, value) in [
-            ("contract", serde_json::to_value(mean_interval::contract()).unwrap()),
-            ("family-ref", serde_json::to_value(mean_interval::family_ref()).unwrap()),
+            ("contract", serde_json::to_value(mean_interval::historical_contract()).unwrap()),
+            ("family-ref", serde_json::to_value(mean_interval::historical_family_ref()).unwrap()),
             ("synthetic-df2-request", original.clone()),
             ("synthetic-df2-document-evidence", serde_json::to_value(&evidence).unwrap()),
         ] {

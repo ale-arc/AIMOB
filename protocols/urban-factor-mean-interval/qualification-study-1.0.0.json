@@ -1,0 +1,60 @@
+{
+  "studyId": "student-mean-ic80-scope-qualification",
+  "studyVersion": "1.0.0",
+  "issue": "https://github.com/ale-arc/AIMOB/issues/47",
+  "family": {"familyId": "student-mean-ic80-candidate", "definition": "C = mean, s = sample deviation (n-1), h = t(0.90; n-1) * s / sqrt(n), I = [C-h, C+h]"},
+  "model": "Independent homogenized prices with common mean and variance, approximately normal; the classical reference of the Student t interval of the mean.",
+  "scope": {
+    "factors": "External and fixed: every factor comes from a documented source version (provenance), inside its declared application field, and the source is not an author study of the case itself (factors estimated on the same sample are outside).",
+    "sample": "Either no exclusions, or every current exclusion is an F4 act confirmed one by one in a consecutive prefix of a Chauvenet preview, with the sample and factors unchanged since the last confirmation and no reintroduction after it.",
+    "reference": "The appraised property itself; a paradigm without sustained correspondence stays evidence.",
+    "dispersion": "Positive sample deviation; s = 0 never yields an interval."
+  },
+  "coverage": {
+    "nominal": "Without exclusions and with external fixed factors, the nominal 80% coverage of the family applies under the model.",
+    "conditional": "After Chauvenet exclusions on the same sample the coverage is conditional: exclusions on the same sample remove the nominal coverage, and the report records it as a limitation."
+  },
+  "outOfScope": {
+    "paradigm_without_correspondence": "Referência paradigma sem correspondência sustentada com o avaliando.",
+    "factors_estimated_in_sample": "Fatores estimados na própria amostra (estudo do autor no caso): a seleção não é incorporada pela fórmula.",
+    "legacy_ic_criterion": "Exclusão pelo critério legado que usa o IC da média como banda de rejeição.",
+    "exclusion_without_act": "Exclusão sem ato F4 confirmado sobre prévia de Chauvenet.",
+    "reintroduction_without_new_analysis": "Reintrodução sem nova análise de saneamento depois dela.",
+    "stale_preview": "Prévia obsoleta: a amostra ou os fatores mudaram depois dos atos confirmados.",
+    "degenerate_dispersion": "Desvio-padrão amostral nulo: nenhum intervalo é estabelecido.",
+    "interval_unavailable": "Intervalo indisponível ou fora do domínio operacional."
+  },
+  "oracle": {
+    "description": "Independent references of t(0.90; df), never the formula of the implementation.",
+    "table": {
+      "source": "NIST/SEMATECH e-Handbook of Statistical Methods, 1.3.6.7.2 Critical Values of the Student's t Distribution, upper-tail probability 0.10",
+      "url": "https://www.itl.nist.gov/div898/handbook/eda/section3/eda3672.htm",
+      "decimals": 3,
+      "tolerance": "0.0005",
+      "values": {
+        "2": "1.886", "3": "1.638", "4": "1.533", "5": "1.476", "6": "1.440", "7": "1.415",
+        "8": "1.397", "9": "1.383", "10": "1.372", "11": "1.363", "12": "1.356", "13": "1.350",
+        "14": "1.345", "15": "1.341", "16": "1.337", "17": "1.333", "18": "1.330", "19": "1.328",
+        "20": "1.325", "21": "1.323", "22": "1.321", "23": "1.319", "24": "1.318", "25": "1.316",
+        "26": "1.315", "27": "1.314", "28": "1.313", "29": "1.311", "30": "1.310", "40": "1.303",
+        "50": "1.299", "60": "1.296", "80": "1.292", "100": "1.290"
+      }
+    },
+    "closedForms": {
+      "tolerance": "0.000000000005",
+      "values": {
+        "2": {"value": "1.885618083164126731735584965612930771426", "derivation": "(2p-1)/sqrt(2p(1-p)), p = 0.9"},
+        "4": {"value": "1.5332062740589436", "derivation": "2 sqrt(q-1), q = cos(acos(sqrt(a))/3)/sqrt(a), a = 4p(1-p)"}
+      }
+    },
+    "boundaries": {
+      "tolerance": "0.000000001",
+      "minimumCount": 3,
+      "maximumCount": 20000,
+      "values": {
+        "19999": {"value": "1.281593898326926", "derivation": "Cornish-Fisher expansion to order df^-3 around z(0.90) = 1.2815515655446004"}
+      },
+      "unavailableCounts": [0, 1, 2, 20001]
+    }
+  }
+}

@@ -1,5 +1,5 @@
 import {Schema} from 'effect';
-import {factorMeanIntervalContract,factorMeanIntervalFamily} from './method-results.js';
+import {factorMeanIntervalContract,factorMeanIntervalFamily,factorMeanIntervalHistoricalContract,factorMeanIntervalHistoricalFamily} from './method-results.js';
 
 /** Closed object: a field outside the published plan is refused, never ignored. */
 function closed<const F extends Schema.Struct.Fields>(fields:F){
@@ -26,8 +26,8 @@ const requirement=closed({key:Schema.String,state:Schema.Literal('pending'),reas
 /** Verified origin of the plan: the sealed execution, its revision, subject and profile. */
 export const factorDocumentaryFramingSourceSchema=closed({
   executionId:uuid,appraisalId:uuid,subjectId:uuid,revision:Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)),inputHash:hash,resultHash:hash,snapshotHash:hash,documentHash:hash,canonicalSampleHash:hash,
-  meanIntervalContract:closed({version:Schema.Literal(factorMeanIntervalContract.version),sha256:Schema.Literal(factorMeanIntervalContract.sha256)}),
-  familyRef:closed({familyId:Schema.Literal(factorMeanIntervalFamily.familyId),familyVersion:Schema.Literal(factorMeanIntervalFamily.familyVersion),familyHash:Schema.Literal(factorMeanIntervalFamily.familyHash)}),
+  meanIntervalContract:Schema.Union([factorMeanIntervalContract,factorMeanIntervalHistoricalContract].map(contract=>closed({version:Schema.Literal(contract.version),sha256:Schema.Literal(contract.sha256)}))),
+  familyRef:Schema.Union([factorMeanIntervalFamily,factorMeanIntervalHistoricalFamily].map(family=>closed({familyId:Schema.Literal(family.familyId),familyVersion:Schema.Literal(family.familyVersion),familyHash:Schema.Literal(family.familyHash)}))),
   profile:closed({profileId:Schema.String,profileVersion:Schema.String,profileHash:hash,classification:Schema.String,label:Schema.String})});
 export const factorDocumentaryFramingSchema=closed({
   contract:closed({version:Schema.Literal(factorDocumentaryFramingContract.version),sha256:Schema.Literal(factorDocumentaryFramingContract.sha256)}),
@@ -41,7 +41,7 @@ export const factorDocumentaryFramingSchema=closed({
     gradeIIIRequirements:Schema.Array(requirement),reason:Schema.String}),
   hypothetical:closed({state:Schema.Literal('hypothetical'),candidateGrade:Schema.NullOr(grade),assumedPoints:Schema.NullOr(Schema.Int.check(Schema.isBetween({minimum:1,maximum:12}))),
     assumptions:Schema.Array(Schema.String).check(Schema.isMinLength(1)),reason:Schema.String}),
-  scientificQualification:open({status:Schema.Literal('not_established'),reasons}),
+  scientificQualification:open({status:Schema.Literals(['not_established','qualified_in_scope']),reasons}),
   eligibility:closed({foundation:Schema.Literal(false),precision:Schema.Literal(false),pointAdoption:Schema.Literal(false),intervalAdoption:Schema.Literal(false),reportConclusion:Schema.Literal(false),reasons}),
 });
 export type FactorDocumentaryFraming=typeof factorDocumentaryFramingSchema.Type;

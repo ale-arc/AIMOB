@@ -1,0 +1,26 @@
+{
+  "protocolId": "urban-factor-mean-interval",
+  "version": "1.1.0",
+  "producer": "4.1.0",
+  "canonicalization": "utf8-ordinal-json-v1",
+  "supersedes": {"version":"1.0.0","sha256":"6673790e59589fea74975645906c6687ef6bb02a925d4f713c7fe8c3602a44de","history":"1.0.0 results stay recognized as prior to this contract: never recalculated, never promoted"},
+  "sourcesContract": {"version":"1.0.0","sha256":"660bfee68ddad8bbd5ed7191cd0d5a419f4d36660e7dfa7db331e5960ff53bf2"},
+  "homogenizationContract": {"version":"1.0.1","sha256":"530d37b78d5734f12a08e8df8da7abeb46ca13f04bf477f69c33532879f8c9ec"},
+  "family": {
+    "familyId": "student-mean-ic80-candidate",
+    "familyVersion": "1.1.0",
+    "estimand": "arithmetic_mean_of_actual_confirmed_homogenized_prices_in_declared_reference",
+    "nominalConfidence": 0.8,
+    "definition": {"center":"arithmetic_mean","variance":"sample_variance_divisor_n_minus_1","df":"n-1","quantile":"Student inverse CDF at0.90","halfWidth":"q*s/sqrt(n)","candidateInterval":"[C-h,C+h]","profileBand":"[0.85C,1.15C]","intersection":"I intersection B; no inherited coverage","originalWidthPercent":"100*(I.upper-I.lower)/C; never intersection width"},
+    "numerics": {"variant":"f64-scaled-compensated-statistics-normalized-cosine-recurrence-kahan-bisection-libm0.2.16-atan-v1","countDomain":{"minimum":3,"maximum":20000},"unchangedFrom":"1.0.0"},
+    "qualification": {"status":"qualified_in_scope","study":"qualification-study-1.0.0.json","scope":"external fixed documented factors; no exclusions or Chauvenet F4 confirmed consecutive prefix; appraised property reference; positive dispersion"}
+  },
+  "rules": {
+    "selection": "Start.factorMeanInterval {contract,familyRef}; explicit current 1.1.0; runtime exclusively compiles scope/currentHead/refs/sanitation",
+    "scope": "currentHead binds appraisal/revision/documentHash/canonicalSampleHash; refs are distinct actual ordered runtime facts; factorTreatment engine_assessed; sanitation none, chauvenet_confirmed_prefix (excluded rows equal the exclusions and every act is a ref) or out_of_scope with its named reason",
+    "qualification": "the engine assesses the scope; inside it scientificQualification is qualified_in_scope with family, study and coverage nominal (no exclusions) or conditional (Chauvenet exclusions, recorded as a limitation); outside it not_established with every named reason",
+    "precision": "Table5 from the original IC80 width I only, never the intersection; qualifiedGrade equals the candidate grade inside the scope and is null outside it",
+    "adoption": "market value central only: point adoption equals C with no resulting interval; requested interval evaluation publishes I and B separately and the admissible I intersection B without inherited coverage; price/IP and arbitration refused",
+    "history": "1.0.0 results are recognized with their own identity and stay evidence_only_unqualified"
+  }
+}

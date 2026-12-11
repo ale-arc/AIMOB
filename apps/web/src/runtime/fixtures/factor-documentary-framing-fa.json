@@ -26,10 +26,23 @@
     "state": "hypothetical"
   },
   "scientificQualification": {
+    "coverage": "nominal",
+    "familyRef": {
+      "familyHash": "abb73018a15da6d346c03759e788990cf4c0856d8256b663929117e8ea44946a",
+      "familyId": "student-mean-ic80-candidate",
+      "familyVersion": "1.1.0"
+    },
+    "limitations": [],
+    "outOfScope": [],
     "reasons": [
-      "Rastreabilidade e campo declarado não comprovam qualificação científica da fonte, da família ou do caso."
+      "IC80 qualificado no escopo do estudo da família: fatores externos e fixos, com proveniência e no campo de aplicação; referência no próprio avaliando; amostra sem exclusões ou saneada por Chauvenet com atos F4 confirmados."
     ],
-    "status": "not_established"
+    "status": "qualified_in_scope",
+    "studyRef": {
+      "studyHash": "415ca03c87490d85f14aadb4491edc49e6e958ca39f2bd6b01b678ce8ee2e7e1",
+      "studyId": "student-mean-ic80-scope-qualification",
+      "studyVersion": "1.0.0"
+    }
   },
   "source": {
     "appraisalId": "7a0c6c1e-2f4b-4c3d-8e5f-6a7b8c9d0e1f",
@@ -37,14 +50,14 @@
     "documentHash": "8a1ca08381f4b372974cd64cdc1ca92ea371ade0226c07079d877efb8cd33e00",
     "executionId": "5d1f9a7e-3c2b-4e8a-9f60-1a2b3c4d5e6f",
     "familyRef": {
-      "familyHash": "3089f4820c118b60007abac6087ef580cb86e2aaf4860e505b9ba2846eb3d52a",
+      "familyHash": "abb73018a15da6d346c03759e788990cf4c0856d8256b663929117e8ea44946a",
       "familyId": "student-mean-ic80-candidate",
-      "familyVersion": "1.0.0"
+      "familyVersion": "1.1.0"
     },
-    "inputHash": "75ae7cf2fa330d6a681984e870cae70ab043f29a6bc0509ea328dfc19941e5cc",
+    "inputHash": "040c3c81490e317e240e58f7b634ef53c284af626d2c02023e35ae00ae0d1637",
     "meanIntervalContract": {
-      "sha256": "6673790e59589fea74975645906c6687ef6bb02a925d4f713c7fe8c3602a44de",
-      "version": "1.0.0"
+      "sha256": "aae924ddba94d0906032413d7dfd79d2cbb0757017bc776075777ac5d10153f0",
+      "version": "1.1.0"
     },
     "profile": {
       "classification": "official",
