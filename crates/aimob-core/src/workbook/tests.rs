@@ -401,6 +401,45 @@ fn the_container_decides_the_format_and_anything_else_is_refused() {
     assert!(error.contains("excede 8 MiB"), "{error}");
 }
 
+#[test]
+fn refuses_a_package_that_declares_more_inflated_bytes_than_the_budget() {
+    let mut file = Book::new(vec![Page::new("Dados", &[&text("A1", "id")])]).file();
+    // The uncompressed size of the first central directory entry, 24 bytes into it.
+    let entry =
+        file.windows(4).position(|window| window == b"PK\x01\x02").expect("central directory");
+    file[entry + 24..entry + 28].copy_from_slice(&(300u32 * 1024 * 1024).to_le_bytes());
+    let error = read_workbook(&file).expect_err("pacote inflado").to_string();
+    assert!(error.contains("limite de células"), "{error}");
+}
+
+#[test]
+fn overlapping_links_spend_the_write_budget_instead_of_running_unbounded() {
+    // A merge makes the grid 1,000 × 1,000; three links over all of it write 3 million cells.
+    let page = Page::new("Dados", &[&text("A1", "x")]).merge("A1:ALL1000").linked(&[
+        "A1:ALL1000",
+        "A1:ALL1000",
+        "A1:ALL1000",
+    ]);
+    let error = read_workbook(&Book::new(vec![page]).file()).expect_err("links").to_string();
+    assert!(error.contains("limite de células"), "{error}");
+}
+
+#[test]
+fn refuses_more_merged_regions_or_links_than_the_sheet_bound() {
+    let merges: String =
+        (1..=10_001).map(|row| format!(r#"<mergeCell ref="A{row}:B{row}"/>"#)).collect();
+    let mut page = Page::new("Dados", &[&text("A1", "x")]);
+    page.after = format!(r#"<mergeCells count="10001">{merges}</mergeCells>"#);
+    let error = read_workbook(&Book::new(vec![page]).file()).expect_err("mesclas").to_string();
+    assert!(error.contains("mescladas ou links demais"), "{error}");
+
+    let cells: Vec<String> = (1..=10_001).map(|row| format!("A{row}")).collect();
+    let refs: Vec<&str> = cells.iter().map(String::as_str).collect();
+    let page = Page::new("Dados", &[&text("A1", "x")]).linked(&refs);
+    let error = read_workbook(&Book::new(vec![page]).file()).expect_err("links").to_string();
+    assert!(error.contains("mescladas ou links demais"), "{error}");
+}
+
 fn column(index: usize) -> char {
     char::from(b'A' + index as u8)
 }
