@@ -91,7 +91,8 @@ impl Premises {
         }
     }
 
-    fn monetary_basis(&self) -> &super::MonetaryBasis {
+    /// Base monetária comum a todas as premissas da família.
+    pub fn monetary_basis(&self) -> &super::MonetaryBasis {
         match self {
             Self::Capitalization { capitalization } => &capitalization.monetary_basis,
             Self::Dcf { schedule, .. } => &schedule.monetary_basis,

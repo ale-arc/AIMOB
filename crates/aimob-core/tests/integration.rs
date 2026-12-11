@@ -22,6 +22,7 @@ mod factor_sources_integration;
 mod factor_value_conversion_integration;
 mod income_capitalization_integration;
 mod income_dcf_integration;
+mod income_scenarios_integration;
 mod income_schedule_integration;
 mod inference_scope_integration;
 mod involutive_integration;
