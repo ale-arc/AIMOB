@@ -20,8 +20,9 @@ function remaining() {
   return Math.max(1, deadline - Date.now());
 }
 
+// `timeout` maior que o padrão serve a testes que sobem vários subprocessos longos em sequência.
 function register(kind) {
-  return (name, body) => kind(name, () => deadlines.run(Date.now() + SUBPROCESS_TEST_TIMEOUT - KILL_MARGIN, body), SUBPROCESS_TEST_TIMEOUT);
+  return (name, body, timeout = SUBPROCESS_TEST_TIMEOUT) => kind(name, () => deadlines.run(Date.now() + timeout - KILL_MARGIN, body), timeout);
 }
 
 export const subprocessTest = Object.assign(register(test), { concurrent: register(test.concurrent) });
@@ -34,12 +35,16 @@ export function runSync(command, args, options = {}) {
 // tempo esperando pelo subprocesso.
 export function runAsync(command, args, options = {}) {
   const timeout = remaining();
-  return new Promise(done => {
+  return new Promise((done, failed) => {
     const child = spawn(command, args, options);
     const output = { stdout: '', stderr: '' };
     child.stdout.on('data', chunk => (output.stdout += chunk));
     child.stderr.on('data', chunk => (output.stderr += chunk));
     const timer = setTimeout(() => child.kill(), timeout);
+    child.on('error', error => {
+      clearTimeout(timer);
+      failed(error);
+    });
     child.on('close', status => {
       clearTimeout(timer);
       done({ status, ...output });

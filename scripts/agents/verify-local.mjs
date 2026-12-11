@@ -2,6 +2,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { constants, setPriority } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { changedFiles, JS, RUST, scopeOf } from './gate-scope.mjs';
+import { approvedSteps, recordApproval, workingTree } from './gate-stamp.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 
@@ -30,8 +31,9 @@ const lanes = [
 // Passos lentos que o gate padrão dispensa, na ordem em que rodam depois das trilhas. O build de
 // release só pega erros do próprio perfil; o teste de fumaça já compila o app de release.
 const extras = { '--release': 'rust:build', '--e2e': 'test:e2e' };
-// `--full` ignora o diff e roda as duas trilhas.
-const flags = ['--full', ...Object.keys(extras)];
+// `--full` ignora o diff e roda as duas trilhas. `--fresh` roda mesmo que a árvore já tenha sido
+// aprovada (ver gate-stamp.mjs).
+const flags = ['--full', '--fresh', ...Object.keys(extras)];
 
 const args = process.argv.slice(2);
 const unknown = args.filter(arg => !flags.includes(arg));
@@ -93,6 +95,16 @@ else {
   if (!selected.length) console.log('  Nenhuma trilha: as mudanças não tocam código nem dados lidos por testes. Use --full para forçar.');
 }
 
+const extraSteps = Object.entries(extras).filter(([flag]) => args.includes(flag)).map(([, step]) => step);
+const plannedSteps = [...always, ...selected.flatMap(lane => [...lane.prepare, ...lane.steps]), ...extraSteps];
+// A mesma árvore com os mesmos passos já aprovados: o caso do pre-push logo depois de um gate manual.
+const tree = workingTree(root);
+const approved = args.includes('--fresh') ? new Set() : approvedSteps(root, tree);
+if (plannedSteps.every(step => approved.has(step))) {
+  console.log(`\nGate local já aprovado para esta árvore (${tree.slice(0, 12)}); nada a rodar. Use --fresh para rodar de novo.`);
+  process.exit(0);
+}
+
 const alwaysFailure = await sequence(always);
 if (alwaysFailure) fail(alwaysFailure);
 
@@ -103,7 +115,9 @@ if (selected.length) console.log(`\nTrilhas em paralelo: ${selected.map(lane => 
 const failures = (await Promise.all(selected.map(lane => sequence(lane.steps, { capture: true, label: `[${lane.name}] ` })))).filter(Boolean);
 if (failures.length) fail(failures[0]);
 
-const extraFailure = await sequence(Object.entries(extras).filter(([flag]) => args.includes(flag)).map(([, step]) => step));
+const extraFailure = await sequence(extraSteps);
 if (extraFailure) fail(extraFailure);
 
+// Só registra se a árvore não mudou durante o gate: uma edição no meio não foi toda verificada.
+if (tree && workingTree(root) === tree) recordApproval(root, tree, plannedSteps);
 console.log(`\nGate local aprovado em ${seconds(started)}.`);

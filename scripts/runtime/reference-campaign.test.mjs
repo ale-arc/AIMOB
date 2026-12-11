@@ -2,16 +2,18 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { runSync, subprocessTest } from '../testing/subprocess.mjs';
+import { runAsync, subprocessTest } from '../testing/subprocess.mjs';
 import { createHash } from 'node:crypto';
-function runCampaign(output, { args = ['--local-only'], expectedExit = 0, env = process.env } = {}) {
-    const run = runSync(process.execPath, ['scripts/runtime/reference-campaign.mjs', ...args, '--output', output], { env });
+// Assíncrono para os testes rodarem ao mesmo tempo (`test.concurrent`): cada campanha passa quase
+// todo o tempo esperando o bun e o executor Rust, e cada uma escreve na sua pasta temporária.
+async function runCampaign(output, { args = ['--local-only'], expectedExit = 0, env = process.env } = {}) {
+    const run = await runAsync(process.execPath, ['scripts/runtime/reference-campaign.mjs', ...args, '--output', output], { env });
     assert.equal(run.status, expectedExit, run.stderr || run.stdout);
     return JSON.parse(readFileSync(join(output, 'manifest.json'), 'utf8'));
 }
-subprocessTest('campanha local reexecuta o caso de referência preservando exclusões e evidência numérica', () => {
+subprocessTest.concurrent('campanha local reexecuta o caso de referência preservando exclusões e evidência numérica', async () => {
     const output = mkdtempSync(join(tmpdir(), 'aimob-reference-'));
-    const evidence = runCampaign(output);
+    const evidence = await runCampaign(output);
     assert.equal(evidence.status, 'passed');
     const original = evidence.cases.find(item => item.id === 'reference-original');
     assert.equal(original.status, 'passed');
@@ -20,18 +22,18 @@ subprocessTest('campanha local reexecuta o caso de referência preservando exclu
     assert.deepEqual(original.command.element_ids.filter(id => ['A-07', 'A-16'].includes(id)), []);
     assert.ok(original.checks.length > 30);
 });
-subprocessTest('segundo candidato usa transformações nativas e coincide com a referência visível', () => {
+subprocessTest.concurrent('segundo candidato usa transformações nativas e coincide com a referência visível', async () => {
     const output = mkdtempSync(join(tmpdir(), 'aimob-reference-native-'));
-    const evidence = runCampaign(output);
+    const evidence = await runCampaign(output);
     const native = evidence.cases.find(item => item.id === 'reference-native');
     assert.ok(native, 'Segundo candidato ausente da campanha.');
     assert.equal(native.status, 'passed');
     assert.equal(native.command.transformations.topografia, 'inverse');
     assert.ok(Math.abs(native.result.projections[0].point_estimate - 175548.33) <= .0051);
 });
-subprocessTest('oráculos independentes qualificam OLS, Student t e as quatro covariâncias HC', () => {
+subprocessTest.concurrent('oráculos independentes qualificam OLS, Student t e as quatro covariâncias HC', async () => {
     const output = mkdtempSync(join(tmpdir(), 'aimob-reference-oracle-'));
-    const evidence = runCampaign(output);
+    const evidence = await runCampaign(output);
     const student = evidence.cases.find(item => item.id === 'worked-student');
     const robust = evidence.cases.find(item => item.id === 'worked-hc');
     assert.ok(student && robust, 'Oráculos trabalhados ausentes.');
@@ -41,9 +43,9 @@ subprocessTest('oráculos independentes qualificam OLS, Student t e as quatro co
     for (const kind of ['HC0', 'HC1', 'HC2', 'HC3'])
         assert.ok(robust.checks.some(check => check.path.includes(`estimators.${kind}.covarianceMatrix`)));
 });
-subprocessTest('oráculo de diagnósticos qualifica normalidade, BP/Koenker, White, DW, influência, VIF e Wald F robusto', () => {
+subprocessTest.concurrent('oráculo de diagnósticos qualifica normalidade, BP/Koenker, White, DW, influência, VIF e Wald F robusto', async () => {
     const output = mkdtempSync(join(tmpdir(), 'aimob-reference-diagnostics-'));
-    const evidence = runCampaign(output);
+    const evidence = await runCampaign(output);
     assert.match(evidence.diagnosticOracleSha256, /^[0-9a-f]{64}$/);
     const worked = evidence.cases.find(item => item.id === 'worked-diagnostics');
     assert.ok(worked, 'Caso de diagnósticos ausente.');
@@ -57,7 +59,7 @@ subprocessTest('oráculo de diagnósticos qualifica normalidade, BP/Koenker, Whi
             assert.ok(paths.includes(path), `${id}: ${path}`);
     }
 });
-subprocessTest('oráculo de diagnósticos alterado sem novo hash recusa a campanha', () => {
+subprocessTest.concurrent('oráculo de diagnósticos alterado sem novo hash recusa a campanha', async () => {
     const output = mkdtempSync(join(tmpdir(), 'aimob-reference-diagnostics-hash-'));
     const policy = JSON.parse(readFileSync('test/reference/linear-policy.v1.json', 'utf8'));
     const oracle = JSON.parse(readFileSync(policy.diagnosticOracle, 'utf8'));
@@ -66,10 +68,10 @@ subprocessTest('oráculo de diagnósticos alterado sem novo hash recusa a campan
     writeFileSync(policy.diagnosticOracle, JSON.stringify(oracle, null, 2) + '\n');
     const policyPath = join(output, 'policy.json');
     writeFileSync(policyPath, JSON.stringify(policy));
-    const evidence = runCampaign(output, { args: ['--local-only', '--policy', policyPath], expectedExit: 1 });
+    const evidence = await runCampaign(output, { args: ['--local-only', '--policy', policyPath], expectedExit: 1 });
     assert.equal(evidence.error, 'O oráculo de diagnósticos não corresponde ao hash pré-registrado.');
 });
-subprocessTest('campanha recusa um diagnóstico perturbado além da tolerância', () => {
+subprocessTest.concurrent('campanha recusa um diagnóstico perturbado além da tolerância', async () => {
     const output = mkdtempSync(join(tmpdir(), 'aimob-reference-diagnostics-negative-'));
     const policy = JSON.parse(readFileSync('test/reference/linear-policy.v1.json', 'utf8'));
     const oracle = JSON.parse(readFileSync(policy.diagnosticOracle, 'utf8'));
@@ -80,13 +82,13 @@ subprocessTest('campanha recusa um diagnóstico perturbado além da tolerância'
     writeFileSync(policy.diagnosticOracle, bytes);
     const policyPath = join(output, 'policy.json');
     writeFileSync(policyPath, JSON.stringify(policy));
-    const evidence = runCampaign(output, { args: ['--local-only', '--policy', policyPath], expectedExit: 1 });
+    const evidence = await runCampaign(output, { args: ['--local-only', '--policy', policyPath], expectedExit: 1 });
     const failed = evidence.cases.find(item => item.id === 'reference-original').checks.filter(check => !check.passed).map(check => check.path);
     assert.deepEqual(failed, ['result.diagnostics.homoscedasticity.details.tests.white.statistic']);
 });
-subprocessTest('oráculo serial qualifica o BG LM(1) na ordem declarada e preserva a leitura sob permutação', () => {
+subprocessTest.concurrent('oráculo serial qualifica o BG LM(1) na ordem declarada e preserva a leitura sob permutação', async () => {
     const output = mkdtempSync(join(tmpdir(), 'aimob-reference-serial-'));
-    const evidence = runCampaign(output);
+    const evidence = await runCampaign(output);
     assert.match(evidence.serialOracleSha256, /^[0-9a-f]{64}$/);
     for (const id of ['worked-serial', 'worked-serial-permuted', 'worked-serial-diagnostics'])
         assert.equal(evidence.cases.find(item => item.id === id)?.status, 'passed', id);
@@ -96,7 +98,7 @@ subprocessTest('oráculo serial qualifica o BG LM(1) na ordem declarada e preser
     assert.equal(permutation.filter(check => check.comparison === 'equal').length, 5);
     assert.ok(permutation.every(check => check.passed));
 });
-subprocessTest('campanha recusa um valor-p BG perturbado além da tolerância', () => {
+subprocessTest.concurrent('campanha recusa um valor-p BG perturbado além da tolerância', async () => {
     const output = mkdtempSync(join(tmpdir(), 'aimob-reference-serial-negative-'));
     const policy = JSON.parse(readFileSync('test/reference/linear-policy.v1.json', 'utf8'));
     const oracle = JSON.parse(readFileSync(policy.serialOracle, 'utf8'));
@@ -107,22 +109,22 @@ subprocessTest('campanha recusa um valor-p BG perturbado além da tolerância', 
     writeFileSync(policy.serialOracle, bytes);
     const policyPath = join(output, 'policy.json');
     writeFileSync(policyPath, JSON.stringify(policy));
-    const evidence = runCampaign(output, { args: ['--local-only', '--policy', policyPath], expectedExit: 1 });
+    const evidence = await runCampaign(output, { args: ['--local-only', '--policy', policyPath], expectedExit: 1 });
     const failed = evidence.cases.find(item => item.id === 'worked-serial-diagnostics').checks.filter(check => !check.passed).map(check => check.path);
     assert.deepEqual(failed, ['result.diagnostics.autocorrelation.details.tests.breusch_godfrey.p_value']);
 });
-subprocessTest('campanha distingue degeneração, falhas de domínio e identidade exata', () => {
+subprocessTest.concurrent('campanha distingue degeneração, falhas de domínio e identidade exata', async () => {
     const output = mkdtempSync(join(tmpdir(), 'aimob-reference-domain-'));
-    const evidence = runCampaign(output);
+    const evidence = await runCampaign(output);
     for (const id of ['perfect-fit', 'constant-y', 'inverse-zero', 'singular', 'duplicate-id'])
         assert.equal(evidence.cases.find(item => item.id === id)?.status, 'passed', id);
     const perfect = evidence.cases.find(item => item.id === 'perfect-fit');
     assert.equal(perfect.result.f_statistic, null);
     assert.equal(perfect.result.diagnostics.numeric_availability.unavailable_reason, 'Variância residual nula ou abaixo da resolução numérica.');
 });
-subprocessTest('busca seleciona a raiz do caso trabalhado e mudanças de exclusão, confiança e IDs mudam a prova', () => {
+subprocessTest.concurrent('busca seleciona a raiz do caso trabalhado e mudanças de exclusão, confiança e IDs mudam a prova', async () => {
     const output = mkdtempSync(join(tmpdir(), 'aimob-reference-search-'));
-    const evidence = runCampaign(output);
+    const evidence = await runCampaign(output);
     const search = evidence.cases.find(item => item.id === 'worked-search');
     assert.ok(search, 'Busca ausente.');
     assert.equal(search.result.candidates[0].variables[0].transform, 'sqrt');
@@ -131,7 +133,7 @@ subprocessTest('busca seleciona a raiz do caso trabalhado e mudanças de exclus�
     assert.ok(evidence.relations.every(check => check.passed));
     assert.equal(evidence.cases.find(item => item.id === 'reference-all-rows').result.observation_count, 30);
 });
-subprocessTest('oráculo publicado com LF mantém o hash pré-registrado em Windows', () => {
+subprocessTest.concurrent('oráculo publicado com LF mantém o hash pré-registrado em Windows', async () => {
     const output = mkdtempSync(join(tmpdir(), 'aimob-reference-lf-'));
     const policy = JSON.parse(readFileSync('test/reference/linear-policy.v1.json', 'utf8'));
     const bytes = readFileSync(policy.independentOracle, 'utf8').replaceAll('\r\n', '\n');
@@ -139,9 +141,9 @@ subprocessTest('oráculo publicado com LF mantém o hash pré-registrado em Wind
     writeFileSync(policy.independentOracle, bytes);
     const policyPath = join(output, 'policy.json');
     writeFileSync(policyPath, JSON.stringify(policy));
-    runCampaign(output, { args: ['--local-only', '--policy', policyPath] });
+    await runCampaign(output, { args: ['--local-only', '--policy', policyPath] });
 });
-subprocessTest('trocar um ID da amostra não pode preservar o aceite da referência', () => {
+subprocessTest.concurrent('trocar um ID da amostra não pode preservar o aceite da referência', async () => {
     const output = mkdtempSync(join(tmpdir(), 'aimob-reference-id-'));
     const policy = JSON.parse(readFileSync('test/reference/linear-policy.v1.json', 'utf8'));
     const fixture = JSON.parse(readFileSync(policy.fixture, 'utf8'));
@@ -152,10 +154,10 @@ subprocessTest('trocar um ID da amostra não pode preservar o aceite da referên
     writeFileSync(policy.fixture, bytes);
     const policyPath = join(output, 'policy.json');
     writeFileSync(policyPath, JSON.stringify(policy));
-    const evidence = runCampaign(output, { args: ['--local-only', '--policy', policyPath], expectedExit: 1 });
+    const evidence = await runCampaign(output, { args: ['--local-only', '--policy', policyPath], expectedExit: 1 });
     assert.ok(evidence.cases.find(item => item.id === 'reference-original').checks.some(check => check.path === 'result.observations.0.element_id' && !check.passed));
 });
-subprocessTest('campanha recusa uma referência monetária perturbada além da tolerância', () => {
+subprocessTest.concurrent('campanha recusa uma referência monetária perturbada além da tolerância', async () => {
     const output = mkdtempSync(join(tmpdir(), 'aimob-reference-negative-'));
     const policy = JSON.parse(readFileSync('test/reference/linear-policy.v1.json', 'utf8'));
     const fixture = JSON.parse(readFileSync(policy.fixture, 'utf8'));
@@ -166,7 +168,7 @@ subprocessTest('campanha recusa uma referência monetária perturbada além da t
     writeFileSync(policy.fixture, bytes);
     const policyPath = join(output, 'policy.json');
     writeFileSync(policyPath, JSON.stringify(policy));
-    const evidence = runCampaign(output, { args: ['--local-only', '--policy', policyPath], expectedExit: 1 });
+    const evidence = await runCampaign(output, { args: ['--local-only', '--policy', policyPath], expectedExit: 1 });
     assert.equal(evidence.status, 'failed');
     assert.ok(evidence.cases[0].checks.some(check => check.path === 'result.projections.0.point_estimate' && !check.passed));
 });
