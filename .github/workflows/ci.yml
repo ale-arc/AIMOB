@@ -108,3 +108,16 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run contracts:build
       - run: bun run rust:reference
+
+  # O ruleset da main exige um check com este nome. Ele resume os dois jobs Rust e o escopo: passa
+  # quando a trilha foi dispensada, falha se algum deles falhou ou foi cancelado. Também é o que
+  # barra o merge quando o `scope` falha, já que os jobs que dependem dele ficariam "skipped".
+  rust:
+    name: Rust (fmt, clippy, test, reference)
+    needs: [scope, rust-lint, rust-test]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - if: needs.scope.result != 'success' || contains(fromJSON('["failure", "cancelled"]'), needs.rust-lint.result) || contains(fromJSON('["failure", "cancelled"]'), needs.rust-test.result)
+        run: exit 1
