@@ -5,6 +5,7 @@
 
 mod complementary_diagnostics;
 mod complementary_diagnostics_contract;
+mod cost_composition_contract;
 mod factor_documentary_framing_contract;
 mod factor_homogenization_protocol;
 mod factor_mean_interval_contract;
