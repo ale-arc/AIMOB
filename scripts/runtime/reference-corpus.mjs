@@ -12,6 +12,9 @@ export function loadCorpus(policyPath = 'test/reference/linear-policy.v1.json') 
     const oracleBytes = readFileSync(policy.independentOracle);
     if (sha256(oracleBytes) !== policy.independentOracleSha256)
         throw new Error('O oráculo independente não corresponde ao hash pré-registrado.');
+    const diagnosticBytes = readFileSync(policy.diagnosticOracle);
+    if (sha256(diagnosticBytes) !== policy.diagnosticOracleSha256)
+        throw new Error('O oráculo de diagnósticos não corresponde ao hash pré-registrado.');
     const fixture = JSON.parse(fixtureBytes), reference = fixture.models[0].expected;
     const document = { title: 'Campanha de referência — modelo original', purpose: 'Validação computacional delimitada', objective: 'Reprodução do modelo original com coluna auxiliar explícita, sem laudo.', baseDate: '2026-10-03',
         dependent: { key: 'valor_total', label: 'Valor total', unit: 'R$', representation: 'quantitative' },
@@ -44,9 +47,9 @@ export function loadCorpus(policyPath = 'test/reference/linear-policy.v1.json') 
         { path: 'result.projections.0.point_estimate', expected: nativeReference.estimate, tolerance: 'displayedMoney' },
         { path: 'result.projections.0.confidence_interval.low', expected: nativeReference.confidenceInterval.low, tolerance: 'displayedMoney' },
         { path: 'result.projections.0.confidence_interval.high', expected: nativeReference.confidenceInterval.high, tolerance: 'displayedMoney' }];
-    const independent = independentCases(JSON.parse(oracleBytes));
-    checks.push(...numericChecks(independent.references['reference-original']));
-    nativeChecks.push(...numericChecks(independent.references['reference-native']));
+    const independent = independentCases(JSON.parse(oracleBytes), JSON.parse(diagnosticBytes));
+    checks.push(...numericChecks(independent.references['reference-original']), ...numericChecks(independent.diagnostics['reference-original']));
+    nativeChecks.push(...numericChecks(independent.references['reference-native']), ...numericChecks(independent.diagnostics['reference-native']));
     const allRows = { ...document, title: 'Referência com os 30 registros', sample: document.sample.map(row => ({ ...row, excluded: false, justification: '' })) };
     const changedConfidence = { ...document, confidenceLevel: .95 };
     const changedIds = { ...document, sample: document.sample.map(row => ({ ...row, id: `RENAMED-${row.id}` })) };
@@ -67,5 +70,5 @@ export function loadCorpus(policyPath = 'test/reference/linear-policy.v1.json') 
         for (const [key, expected] of Object.entries(compilation))
             testCase.checks.push({ path: `command.${key}`, expected });
     }
-    return { policy, policyHash: sha256(policyBytes), fixtureHash: sha256(fixtureBytes), relations, cases };
+    return { policy, policyHash: sha256(policyBytes), fixtureHash: sha256(fixtureBytes), diagnosticOracleHash: sha256(diagnosticBytes), relations, cases };
 }

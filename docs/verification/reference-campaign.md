@@ -26,6 +26,8 @@ O manifesto é escrito em `output/reference-campaign/<UUID>/manifest.json`. `--o
 - [Política de tolerâncias](../../test/reference/linear-policy.v1.json): igualdade exata para IDs, contagens, estados, razões e configuração. Tolerâncias absolutas: coeficientes, estatísticas, probabilidades e vetores `1e-7`; somas ANOVA e valores monetários completos `1e-5`; moeda/F exibidos `0,0051`; R² exibido `5,1e-8`. Nenhuma tolerância foi ampliada para aceitar uma divergência.
 - [Oráculos independentes](../../test/reference/independent.v1.json): OLS/intervalos e covariâncias, com SHA-256 fixado na política. [Derivação offline](../../test/reference/derive-oracle.py) usa NumPy `lstsq`, matrizes racionais `Fraction` e integração da densidade Student por Gauss–Legendre de 256 nós e bisseção. Esse script opcional não é servidor, dependência da campanha ou gerador de resultados a partir do AIMOB.
 
+- [Oráculo de diagnósticos](../../test/reference/diagnostics.v1.json) (#22): SHA-256 fixado na política em `diagnosticOracleSha256`; o mesmo [script](../../test/reference/derive-oracle.py) o deriva sem tocar nos bytes de `independent.v1.json`. Ver [Diagnósticos](#diagnósticos-22).
+
 A densidade e a definição da covariância têm referências primárias: [Student t, SciPy](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.t.html) e [HC3, Statsmodels](https://www.statsmodels.org/stable/generated/statsmodels.regression.linear_model.RegressionResults.HC3_se.html). Fórmulas/valores são calculados independentemente; não chamam funções estatísticas do motor. O caso Student com df=4 também possui [derivação analítica do quantil](../research/2026-10-03-regression-rebuild-evidence.md).
 
 ## Cobertura inicial
@@ -41,11 +43,35 @@ A densidade e a definição da covariância têm referências primárias: [Stude
 | `constant-y`, `inverse-zero`, `singular`, `duplicate-id` | Estados/erros exatos; repetição de ID recusada antes da fila; demais falhas terminais no motor/worker. |
 | Três variantes da amostra de referência | Inclusão das duas linhas excluídas, confiança 95% e troca de IDs geram identidades diferentes. 30 registros considerados produzem estimativa distinta. |
 
-Há 13 casos. Os testes negativos do comando perturbam a moeda além da tolerância e trocam um ID mantendo os valores; ambos devem falhar. Indisponibilidade da API também deve falhar, sem substituir a prova integrada por execução offline.
+| `worked-diagnostics` | x=1…12, d=[0,1]×6, y=[5,3; 10,5; 9,8; 13,9; 13,2; 19,6; 15; 22,9; 18,6; 25,8; 27,9; 24,3]. Duas regressoras, n=12: normalidade executada, Wald robusto com q=2 e auxiliar White com square(d)=d, que precisa descartar um termo (posto 5 de 6 termos brutos). Só diagnósticos; ver abaixo. |
+
+Há 14 casos. Os testes negativos do comando perturbam a moeda além da tolerância e trocam um ID mantendo os valores; ambos devem falhar. Indisponibilidade da API também deve falhar, sem substituir a prova integrada por execução offline.
 
 O manifesto identifica política/corpus, referências, arquivos de motor/contratos/perfil, adaptador, scripts, versões e hashes por configuração/caso. Na integração, o hash de entrada e o hash do documento devem ser iguais aos da compilação local. A leitura HTTP reconhece o resultado e valida seu hash selado; uma segunda leitura conserva status, hash do resultado e snapshot. A comparação diferencial de todos os campos de resultado usa a tolerância de vetores para números e igualdade exata para estrutura, textos, estados, IDs e contagens. Essa comparação é evidência de transporte e execução, separada dos valores esperados dos oráculos científicos.
 
 Diferenças de `libm` entre Windows e Linux podem mudar últimas casas da inferência robusta e o hash do resultado. Cada execução conserva seu próprio hash exato; não exigimos um único hash binário entre plataformas e não substituímos os hashes persistidos. No caso de 30 linhas, a maior diferença observada nos intervalos robustos foi `5,684341886080802e-14`, abaixo de `1e-7`.
+
+## Diagnósticos (#22)
+
+Política `1.1.0`. Os diagnósticos publicados pelo motor passam a ser conferidos em cinco casos: `worked-student`, `worked-hc`, `worked-diagnostics`, `reference-original` e `reference-native`. As expectativas estão em `diagnostics.v1.json`, com a forma do resultado, e entram como verificações comuns do caso.
+
+O oráculo vem de implementações de referência com versão fixada no script: SciPy 1.17.1 e statsmodels 0.14.6. Cada estatística é refeita em NumPy pela fórmula fechada publicada, e a derivação aborta se as duas não coincidirem em `1e-9`. Nenhuma saída do AIMOB é lida. Os limiares vêm de `assurance/policies/statistical-policy/1.2.0.json`, a política que o Documento compilado sela.
+
+| Diagnóstico | Campo conferido | Referência | Tolerância |
+|---|---|---|---|
+| Normalidade D'Agostino–Pearson K² | `diagnostics.normality` (estatística, p, estado; `skipped` com n<8) | [`scipy.stats.normaltest`](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.normaltest.html); D'Agostino (1971), Anscombe–Glynn (1983), D'Agostino–Belanger–D'Agostino (1990); p conferido contra `exp(-K²/2)` | `1e-7` |
+| Breusch–Pagan studentizado (Koenker) | `diagnostics.homoscedasticity` e `tests.breusch_pagan` | [`het_breuschpagan(robust=True)`](https://www.statsmodels.org/v0.14.6/generated/statsmodels.stats.diagnostic.het_breuschpagan.html); nR² de e² sobre as regressoras | `1e-7` |
+| White | `tests.white`: estatística, p, termos brutos, posto, gl, gl residual | [`het_white`](https://www.statsmodels.org/v0.14.6/generated/statsmodels.stats.diagnostic.het_white.html); White (1980); posto por `matrix_rank` | `1e-7`; posto e gl exatos |
+| Wald F robusto HC0–HC3 | `robust_inference.estimators.HCk.jointTest`: F, W, p, gl | [`OLS(cov_type=HCk).f_test`](https://www.statsmodels.org/v0.14.6/generated/statsmodels.regression.linear_model.RegressionResults.f_test.html); W = (Rb)'(RVR')⁻¹Rb contra F(q, n−p) | `1e-7`; gl exatos |
+| Durbin–Watson descritivo | `diagnostics.autocorrelation.statistic` e ordem por ajustado | [`durbin_watson`](https://www.statsmodels.org/v0.14.6/generated/statsmodels.stats.stattools.durbin_watson.html) sobre os resíduos ordenados por ajustado e ID | `1e-7`; ordem exata |
+| Alavancagem, resíduos studentizados interno/externo, Cook, DFFITS | `observations[i]` | [`OLSInfluence`](https://www.statsmodels.org/v0.14.6/generated/statsmodels.stats.outliers_influence.OLSInfluence.html); Cook (1977), Belsley–Kuh–Welsch (1980) | `1e-7` |
+| Resíduos discrepantes e pontos influentes | contagens, estado, ocorrências e limiar | política 1.2.0: \|r\| ≥ 2; Cook > 4/n | contagens exatas |
+| VIF | `diagnostics.multicollinearity` | [`variance_inflation_factor`](https://www.statsmodels.org/v0.14.6/generated/statsmodels.stats.outliers_influence.variance_inflation_factor.html); Marquardt (1970) | `1e-7` |
+| Faixas de normalidade, correlações isoladas e parciais, ajuste na escala de Y | `complementary_diagnostics` e `partial_correlation_matrix` | Pearson por `numpy.corrcoef`; parcial pela correlação dos resíduos após remover as demais variáveis, caminho distinto da inversa da matriz de correlações usada pelo motor | `1e-7`; desvio-padrão em R$ `1e-5`; contagens exatas |
+
+Contagens comparadas exatamente não podem depender de arredondamento no limiar: a derivação recusa resíduo ou Cook a menos de `1e-6` do limite. Em `worked-student`, |e/s| = 1 coincide com a faixa de 68%, então a contagem dessa faixa fica fora do oráculo. As outras duas faixas desse caso continuam conferidas.
+
+Resultado: a campanha local passou em 14 casos e 1.868 verificações, das quais 933 são de diagnóstico. **Nenhuma divergência do motor foi encontrada**, e o motor não mudou. Os testes negativos novos provam duas coisas: um oráculo alterado sem novo hash recusa a campanha, e uma estatística White perturbada em `1e-6`, com hash atualizado, falha exatamente nessa verificação.
 
 ## Falha detectada e correção
 
@@ -53,7 +79,16 @@ Antes da correção, a integração do caso Student falhou com HTTP 422: “O re
 
 ## Limites
 
-Elasticidade do programa de referência versus derivada local AIMOB, equivalência geral de média/moda/mediana após retransformação, diagnósticos completos, grau normativo e homologação continuam não qualificados, pelos motivos registrados na política e no relatório original. O programa de referência não forneceu coeficientes/vetores completos do segundo ajuste nem intervalo de predição; nesses campos a referência é independente, sem alegação de equivalência do estimando desse programa. A busca não publica intercepto entre seus coeficientes e esta campanha não afirma validá-lo nessa saída.
+Continuam não qualificados, pelos motivos registrados na política e no relatório original:
+
+- elasticidade do programa de referência versus a derivada local do AIMOB;
+- equivalência geral de média, moda e mediana após retransformação;
+- Breusch–Godfrey LM(1) e qualquer leitura inferencial de autocorrelação, que ficam com a #36;
+- valor-p do Durbin–Watson, que o motor não calcula: só a estatística descritiva é conferida;
+- guarda numérica (`numerical_stability.reciprocal_condition`), séries gráficas e sugestões de saneamento, que não são estatísticas de diagnóstico com oráculo;
+- grau normativo e homologação.
+
+Os diagnósticos qualificados acima são equivalência computacional com as referências citadas. Não promovem nenhum campo `qualification` do resultado nem alteram a política de diagnósticos obrigatórios. O programa de referência não forneceu coeficientes/vetores completos do segundo ajuste nem intervalo de predição; nesses campos a referência é independente, sem alegação de equivalência do estimando desse programa. A busca não publica intercepto entre seus coeficientes e esta campanha não afirma validá-lo nessa saída.
 
 O mapa #612 deve ampliar essa matriz em cada ticket científico; repetir a campanha completa antes do aceite final. Não há gatilhos ou execução no GitHub Actions.
 

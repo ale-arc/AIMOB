@@ -1,0 +1,1699 @@
+{
+  "provenance": "SciPy 1.17.1 and statsmodels 0.14.6 reference implementations, each cross-checked against its published closed form in NumPy; thresholds from statistical-policy 1.2.0. No AIMOB output used.",
+  "worked-student": {
+    "observations": [
+      {
+        "element_id": "WORKED-1",
+        "leverage": 0.523809523809524,
+        "studentized_internal": 1.4491376746189453,
+        "studentized_external": 1.8209309360006536,
+        "cooks_distance": 1.155000000000003,
+        "dffits": 1.9098084775842419
+      },
+      {
+        "element_id": "WORKED-2",
+        "leverage": 0.2952380952380954,
+        "studentized_internal": -1.1911838308669733,
+        "studentized_external": -1.2842175281804344,
+        "cooks_distance": 0.29720598977355744,
+        "dffits": -0.8311962597971888
+      },
+      {
+        "element_id": "WORKED-3",
+        "leverage": 0.180952380952381,
+        "studentized_internal": 0.0,
+        "studentized_external": 0.0,
+        "cooks_distance": 0.0,
+        "dffits": 0.0
+      },
+      {
+        "element_id": "WORKED-4",
+        "leverage": 0.18095238095238092,
+        "studentized_internal": -9.813990668772384e-16,
+        "studentized_external": -8.499165231660316e-16,
+        "cooks_distance": 1.0639382814466725e-31,
+        "dffits": -3.994881002195195e-16
+      },
+      {
+        "element_id": "WORKED-5",
+        "leverage": 0.29523809523809524,
+        "studentized_internal": -1.1911838308669738,
+        "studentized_external": -1.2842175281804342,
+        "cooks_distance": 0.2972059897735574,
+        "dffits": -0.8311962597971885
+      },
+      {
+        "element_id": "WORKED-6",
+        "leverage": 0.523809523809524,
+        "studentized_internal": 1.449137674618944,
+        "studentized_external": 1.820930936000652,
+        "cooks_distance": 1.1550000000000007,
+        "dffits": 1.9098084775842403
+      }
+    ],
+    "diagnostics": {
+      "normality": {
+        "statistic": null,
+        "p_value": null,
+        "execution_status": "skipped",
+        "status": "manual"
+      },
+      "homoscedasticity": {
+        "statistic": -1.3322676295501878e-15,
+        "p_value": 1.0,
+        "execution_status": "completed",
+        "status": "met",
+        "details": {
+          "tests": {
+            "breusch_pagan": {
+              "variant": "studentized_koenker",
+              "statistic": -1.3322676295501878e-15,
+              "p_value": 1.0,
+              "degrees_of_freedom": 1
+            },
+            "white": {
+              "execution_status": "completed",
+              "statistic": 3.428571428571434,
+              "p_value": 0.18009231214795188,
+              "raw_terms_count": 3,
+              "auxiliary_rank": 3,
+              "degrees_of_freedom": 2,
+              "auxiliary_residual_df": 3
+            }
+          }
+        }
+      },
+      "autocorrelation": {
+        "statistic": 2.4999999999999996,
+        "details": {
+          "tests": {
+            "durbin_watson": {
+              "statistic": 2.4999999999999996,
+              "ordering": "fitted_values_ascending",
+              "ordered_element_ids": [
+                "WORKED-1",
+                "WORKED-2",
+                "WORKED-3",
+                "WORKED-4",
+                "WORKED-5",
+                "WORKED-6"
+              ]
+            }
+          }
+        }
+      },
+      "multicollinearity": {
+        "statistic": 1.0,
+        "status": "met",
+        "details": {
+          "vif": {
+            "x": {
+              "value": 1.0
+            }
+          }
+        }
+      },
+      "outliers": {
+        "statistic": 0,
+        "status": "met",
+        "details": {
+          "occurrences": []
+        }
+      },
+      "influence": {
+        "statistic": 2,
+        "status": "warning",
+        "details": {
+          "threshold": 0.6666666666666666,
+          "occurrences": [
+            {
+              "position": 1,
+              "element_id": "WORKED-1",
+              "statistic": 1.155000000000003
+            },
+            {
+              "position": 6,
+              "element_id": "WORKED-6",
+              "statistic": 1.1550000000000007
+            }
+          ]
+        }
+      }
+    },
+    "robust_inference": {
+      "estimators": {
+        "HC0": {
+          "jointTest": {
+            "executionStatus": "completed",
+            "statistic": 72.05882352941175,
+            "waldStatistic": 72.05882352941175,
+            "pValue": 0.0010559144657420064,
+            "dfNumerator": 1,
+            "dfDenominator": 4
+          }
+        },
+        "HC1": {
+          "jointTest": {
+            "executionStatus": "completed",
+            "statistic": 48.03921568627452,
+            "waldStatistic": 48.03921568627452,
+            "pValue": 0.002274946812511781,
+            "dfNumerator": 1,
+            "dfDenominator": 4
+          }
+        },
+        "HC2": {
+          "jointTest": {
+            "executionStatus": "completed",
+            "statistic": 37.53623188405795,
+            "waldStatistic": 37.53623188405795,
+            "pValue": 0.003595841772244237,
+            "dfNumerator": 1,
+            "dfDenominator": 4
+          }
+        },
+        "HC3": {
+          "jointTest": {
+            "executionStatus": "completed",
+            "statistic": 19.085459361494475,
+            "waldStatistic": 19.085459361494475,
+            "pValue": 0.011980341485050132,
+            "dfNumerator": 1,
+            "dfDenominator": 4
+          }
+        }
+      }
+    },
+    "complementary_diagnostics": {
+      "normality_bands": {
+        "total": 6,
+        "bands": {
+          "1": {
+            "limit": 1.64,
+            "count": 6
+          },
+          "2": {
+            "limit": 1.96,
+            "count": 6
+          }
+        }
+      },
+      "correlations": {
+        "isolated": {
+          "y": {
+            "y": 1.0,
+            "x": 0.9725975251592747
+          },
+          "x": {
+            "y": 0.9725975251592747,
+            "x": 1.0
+          }
+        }
+      },
+      "estimate_scale_fit": {
+        "r_squared": 0.9459459459459459,
+        "correlation": 0.9725975251592747,
+        "standard_deviation": 1.0000000000000004,
+        "degrees_of_freedom": 4
+      }
+    },
+    "partial_correlation_matrix": {
+      "y": {
+        "y": 1.0,
+        "x": 0.9725975251592748
+      },
+      "x": {
+        "y": 0.9725975251592748,
+        "x": 1.0
+      }
+    }
+  },
+  "worked-hc": {
+    "observations": [
+      {
+        "element_id": "WORKED-1",
+        "leverage": 0.5999999999999996,
+        "studentized_internal": -1.4142135623730936,
+        "studentized_external": -1.9999999999999971,
+        "cooks_distance": 1.4999999999999947,
+        "dffits": -2.4494897427831726
+      },
+      {
+        "element_id": "WORKED-2",
+        "leverage": 0.2999999999999998,
+        "studentized_internal": 0.8017837257372739,
+        "studentized_external": 0.738548945875997,
+        "cooks_distance": 0.13775510204081645,
+        "dffits": 0.48349377841522834
+      },
+      {
+        "element_id": "WORKED-3",
+        "leverage": 0.19999999999999996,
+        "studentized_internal": 1.2500000000000009,
+        "studentized_external": 1.4744195615489721,
+        "cooks_distance": 0.19531250000000022,
+        "dffits": 0.737209780774486
+      },
+      {
+        "element_id": "WORKED-4",
+        "leverage": 0.3000000000000001,
+        "studentized_internal": -0.8017837257372727,
+        "studentized_external": -0.738548945875996,
+        "cooks_distance": 0.13775510204081623,
+        "dffits": -0.48349377841522795
+      },
+      {
+        "element_id": "WORKED-5",
+        "leverage": 0.6000000000000002,
+        "studentized_internal": -0.3535533905932727,
+        "studentized_external": -0.2948839123097934,
+        "cooks_distance": 0.09374999999999951,
+        "dffits": -0.3611575592573067
+      }
+    ],
+    "diagnostics": {
+      "normality": {
+        "statistic": null,
+        "p_value": null,
+        "execution_status": "skipped",
+        "status": "manual"
+      },
+      "homoscedasticity": {
+        "statistic": 1.3888888888888862,
+        "p_value": 0.23859282931643253,
+        "execution_status": "completed",
+        "status": "met",
+        "details": {
+          "tests": {
+            "breusch_pagan": {
+              "variant": "studentized_koenker",
+              "statistic": 1.3888888888888862,
+              "p_value": 0.23859282931643253,
+              "degrees_of_freedom": 1
+            },
+            "white": {
+              "execution_status": "completed",
+              "statistic": 2.6631393298060013,
+              "p_value": 0.2640624462705863,
+              "raw_terms_count": 3,
+              "auxiliary_rank": 3,
+              "degrees_of_freedom": 2,
+              "auxiliary_residual_df": 2
+            }
+          }
+        }
+      },
+      "autocorrelation": {
+        "statistic": 2.016666666666667,
+        "details": {
+          "tests": {
+            "durbin_watson": {
+              "statistic": 2.016666666666667,
+              "ordering": "fitted_values_ascending",
+              "ordered_element_ids": [
+                "WORKED-1",
+                "WORKED-2",
+                "WORKED-3",
+                "WORKED-4",
+                "WORKED-5"
+              ]
+            }
+          }
+        }
+      },
+      "multicollinearity": {
+        "statistic": 1.0,
+        "status": "met",
+        "details": {
+          "vif": {
+            "x": {
+              "value": 1.0
+            }
+          }
+        }
+      },
+      "outliers": {
+        "statistic": 0,
+        "status": "met",
+        "details": {
+          "occurrences": []
+        }
+      },
+      "influence": {
+        "statistic": 1,
+        "status": "warning",
+        "details": {
+          "threshold": 0.8,
+          "occurrences": [
+            {
+              "position": 1,
+              "element_id": "WORKED-1",
+              "statistic": 1.4999999999999947
+            }
+          ]
+        }
+      }
+    },
+    "robust_inference": {
+      "estimators": {
+        "HC0": {
+          "jointTest": {
+            "executionStatus": "completed",
+            "statistic": 10.465116279069779,
+            "waldStatistic": 10.465116279069779,
+            "pValue": 0.04803356806285404,
+            "dfNumerator": 1,
+            "dfDenominator": 3
+          }
+        },
+        "HC1": {
+          "jointTest": {
+            "executionStatus": "completed",
+            "statistic": 6.279069767441867,
+            "waldStatistic": 6.279069767441867,
+            "pValue": 0.08725902256582944,
+            "dfNumerator": 1,
+            "dfDenominator": 3
+          }
+        },
+        "HC2": {
+          "jointTest": {
+            "executionStatus": "completed",
+            "statistic": 4.598540145985409,
+            "waldStatistic": 4.598540145985409,
+            "pValue": 0.12134524329800021,
+            "dfNumerator": 1,
+            "dfDenominator": 3
+          }
+        },
+        "HC3": {
+          "jointTest": {
+            "executionStatus": "completed",
+            "statistic": 1.9491712707182378,
+            "waldStatistic": 1.9491712707182378,
+            "pValue": 0.25705108441213476,
+            "dfNumerator": 1,
+            "dfDenominator": 3
+          }
+        }
+      }
+    },
+    "complementary_diagnostics": {
+      "normality_bands": {
+        "total": 5,
+        "bands": {
+          "0": {
+            "limit": 1.0,
+            "count": 4
+          },
+          "1": {
+            "limit": 1.64,
+            "count": 5
+          },
+          "2": {
+            "limit": 1.96,
+            "count": 5
+          }
+        }
+      },
+      "correlations": {
+        "isolated": {
+          "y": {
+            "y": 1.0,
+            "x": 0.7745966692414834
+          },
+          "x": {
+            "y": 0.7745966692414834,
+            "x": 0.9999999999999999
+          }
+        }
+      },
+      "estimate_scale_fit": {
+        "r_squared": 0.5999999999999996,
+        "correlation": 0.7745966692414832,
+        "standard_deviation": 0.8944271909999162,
+        "degrees_of_freedom": 3
+      }
+    },
+    "partial_correlation_matrix": {
+      "y": {
+        "y": 1.0,
+        "x": 0.7745966692414834
+      },
+      "x": {
+        "y": 0.7745966692414834,
+        "x": 1.0
+      }
+    }
+  },
+  "worked-diagnostics": {
+    "observations": [
+      {
+        "element_id": "WORKED-1",
+        "leverage": 0.3452380952380953,
+        "studentized_internal": -0.41541559645202936,
+        "studentized_external": -0.39546736751491723,
+        "cooks_distance": 0.030330505548437973,
+        "dffits": -0.2871628845448388
+      },
+      {
+        "element_id": "WORKED-2",
+        "leverage": 0.34523809523809534,
+        "studentized_internal": -0.054184643015476444,
+        "studentized_external": -0.0510941059766347,
+        "cooks_distance": 0.0005160199431680244,
+        "dffits": -0.03710124288557553
+      },
+      {
+        "element_id": "WORKED-3",
+        "leverage": 0.23095238095238113,
+        "studentized_internal": 0.08666093913337432,
+        "studentized_external": 0.08173882787738956,
+        "cooks_distance": 0.0007517868751634741,
+        "dffits": 0.044793295133793966
+      },
+      {
+        "element_id": "WORKED-4",
+        "leverage": 0.23095238095238102,
+        "studentized_internal": -0.1299914087000539,
+        "studentized_external": -0.12267228998281553,
+        "cooks_distance": 0.0016915204691176186,
+        "dffits": -0.06722504142316675
+      },
+      {
+        "element_id": "WORKED-5",
+        "leverage": 0.17380952380952383,
+        "studentized_internal": 0.006431563510609696,
+        "studentized_external": 0.006063750164165958,
+        "cooks_distance": 2.9007163025393348e-06,
+        "dffits": 0.0027812369596364856
+      },
+      {
+        "element_id": "WORKED-6",
+        "leverage": 0.1738095238095238,
+        "studentized_internal": 0.9068504549958301,
+        "studentized_external": 0.8969477526170883,
+        "cooks_distance": 0.05766914081076706,
+        "dffits": 0.4113995749995833
+      },
+      {
+        "element_id": "WORKED-7",
+        "leverage": 0.1738095238095238,
+        "studentized_internal": -0.8425348198897382,
+        "studentized_external": -0.8276601555298972,
+        "cooks_distance": 0.04977919246786191,
+        "dffits": -0.3796196994034385
+      },
+      {
+        "element_id": "WORKED-8",
+        "leverage": 0.17380952380952375,
+        "studentized_internal": 0.781434966538958,
+        "studentized_external": 0.7630859093158977,
+        "cooks_distance": 0.042821099237148115,
+        "dffits": 0.3500016783193286
+      },
+      {
+        "element_id": "WORKED-9",
+        "leverage": 0.23095238095238088,
+        "studentized_internal": -0.8532769391593583,
+        "studentized_external": -0.8391350844870685,
+        "cooks_distance": 0.07288329090341879,
+        "dffits": -0.4598503119341619
+      },
+      {
+        "element_id": "WORKED-10",
+        "leverage": 0.23095238095238088,
+        "studentized_internal": 0.4799682782771411,
+        "studentized_external": 0.4584235102733068,
+        "cooks_distance": 0.023060728762410054,
+        "dffits": 0.2512184248928067
+      },
+      {
+        "element_id": "WORKED-11",
+        "leverage": 0.34523809523809523,
+        "studentized_internal": 2.185447268291121,
+        "studentized_external": 3.00768681658341,
+        "cooks_distance": 0.8394497764360759,
+        "dffits": 2.1839880935940843
+      },
+      {
+        "element_id": "WORKED-12",
+        "leverage": 0.3452380952380953,
+        "studentized_internal": -2.2215703636347777,
+        "studentized_external": -3.116698688799268,
+        "cooks_distance": 0.867429524465639,
+        "dffits": -2.2631454811475806
+      }
+    ],
+    "diagnostics": {
+      "normality": {
+        "statistic": 0.9851518150004784,
+        "p_value": 0.6110503559965432,
+        "execution_status": "completed",
+        "status": "met"
+      },
+      "homoscedasticity": {
+        "statistic": 6.573848726454491,
+        "p_value": 0.03736860508829734,
+        "execution_status": "completed",
+        "status": "warning",
+        "details": {
+          "tests": {
+            "breusch_pagan": {
+              "variant": "studentized_koenker",
+              "statistic": 6.573848726454491,
+              "p_value": 0.03736860508829734,
+              "degrees_of_freedom": 2
+            },
+            "white": {
+              "execution_status": "completed",
+              "statistic": 9.46464484637114,
+              "p_value": 0.0504788084655175,
+              "raw_terms_count": 6,
+              "auxiliary_rank": 5,
+              "degrees_of_freedom": 4,
+              "auxiliary_residual_df": 7
+            }
+          }
+        }
+      },
+      "autocorrelation": {
+        "statistic": 1.7346737675504824,
+        "details": {
+          "tests": {
+            "durbin_watson": {
+              "statistic": 1.7346737675504824,
+              "ordering": "fitted_values_ascending",
+              "ordered_element_ids": [
+                "WORKED-1",
+                "WORKED-3",
+                "WORKED-2",
+                "WORKED-5",
+                "WORKED-4",
+                "WORKED-7",
+                "WORKED-6",
+                "WORKED-9",
+                "WORKED-8",
+                "WORKED-11",
+                "WORKED-10",
+                "WORKED-12"
+              ]
+            }
+          }
+        }
+      },
+      "multicollinearity": {
+        "statistic": 1.0214285714285714,
+        "status": "met",
+        "details": {
+          "vif": {
+            "x": {
+              "value": 1.0214285714285714
+            },
+            "d": {
+              "value": 1.0214285714285714
+            }
+          }
+        }
+      },
+      "outliers": {
+        "statistic": 2,
+        "status": "warning",
+        "details": {
+          "occurrences": [
+            {
+              "position": 11,
+              "element_id": "WORKED-11",
+              "statistic": 2.185447268291121
+            },
+            {
+              "position": 12,
+              "element_id": "WORKED-12",
+              "statistic": -2.2215703636347777
+            }
+          ]
+        }
+      },
+      "influence": {
+        "statistic": 2,
+        "status": "warning",
+        "details": {
+          "threshold": 0.3333333333333333,
+          "occurrences": [
+            {
+              "position": 11,
+              "element_id": "WORKED-11",
+              "statistic": 0.8394497764360759
+            },
+            {
+              "position": 12,
+              "element_id": "WORKED-12",
+              "statistic": 0.867429524465639
+            }
+          ]
+        }
+      }
+    },
+    "robust_inference": {
+      "estimators": {
+        "HC0": {
+          "jointTest": {
+            "executionStatus": "completed",
+            "statistic": 43.674664824546326,
+            "waldStatistic": 87.34932964909265,
+            "pValue": 2.326870181346128e-05,
+            "dfNumerator": 2,
+            "dfDenominator": 9
+          }
+        },
+        "HC1": {
+          "jointTest": {
+            "executionStatus": "completed",
+            "statistic": 32.755998618409734,
+            "waldStatistic": 65.51199723681947,
+            "pValue": 7.397302389431007e-05,
+            "dfNumerator": 2,
+            "dfDenominator": 9
+          }
+        },
+        "HC2": {
+          "jointTest": {
+            "executionStatus": "completed",
+            "statistic": 28.900921452510914,
+            "waldStatistic": 57.80184290502183,
+            "pValue": 0.00012093257361822425,
+            "dfNumerator": 2,
+            "dfDenominator": 9
+          }
+        },
+        "HC3": {
+          "jointTest": {
+            "executionStatus": "completed",
+            "statistic": 19.093840223434345,
+            "waldStatistic": 38.18768044686869,
+            "pValue": 0.0005779129930524762,
+            "dfNumerator": 2,
+            "dfDenominator": 9
+          }
+        }
+      }
+    },
+    "complementary_diagnostics": {
+      "normality_bands": {
+        "total": 12,
+        "bands": {
+          "0": {
+            "limit": 1.0,
+            "count": 10
+          },
+          "1": {
+            "limit": 1.64,
+            "count": 10
+          },
+          "2": {
+            "limit": 1.96,
+            "count": 12
+          }
+        }
+      },
+      "correlations": {
+        "isolated": {
+          "y": {
+            "y": 1.0,
+            "x": 0.9353398681420831,
+            "d": 0.33418764129379863
+          },
+          "x": {
+            "y": 0.9353398681420831,
+            "x": 1.0,
+            "d": 0.14484136487558028
+          },
+          "d": {
+            "y": 0.33418764129379863,
+            "x": 0.14484136487558028,
+            "d": 1.0
+          }
+        }
+      },
+      "estimate_scale_fit": {
+        "r_squared": 0.9151931599985509,
+        "correlation": 0.9566572845060821,
+        "standard_deviation": 2.28077309829933,
+        "degrees_of_freedom": 9
+      }
+    },
+    "partial_correlation_matrix": {
+      "y": {
+        "y": 1.0,
+        "x": 0.9510683764602748,
+        "d": 0.5677153129259678
+      },
+      "x": {
+        "y": 0.9510683764602748,
+        "x": 1.0,
+        "d": -0.5030941662759153
+      },
+      "d": {
+        "y": 0.5677153129259678,
+        "x": -0.5030941662759153,
+        "d": 1.0
+      }
+    }
+  },
+  "reference-original": {
+    "observations": [
+      {
+        "element_id": "A-01",
+        "leverage": 0.26536363567720134,
+        "studentized_internal": -0.4507708801231766,
+        "studentized_external": -0.4431598832334939,
+        "cooks_distance": 0.018349350690411326,
+        "dffits": -0.2663452356678516
+      },
+      {
+        "element_id": "A-02",
+        "leverage": 0.23942444272488986,
+        "studentized_internal": 1.7987215791287672,
+        "studentized_external": 1.8930673754105165,
+        "cooks_distance": 0.254620882694688,
+        "dffits": 1.0621335603508262
+      },
+      {
+        "element_id": "A-03",
+        "leverage": 0.2388877614129769,
+        "studentized_internal": -0.5342597846775559,
+        "studentized_external": -0.5261490709116534,
+        "cooks_distance": 0.022397016687071104,
+        "dffits": -0.2947687267581218
+      },
+      {
+        "element_id": "A-04",
+        "leverage": 0.14175343207215663,
+        "studentized_internal": 0.025127665686304257,
+        "studentized_external": 0.02459892652621116,
+        "cooks_distance": 2.607148726879666e-05,
+        "dffits": 0.009997166125346272
+      },
+      {
+        "element_id": "A-05",
+        "leverage": 0.14577448048803132,
+        "studentized_internal": -0.1191986518183235,
+        "studentized_external": -0.1167234814811089,
+        "cooks_distance": 0.0006061661161277606,
+        "dffits": -0.04821839086052556
+      },
+      {
+        "element_id": "A-06",
+        "leverage": 0.16411505309450905,
+        "studentized_internal": -1.1216709054378233,
+        "studentized_external": -1.1280190546532798,
+        "cooks_distance": 0.061755100390513934,
+        "dffits": -0.49982433003079824
+      },
+      {
+        "element_id": "A-08",
+        "leverage": 0.08672942275487638,
+        "studentized_internal": -1.3932551035723109,
+        "studentized_external": -1.4226668865104155,
+        "cooks_distance": 0.046085922316987354,
+        "dffits": -0.43841632566404065
+      },
+      {
+        "element_id": "A-09",
+        "leverage": 0.20757517243938656,
+        "studentized_internal": 0.7632929202084375,
+        "studentized_external": 0.7564599926051724,
+        "cooks_distance": 0.03815397672097469,
+        "dffits": 0.3871636992974309
+      },
+      {
+        "element_id": "A-10",
+        "leverage": 0.15812361266003164,
+        "studentized_internal": 0.6073111254542403,
+        "studentized_external": 0.5991457920731562,
+        "cooks_distance": 0.017318524259948623,
+        "dffits": 0.25966099277210897
+      },
+      {
+        "element_id": "A-11",
+        "leverage": 0.054302682696315,
+        "studentized_internal": 1.3338075555990403,
+        "studentized_external": 1.3569870646333824,
+        "cooks_distance": 0.02553850576504036,
+        "dffits": 0.32516985098381174
+      },
+      {
+        "element_id": "A-12",
+        "leverage": 0.04073906148187172,
+        "studentized_internal": -0.07123631824409199,
+        "studentized_external": -0.0697438120850447,
+        "cooks_distance": 5.3878711257996884e-05,
+        "dffits": -0.014372847292289359
+      },
+      {
+        "element_id": "A-13",
+        "leverage": 0.058033968974565656,
+        "studentized_internal": -1.679885240355791,
+        "studentized_external": -1.7506575788461372,
+        "cooks_distance": 0.043465659043506515,
+        "dffits": -0.4345349611863034
+      },
+      {
+        "element_id": "A-14",
+        "leverage": 0.08272785379033526,
+        "studentized_internal": -0.596666400861528,
+        "studentized_external": -0.5884846301846481,
+        "cooks_distance": 0.008027064004028663,
+        "dffits": -0.17673066043190708
+      },
+      {
+        "element_id": "A-15",
+        "leverage": 0.07324895543856665,
+        "studentized_internal": -0.14717732857025972,
+        "studentized_external": -0.14414357441733525,
+        "cooks_distance": 0.0004280161850624565,
+        "dffits": -0.04052420121996883
+      },
+      {
+        "element_id": "A-17",
+        "leverage": 0.1850631078011827,
+        "studentized_internal": 1.9117255903832382,
+        "studentized_external": 2.032625484827274,
+        "cooks_distance": 0.20748513529527343,
+        "dffits": 0.9686241718113119
+      },
+      {
+        "element_id": "A-18",
+        "leverage": 0.10133486204959288,
+        "studentized_internal": -0.5543983652840673,
+        "studentized_external": -0.5462344776267951,
+        "cooks_distance": 0.00866452735101069,
+        "dffits": -0.1834254536743663
+      },
+      {
+        "element_id": "A-19",
+        "leverage": 0.16197264038674233,
+        "studentized_internal": 1.3986063850932273,
+        "studentized_external": 1.4286150031812044,
+        "cooks_distance": 0.09451799190668743,
+        "dffits": 0.6280683936286908
+      },
+      {
+        "element_id": "A-20",
+        "leverage": 0.23012246148174997,
+        "studentized_internal": 0.18449446229586922,
+        "studentized_external": 0.18073814549697031,
+        "cooks_distance": 0.0025435720291300886,
+        "dffits": 0.09881400516380058
+      },
+      {
+        "element_id": "A-21",
+        "leverage": 0.14390292415735878,
+        "studentized_internal": -0.19782549131649813,
+        "studentized_external": -0.19381836435239216,
+        "cooks_distance": 0.0016445652908984617,
+        "dffits": -0.07946359827417532
+      },
+      {
+        "element_id": "A-22",
+        "leverage": 0.06139444780629428,
+        "studentized_internal": 0.594180824634794,
+        "studentized_external": 0.5859964586620888,
+        "cooks_distance": 0.0057732883844950405,
+        "dffits": 0.14987112965244895
+      },
+      {
+        "element_id": "A-23",
+        "leverage": 0.11580083969972955,
+        "studentized_internal": 0.38088386936412527,
+        "studentized_external": 0.37399642269644523,
+        "cooks_distance": 0.004749925303172491,
+        "dffits": 0.13534688139171333
+      },
+      {
+        "element_id": "A-24",
+        "leverage": 0.10706297788108454,
+        "studentized_internal": -0.4779151259379467,
+        "studentized_external": -0.47009487159163593,
+        "cooks_distance": 0.0068463650168289454,
+        "dffits": -0.16277764385551546
+      },
+      {
+        "element_id": "A-25",
+        "leverage": 0.0694711108672444,
+        "studentized_internal": 1.470707902986321,
+        "studentized_external": 1.5093629160591018,
+        "cooks_distance": 0.04037078959445987,
+        "dffits": 0.4124115948247994
+      },
+      {
+        "element_id": "A-26",
+        "leverage": 0.0925011101065149,
+        "studentized_internal": -1.5259811086443382,
+        "studentized_external": -1.5720623795539947,
+        "cooks_distance": 0.05933885545966648,
+        "dffits": -0.5019034674131403
+      },
+      {
+        "element_id": "A-27",
+        "leverage": 0.24760134055050106,
+        "studentized_internal": -0.9743763605567227,
+        "studentized_external": -0.9733065079937918,
+        "cooks_distance": 0.07810853012590771,
+        "dffits": -0.5583443381733264
+      },
+      {
+        "element_id": "A-28",
+        "leverage": 0.13689141504906985,
+        "studentized_internal": -1.503797213697435,
+        "studentized_external": -1.54681177214634,
+        "cooks_distance": 0.08966631804535949,
+        "dffits": -0.6160172262152657
+      },
+      {
+        "element_id": "A-29",
+        "leverage": 0.14111982610421153,
+        "studentized_internal": 0.6096294717357715,
+        "studentized_external": 0.6014688733513757,
+        "cooks_distance": 0.015266074309077131,
+        "dffits": 0.24380403247746404
+      },
+      {
+        "element_id": "A-30",
+        "leverage": 0.24896140035300887,
+        "studentized_internal": 0.43598855417476323,
+        "studentized_external": 0.42850914307188537,
+        "cooks_distance": 0.015752879276936183,
+        "dffits": 0.2467146693423819
+      }
+    ],
+    "diagnostics": {
+      "normality": {
+        "statistic": 0.8794409894553041,
+        "p_value": 0.6442164578178544,
+        "execution_status": "completed",
+        "status": "met"
+      },
+      "homoscedasticity": {
+        "statistic": 5.089610853584387,
+        "p_value": 0.16535177496596462,
+        "execution_status": "completed",
+        "status": "met",
+        "details": {
+          "tests": {
+            "breusch_pagan": {
+              "variant": "studentized_koenker",
+              "statistic": 5.089610853584387,
+              "p_value": 0.16535177496596462,
+              "degrees_of_freedom": 3
+            },
+            "white": {
+              "execution_status": "completed",
+              "statistic": 11.640080849390156,
+              "p_value": 0.23436849303786622,
+              "raw_terms_count": 10,
+              "auxiliary_rank": 10,
+              "degrees_of_freedom": 9,
+              "auxiliary_residual_df": 18
+            }
+          }
+        }
+      },
+      "autocorrelation": {
+        "statistic": 2.7701847753742936,
+        "details": {
+          "tests": {
+            "durbin_watson": {
+              "statistic": 2.7701847753742936,
+              "ordering": "fitted_values_ascending",
+              "ordered_element_ids": [
+                "A-09",
+                "A-05",
+                "A-10",
+                "A-18",
+                "A-04",
+                "A-14",
+                "A-29",
+                "A-24",
+                "A-03",
+                "A-15",
+                "A-25",
+                "A-08",
+                "A-13",
+                "A-17",
+                "A-27",
+                "A-23",
+                "A-22",
+                "A-20",
+                "A-12",
+                "A-19",
+                "A-06",
+                "A-11",
+                "A-28",
+                "A-21",
+                "A-26",
+                "A-30",
+                "A-02",
+                "A-01"
+              ]
+            }
+          }
+        }
+      },
+      "multicollinearity": {
+        "statistic": 1.2371200532635545,
+        "status": "met",
+        "details": {
+          "vif": {
+            "area": {
+              "value": 1.2371200532635545
+            },
+            "topografia_inv2": {
+              "value": 1.1535838631953208
+            },
+            "localizacao": {
+              "value": 1.0791485936331988
+            }
+          }
+        }
+      },
+      "outliers": {
+        "statistic": 0,
+        "status": "met",
+        "details": {
+          "occurrences": []
+        }
+      },
+      "influence": {
+        "statistic": 2,
+        "status": "warning",
+        "details": {
+          "threshold": 0.14285714285714285,
+          "occurrences": [
+            {
+              "position": 2,
+              "element_id": "A-02",
+              "statistic": 0.254620882694688
+            },
+            {
+              "position": 15,
+              "element_id": "A-17",
+              "statistic": 0.20748513529527343
+            }
+          ]
+        }
+      }
+    },
+    "robust_inference": {
+      "estimators": {
+        "HC0": {
+          "jointTest": {
+            "executionStatus": "completed",
+            "statistic": 106.58089880237412,
+            "waldStatistic": 319.74269640712237,
+            "pValue": 5.2301871286276574e-14,
+            "dfNumerator": 3,
+            "dfDenominator": 24
+          }
+        },
+        "HC1": {
+          "jointTest": {
+            "executionStatus": "completed",
+            "statistic": 91.35505611632068,
+            "waldStatistic": 274.06516834896206,
+            "pValue": 2.8792481536331937e-13,
+            "dfNumerator": 3,
+            "dfDenominator": 24
+          }
+        },
+        "HC2": {
+          "jointTest": {
+            "executionStatus": "completed",
+            "statistic": 87.56873242453197,
+            "waldStatistic": 262.70619727359593,
+            "pValue": 4.5822291856678e-13,
+            "dfNumerator": 3,
+            "dfDenominator": 24
+          }
+        },
+        "HC3": {
+          "jointTest": {
+            "executionStatus": "completed",
+            "statistic": 71.52981995701988,
+            "waldStatistic": 214.58945987105963,
+            "pValue": 4.119144975920817e-12,
+            "dfNumerator": 3,
+            "dfDenominator": 24
+          }
+        }
+      }
+    },
+    "complementary_diagnostics": {
+      "normality_bands": {
+        "total": 28,
+        "bands": {
+          "0": {
+            "limit": 1.0,
+            "count": 18
+          },
+          "1": {
+            "limit": 1.64,
+            "count": 27
+          },
+          "2": {
+            "limit": 1.96,
+            "count": 28
+          }
+        }
+      },
+      "correlations": {
+        "isolated": {
+          "valor_total": {
+            "valor_total": 1.0,
+            "area": 0.9088495924407036,
+            "topografia_inv2": -0.44764699217448106,
+            "localizacao": 0.014942247980491659
+          },
+          "area": {
+            "valor_total": 0.9088495924407036,
+            "area": 1.0,
+            "topografia_inv2": -0.3581910874981419,
+            "localizacao": -0.261102666906525
+          },
+          "topografia_inv2": {
+            "valor_total": -0.44764699217448106,
+            "area": -0.3581910874981419,
+            "topografia_inv2": 1.0,
+            "localizacao": 0.026399609308953152
+          },
+          "localizacao": {
+            "valor_total": 0.014942247980491659,
+            "area": -0.261102666906525,
+            "topografia_inv2": 0.026399609308953156,
+            "localizacao": 1.0
+          }
+        }
+      },
+      "estimate_scale_fit": {
+        "r_squared": 0.9111057922314056,
+        "correlation": 0.9545186180643129,
+        "standard_deviation": 36293.77135072975,
+        "degrees_of_freedom": 24
+      }
+    },
+    "partial_correlation_matrix": {
+      "valor_total": {
+        "valor_total": 1.0,
+        "area": 0.9398290729028241,
+        "topografia_inv2": -0.3433418790648363,
+        "localizacao": 0.6368985887716772
+      },
+      "area": {
+        "valor_total": 0.9398290729028241,
+        "area": 1.0,
+        "topografia_inv2": 0.20586786769003612,
+        "localizacao": -0.6695922705497587
+      },
+      "topografia_inv2": {
+        "valor_total": -0.3433418790648363,
+        "area": 0.20586786769003612,
+        "topografia_inv2": 1.0,
+        "localizacao": 0.16474503349250047
+      },
+      "localizacao": {
+        "valor_total": 0.6368985887716772,
+        "area": -0.6695922705497587,
+        "topografia_inv2": 0.16474503349250047,
+        "localizacao": 1.0
+      }
+    }
+  },
+  "reference-native": {
+    "observations": [
+      {
+        "element_id": "A-01",
+        "leverage": 0.27694138046894823,
+        "studentized_internal": -0.3639871421585419,
+        "studentized_external": -0.35731098924389665,
+        "cooks_distance": 0.012686050580527897,
+        "dffits": -0.2211329938937013
+      },
+      {
+        "element_id": "A-02",
+        "leverage": 0.2393420135872857,
+        "studentized_internal": 1.7711226023814293,
+        "studentized_external": 1.8596142530349808,
+        "cooks_distance": 0.24675545959652093,
+        "dffits": 1.0431280447629958
+      },
+      {
+        "element_id": "A-03",
+        "leverage": 0.23783560782292473,
+        "studentized_internal": -0.5399974096982073,
+        "studentized_external": -0.5318687156507729,
+        "cooks_distance": 0.022748438067730695,
+        "dffits": -0.29711088060262225
+      },
+      {
+        "element_id": "A-04",
+        "leverage": 0.13641999609466585,
+        "studentized_internal": 0.004597582280128395,
+        "studentized_external": 0.00450078221491916,
+        "cooks_distance": 8.347847068777281e-07,
+        "dffits": 0.0017888574178534285
+      },
+      {
+        "element_id": "A-05",
+        "leverage": 0.14012398973444767,
+        "studentized_internal": -0.1412280664669064,
+        "studentized_external": -0.13831199551049944,
+        "cooks_distance": 0.00081256609484372,
+        "dffits": -0.05583392746932135
+      },
+      {
+        "element_id": "A-06",
+        "leverage": 0.16685514184192546,
+        "studentized_internal": -1.1433079037539393,
+        "studentized_external": -1.1510193665480708,
+        "cooks_distance": 0.06544635992142421,
+        "dffits": -0.5151007343235043
+      },
+      {
+        "element_id": "A-08",
+        "leverage": 0.09647956248609442,
+        "studentized_internal": -1.442784624852181,
+        "studentized_external": -1.4779552059483578,
+        "cooks_distance": 0.05556999586948172,
+        "dffits": -0.4829586445158921
+      },
+      {
+        "element_id": "A-09",
+        "leverage": 0.19959754427241422,
+        "studentized_internal": 0.7260565688440181,
+        "studentized_external": 0.7187064468837913,
+        "cooks_distance": 0.032864551347299605,
+        "dffits": 0.35890121715598206
+      },
+      {
+        "element_id": "A-10",
+        "leverage": 0.15261295864749222,
+        "studentized_internal": 0.6443565593146285,
+        "studentized_external": 0.6363177388537679,
+        "cooks_distance": 0.018693994474923592,
+        "dffits": 0.270040452597981
+      },
+      {
+        "element_id": "A-11",
+        "leverage": 0.05418358678002423,
+        "studentized_internal": 1.394956470497965,
+        "studentized_external": 1.4245573538228977,
+        "cooks_distance": 0.02786905382525998,
+        "dffits": 0.3409654632790426
+      },
+      {
+        "element_id": "A-12",
+        "leverage": 0.03763876941136825,
+        "studentized_internal": -0.015658069857026988,
+        "studentized_external": -0.015328467653788638,
+        "cooks_distance": 2.3972523790818387e-06,
+        "dffits": -0.003031428925493318
+      },
+      {
+        "element_id": "A-13",
+        "leverage": 0.052853040036457063,
+        "studentized_internal": -1.6239354495268186,
+        "studentized_external": -1.6850129808541958,
+        "cooks_distance": 0.036790029495460626,
+        "dffits": -0.39804259807494063
+      },
+      {
+        "element_id": "A-14",
+        "leverage": 0.07654945179672087,
+        "studentized_internal": -0.546809333943916,
+        "studentized_external": -0.5386622071459768,
+        "cooks_distance": 0.006196412033659485,
+        "dffits": -0.15508890403885545
+      },
+      {
+        "element_id": "A-15",
+        "leverage": 0.06738069221325096,
+        "studentized_internal": -0.09820646490886645,
+        "studentized_external": -0.09615805152665265,
+        "cooks_distance": 0.00017420123558981227,
+        "dffits": -0.02584646703064254
+      },
+      {
+        "element_id": "A-17",
+        "leverage": 0.1917462902407417,
+        "studentized_internal": 1.8872865325221209,
+        "studentized_external": 2.0020779041394094,
+        "cooks_distance": 0.21124914214836077,
+        "dffits": 0.9751481572886576
+      },
+      {
+        "element_id": "A-18",
+        "leverage": 0.09469191853060799,
+        "studentized_internal": -0.5060278019666163,
+        "studentized_external": -0.4980373814850091,
+        "cooks_distance": 0.006695843336490505,
+        "dffits": -0.161072055293496
+      },
+      {
+        "element_id": "A-19",
+        "leverage": 0.1659008278163224,
+        "studentized_internal": 1.3769875599257848,
+        "studentized_external": 1.4046218810163167,
+        "cooks_distance": 0.09428245989989015,
+        "dffits": 0.6264333361200862
+      },
+      {
+        "element_id": "A-20",
+        "leverage": 0.22462332310802763,
+        "studentized_internal": 0.1651751764343193,
+        "studentized_external": 0.16178940083564197,
+        "cooks_distance": 0.0019759305775015573,
+        "dffits": 0.08708054209212089
+      },
+      {
+        "element_id": "A-21",
+        "leverage": 0.14604538981846724,
+        "studentized_internal": -0.2312675135357993,
+        "studentized_external": -0.2266508681567603,
+        "cooks_distance": 0.002286769208015077,
+        "dffits": -0.0937311443502951
+      },
+      {
+        "element_id": "A-22",
+        "leverage": 0.06846013059324368,
+        "studentized_internal": 0.5584992959476517,
+        "studentized_external": 0.550328026761586,
+        "cooks_distance": 0.005730883033678562,
+        "dffits": 0.14919001886869504
+      },
+      {
+        "element_id": "A-23",
+        "leverage": 0.12463324249759927,
+        "studentized_internal": 0.3352726317814011,
+        "studentized_external": 0.32898479999039926,
+        "cooks_distance": 0.004001106022570295,
+        "dffits": 0.12413600217741218
+      },
+      {
+        "element_id": "A-24",
+        "leverage": 0.11832811352597379,
+        "studentized_internal": -0.5265207402825094,
+        "studentized_external": -0.51843778688366,
+        "cooks_distance": 0.00930147713982533,
+        "dffits": -0.1899271808745679
+      },
+      {
+        "element_id": "A-25",
+        "leverage": 0.06374672201326623,
+        "studentized_internal": 1.5141349331062153,
+        "studentized_external": 1.5585639934830713,
+        "cooks_distance": 0.0390241698698414,
+        "dffits": 0.4066838177486474
+      },
+      {
+        "element_id": "A-26",
+        "leverage": 0.09428215465760993,
+        "studentized_internal": -1.5516408641762507,
+        "studentized_external": -1.6014174677854005,
+        "cooks_distance": 0.06265547119114384,
+        "dffits": -0.516681424782609
+      },
+      {
+        "element_id": "A-27",
+        "leverage": 0.2479523393550707,
+        "studentized_internal": -0.9760149435198607,
+        "studentized_external": -0.9750108849585883,
+        "cooks_distance": 0.07851918592973543,
+        "dffits": -0.5598489742987156
+      },
+      {
+        "element_id": "A-28",
+        "leverage": 0.13935388650048056,
+        "studentized_internal": -1.5391354172777256,
+        "studentized_external": -1.5870909938189768,
+        "cooks_distance": 0.09589327386986378,
+        "dffits": -0.6386296294977468
+      },
+      {
+        "element_id": "A-29",
+        "leverage": 0.1361850225229459,
+        "studentized_internal": 0.589146563503909,
+        "studentized_external": 0.5809583670600285,
+        "cooks_distance": 0.013680290613975065,
+        "dffits": 0.23067435737678205
+      },
+      {
+        "element_id": "A-30",
+        "leverage": 0.24923690362562265,
+        "studentized_internal": 0.4271064258811469,
+        "studentized_external": 0.41971182600486767,
+        "cooks_distance": 0.015139852708945136,
+        "dffits": 0.24182763101533267
+      }
+    ],
+    "diagnostics": {
+      "normality": {
+        "statistic": 0.83318539014875,
+        "p_value": 0.6592893970832228,
+        "execution_status": "completed",
+        "status": "met"
+      },
+      "homoscedasticity": {
+        "statistic": 5.259047158320459,
+        "p_value": 0.1537819415418617,
+        "execution_status": "completed",
+        "status": "met",
+        "details": {
+          "tests": {
+            "breusch_pagan": {
+              "variant": "studentized_koenker",
+              "statistic": 5.259047158320459,
+              "p_value": 0.1537819415418617,
+              "degrees_of_freedom": 3
+            },
+            "white": {
+              "execution_status": "completed",
+              "statistic": 11.420215791464692,
+              "p_value": 0.2480008182950707,
+              "raw_terms_count": 10,
+              "auxiliary_rank": 10,
+              "degrees_of_freedom": 9,
+              "auxiliary_residual_df": 18
+            }
+          }
+        }
+      },
+      "autocorrelation": {
+        "statistic": 2.356508262929179,
+        "details": {
+          "tests": {
+            "durbin_watson": {
+              "statistic": 2.356508262929179,
+              "ordering": "fitted_values_ascending",
+              "ordered_element_ids": [
+                "A-09",
+                "A-05",
+                "A-10",
+                "A-18",
+                "A-04",
+                "A-14",
+                "A-29",
+                "A-03",
+                "A-24",
+                "A-15",
+                "A-25",
+                "A-08",
+                "A-13",
+                "A-27",
+                "A-17",
+                "A-23",
+                "A-22",
+                "A-20",
+                "A-12",
+                "A-19",
+                "A-06",
+                "A-11",
+                "A-28",
+                "A-21",
+                "A-26",
+                "A-30",
+                "A-02",
+                "A-01"
+              ]
+            }
+          }
+        }
+      },
+      "multicollinearity": {
+        "statistic": 1.2626053598569307,
+        "status": "met",
+        "details": {
+          "vif": {
+            "area": {
+              "value": 1.2626053598569307
+            },
+            "topografia": {
+              "value": 1.1766229386224127
+            },
+            "localizacao": {
+              "value": 1.083955164827137
+            }
+          }
+        }
+      },
+      "outliers": {
+        "statistic": 0,
+        "status": "met",
+        "details": {
+          "occurrences": []
+        }
+      },
+      "influence": {
+        "statistic": 2,
+        "status": "warning",
+        "details": {
+          "threshold": 0.14285714285714285,
+          "occurrences": [
+            {
+              "position": 2,
+              "element_id": "A-02",
+              "statistic": 0.24675545959652093
+            },
+            {
+              "position": 15,
+              "element_id": "A-17",
+              "statistic": 0.21124914214836077
+            }
+          ]
+        }
+      }
+    },
+    "robust_inference": {
+      "estimators": {
+        "HC0": {
+          "jointTest": {
+            "executionStatus": "completed",
+            "statistic": 106.59675596670475,
+            "waldStatistic": 319.79026790011426,
+            "pValue": 5.221533990003919e-14,
+            "dfNumerator": 3,
+            "dfDenominator": 24
+          }
+        },
+        "HC1": {
+          "jointTest": {
+            "executionStatus": "completed",
+            "statistic": 91.36864797146116,
+            "waldStatistic": 274.1059439143835,
+            "pValue": 2.87454154010212e-13,
+            "dfNumerator": 3,
+            "dfDenominator": 24
+          }
+        },
+        "HC2": {
+          "jointTest": {
+            "executionStatus": "completed",
+            "statistic": 88.05548723729281,
+            "waldStatistic": 264.1664617118784,
+            "pValue": 4.312138654945788e-13,
+            "dfNumerator": 3,
+            "dfDenominator": 24
+          }
+        },
+        "HC3": {
+          "jointTest": {
+            "executionStatus": "completed",
+            "statistic": 72.29561695353152,
+            "waldStatistic": 216.88685086059456,
+            "pValue": 3.6734737768724985e-12,
+            "dfNumerator": 3,
+            "dfDenominator": 24
+          }
+        }
+      }
+    },
+    "complementary_diagnostics": {
+      "normality_bands": {
+        "total": 28,
+        "bands": {
+          "0": {
+            "limit": 1.0,
+            "count": 18
+          },
+          "1": {
+            "limit": 1.64,
+            "count": 27
+          },
+          "2": {
+            "limit": 1.96,
+            "count": 28
+          }
+        }
+      },
+      "correlations": {
+        "isolated": {
+          "valor_total": {
+            "valor_total": 1.0,
+            "area": 0.9088495924407036,
+            "topografia": -0.46854911946337613,
+            "localizacao": 0.014942247980491659
+          },
+          "area": {
+            "valor_total": 0.9088495924407036,
+            "area": 1.0,
+            "topografia": -0.37624826434875047,
+            "localizacao": -0.261102666906525
+          },
+          "topografia": {
+            "valor_total": -0.4685491194633761,
+            "area": -0.37624826434875047,
+            "topografia": 0.9999999999999998,
+            "localizacao": 0.008994853827725583
+          },
+          "localizacao": {
+            "valor_total": 0.014942247980491659,
+            "area": -0.261102666906525,
+            "topografia": 0.008994853827725585,
+            "localizacao": 1.0
+          }
+        }
+      },
+      "estimate_scale_fit": {
+        "r_squared": 0.9109835090089968,
+        "correlation": 0.9544545609975348,
+        "standard_deviation": 36318.7256992794,
+        "degrees_of_freedom": 24
+      }
+    },
+    "partial_correlation_matrix": {
+      "valor_total": {
+        "valor_total": 1.0,
+        "area": 0.9382530084820956,
+        "topografia": -0.3417594572938496,
+        "localizacao": 0.6315949370383347
+      },
+      "area": {
+        "valor_total": 0.9382530084820956,
+        "area": 1.0,
+        "topografia": 0.19472133710976364,
+        "localizacao": -0.6672047729690425
+      },
+      "topografia": {
+        "valor_total": -0.3417594572938496,
+        "area": 0.19472133710976364,
+        "topografia": 1.0,
+        "localizacao": 0.1431494472059868
+      },
+      "localizacao": {
+        "valor_total": 0.6315949370383347,
+        "area": -0.6672047729690425,
+        "topografia": 0.1431494472059868,
+        "localizacao": 1.0
+      }
+    }
+  }
+}
