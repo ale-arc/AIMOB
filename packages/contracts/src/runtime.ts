@@ -12,6 +12,7 @@ import { incomeCapitalizationSchema } from './income-capitalization.js';
 import { incomeDcfSchema } from './income-dcf.js';
 import { involutiveSchema } from './involutive.js';
 import { costCompositionSchema } from './cost-composition.js';
+import { costDepreciationSchema } from './cost-depreciation.js';
 import {runtimeRequesterSchema,runtimeStatementSchema,runtimeSubjectDossierSchema,runtimeEvidenceSchema,runtimeScaleSchema} from './runtime-dossier.js';
 
 const uuid = Schema.String.check(Schema.isUUID());
@@ -83,6 +84,7 @@ export const runtimeDocumentSchema = Schema.Struct({
   incomeDcf:Schema.optionalKey(incomeDcfSchema),
   involutive:Schema.optionalKey(involutiveSchema),
   costComposition:Schema.optionalKey(costCompositionSchema),
+  costDepreciation:Schema.optionalKey(costDepreciationSchema),
 });
 /** Complemento total/unitário derivado na leitura da execução; informativo, nunca adotado. */
 export const runtimeConversionSchema = Schema.Struct({

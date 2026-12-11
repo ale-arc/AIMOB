@@ -16,6 +16,7 @@ import type {
   CostImportPreview,
   CostImportRequest,
   CostReproduction,
+  CostReedition,
   FactorAdoptionDomain,
   FactorAdoptionIntent,
   FactorDocument,
@@ -201,6 +202,10 @@ export class TauriClient implements AimobClient {
 
   costReproduction(appraisalId: string, revision: number): Promise<CostReproduction> {
     return this.call('cost_reproduction', { appraisalId, revision });
+  }
+
+  costReedition(appraisalId: string, revision: number): Promise<CostReedition> {
+    return this.call('cost_reedition', { appraisalId, revision });
   }
 
   previewCostSourceImport(request: CostImportRequest): Promise<CostImportPreview> {

@@ -146,11 +146,15 @@ const common = {
   scopeKeys: Schema.Array(Schema.String).pipe(Schema.mutable),
   coverage: Schema.Array(costCoverageItemSchema).pipe(Schema.mutable),
 };
-export const costBudgetComponentSchema = Schema.Struct({
-  method: Schema.Literal('budget'),
+/** Campos do orçamento, também usados pelos orçamentos de recomposição da depreciação (C2). */
+export const costBudgetFields = {
   ...common,
   lines: Schema.Array(costBudgetLineSchema).pipe(Schema.mutable),
   incidence: costIncidenceSchema,
+};
+export const costBudgetComponentSchema = Schema.Struct({
+  method: Schema.Literal('budget'),
+  ...costBudgetFields,
 });
 export const costCubComponentSchema = Schema.Struct({
   method: Schema.Literal('cub'),
@@ -178,8 +182,8 @@ export const costCompositionSchema = Schema.Struct({
   components: Schema.Array(costComponentSchema).pipe(Schema.mutable),
 });
 
-const contractSchema = Schema.Struct({ version: Schema.String, sha256 });
-const amountSchema = Schema.Struct({ exact: exactDecimal, display2: exactDecimal });
+export const costContractSchema = Schema.Struct({ version: Schema.String, sha256 });
+export const costAmountSchema = Schema.Struct({ exact: exactDecimal, display2: exactDecimal });
 const nullable = <S extends Schema.Top>(schema: S) => Schema.NullOr(schema);
 const stageSchema = Schema.Struct({
   role: Schema.String,
@@ -198,74 +202,75 @@ export const costRefusalSchema = Schema.Literals([
   'reproduction_is_not_reedition',
 ]);
 
+/** Reprodução de um componente, com a memória do caminho escolhido. */
+export const costComponentReproductionSchema = Schema.Struct({
+  id: Schema.String,
+  designation: Schema.String,
+  scopeKeys: Schema.Array(Schema.String),
+  budget: Schema.optionalKey(
+    Schema.Struct({
+      lines: Schema.Array(
+        Schema.Struct({
+          id: Schema.String,
+          serviceKey: Schema.String,
+          quantity: exactDecimal,
+          unit: Schema.String,
+          sourceId: Schema.String,
+          rowId: Schema.String,
+          unitCost: nullable(exactDecimal),
+          amount: nullable(costAmountSchema),
+        }),
+      ),
+      direct: nullable(costAmountSchema),
+      incidence: Schema.Array(stageSchema),
+    }),
+  ),
+  cub: Schema.optionalKey(
+    Schema.Struct({
+      sourceId: Schema.String,
+      rowId: Schema.String,
+      standardProject: Schema.String,
+      constructionStandard: Schema.String,
+      series: Schema.String,
+      cub: nullable(exactDecimal),
+      areas: Schema.Array(
+        Schema.Struct({
+          id: Schema.String,
+          kind: costAreaKindSchema,
+          measured: exactDecimal,
+          coefficient: nullable(exactDecimal),
+          coefficientOrigin: costCoefficientOriginSchema,
+          equivalent: nullable(exactDecimal),
+        }),
+      ),
+      equivalentArea: nullable(exactDecimal),
+      base: nullable(costAmountSchema),
+      incidence: Schema.Array(stageSchema),
+      unitCost: nullable(
+        Schema.Struct({
+          amount: exactDecimal,
+          display2: exactDecimal,
+          exact: Schema.Boolean,
+          numerator: exactDecimal,
+          denominator: exactDecimal,
+          policy: Schema.String,
+        }),
+      ),
+    }),
+  ),
+  coverage: Schema.Array(costCoverageItemSchema),
+  reproduction: nullable(costAmountSchema),
+});
+
 /** Reprodução conferida pelo núcleo; o valor sai com todas as recusas que se aplicam. */
 export const costReproductionSchema = Schema.Struct({
-  contract: contractSchema,
-  arithmetic: contractSchema,
+  contract: costContractSchema,
+  arithmetic: costContractSchema,
   currency: Schema.Literal('BRL'),
   baseDate: civilDate,
   scope: Schema.Literal('improvements_only'),
-  components: Schema.Array(
-    Schema.Struct({
-      id: Schema.String,
-      designation: Schema.String,
-      scopeKeys: Schema.Array(Schema.String),
-      budget: Schema.optionalKey(
-        Schema.Struct({
-          lines: Schema.Array(
-            Schema.Struct({
-              id: Schema.String,
-              serviceKey: Schema.String,
-              quantity: exactDecimal,
-              unit: Schema.String,
-              sourceId: Schema.String,
-              rowId: Schema.String,
-              unitCost: nullable(exactDecimal),
-              amount: nullable(amountSchema),
-            }),
-          ),
-          direct: nullable(amountSchema),
-          incidence: Schema.Array(stageSchema),
-        }),
-      ),
-      cub: Schema.optionalKey(
-        Schema.Struct({
-          sourceId: Schema.String,
-          rowId: Schema.String,
-          standardProject: Schema.String,
-          constructionStandard: Schema.String,
-          series: Schema.String,
-          cub: nullable(exactDecimal),
-          areas: Schema.Array(
-            Schema.Struct({
-              id: Schema.String,
-              kind: costAreaKindSchema,
-              measured: exactDecimal,
-              coefficient: nullable(exactDecimal),
-              coefficientOrigin: costCoefficientOriginSchema,
-              equivalent: nullable(exactDecimal),
-            }),
-          ),
-          equivalentArea: nullable(exactDecimal),
-          base: nullable(amountSchema),
-          incidence: Schema.Array(stageSchema),
-          unitCost: nullable(
-            Schema.Struct({
-              amount: exactDecimal,
-              display2: exactDecimal,
-              exact: Schema.Boolean,
-              numerator: exactDecimal,
-              denominator: exactDecimal,
-              policy: Schema.String,
-            }),
-          ),
-        }),
-      ),
-      coverage: Schema.Array(costCoverageItemSchema),
-      reproduction: nullable(amountSchema),
-    }),
-  ),
-  total: nullable(amountSchema),
+  components: Schema.Array(costComponentReproductionSchema),
+  total: nullable(costAmountSchema),
   roundingAdjustment: nullable(exactDecimal),
   pendingPremises: Schema.Array(Schema.String),
   refusals: Schema.Array(costRefusalSchema),

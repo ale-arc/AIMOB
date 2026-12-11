@@ -3,6 +3,22 @@ use crate::canonical::canonical_hash;
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 
+/// Regra de empate nos limites (ADR 0053): `|valor|` e o limite coincidem quando a distância
+/// entre eles não passa de 64·ε·max(|valor|, |limite|). Nenhum arredondamento decimal.
+pub fn on_boundary(value: f64, limit: f64) -> bool {
+    (value.abs() - limit.abs()).abs() <= 64. * f64::EPSILON * value.abs().max(limit.abs())
+}
+
+/// `|valor| ≥ limite`, com o empate do lado inclusivo.
+pub fn absolute_at_least(value: f64, limit: f64) -> bool {
+    value.abs() >= limit || on_boundary(value, limit)
+}
+
+/// `|valor| ≤ limite`, com o empate do lado inclusivo.
+pub fn absolute_at_most(value: f64, limit: f64) -> bool {
+    value.abs() <= limit || on_boundary(value, limit)
+}
+
 #[derive(Clone, Debug)]
 pub struct Policy {
     pub document: Value,
@@ -182,10 +198,7 @@ impl Policy {
     }
     fn compare(&self, key: &str, value: f64, limit: f64) -> Result<bool, String> {
         Ok(match self.document["thresholds"][key]["comparison"].as_str() {
-            Some("absolute_at_least") => {
-                value.abs() >= limit
-                    || (value.abs() - limit).abs() <= 64. * f64::EPSILON * value.abs().max(limit)
-            }
+            Some("absolute_at_least") => absolute_at_least(value, limit),
             Some("absolute_greater_than") => value.abs() > limit,
             Some("greater_than") => value > limit,
             Some("less_than") => value < limit,
@@ -225,7 +238,8 @@ impl Policy {
 }
 
 /// Screening thresholds actually applied by a calculation: the effective sealed policy when the
-/// inference contract is present, otherwise the literal constants of the earlier producer.
+/// inference contract is present, otherwise the literal constants of the earlier producer. Without
+/// a policy the outlier criterion is the one the policy declares, `absolute_at_least` 2 (#53).
 #[derive(Clone, Copy, Debug)]
 pub struct Screening<'a>(pub Option<&'a Policy>);
 impl Screening<'_> {
@@ -236,7 +250,7 @@ impl Screening<'_> {
         self.0.map_or(2.0, |policy| policy.value("residualOutlier", "value"))
     }
     pub fn outlier(&self, value: f64) -> bool {
-        self.0.map_or(value.abs() > 2.0, |policy| policy.outlier(value))
+        self.0.map_or(absolute_at_least(value, 2.0), |policy| policy.outlier(value))
     }
     pub fn influence_numerator(&self) -> f64 {
         self.0.map_or(4.0, |policy| policy.value("influentialPoint", "numerator"))
@@ -251,5 +265,31 @@ impl Screening<'_> {
     }
     pub fn acceptable_vif(&self, value: f64) -> bool {
         self.0.map_or(value < 10.0, |policy| policy.acceptable_vif(value))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn empate_no_limite_fica_do_lado_inclusivo_sem_arredondar_lacuna_material() {
+        let just_below = 2.0 * (1.0 - 4.0 * f64::EPSILON);
+        assert!(absolute_at_least(-2.0, 2.0) && absolute_at_least(just_below, 2.0));
+        assert!(!absolute_at_least(1.9999, 2.0));
+        assert!(absolute_at_most(1.64 * (1.0 + 4.0 * f64::EPSILON), 1.64));
+        assert!(!absolute_at_most(1.6401, 1.64));
+    }
+
+    #[test]
+    fn sem_politica_o_discrepante_segue_o_criterio_da_politica() {
+        let policy = Policy { document: reference_document() };
+        for value in [2.0, -2.0, 2.0 * (1.0 - 4.0 * f64::EPSILON), 1.9999, 2.0001] {
+            assert_eq!(
+                Screening(None).outlier(value),
+                Screening(Some(&policy)).outlier(value),
+                "{value}"
+            );
+        }
     }
 }
