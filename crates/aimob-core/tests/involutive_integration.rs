@@ -98,5 +98,11 @@ fn the_core_refuses_another_base_date_or_foreign_evidence() {
     wire["involutive"] = involutive();
     wire["involutive"]["project"]["budgets"][0]["amount"] = json!("5");
     let error = service.create_appraisal(parse(wire)).unwrap_err();
-    assert!(error.to_string().contains("conciliar"), "{error}");
+    assert!(error.to_string().contains("não conciliam o orçamento obra"), "{error}");
+
+    let mut wire = document();
+    wire["involutive"] = involutive();
+    wire["involutive"]["sales"][0]["productId"] = json!("retirado");
+    let error = service.create_appraisal(parse(wire)).unwrap_err();
+    assert!(error.to_string().contains("Venda v0: o produto retirado"), "{error}");
 }

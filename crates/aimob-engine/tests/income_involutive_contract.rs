@@ -107,10 +107,44 @@ fn post_horizon_income_capitalizes_only_the_retained_stock() {
 
     // Produto já vendido não volta como ativo terminal, e o mantido não pode faltar.
     input["residual"]["retainedProductIds"] = json!([]);
-    assert!(value(&input).is_err());
+    assert!(value(&input).unwrap_err().contains("falta o produto unit"));
+    input["residual"]["retainedProductIds"] = json!(["unit", "unit"]);
+    assert!(value(&input).unwrap_err().contains("produto unit aparece mais de uma vez"));
+    input["residual"]["retainedProductIds"] = json!(["unit", "retirado"]);
+    assert!(value(&input).unwrap_err().contains("produto retirado não tem estoque"));
     input["project"]["products"][0]["totalQuantity"] = json!("1");
     input["residual"]["retainedProductIds"] = json!(["unit"]);
-    assert!(value(&input).unwrap_err().contains("estoque ainda mantido"));
+    assert!(value(&input).unwrap_err().contains("nenhum produto tem estoque"));
+}
+
+#[test]
+fn refusals_name_the_orphan_the_row_out_of_horizon_and_the_unbalanced_item() {
+    for (pointer, replacement, expected) in [
+        ("/sales/0/productId", json!("outro"), "Venda venda-0: o produto outro não está declarado"),
+        (
+            "/payments/0/budgetId",
+            json!("outro"),
+            "Desembolso parcela-0: o orçamento outro não está declarado",
+        ),
+        ("/sales/0/month", json!(2), "Venda venda-0 no mês 2, fora do horizonte 0..1"),
+        ("/payments/0/month", json!(2), "Desembolso parcela-0 no mês 2, fora do horizonte 0..1"),
+        (
+            "/acquisitionCharges/1/month",
+            json!(2),
+            "Encargo de aquisição registro no mês 2, fora do horizonte 0..1",
+        ),
+        (
+            "/sales/0/quantity",
+            json!("2"),
+            "Venda venda-0: a absorção acumulada excede o estoque do produto unit",
+        ),
+        ("/project/budgets/0/amount", json!("1"), "não conciliam o orçamento obra"),
+    ] {
+        let mut input = q2();
+        *input.pointer_mut(pointer).unwrap() = replacement;
+        let error = value(&input).unwrap_err();
+        assert!(error.contains(expected), "{pointer}: {error}");
+    }
 }
 
 #[test]

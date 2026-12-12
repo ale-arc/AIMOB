@@ -19,6 +19,18 @@ import { DecimalField, type Evidence, RateFields, SourceFields } from './IncomeF
 import { dcfRefusalLabels } from './income-dcf';
 import { formatExact, nonpositive, pendingSource, periodLabels, regimeLabels } from './income-schedule';
 import {
+  balanceOf,
+  budgetRetirement,
+  horizonRetirement,
+  type InvolutiveRetirement,
+  linkedItems,
+  outsideHorizon,
+  pendingRetirements,
+  productRetirement,
+  restore,
+  retire,
+} from './involutive-draft';
+import {
   aligned,
   budgetKindLabels,
   involutiveResidualLabels,
@@ -32,6 +44,8 @@ import {
   newSale,
   unitLabels,
 } from './involutive-premises';
+import { RetirementNotice } from './RetirementNotice';
+import { useRetirements } from './useRetirements';
 
 type Published = InvolutiveValuation['value'];
 
@@ -46,6 +60,7 @@ function MonthField({
   horizon: number;
   onChange: (month: number) => void;
 }) {
+  const outside = outsideHorizon(value, horizon);
   return (
     <label>
       {label}
@@ -55,9 +70,67 @@ function MonthField({
         max={horizon}
         step={1}
         value={value}
+        aria-invalid={outside}
         onChange={event => onChange(Number(event.target.value))}
       />
+      {outside && <small>Mês fora do horizonte de 0 a {horizon}.</small>}
     </label>
+  );
+}
+
+/** Leitura imediata do rascunho; o núcleo confere o saldo ao confirmar a revisão. */
+function BalanceLine({
+  label,
+  used,
+  declared,
+  parts,
+  exact,
+}: {
+  label: string;
+  used: string;
+  declared: string;
+  parts: readonly string[];
+  /** O acumulado precisa igualar o declarado; senão, só não pode excedê-lo. */
+  exact: boolean;
+}) {
+  const balance = balanceOf(declared, parts);
+  if (!balance) return <p>{label}: indisponível, há valor fora do formato decimal.</p>;
+  const { remaining } = balance;
+  const excess = remaining.startsWith('-');
+  const divergent = excess || (exact && remaining !== '0');
+  const difference = excess
+    ? `excede em ${formatExact(remaining.slice(1))}`
+    : remaining === '0'
+      ? 'sem saldo'
+      : `${exact ? 'faltam' : 'restam'} ${formatExact(remaining)}`;
+  return (
+    <p role={divergent ? 'status' : undefined} className={divergent ? 'runtime-error' : undefined}>
+      {divergent && <strong>Divergência. </strong>}
+      {label}: {formatExact(balance.used)} {used} de {formatExact(balance.declared)}; {difference}.
+    </p>
+  );
+}
+
+/** Aviso do que saiu com o produto, o orçamento ou o horizonte reduzido. */
+function InvolutiveRetirementNotice({
+  retired,
+  onUndo,
+}: {
+  retired: InvolutiveRetirement;
+  onUndo: () => void;
+}) {
+  const [product] = retired.products;
+  const [budget] = retired.budgets;
+  const items = linkedItems(retired).join(', ');
+  const item = product ? `produto ${product.id}` : budget && `orçamento ${budget.id}`;
+  return item ? (
+    <RetirementNotice undo={`Desfazer a retirada do ${item}`} onUndo={onUndo}>
+      Com o {item}, saíram também: {items}.
+    </RetirementNotice>
+  ) : (
+    <RetirementNotice undo="Desfazer a retirada das linhas fora do horizonte" onUndo={onUndo}>
+      Linhas fora do horizonte retiradas: {items}.
+    </RetirementNotice>
   );
 }
 
@@ -67,6 +140,7 @@ function Rows<Row extends { id: string }>({
   noun,
   rows,
   onChange,
+  onRetire = row => onChange(rows.filter(item => item !== row)),
   create,
   render,
 }: {
@@ -74,6 +148,8 @@ function Rows<Row extends { id: string }>({
   noun: string;
   rows: Row[];
   onChange: (rows: Row[]) => void;
+  /** Retirada própria da linha, quando outras dependem dela. */
+  onRetire?: (row: Row) => void;
   create: (() => Row) | undefined;
   render: (row: Row, update: (row: Row) => void) => ReactNode;
 }) {
@@ -86,7 +162,7 @@ function Rows<Row extends { id: string }>({
             {noun} {row.id}
           </legend>
           {render(row, next => onChange(rows.map((item, at) => (at === index ? next : item))))}
-          <button type="button" onClick={() => onChange(rows.filter((_, at) => at !== index))}>
+          <button type="button" onClick={() => onRetire(row)}>
             Retirar {noun.toLowerCase()} {row.id}
           </button>
         </fieldset>
@@ -256,6 +332,7 @@ type EditorProps = {
  * confirmar a revisão.
  */
 export function InvolutiveEditor({ value, document, disabled, onChange, onRemove }: EditorProps) {
+  const [retirements, emitted] = useRetirements<Involutive, InvolutiveRetirement>(value);
   const evidence = document.evidence ?? [];
   if (!value) {
     return (
@@ -268,8 +345,35 @@ export function InvolutiveEditor({ value, document, disabled, onChange, onRemove
       </fieldset>
     );
   }
-  const update = (patch: Partial<Involutive>) =>
-    onChange(aligned({ ...value, ...patch }, document.baseDate));
+  const emit = (changed: Involutive, pending = retirements) => {
+    const next = aligned(changed, document.baseDate);
+    emitted(next, pendingRetirements(next, pending));
+    onChange(next);
+  };
+  const update = (patch: Partial<Involutive>) => emit({ ...value, ...patch });
+  const withdraw = (retired: InvolutiveRetirement) =>
+    emit(
+      retire(value, retired),
+      linkedItems(retired).length ? [...retirements, retired] : retirements,
+    );
+  const notices = (cause: InvolutiveRetirement['cause']) =>
+    retirements.map(
+      (retired, index) =>
+        retired.cause === cause && (
+          <InvolutiveRetirementNotice
+            key={index}
+            retired={retired}
+            onUndo={() =>
+              emit(
+                restore(value, retired),
+                retirements.filter(item => item !== retired),
+              )
+            }
+          />
+        ),
+    );
+  const outside = horizonRetirement(value);
+  const outsideItems = linkedItems(outside);
   const { project, discountRate } = value;
   const horizon = value.horizonMonths;
   const regime = value.monetaryBasis.regime;
@@ -291,6 +395,15 @@ export function InvolutiveEditor({ value, document, disabled, onChange, onRemove
           onChange={event => update({ horizonMonths: Number(event.target.value) })}
         />
       </label>
+      {outsideItems.length > 0 && (
+        <p role="status" className="runtime-error">
+          Fora do horizonte de 0 a {horizon}: {outsideItems.join(', ')}.{' '}
+          <button type="button" onClick={() => withdraw(outside)}>
+            Retirar as linhas fora do horizonte
+          </button>
+        </p>
+      )}
+      {notices('horizon')}
       <label>
         Base dos valores
         <select
@@ -354,16 +467,44 @@ export function InvolutiveEditor({ value, document, disabled, onChange, onRemove
         rows={project.products}
         onChange={rows => update({ project: { ...project, products: rows } })}
         create={() => newProduct(project.products)}
-        render={(row, change) => <ProductFields product={row} evidence={evidence} onChange={change} />}
+        onRetire={row => withdraw(productRetirement(value, row))}
+        render={(row, change) => (
+          <>
+            <ProductFields product={row} evidence={evidence} onChange={change} />
+            <BalanceLine
+              label="Vendas contra o estoque"
+              used="vendidos"
+              declared={row.totalQuantity}
+              parts={value.sales.filter(sale => sale.productId === row.id).map(sale => sale.quantity)}
+              exact={false}
+            />
+          </>
+        )}
       />
+      {notices('product')}
       <Rows<InvolutiveBudget>
         title="Orçamentos próprios do projeto"
         noun="Orçamento"
         rows={project.budgets}
         onChange={rows => update({ project: { ...project, budgets: rows } })}
         create={() => newBudget(project.budgets)}
-        render={(row, change) => <BudgetFields budget={row} evidence={evidence} onChange={change} />}
+        onRetire={row => withdraw(budgetRetirement(value, row))}
+        render={(row, change) => (
+          <>
+            <BudgetFields budget={row} evidence={evidence} onChange={change} />
+            <BalanceLine
+              label="Desembolsos contra o orçamento"
+              used="desembolsados"
+              declared={row.amount}
+              parts={value.payments
+                .filter(payment => payment.budgetId === row.id)
+                .map(payment => payment.amount)}
+              exact
+            />
+          </>
+        )}
       />
+      {notices('budget')}
       <Rows<InvolutiveSale>
         title="Absorção (vendas)"
         noun="Venda"

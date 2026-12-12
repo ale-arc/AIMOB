@@ -280,6 +280,31 @@ fn unique<'a>(ids: impl IntoIterator<Item = &'a String>, message: &str) -> Resul
     Ok(())
 }
 
+/// O estoque declarado na renda posterior a H é exatamente o que sobra das vendas.
+fn retained_stock(declared: &[String], remaining: &BTreeSet<&String>) -> Result<()> {
+    let refuse = |reason: &str| {
+        Err(invalid(&format!("A renda posterior a H é só do estoque ainda mantido: {reason}.")))
+    };
+    if remaining.is_empty() {
+        return refuse("nenhum produto tem estoque no fim do horizonte");
+    }
+    let mut selected = BTreeSet::new();
+    for id in declared {
+        if !remaining.contains(id) {
+            return refuse(&format!(
+                "o produto {id} não tem estoque no fim do horizonte, e o vendido não volta como ativo terminal"
+            ));
+        }
+        if !selected.insert(id) {
+            return refuse(&format!("o produto {id} aparece mais de uma vez"));
+        }
+    }
+    match remaining.difference(&selected).next() {
+        Some(id) => refuse(&format!("falta o produto {id}, que tem estoque no fim do horizonte")),
+        None => Ok(()),
+    }
+}
+
 impl Residual {
     fn named_sources(&self) -> Vec<(String, &SourceEvidence)> {
         match self {
@@ -337,9 +362,12 @@ impl Involutive {
         self.named_sources().into_iter().map(|(_, source)| source).collect()
     }
 
-    fn month(&self, month: u32, what: &str) -> Result<()> {
-        if month > self.horizon_months {
-            return Err(invalid(&format!("{what} fora do horizonte 0..H.")));
+    fn month(&self, month: u32, what: &str, id: &str) -> Result<()> {
+        let horizon = self.horizon_months;
+        if month > horizon {
+            return Err(invalid(&format!(
+                "{what} {id} no mês {month}, fora do horizonte 0..{horizon}."
+            )));
         }
         Ok(())
     }
@@ -413,10 +441,14 @@ impl Involutive {
         unique(self.sales.iter().map(|s| &s.id), "Vendas exigem identificador único.")?;
         let mut sold: BTreeMap<&str, Decimal> = BTreeMap::new();
         for sale in &self.sales {
-            self.month(sale.month, "Venda")?;
-            let (product, total, price) = products
-                .get(sale.product_id.as_str())
-                .ok_or_else(|| invalid("Venda de produto não declarado no projeto."))?;
+            self.month(sale.month, "Venda", &sale.id)?;
+            let (product, total, price) =
+                products.get(sale.product_id.as_str()).ok_or_else(|| {
+                    invalid(&format!(
+                        "Venda {}: o produto {} não está declarado no projeto.",
+                        sale.id, sale.product_id
+                    ))
+                })?;
             let quantity = nonnegative(&sale.quantity, "A quantidade vendida")?;
             if quantity.is_zero() || (product.unit == Unit::Un && !quantity.fract().is_zero()) {
                 return Err(invalid("Quantidade vendida nula ou incompatível com a unidade."));
@@ -424,7 +456,10 @@ impl Involutive {
             let accumulated = sold.entry(product.id.as_str()).or_insert(Decimal::ZERO);
             *accumulated = decimal::add(*accumulated, quantity)?;
             if *accumulated > *total {
-                return Err(invalid("A absorção acumulada excede o estoque do produto."));
+                return Err(invalid(&format!(
+                    "Venda {}: a absorção acumulada excede o estoque do produto {}.",
+                    sale.id, product.id
+                )));
             }
             let month = sale.month as usize;
             revenue[month] = decimal::add(revenue[month], decimal::mul(quantity, *price)?)?;
@@ -434,9 +469,12 @@ impl Involutive {
         unique(self.payments.iter().map(|p| &p.id), "Desembolsos exigem identificador único.")?;
         let mut allocated: BTreeMap<&str, Decimal> = BTreeMap::new();
         for payment in &self.payments {
-            self.month(payment.month, "Desembolso")?;
+            self.month(payment.month, "Desembolso", &payment.id)?;
             if !budgets.contains_key(payment.budget_id.as_str()) {
-                return Err(invalid("Desembolso de orçamento não declarado no projeto."));
+                return Err(invalid(&format!(
+                    "Desembolso {}: o orçamento {} não está declarado no projeto.",
+                    payment.id, payment.budget_id
+                )));
             }
             let amount = nonnegative(&payment.amount, "O desembolso")?;
             let total = allocated.entry(payment.budget_id.as_str()).or_insert(Decimal::ZERO);
@@ -453,9 +491,9 @@ impl Involutive {
         }
         for (id, amount) in &budgets {
             if allocated.get(id).copied().unwrap_or(Decimal::ZERO) != *amount {
-                return Err(invalid(
-                    "Os desembolsos devem conciliar integralmente cada orçamento, sem omissão nem parcela duplicada.",
-                ));
+                return Err(invalid(&format!(
+                    "Os desembolsos não conciliam o orçamento {id}: devem somar exatamente o valor orçado, sem omissão nem parcela duplicada."
+                )));
             }
         }
 
@@ -489,15 +527,7 @@ impl Involutive {
                 exit_capitalization_rate,
                 ..
             } => {
-                let selected: BTreeSet<&String> = retained_product_ids.iter().collect();
-                if retained.is_empty()
-                    || selected.len() != retained_product_ids.len()
-                    || selected != retained
-                {
-                    return Err(invalid(
-                        "A renda posterior a H é do estoque ainda mantido, exatamente: o vendido não volta como ativo terminal.",
-                    ));
-                }
+                retained_stock(retained_product_ids, &retained)?;
                 dcf::post_horizon(monthly_net_income, exit_capitalization_rate, basis, horizon)?
             }
             Residual::NoneJustified { justification } => dcf::none_justified(justification),
@@ -514,7 +544,7 @@ impl Involutive {
         )?;
         let mut coefficients = vec![Decimal::ZERO; months];
         for charge in &self.acquisition_charges {
-            self.month(charge.month, "Encargo de aquisição")?;
+            self.month(charge.month, "Encargo de aquisição", &charge.id)?;
             let alpha = nonnegative(&charge.coefficient, "O coeficiente do encargo")?;
             let month = charge.month as usize;
             coefficients[month] = decimal::add(coefficients[month], alpha)?;
