@@ -16,7 +16,7 @@
 //! adoção e natureza econômica são da R5); o envelope de execução do servidor também saiu.
 use super::capitalization::{CapitalizedValue, DeclaredRate, capitalized};
 use super::dcf_numeric::{self as numeric, Discounter, Fraction, Interval, Kind, MonthlyGrowth};
-use super::schedule::{self, Amount, PeriodKind, Precision, Schedule};
+use super::schedule::{self, Amount, PeriodKind, Precision, Projection, Schedule};
 use super::{
     CapitalizationRate, DiscountRate, MonetaryBasis, RatePeriod, Result, SourceEvidence,
     SourceState, invalid, text,
@@ -412,14 +412,30 @@ pub(super) fn display_sum(mut lines: impl Iterator<Item = Option<String>>) -> Re
     })
 }
 
+/// O que o DCF confere antes de descontar: as premissas já lidas e conferidas.
+struct CheckedPremises<'a> {
+    projection: Projection,
+    rate: &'a DiscountRate,
+    declared: Decimal,
+    growth: MonthlyGrowth,
+    discount_rate: DiscountRateView,
+    formation: ResidualFormation,
+    residual_value: Fraction,
+}
+
 impl Dcf {
     /// Fontes citadas pelas premissas próprias do DCF.
     pub fn sources(&self) -> Vec<&SourceEvidence> {
         self.residual.sources()
     }
 
-    /// Desconta o cronograma e o residual; recusa em vez de arredondar a zero ou converter.
-    pub fn value(&self, schedule: &Schedule) -> Result<Valuation> {
+    /// Confere o cronograma, a taxa e o residual sem descontar nenhum fluxo. As recusas que
+    /// dependem de um fator ou valor presente só aparecem em [`Dcf::value`].
+    pub fn check(&self, schedule: &Schedule) -> Result<()> {
+        self.checked_premises(schedule).map(|_| ())
+    }
+
+    fn checked_premises<'a>(&self, schedule: &'a Schedule) -> Result<CheckedPremises<'a>> {
         let projection = schedule.project()?;
         let basis = &schedule.monetary_basis;
         let rate = schedule
@@ -427,6 +443,30 @@ impl Dcf {
             .as_ref()
             .ok_or_else(|| invalid("O DCF exige a taxa de desconto do cronograma."))?;
         let (declared, growth) = monthly_growth(rate, basis)?;
+        let discount_rate = DiscountRateView::of(rate, declared, &growth)?;
+        let (formation, residual_value) = self.residual.form(basis, projection.horizon_months)?;
+        Ok(CheckedPremises {
+            projection,
+            rate,
+            declared,
+            growth,
+            discount_rate,
+            formation,
+            residual_value,
+        })
+    }
+
+    /// Desconta o cronograma e o residual; recusa em vez de arredondar a zero ou converter.
+    pub fn value(&self, schedule: &Schedule) -> Result<Valuation> {
+        let CheckedPremises {
+            projection,
+            rate,
+            declared,
+            growth,
+            discount_rate,
+            formation,
+            residual_value,
+        } = self.checked_premises(schedule)?;
         let mut discounter = Discounter::new(&growth);
         let mut periods = Vec::with_capacity(projection.periods.len());
         for period in &projection.periods {
@@ -443,7 +483,6 @@ impl Dcf {
             });
         }
         let last = projection.periods.last().ok_or_else(|| invalid("Cronograma sem períodos."))?;
-        let (formation, residual_value) = self.residual.form(basis, projection.horizon_months)?;
         let residual = discounter.at_last(&residual_value)?;
         let flows = discounter.total()?;
         let total = flows.add(&residual.present_value)?;
@@ -495,9 +534,9 @@ impl Dcf {
             contract: contract(),
             schedule_contract: schedule::contract(),
             precision: DcfPrecision::current(),
-            monetary_basis: basis.clone(),
+            monetary_basis: projection.monetary_basis,
             horizon_months: projection.horizon_months,
-            discount_rate: DiscountRateView::of(rate, declared, &growth)?,
+            discount_rate,
             periods,
             residual,
             reconciliation,
