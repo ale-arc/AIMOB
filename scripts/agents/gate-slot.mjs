@@ -8,7 +8,8 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
-export const DEFAULT_LIMIT = 1;
+// Medido em docs/agents/local-workflow.md, "Limite de gates simultâneos".
+export const DEFAULT_LIMIT = 2;
 const POLL_MS = 1000;
 // Com a espera longa, a linha se repete para ninguém tomar o gate por travado.
 const REMINDER_MS = 60000;

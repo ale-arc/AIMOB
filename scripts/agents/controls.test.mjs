@@ -49,7 +49,7 @@ function run(root, script, args = []) {
 }
 // Versão assíncrona para os testes do gate, que rodam ao mesmo tempo (`test.concurrent`): cada um
 // sobe uma dezena de processos bun e passa quase todo o tempo esperando por eles.
-function runGate(root, args = [], { slots = slotsOf(root), limit = '', ...options } = {}) {
+function runGate(root, args = [], { slots = slotsOf(root), limit = '1', ...options } = {}) {
   const env = { ...process.env, AIMOB_GATE_SLOTS_DIR: slots, AIMOB_GATE_LIMIT: limit };
   return runAsync(process.execPath, [join(root, 'scripts/agents/verify-local.mjs'), ...args], { cwd: root, env, ...options });
 }
