@@ -7,7 +7,8 @@
 
 use crate::wire::WireFixtures;
 use aimob_core::{
-    LocalProfileInput, SealedListItem,
+    Decision, LocalProfileInput, SealedListItem,
+    decisions::DecisionInput,
     domain::Document,
     factor_documents::AdoptionIntent,
     factor_sources::{CreateSource, NewVersion, SourceListItem},
@@ -301,6 +302,36 @@ pub async fn record(wire: &mut WireFixtures, dir: &Path) {
             .expect("domínio de adoção");
     wire.command("factor_adoption_domain", args, "factorAdoptionDomain");
     wire.record("factorAdoptionDomain", &domain);
+
+    // `decision` records the regression's, with the whole framing review sealed inside. The list
+    // adds only the item around the record, so it is recorded over this case, which needs none.
+    let basis = ops::adoption_basis(&state, &appraisal_id, &execution_id, &subject_id.to_string())
+        .await
+        .expect("base de adoção");
+    let input = DecisionInput {
+        execution_id: interval.id,
+        subject_id,
+        value: basis.point_estimate,
+        justification: "Adoção central da média homogeneizada pelo intervalo qualificado.".into(),
+        professional_name: String::new(),
+        professional_registration: String::new(),
+        framing_review_id: None,
+        arbitration_insufficiency: None,
+    };
+    let decision =
+        ops::record_decision(&state, &appraisal_id, input).await.expect("adoção por fatores");
+    let decisions = ops::list_decisions(&state, &appraisal_id).await.expect("decisões");
+    let [SealedListItem::Verified { record }] = decisions.as_slice() else {
+        panic!("a lista precisa trazer só a decisão conferida")
+    };
+    assert_eq!(record.id, decision.id);
+    wire.command("list_decisions", json!({ "appraisalId": appraisal_id }), "decisions");
+    wire.record_probed("decisions", &decisions);
+    let divergent = SealedListItem::<Decision>::IntegrityIncident {
+        id: decision.id,
+        reason: "Integridade de decisão profissional divergente do selo registrado.".into(),
+    };
+    wire.add_variants("decisions", &vec![divergent]);
 
     // F4: exclude the outlier the preview recognized, in one act.
     let professional =
