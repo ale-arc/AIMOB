@@ -12,7 +12,7 @@ const frozen=Schema.Record(Schema.String,Schema.Unknown);
 /** Media type of the evidence memory: the same native DOCX of the report. */
 export const factorDocumentMediaType='application/vnd.openxmlformats-officedocument.wordprocessingml.document' as const;
 
-/** One immutable evidence memory (F5, factor-evidence:1.0.0) of a sealed IC80 execution. */
+/** One immutable evidence memory (F5, factor-evidence:1.0.0 or 1.1.0) of a sealed IC80 execution. */
 export const factorDocumentSchema=closed({
   id:uuid,appraisalId:uuid,executionId:uuid,subjectId:uuid,idempotencyKey:Schema.String,
   commandHash:sha256,assemblyHash:sha256,createdAt:Schema.String,

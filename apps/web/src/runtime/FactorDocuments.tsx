@@ -53,8 +53,8 @@ export function FactorDocuments({
       <h3>Memória de tratamento por fatores</h3>
       <p>
         Rascunho de evidências do cálculo congelado, com plano documental e conversão. Não
-        constitui laudo concluído: adoção, responsabilidade, revisão e assinaturas seguem
-        pendentes.
+        constitui laudo concluído: revisão e assinaturas seguem pendentes. A responsabilidade só
+        traz a decisão de adoção registrada antes de gerar a memória.
       </p>
       <button disabled={generate.isPending} onClick={() => generate.mutate()}>
         Gerar memória de evidências (DOCX)

@@ -9,7 +9,7 @@ use aimob_core::{
     factor_mean_interval::Selection, report_requirements::ReportModality,
 };
 use aimob_engine::factors::mean_interval;
-use factor_case::{Service, grow, library_case_with};
+use factor_case::{Service, assignments, grow, library_case_with};
 use serde_json::{Value, json};
 use uuid::Uuid;
 
@@ -226,9 +226,11 @@ fn the_judgment_is_refused_beyond_what_the_frozen_case_sustains() {
     assert!(case.service.list_framing_reviews(case.case.id).unwrap().is_empty());
 }
 
-/// Twelve comparables with close prices: items 2 and 4 reach III.
+/// Twelve comparables with close prices and every adjustment within [0.80; 1.25]: items 2 and 4
+/// reach III.
 fn grade_three(document: &mut Document) {
     documented(document);
+    assignments(document)[2].factors[0].value = 1.2;
     grow(document, 12, "FA-G3");
     for (index, element) in document.sample.iter_mut().enumerate() {
         element.values.insert("price".into(), 100.0 + index as f64);
@@ -254,7 +256,8 @@ fn the_final_grade_three_asks_for_its_additional_requirements() {
     let case = case_with(grade_three);
     let mut incomplete = act(&case);
     incomplete["additionalRequirements"].as_array_mut().unwrap().pop();
-    assert!(case.record(incomplete).unwrap_err().contains("9.2.2.1 integralmente"));
+    let refusal = case.record(incomplete).unwrap_err();
+    assert!(refusal.contains("9.2.2.1 integralmente"), "{refusal}");
     let review = case.record(act(&case)).unwrap();
     assert_eq!(review.document["framing"]["final_grade"], "III");
     case.decide(Some(review.id));
