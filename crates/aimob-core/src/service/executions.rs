@@ -90,6 +90,44 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
         crate::cost_depreciation::reedition(&document)
     }
 
+    /// Renders the deterministic reedition cost memory DOCX of an exact sealed revision.
+    pub fn cost_reedition_docx(&self, id: Uuid, revision: i32) -> Result<Vec<u8>> {
+        crate::cost_depreciation::docx(&self.sealed_revision(id, revision)?)
+    }
+
+    /// Computes the evolutive scenarios declared in an exact sealed revision and assesses the
+    /// choice, with the seals its report transcribes; nothing is stored.
+    pub fn cost_evolutive(
+        &self,
+        id: Uuid,
+        revision: i32,
+    ) -> Result<crate::cost_evolutive::EvolutiveReport> {
+        crate::cost_evolutive::report(&self.sealed_revision(id, revision)?)
+    }
+
+    /// Renders the deterministic evolutive report DOCX of an exact sealed revision.
+    pub fn cost_evolutive_docx(&self, id: Uuid, revision: i32) -> Result<Vec<u8>> {
+        crate::cost_evolutive::docx(&self.sealed_revision(id, revision)?)
+    }
+
+    /// Adopted decisions of every local appraisal that can be the internal land source of an
+    /// evolutive case. A decision whose record diverges from its seal, or whose value is not a
+    /// total in BRL, is not a land source and stays out; the source case keeps reporting it.
+    pub fn land_decisions(&self) -> Result<Vec<crate::cost_evolutive::AdoptedDecision>> {
+        let mut lands = Vec::new();
+        for item in self.list_appraisals()? {
+            let appraisal_id = item.appraisal_id();
+            for raw in self.store.list_decisions(appraisal_id)? {
+                let land = raw
+                    .verify()
+                    .and_then(|decision| self.load_verified_decision(appraisal_id, decision.id))
+                    .and_then(|verified| crate::cost_evolutive::adopted_land(&verified));
+                lands.extend(land.ok());
+            }
+        }
+        Ok(lands)
+    }
+
     /// Compiles, executes directly against `aimob-engine`, and seals a local calculation run.
     pub fn run_method(
         &self,

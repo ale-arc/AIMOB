@@ -38,10 +38,7 @@ import {
 import { DecimalField, type Evidence } from './IncomeFields';
 import { nextId } from './income-capitalization';
 import { formatExact } from './income-schedule';
-
-const replaceAt = <T,>(items: readonly T[], index: number, next: T) =>
-  items.map((item, at) => (at === index ? next : item));
-const withoutAt = <T,>(items: readonly T[], index: number) => items.filter((_, at) => at !== index);
+import { replaceAt, withoutAt } from './lists';
 
 function TextField({
   label,

@@ -6,9 +6,13 @@
 //! motor deduz a perda da reprodução da mesma revisão e compõe o custo de reedição, sem terreno e
 //! sem habilitar adoção.
 
-use crate::{CoreError, Result, cost_composition, domain::Document};
+use crate::{
+    CoreError, Result, cost_composition, domain::Document, models::AppraisalRevision,
+    sealed_analysis::SealedAnalysis,
+};
 /// Tipos do contrato, reexportados para os adapters de transporte.
 pub use aimob_engine::financial::cost::depreciation::{Depreciation, Reedition};
+use aimob_engine::report::cost_depreciation_document::{self, ReeditionMemory};
 
 /// Confere e deduz a depreciação declarada da composição do documento.
 pub fn reedit(document: &Document, depreciation: &Depreciation) -> Result<Reedition> {
@@ -34,4 +38,20 @@ pub fn reedition(document: &Document) -> Result<Reedition> {
         .as_ref()
         .ok_or_else(|| CoreError::invalid("Declare a depreciação das benfeitorias."))?;
     reedit(document, depreciation)
+}
+
+/// DOCX determinístico da memória de custo de reedição de uma revisão selada.
+pub fn docx(revision: &AppraisalRevision) -> Result<Vec<u8>> {
+    let reedition = reedition(&revision.document)?;
+    let (Some(composition), Some(depreciation)) =
+        (&revision.document.cost_composition, &revision.document.cost_depreciation)
+    else {
+        return Err(CoreError::invalid("Declare a composição e a depreciação do custo."));
+    };
+    let memory = ReeditionMemory {
+        composition: composition.clone(),
+        depreciation: depreciation.clone(),
+        reedition,
+    };
+    SealedAnalysis::of(revision, memory)?.docx(cost_depreciation_document::render)
 }

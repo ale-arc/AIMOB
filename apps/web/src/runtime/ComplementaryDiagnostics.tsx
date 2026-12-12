@@ -60,10 +60,10 @@ function NormalityBands({
         <table aria-label="Normalidade por faixas">
           <thead>
             <tr>
-              <th>Faixa</th>
-              <th>Resíduos na faixa</th>
-              <th>Observado</th>
-              <th>Normal</th>
+              <th scope="col">Faixa</th>
+              <th scope="col">Resíduos na faixa</th>
+              <th scope="col">Observado</th>
+              <th scope="col">Normal</th>
             </tr>
           </thead>
           <tbody>
@@ -122,9 +122,9 @@ function Correlations({
         <table aria-label="Correlações isoladas">
           <thead>
             <tr>
-              <th>Variável</th>
+              <th scope="col">Variável</th>
               {correlations.variables.map(name => (
-                <th key={name}>{name}</th>
+                <th scope="col" key={name}>{name}</th>
               ))}
             </tr>
           </thead>
@@ -166,9 +166,9 @@ function Correlations({
         <table aria-label="Correlações com a variável dependente">
           <thead>
             <tr>
-              <th>Regressora</th>
-              <th>Isolada</th>
-              <th>Parcial (demais regressoras controladas)</th>
+              <th scope="col">Regressora</th>
+              <th scope="col">Isolada</th>
+              <th scope="col">Parcial (demais regressoras controladas)</th>
             </tr>
           </thead>
           <tbody>
@@ -209,9 +209,9 @@ function EstimateScaleFit({
         <table aria-label="Ajuste nas duas escalas">
           <thead>
             <tr>
-              <th>Grandeza</th>
-              <th>Escala da regressão</th>
-              <th>Escala da estimativa (Y)</th>
+              <th scope="col">Grandeza</th>
+              <th scope="col">Escala da regressão</th>
+              <th scope="col">Escala da estimativa (Y)</th>
             </tr>
           </thead>
           <tbody>

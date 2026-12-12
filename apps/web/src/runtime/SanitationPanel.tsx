@@ -70,10 +70,10 @@ export function SanitationPanel({
         <table>
           <thead>
             <tr>
-              <th>Regressora</th>
-              <th>Mínimo da amostra</th>
-              <th>Máximo da amostra</th>
-              <th>VIF</th>
+              <th scope="col">Regressora</th>
+              <th scope="col">Mínimo da amostra</th>
+              <th scope="col">Máximo da amostra</th>
+              <th scope="col">VIF</th>
             </tr>
           </thead>
           <tbody>
@@ -211,24 +211,24 @@ export function SanitationPanel({
         <table aria-label="Exame por elemento">
           <thead>
             <tr>
-              <th>Selecionar</th>
-              <th>Elemento</th>
-              <th>Observado</th>
-              <th>Estimado</th>
-              <th>Resíduo</th>
-              <th>Resíduo relativo</th>
-              <th>Studentizado</th>
-              <th>Studentizado externo</th>
-              <th>Alavancagem</th>
-              <th>Cook</th>
-              <th>DFFITS</th>
-              <th>Variação inicial</th>
-              <th>Variação residual</th>
-              <th>Variação explicada</th>
+              <th scope="col">Selecionar</th>
+              <th scope="col">Elemento</th>
+              <th scope="col">Observado</th>
+              <th scope="col">Estimado</th>
+              <th scope="col">Resíduo</th>
+              <th scope="col">Resíduo relativo</th>
+              <th scope="col">Studentizado</th>
+              <th scope="col">Studentizado externo</th>
+              <th scope="col">Alavancagem</th>
+              <th scope="col">Cook</th>
+              <th scope="col">DFFITS</th>
+              <th scope="col">Variação inicial</th>
+              <th scope="col">Variação residual</th>
+              <th scope="col">Variação explicada</th>
               {sanitation.families.map(family => (
-                <th key={family.criterion}>{family.label}</th>
+                <th scope="col" key={family.criterion}>{family.label}</th>
               ))}
-              <th>Influência</th>
+              <th scope="col">Influência</th>
             </tr>
           </thead>
           <tbody>

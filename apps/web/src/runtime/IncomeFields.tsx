@@ -12,6 +12,29 @@ type DiscountRate = NonNullable<IncomeSchedule['discountRate']>;
 type CapitalizationRate = IncomeCapitalization['capitalizationRate'];
 export type Evidence = NonNullable<RuntimeDocument['evidence']>[number];
 
+export function TextField({
+  label,
+  value,
+  multiline,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  multiline?: boolean;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <label>
+      {label}
+      {multiline ? (
+        <textarea value={value} onChange={event => onChange(event.target.value)} />
+      ) : (
+        <input value={value} onChange={event => onChange(event.target.value)} />
+      )}
+    </label>
+  );
+}
+
 export function SourceFields({
   legend,
   source,

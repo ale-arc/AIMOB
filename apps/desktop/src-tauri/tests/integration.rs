@@ -4,6 +4,7 @@
 //! entra como `mod` aqui; o teste no fim reprova se faltar algum.
 
 mod journey {
+    pub mod evolutive;
     pub mod factors;
 }
 mod desktop_ipc_integration;

@@ -119,10 +119,10 @@ export function ModelBehaviorPanel({
         <table>
           <thead>
             <tr>
-              <th>Variável</th>
-              <th>X no ponto</th>
-              <th>Elasticidade</th>
-              <th>Leitura</th>
+              <th scope="col">Variável</th>
+              <th scope="col">X no ponto</th>
+              <th scope="col">Elasticidade</th>
+              <th scope="col">Leitura</th>
             </tr>
           </thead>
           <tbody>
@@ -227,11 +227,11 @@ function CurveView({ curve }: { curve: ResponseCurve }) {
         <table>
           <thead>
             <tr>
-              <th>{curve.variable_label}</th>
-              <th>Estimativa</th>
-              <th>IC inferior</th>
-              <th>IC superior</th>
-              <th>Observação</th>
+              <th scope="col">{curve.variable_label}</th>
+              <th scope="col">Estimativa</th>
+              <th scope="col">IC inferior</th>
+              <th scope="col">IC superior</th>
+              <th scope="col">Observação</th>
             </tr>
           </thead>
           <tbody>

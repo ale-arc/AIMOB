@@ -16,6 +16,8 @@ import type {
   CostImportRequest,
   CostReproduction,
   CostReedition,
+  EvolutiveAdoptedDecision,
+  EvolutiveReport,
   FactorAdoptionDomain,
   FactorAdoptionIntent,
   FactorDocument,
@@ -827,6 +829,54 @@ export class MemoryAimobClient implements AimobClient {
     }
     throw new AimobClientError(
       'Custo de reedição indisponível sem motor conectado no cliente em memória.',
+      'unavailable',
+    );
+  }
+
+  async exportCostReeditionDocx(
+    appraisalId: string,
+    revision: number,
+    destinationPath?: string | null,
+  ): Promise<ExportReportResult> {
+    if (this.overrides.exportCostReeditionDocx) {
+      return this.overrides.exportCostReeditionDocx(appraisalId, revision, destinationPath);
+    }
+    throw new AimobClientError(
+      'Memória de reedição indisponível sem motor conectado no cliente em memória.',
+      'unavailable',
+    );
+  }
+
+  async costEvolutive(appraisalId: string, revision: number): Promise<EvolutiveReport> {
+    if (this.overrides.costEvolutive) {
+      return this.overrides.costEvolutive(appraisalId, revision);
+    }
+    throw new AimobClientError(
+      'Método evolutivo indisponível sem motor conectado no cliente em memória.',
+      'unavailable',
+    );
+  }
+
+  async exportCostEvolutiveDocx(
+    appraisalId: string,
+    revision: number,
+    destinationPath?: string | null,
+  ): Promise<ExportReportResult> {
+    if (this.overrides.exportCostEvolutiveDocx) {
+      return this.overrides.exportCostEvolutiveDocx(appraisalId, revision, destinationPath);
+    }
+    throw new AimobClientError(
+      'Laudo do evolutivo indisponível sem motor conectado no cliente em memória.',
+      'unavailable',
+    );
+  }
+
+  async listLandDecisions(): Promise<EvolutiveAdoptedDecision[]> {
+    if (this.overrides.listLandDecisions) {
+      return this.overrides.listLandDecisions();
+    }
+    throw new AimobClientError(
+      'Decisões de terreno indisponíveis sem motor conectado no cliente em memória.',
       'unavailable',
     );
   }

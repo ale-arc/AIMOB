@@ -1,6 +1,6 @@
 //! Documento Word simples e determinístico das memórias de evidência: títulos, parágrafos, a
 //! transcrição integral de fatos sob seus caminhos e o pacote mínimo. Compartilhado pela memória
-//! de fatores e pelo laudo de cenários de renda, que precisam dos mesmos bytes para o mesmo texto.
+//! de fatores e pelos laudos de análise selada, que precisam dos mesmos bytes para o mesmo texto.
 use super::docx::{create_deterministic_zip, escape_xml};
 use crate::EngineError;
 use serde_json::Value;

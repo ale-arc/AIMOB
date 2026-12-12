@@ -586,13 +586,13 @@ export function InvolutiveView({ valuation }: { valuation: InvolutiveValuation }
           <caption>Fluxos do desenvolvimento</caption>
           <thead>
             <tr>
-              <th>Mês</th>
-              <th>Instante</th>
-              <th>Receitas</th>
-              <th>Desembolsos</th>
-              <th>Fluxo líquido</th>
-              <th>Fator de desconto</th>
-              <th>Valor presente</th>
+              <th scope="col">Mês</th>
+              <th scope="col">Instante</th>
+              <th scope="col">Receitas</th>
+              <th scope="col">Desembolsos</th>
+              <th scope="col">Fluxo líquido</th>
+              <th scope="col">Fator de desconto</th>
+              <th scope="col">Valor presente</th>
             </tr>
           </thead>
           <tbody>
@@ -624,10 +624,10 @@ export function InvolutiveView({ valuation }: { valuation: InvolutiveValuation }
           <caption>Estoque no fim do horizonte</caption>
           <thead>
             <tr>
-              <th>Produto</th>
-              <th>Total</th>
-              <th>Vendido</th>
-              <th>Remanescente</th>
+              <th scope="col">Produto</th>
+              <th scope="col">Total</th>
+              <th scope="col">Vendido</th>
+              <th scope="col">Remanescente</th>
             </tr>
           </thead>
           <tbody>
@@ -653,11 +653,11 @@ export function InvolutiveView({ valuation }: { valuation: InvolutiveValuation }
             <caption>Encargos de aquisição</caption>
             <thead>
               <tr>
-                <th>Encargo</th>
-                <th>Mês</th>
-                <th>α</th>
-                <th>Fator de desconto</th>
-                <th>α·DF</th>
+                <th scope="col">Encargo</th>
+                <th scope="col">Mês</th>
+                <th scope="col">α</th>
+                <th scope="col">Fator de desconto</th>
+                <th scope="col">α·DF</th>
               </tr>
             </thead>
             <tbody>

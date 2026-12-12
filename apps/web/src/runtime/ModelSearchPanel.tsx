@@ -21,7 +21,7 @@ const signLabels:Record<string,string>={positive:'positivo',negative:'negativo',
 function CandidateDetail({candidate}:{candidate:Candidate}) {
   const signs=candidate.original_scale_signs;const projections=candidate.projections??[];
   return <details><summary>Coeficientes e projeção</summary>
-    <table><thead><tr><th>Termo</th><th>Coeficiente</th><th>Sinal na escala original</th></tr></thead><tbody>
+    <table><thead><tr><th scope="col">Termo</th><th scope="col">Coeficiente</th><th scope="col">Sinal na escala original</th></tr></thead><tbody>
       {Object.entries(candidate.coefficients).map(([key,value])=>{const reading=signs?.[key];return <tr key={key}>
         <td>{key}</td><td>{numeric(value)}</td>
         <td>{reading?reading.sign?`${signLabels[reading.sign]}${reading.contrary_to_expected?' · contrário ao declarado':''}`:`indeterminado: ${reading.unavailable_reason}`:'Sinal não publicado pelo motor para este termo'}</td>
@@ -60,7 +60,7 @@ export function ModelSearchPanel({result,revision,executionId,editable,onSelect}
     {result.unavailable_reasons?.['candidates.aicc_original_scale']&&<p>AICc na escala original indisponível: {result.unavailable_reasons['candidates.aicc_original_scale']}</p>}
     {result.truncated&&<label>Justificativa da escolha na busca parcial<textarea aria-label="Justificativa da escolha na busca parcial" disabled={!editable} value={reason} onChange={event=>setReason(event.target.value)} /><small>A limitação da cobertura e esta justificativa acompanharão a confirmação da nova revisão. O vínculo definitivo da seleção à busca pertence ao fluxo de seleção profissional.</small></label>}
     {result.accepted_candidates===0&&<p>Nenhuma combinação foi aceita para comparação. Confira os motivos de descarte e a configuração congelada.</p>}
-    {result.candidates.length>0&&<div className="runtime-table-wrap"><table><thead><tr><th>Modelo e escala de Y</th><th>{rankingMetrics[corrected?'aicc_original_scale':'aicc']!.label}</th><th>ΔAICc</th><th>Peso de Akaike</th><th>Evidência relativa</th><th>F — apoio estatístico</th><th>R² ajustado — apoio estatístico</th><th>Maior p das regressoras</th><th>p do modelo</th><th>Coeficientes e projeção</th><th>Escolha profissional</th></tr></thead><tbody>{result.candidates.map(candidate=><tr key={candidate.candidate_hash}>
+    {result.candidates.length>0&&<div className="runtime-table-wrap"><table><thead><tr><th scope="col">Modelo e escala de Y</th><th scope="col">{rankingMetrics[corrected?'aicc_original_scale':'aicc']!.label}</th><th scope="col">ΔAICc</th><th scope="col">Peso de Akaike</th><th scope="col">Evidência relativa</th><th scope="col">F — apoio estatístico</th><th scope="col">R² ajustado — apoio estatístico</th><th scope="col">Maior p das regressoras</th><th scope="col">p do modelo</th><th scope="col">Coeficientes e projeção</th><th scope="col">Escolha profissional</th></tr></thead><tbody>{result.candidates.map(candidate=><tr key={candidate.candidate_hash}>
       <td>{candidate.variables.map(variable=>`${label(variable.transform)}(${variable.key})`).join(' + ')} · Y: {label(candidate.dependent_transform)}</td>
       <td>{numeric(corrected?candidate.aicc_original_scale:candidate.aicc)}</td><td>{numeric(candidate.delta_aicc)}</td><td>{numeric(candidate.akaike_weight)}</td>
       <td>{evidenceLabels[candidate.evidence_classification]??candidate.evidence_classification}</td>
