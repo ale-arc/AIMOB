@@ -114,8 +114,8 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
     /// evolutive case. A decision whose record diverges from its seal, or whose value is not a
     /// total in BRL, is not a land source and stays out; the source case keeps reporting it.
     ///
-    /// The store selects by category before any seal is checked. That hides no incident: a
-    /// decision altered to leave the selection diverges from its seal, so it would stay out anyway.
+    /// The store selects by category before any seal is checked. That hides no incident: this
+    /// search never reported one, and the source case lists every decision, selected or not.
     pub fn land_decisions(&self) -> Result<Vec<crate::cost_evolutive::AdoptedDecision>> {
         let mut lands = Vec::new();
         for item in self.list_appraisals()? {

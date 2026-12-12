@@ -59,7 +59,7 @@ pub fn docx(revision: &AppraisalRevision) -> Result<Vec<u8>> {
 }
 
 /// Categoria da variável dependente que vale como terreno: valor total, nunca unitário.
-pub const LAND_CATEGORY: &str = "total";
+pub(crate) const LAND_CATEGORY: &str = "total";
 
 fn grade(decision: &Decision) -> Option<u8> {
     match decision.document["framingReview"]["document"]["framing"]["final_grade"].as_str()? {

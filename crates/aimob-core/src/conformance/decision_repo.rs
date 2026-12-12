@@ -38,6 +38,7 @@ pub fn decisions_of_a_category_are_the_listed_ones_that_declare_it<S: AppraisalS
 }
 
 /// When the listing stops before the oldest decisions, the selection stops at the same one.
+/// The 120 decisions exceed the 100 the SQLite listing returns; an adapter may list them all.
 pub fn decisions_of_a_category_come_from_the_listed_window<S: AppraisalStore>(
     make: &impl Fn() -> S,
 ) {
