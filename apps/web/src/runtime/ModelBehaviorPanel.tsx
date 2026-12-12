@@ -21,11 +21,7 @@ import {
 } from 'recharts';
 import type { AimobClient } from './api';
 import { decimal, elasticityReading } from './elasticity';
-
-const money = (value: number | null | undefined) =>
-  value == null
-    ? 'Indisponível'
-    : value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+import { formatMoney } from './numeric-format';
 
 const verdictLabel: Record<CoherenceVerdict['verdict'], string> = {
   coherent: 'Coerente com o mercado',
@@ -111,7 +107,7 @@ export function ModelBehaviorPanel({
       </label>
       <p>
         Fórmula {behavior.elasticity.formula}, lida em {pointLabel(point)}
-        {point.estimate == null ? '' : ` (estimativa ${money(point.estimate)})`}. Convenção única:
+        {point.estimate == null ? '' : ` (estimativa ${formatMoney(point.estimate)})`}. Convenção única:
         outros programas podem usar convenção diferente; variações grandes ficam na
         curva de resposta.
       </p>
@@ -210,7 +206,7 @@ function CurveView({ curve }: { curve: ResponseCurve }) {
             <CartesianGrid strokeDasharray="3 3" />
             <XAxis type="number" dataKey="value" domain={['dataMin', 'dataMax']} tickFormatter={v => decimal(v)} />
             <YAxis tickFormatter={v => decimal(v, 0)} />
-            <Tooltip formatter={v => money(Number(v))} />
+            <Tooltip formatter={v => formatMoney(Number(v))} />
             <Line dataKey="estimate" name="Estimativa" stroke="#087a6b" dot={false} />
             <Line dataKey="low" name="IC inferior" stroke="#8a8a8a" strokeDasharray="4 4" dot={false} />
             <Line dataKey="high" name="IC superior" stroke="#8a8a8a" strokeDasharray="4 4" dot={false} />
@@ -238,9 +234,9 @@ function CurveView({ curve }: { curve: ResponseCurve }) {
             {curve.points.map((point, index) => (
               <tr key={index} className={point.is_subject ? 'runtime-highlight' : undefined}>
                 <td>{decimal(point.value)}</td>
-                <td>{money(point.estimate)}</td>
-                <td>{money(point.confidence_interval?.low)}</td>
-                <td>{money(point.confidence_interval?.high)}</td>
+                <td>{formatMoney(point.estimate)}</td>
+                <td>{point.confidence_interval ? formatMoney(point.confidence_interval.low) : 'Indisponível'}</td>
+                <td>{point.confidence_interval ? formatMoney(point.confidence_interval.high) : 'Indisponível'}</td>
                 <td>
                   {[
                     point.is_subject ? 'Avaliando' : '',

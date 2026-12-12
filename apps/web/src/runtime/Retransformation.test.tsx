@@ -64,7 +64,7 @@ it('mostra a região candidata sem apresentá-la como IC qualificado', () => {
         designation: 'Avaliando',
         point_estimate: 6589.72,
         lognormal_mean_interval: {
-          bounds: { low: 6442.37, high: 6750.29 },
+          bounds: { low: 6442.3, high: 6750 },
           unavailable_reason: null,
           coverage_statement: 'Cobertura de pelo menos 80% pela desigualdade da união.',
           eligibility: { reasons: ['Família sem qualificação independente.'] },
@@ -74,6 +74,7 @@ it('mostra a região candidata sem apresentá-la como IC qualificado', () => {
   } as unknown as RegressionMethodResult;
   render(<RetransformationEvidence result={result} />);
   expect(screen.getByText(/exp\(μ̂ \+ s² \/ 2\)/)).toBeTruthy();
+  expect(screen.getByText('[6.442,30; 6.750,00]')).toBeTruthy();
   expect(screen.getByText(/Região candidata da média lognormal/)).toBeTruthy();
   expect(screen.getByText(/Não habilita precisão nem adoção/)).toBeTruthy();
 });
