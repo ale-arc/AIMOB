@@ -2,7 +2,7 @@
 //!
 //! O multiplicador de triagem da alavancagem pertence à política; a tolerância geométrica e os
 //! limites de dimensão pertencem ao contrato. Nenhum dos dois reaproveita o perfil normativo.
-use crate::canonical::canonical_hash;
+use crate::assurance::assurance_hash;
 use serde_json::{Value, json};
 
 const CONTRACT: &str =
@@ -22,7 +22,7 @@ fn verify(text: &str, field: &str, entry: &str) -> Result<Value, String> {
     let document: Value = serde_json::from_str(text).map_err(|e| e.to_string())?;
     let mut unsigned = document.clone();
     unsigned.as_object_mut().ok_or("Documento selado deve ser objeto.")?.remove(field);
-    let hash = canonical_hash(&unsigned).map_err(|e| e.to_string())?;
+    let hash = assurance_hash(&unsigned).map_err(|e| e.to_string())?;
     if document[field].as_str() != Some(hash.as_str()) {
         return Err(format!("Hash divergente em {entry}."));
     }

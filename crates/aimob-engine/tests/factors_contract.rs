@@ -419,26 +419,31 @@ fn dispatch_factors_job_with_method_envelope() {
     let golden = load_golden_1_1_0();
     let req_payload = golden["cases"][0]["request"].clone();
 
-    let envelope = serde_json::json!({
-        "protocol_version": "1.0.0",
-        "method_id": "direct_comparative_factors",
-        "method_version": "1.1.0",
-        "method_contract_snapshot": {
-            "content_ref": "contracts/direct_comparative_factors/1.1.0.json",
-            "sha256": "e2779a143f9d6d1125e64998f35c911cf30eff54cb017304608172324c381e12"
-        },
-        "method_payload": req_payload
-    });
+    for (version, sha256) in [
+        ("1.1.0", "e2779a143f9d6d1125e64998f35c911cf30eff54cb017304608172324c381e12"),
+        ("1.2.0", "e0bb87ff76a838380d674151f63bd95cb323b8f9214eb852751ee5c857c84eb0"),
+    ] {
+        let envelope = serde_json::json!({
+            "protocol_version": "1.0.0",
+            "method_id": "direct_comparative_factors",
+            "method_version": version,
+            "method_contract_snapshot": {
+                "content_ref": format!("contracts/direct_comparative_factors/{version}.json"),
+                "sha256": sha256
+            },
+            "method_payload": req_payload.clone()
+        });
 
-    let job = Command::decode(Method::Factors, envelope);
+        let job = Command::decode(Method::Factors, envelope);
 
-    let outcome = job.and_then(Command::execute).expect("dispatch factors job");
-    assert_eq!(outcome.hash().unwrap().len(), 64);
-    assert_eq!(outcome.clone().into_wire()["elements"].as_array().unwrap().len(), 3);
-    assert_eq!(
-        outcome.clone().into_wire()["characterization"]["kind"].as_str().unwrap(),
-        "appraised_property"
-    );
+        let outcome = job.and_then(Command::execute).expect("dispatch factors job");
+        assert_eq!(outcome.hash().unwrap().len(), 64);
+        assert_eq!(outcome.clone().into_wire()["elements"].as_array().unwrap().len(), 3);
+        assert_eq!(
+            outcome.clone().into_wire()["characterization"]["kind"].as_str().unwrap(),
+            "appraised_property"
+        );
+    }
 }
 
 #[test]
