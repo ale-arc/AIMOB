@@ -6,6 +6,7 @@
 use aimob_core::{AppraisalService, LocalFsBlobStore, SqliteStore, domain::Document};
 use aimob_engine::financial::income::dcf::Refusal;
 use serde_json::{Value, json};
+use std::time::Instant;
 use tempfile::tempdir;
 use uuid::Uuid;
 
@@ -89,4 +90,154 @@ fn the_core_refuses_a_dcf_without_schedule_or_with_foreign_evidence() {
     wire["incomeSchedule"].as_object_mut().unwrap().remove("discountRate");
     let error = service.create_appraisal(parse(wire)).unwrap_err();
     assert!(error.to_string().contains("taxa de desconto"), "{error}");
+}
+
+/// Caso com o horizonte máximo do cronograma, descontado a uma taxa anual: o DCF mais caro.
+fn longest() -> Value {
+    let mut wire = document();
+    let schedule = &mut wire["incomeSchedule"];
+    schedule["horizonMonths"] = json!(1200);
+    schedule["monthlyFlows"] = json!(vec!["1000"; 1200]);
+    schedule["discountRate"]["value"] = json!("0.1");
+    schedule["discountRate"]["period"] = json!("annual");
+    wire["incomeDcf"] = sale();
+    wire
+}
+
+/// Medida da gravação com 1200 meses (#95), fora da suíte porque o tempo depende da máquina:
+/// `cargo test -p aimob-core --test integration saving_the_longest_dcf -- --ignored --nocapture`.
+#[test]
+#[ignore = "medida de tempo; rode isolada"]
+fn saving_the_longest_dcf_takes_less_than_100_ms() {
+    let (_dir, service) = new_service();
+    let created = service.create_appraisal(parse(document())).unwrap();
+    let mut revision = created.revision;
+    let times: Vec<_> = (0..5)
+        .map(|round| {
+            let mut wire = longest();
+            wire["title"] = json!(format!("Loja com renda {round}"));
+            let document = parse(wire);
+            let started = Instant::now();
+            revision = service
+                .update_appraisal(created.id, revision, document, "Edita o caso.")
+                .unwrap()
+                .revision;
+            started.elapsed()
+        })
+        .collect();
+    eprintln!("gravação com DCF de 1200 meses: {times:?}");
+    assert!(times.iter().all(|time| time.as_millis() < 100), "{times:?}");
+}
+
+#[test]
+fn saving_refuses_every_malformed_premise_without_discounting() {
+    let (_dir, service) = new_service();
+    let schedule = |key: &str, value: Value| {
+        let mut wire = document();
+        wire["incomeDcf"] = sale();
+        wire["incomeSchedule"][key] = value;
+        wire
+    };
+    let rate = |value: &str, regime: &str| {
+        schedule(
+            "discountRate",
+            json!({"value": value, "period": "monthly", "regime": regime, "source": declared()}),
+        )
+    };
+    let residual = |residual: Value| {
+        let mut wire = document();
+        wire["incomeDcf"] = json!({ "residual": residual });
+        wire
+    };
+    let sale_with = |key: &str, value: Value| {
+        let mut closing = sale()["residual"].clone();
+        closing[key] = value;
+        residual(closing)
+    };
+    let capitalization = |months: usize, rate: &str, period: &str| {
+        residual(json!({"kind": "post_horizon_capitalization",
+            "monthlyNetIncome": vec!["1"; months], "incomeSource": declared(),
+            "stabilization": declared(),
+            "exitCapitalizationRate":
+                {"value": rate, "period": period, "regime": "real", "source": declared()}}))
+    };
+    let discount = |rate: Value| schedule("discountRate", rate);
+    let exit_in_nominal = residual(json!({"kind": "post_horizon_capitalization",
+        "monthlyNetIncome": vec!["1"; 12], "incomeSource": declared(), "stabilization": declared(),
+        "exitCapitalizationRate":
+            {"value": "0.08", "period": "annual", "regime": "nominal", "source": declared()}}));
+    let expense = sale()["residual"]["exitExpenses"][0].clone();
+    let unnamed = json!({"id": " ", "amount": "10", "source": declared()});
+    let negative = json!({"id": "corretagem", "amount": "-1", "source": declared()});
+    let blank = json!({"state": "declared", "statement": " ", "ascertainedAt": "2026-12-01"});
+
+    let too_many: Vec<Value> = (0..1001)
+        .map(|index| json!({"id": format!("d{index}"), "amount": "0", "source": declared()}))
+        .collect();
+
+    let mut other_date = document();
+    other_date["incomeDcf"] = sale();
+    other_date["incomeSchedule"]["monetaryBasis"]["baseDate"] = json!("2026-12-09");
+
+    for (case, wire, reason) in [
+        ("data-base alheia", other_date, "data-base do caso"),
+        ("horizonte zero", schedule("horizonMonths", json!(0)), "1 a 1200 meses"),
+        ("horizonte acima do limite", schedule("horizonMonths", json!(1201)), "1 a 1200 meses"),
+        ("fluxos fora do horizonte", schedule("horizonMonths", json!(3)), "um fluxo"),
+        ("taxa em outro regime", rate("0.01", "nominal"), "real/nominal"),
+        ("taxa de −100%", rate("-1", "real"), "100%"),
+        ("taxa nula sem fundamentação", rate("0", "real"), "exige fundamentação"),
+        (
+            "fundamentação em taxa positiva",
+            discount(json!({"value": "0.01", "period": "monthly", "regime": "real",
+                "source": declared(), "nonpositiveJustification": declared()})),
+            "não se aplica",
+        ),
+        (
+            "taxa com fonte em branco",
+            discount(json!({"value": "0.01", "period": "monthly", "regime": "real",
+                "source": blank.clone()})),
+            "fonte",
+        ),
+        ("fluxos com fonte em branco", schedule("flowsSource", blank.clone()), "fonte"),
+        ("fluxo malformado", schedule("initialFlow", json!("1e3")), "string canônica"),
+        ("preço malformado", sale_with("grossSalePrice", json!("1,5")), "string canônica"),
+        (
+            "ausência sem justificativa",
+            residual(json!({"kind": "none_justified", "justification": blank.clone()})),
+            "fonte",
+        ),
+        ("despesas demais", sale_with("exitExpenses", json!(too_many)), "no máximo 1000"),
+        ("taxa de saída em outro regime", exit_in_nominal, "real/nominal"),
+        ("preço negativo", sale_with("grossSalePrice", json!("-1")), "preço de venda"),
+        ("fonte em branco", sale_with("saleSource", blank), "fonte"),
+        (
+            "despesa repetida",
+            sale_with("exitExpenses", json!([expense.clone(), expense])),
+            "repetida",
+        ),
+        ("despesa sem nome", sale_with("exitExpenses", json!([unnamed])), "identificador"),
+        ("despesa negativa", sale_with("exitExpenses", json!([negative])), "despesa de saída"),
+        ("renda de 11 meses", capitalization(11, "0.08", "annual"), "12 meses"),
+        ("taxa de saída mensal", capitalization(12, "0.08", "monthly"), "anual"),
+        ("taxa de saída nula", capitalization(12, "0", "annual"), "capitalização"),
+    ] {
+        let error = service.create_appraisal(parse(wire)).expect_err(case).to_string();
+        assert!(error.contains(reason), "{case}: {error}");
+    }
+    let mut two_closings = sale();
+    two_closings["residual"]["justification"] = declared();
+    assert!(serde_json::from_value::<aimob_core::income_dcf::Dcf>(two_closings).is_err());
+}
+
+/// A recusa que depende do valor presente sai só na consulta; gravar não desconta (#95).
+#[test]
+fn a_line_that_rounds_to_zero_is_saved_and_refused_by_the_query() {
+    let (_dir, service) = new_service();
+    let mut wire = document();
+    wire["incomeSchedule"]["monthlyFlows"][0] = json!("0.000000001");
+    wire["incomeDcf"] = sale();
+    let created = service.create_appraisal(parse(wire)).unwrap();
+    let error = service.income_dcf(created.id, created.revision).unwrap_err().to_string();
+    assert!(error.contains("publicado como zero"), "{error}");
 }
