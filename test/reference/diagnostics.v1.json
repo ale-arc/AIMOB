@@ -764,6 +764,257 @@
       }
     }
   },
+  "worked-outlier-tie": {
+    "observations": [
+      {
+        "element_id": "WORKED-1",
+        "leverage": 0.4166666666666664,
+        "studentized_internal": -1.999999999999997,
+        "studentized_external": -3.1622776601683737,
+        "cooks_distance": 1.4285714285714226,
+        "dffits": -2.6726124191242375
+      },
+      {
+        "element_id": "WORKED-2",
+        "leverage": 0.2738095238095235,
+        "studentized_internal": 0.38411063979869003,
+        "studentized_external": 0.35503580124836503,
+        "cooks_distance": 0.02781510346681026,
+        "dffits": 0.2180073567665863
+      },
+      {
+        "element_id": "WORKED-3",
+        "leverage": 0.17857142857142835,
+        "studentized_internal": 1.5650160901150012,
+        "studentized_external": 1.8571428571428594,
+        "cooks_distance": 0.2662255828607437,
+        "dffits": 0.8658973219374346
+      },
+      {
+        "element_id": "WORKED-4",
+        "leverage": 0.13095238095238085,
+        "studentized_internal": 1.0533703247651767,
+        "studentized_external": 1.0651074037450912,
+        "cooks_distance": 0.0835991743291426,
+        "dffits": 0.41345506450509645
+      },
+      {
+        "element_id": "WORKED-5",
+        "leverage": 0.13095238095238088,
+        "studentized_internal": -0.23408229439225992,
+        "studentized_external": -0.21466939537054477,
+        "cooks_distance": 0.00412835428785884,
+        "dffits": -0.08333070298649468
+      },
+      {
+        "element_id": "WORKED-6",
+        "leverage": 0.1785714285714285,
+        "studentized_internal": -0.722315118514614,
+        "studentized_external": -0.6900655593423533,
+        "cooks_distance": 0.056710775047258764,
+        "dffits": -0.3217447260438929
+      },
+      {
+        "element_id": "WORKED-7",
+        "leverage": 0.27380952380952367,
+        "studentized_internal": -0.38411063979868687,
+        "studentized_external": -0.35503580124836226,
+        "cooks_distance": 0.027815103466809828,
+        "dffits": -0.21800735676658473
+      },
+      {
+        "element_id": "WORKED-8",
+        "leverage": 0.41666666666666646,
+        "studentized_internal": 8.881784197001251e-16,
+        "studentized_external": 8.107922592650823e-16,
+        "cooks_distance": 2.8173603757893253e-31,
+        "dffits": 6.852445276188305e-16
+      }
+    ],
+    "diagnostics": {
+      "normality": {
+        "statistic": 0.04679385581818158,
+        "p_value": 0.9768746579934899,
+        "execution_status": "completed",
+        "status": "met"
+      },
+      "homoscedasticity": {
+        "statistic": 3.759223300970871,
+        "p_value": 0.05251696799520232,
+        "execution_status": "completed",
+        "status": "met",
+        "details": {
+          "tests": {
+            "breusch_pagan": {
+              "variant": "studentized_koenker",
+              "statistic": 3.759223300970871,
+              "p_value": 0.05251696799520232,
+              "degrees_of_freedom": 1
+            },
+            "white": {
+              "execution_status": "completed",
+              "statistic": 3.894066882416391,
+              "p_value": 0.1426967626433698,
+              "raw_terms_count": 3,
+              "auxiliary_rank": 3,
+              "degrees_of_freedom": 2,
+              "auxiliary_residual_df": 5
+            }
+          }
+        }
+      },
+      "autocorrelation": {
+        "statistic": 1.111111111111111,
+        "details": {
+          "tests": {
+            "durbin_watson": {
+              "statistic": 1.111111111111111,
+              "ordering": "fitted_values_ascending",
+              "ordered_element_ids": [
+                "WORKED-8",
+                "WORKED-7",
+                "WORKED-6",
+                "WORKED-5",
+                "WORKED-4",
+                "WORKED-3",
+                "WORKED-2",
+                "WORKED-1"
+              ]
+            }
+          }
+        }
+      },
+      "multicollinearity": {
+        "statistic": 1.0,
+        "status": "met",
+        "details": {
+          "vif": {
+            "x": {
+              "value": 1.0
+            }
+          }
+        }
+      },
+      "outliers": {
+        "statistic": 1,
+        "status": "warning",
+        "details": {
+          "occurrences": [
+            {
+              "position": 1,
+              "element_id": "WORKED-1",
+              "statistic": -1.999999999999997
+            }
+          ]
+        }
+      },
+      "influence": {
+        "statistic": 1,
+        "status": "warning",
+        "details": {
+          "threshold": 0.5,
+          "occurrences": [
+            {
+              "position": 1,
+              "element_id": "WORKED-1",
+              "statistic": 1.4285714285714226
+            }
+          ]
+        }
+      }
+    },
+    "robust_inference": {
+      "estimators": {
+        "HC0": {
+          "jointTest": {
+            "executionStatus": "completed",
+            "statistic": 5.299065420560756,
+            "waldStatistic": 5.299065420560756,
+            "pValue": 0.060935702807571865,
+            "dfNumerator": 1,
+            "dfDenominator": 6
+          }
+        },
+        "HC1": {
+          "jointTest": {
+            "executionStatus": "completed",
+            "statistic": 3.9742990654205674,
+            "waldStatistic": 3.9742990654205674,
+            "pValue": 0.09325425512596992,
+            "dfNumerator": 1,
+            "dfDenominator": 6
+          }
+        },
+        "HC2": {
+          "jointTest": {
+            "executionStatus": "completed",
+            "statistic": 3.268757173607516,
+            "waldStatistic": 3.268757173607516,
+            "pValue": 0.12061358556259841,
+            "dfNumerator": 1,
+            "dfDenominator": 6
+          }
+        },
+        "HC3": {
+          "jointTest": {
+            "executionStatus": "completed",
+            "statistic": 1.9892099410256978,
+            "waldStatistic": 1.9892099410256978,
+            "pValue": 0.2081021088835651,
+            "dfNumerator": 1,
+            "dfDenominator": 6
+          }
+        }
+      }
+    },
+    "complementary_diagnostics": {
+      "normality_bands": {
+        "total": 8,
+        "bands": {
+          "0": {
+            "limit": 1.0,
+            "count": 6
+          },
+          "1": {
+            "limit": 1.64,
+            "count": 8
+          },
+          "2": {
+            "limit": 1.96,
+            "count": 8
+          }
+        }
+      },
+      "correlations": {
+        "isolated": {
+          "y": {
+            "y": 1.0,
+            "x": -0.6546536707079772
+          },
+          "x": {
+            "y": -0.6546536707079772,
+            "x": 1.0
+          }
+        }
+      },
+      "estimate_scale_fit": {
+        "r_squared": 0.4285714285714285,
+        "correlation": 0.6546536707079771,
+        "standard_deviation": 1.3093073414159544,
+        "degrees_of_freedom": 6
+      }
+    },
+    "partial_correlation_matrix": {
+      "y": {
+        "y": 1.0,
+        "x": -0.6546536707079771
+      },
+      "x": {
+        "y": -0.6546536707079771,
+        "x": 1.0
+      }
+    }
+  },
   "reference-original": {
     "observations": [
       {

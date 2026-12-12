@@ -57,6 +57,14 @@ export function independentCases(references, diagnostics) {
         ['worked-student', [0, 1, 2, 3, 4, 5], [2, 2, 5, 7, 8, 12], [2.5, 5]],
         ['worked-hc', [1, 2, 3, 4, 5], [2, 4, 5, 4, 5], [3, 4]],
     ].map(([id, x, y, subjects]) => ({ id, method: 'regression', document: workedDocument(id, x, y, subjects), checks: [{ path: 'status', expected: 'completed' }, ...numericChecks(references[id]), ...numericChecks(diagnostics[id])] }));
+    // |r| = 2 exactly (#114): the tie counts as an outlier and as a suggestion under the published >=.
+    const tie = diagnostics['worked-outlier-tie'], tied = tie.diagnostics.outliers.details.occurrences;
+    const family = 'result.sanitation_suggestions.families.0';
+    cases.push({ id: 'worked-outlier-tie', method: 'regression', document: workedDocument('worked-outlier-tie', [2, 3, 4, 5, 6, 7, 8, 9], [1, 3, 4, 3, 1, 0, 0, 0], [5]), checks: [{ path: 'status', expected: 'completed' }, ...numericChecks(tie),
+            { path: `${family}.operator`, expected: '>=' }, { path: `${family}.absolute`, expected: true }, { path: `${family}.threshold`, expected: 2 },
+            { path: `${family}.suggestions.length`, expected: tied.length },
+            ...tied.map((item, index) => ({ path: `${family}.suggestions.${index}.element_id`, expected: item.element_id })),
+        ] });
     // Without a declared serial scope the BG stays without p-value, with its reason.
     const undeclared = 'result.diagnostics.autocorrelation.details.tests.breusch_godfrey';
     cases.push({ id: 'worked-diagnostics', method: 'regression', document: diagnosticDocument(), checks: [{ path: 'status', expected: 'completed' }, ...numericChecks(diagnostics['worked-diagnostics']),

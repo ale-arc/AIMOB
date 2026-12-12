@@ -59,6 +59,17 @@ subprocessTest.concurrent('oráculo de diagnósticos qualifica normalidade, BP/K
             assert.ok(paths.includes(path), `${id}: ${path}`);
     }
 });
+subprocessTest.concurrent('campanha confere o empate exato |r| = 2 como resíduo discrepante e sugestão', async () => {
+    const output = mkdtempSync(join(tmpdir(), 'aimob-reference-tie-'));
+    const evidence = await runCampaign(output);
+    const tie = evidence.cases.find(item => item.id === 'worked-outlier-tie');
+    assert.equal(tie?.status, 'passed');
+    const [outlier] = tie.result.diagnostics.outliers.details.occurrences;
+    assert.deepEqual([outlier.element_id, Math.abs(outlier.statistic)], ['WORKED-1', 2]);
+    const paths = tie.checks.map(check => check.path);
+    for (const path of ['result.diagnostics.outliers.statistic', 'result.sanitation_suggestions.families.0.operator', 'result.sanitation_suggestions.families.0.suggestions.0.element_id'])
+        assert.ok(paths.includes(path), path);
+});
 subprocessTest.concurrent('oráculo de diagnósticos alterado sem novo hash recusa a campanha', async () => {
     const output = mkdtempSync(join(tmpdir(), 'aimob-reference-diagnostics-hash-'));
     const policy = JSON.parse(readFileSync('test/reference/linear-policy.v1.json', 'utf8'));

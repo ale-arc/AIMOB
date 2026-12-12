@@ -1,7 +1,11 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { Schema } from 'effect';
 import { describe, expect, it, vi } from '#test';
-import { regressionMethodResultSchema, type RegressionMethodResult } from '@aimob/contracts';
+import {
+  regressionMethodResultSchema,
+  SANITATION_CONTRACT,
+  type RegressionMethodResult,
+} from '@aimob/contracts';
 import { SanitationPanel } from './SanitationPanel';
 import type { ElementDecision } from './sanitation';
 
@@ -10,13 +14,23 @@ const EXECUTION = '5d0c9c51-3a0f-4bb2-9a3e-4c1f8e6f9a20';
 const ids = ['A-10', 'A-20', 'A-30', 'A-40', 'A-50'];
 const studentized = [0.4, -2.6, 0.9, 2.3, -0.2];
 
+/** O que a família publica além do limiar; `null` é a execução anterior ao contrato. */
+type Comparison = { operator: '>=' | '>' | '<'; absolute: boolean };
+interface Options {
+  residualVariance?: boolean;
+  unitLeverage?: boolean;
+  comparison?: Comparison | null;
+  statistics?: number[];
+}
+
 const UNIT_LEVERAGE = 'Alavancagem unitária: resíduo indefinido.';
 const NO_VARIANCE = 'Variância residual nula ou abaixo da resolução numérica.';
 const COLLINEAR = 'R² auxiliar unitário: VIF não representável.';
 
-function result(
-  options: { residualVariance?: boolean; unitLeverage?: boolean } = {},
-): RegressionMethodResult {
+function result(options: Options = {}): RegressionMethodResult {
+  const studentizedValues = options.statistics ?? studentized;
+  const comparison =
+    options.comparison === undefined ? ({ operator: '>=', absolute: true } as const) : options.comparison;
   const examined = options.residualVariance ?? true;
   const isolated = (index: number) => options.unitLeverage === true && index === 2;
   const observations = ids.map((element_id, index) => ({
@@ -29,8 +43,8 @@ function result(
     transformed_fitted: 101 + index * 10,
     transformed_residual: -1,
     leverage: isolated(index) ? 1 : 0.2,
-    studentized_internal: examined && !isolated(index) ? studentized[index]! : null,
-    studentized_external: examined && !isolated(index) ? studentized[index]! : null,
+    studentized_internal: examined && !isolated(index) ? studentizedValues[index]! : null,
+    studentized_external: examined && !isolated(index) ? studentizedValues[index]! : null,
     cooks_distance: examined && !isolated(index) ? 0.1 * index : null,
     dffits: examined && !isolated(index) ? 0.1 : null,
     ...(isolated(index) ? { influence_unavailable_reason: UNIT_LEVERAGE } : {}),
@@ -49,7 +63,7 @@ function result(
         status: 'examined',
         suggestions: [1, 3].map(index => ({
           ...point(index),
-          statistic: studentized[index]!,
+          statistic: studentizedValues[index]!,
           threshold: 2,
           automatic_exclusion: false,
         })),
@@ -115,9 +129,16 @@ function result(
     coefficient_statistics: {},
     observations,
     sanitation_suggestions: {
+      ...(comparison ? { contract: SANITATION_CONTRACT } : {}),
       sample_hash: HASH,
       families: [
-        { criterion: 'studentized_residual', label: 'Resíduo studentizado', threshold: 2, ...family },
+        {
+          criterion: 'studentized_residual',
+          label: 'Resíduo studentizado',
+          threshold: 2,
+          ...comparison,
+          ...family,
+        },
       ],
     },
     diagnostic_plots: {
@@ -125,14 +146,14 @@ function result(
         ...point(index),
         fitted: 101 + index * 10,
         residual: -1,
-        studentized_internal: examined ? studentized[index]! : null,
+        studentized_internal: examined ? studentizedValues[index]! : null,
       })),
       studentized_band: { low: -2, high: 2 },
       normal_qq: examined
         ? ids.map((_, index) => ({
             ...point(index),
             theoretical_quantile: index - 2,
-            sample_quantile: studentized[index]!,
+            sample_quantile: studentizedValues[index]!,
           }))
         : [],
       normal_qq_unavailable_reason: examined ? null : 'Variância residual nula.',
@@ -158,7 +179,7 @@ function result(
 }
 
 function panel(
-  options: { currentSampleHash?: string; residualVariance?: boolean; unitLeverage?: boolean } = {},
+  options: Options & { currentSampleHash?: string } = {},
   onExclude = vi.fn(async (_: ElementDecision[]) => {}),
 ) {
   render(
@@ -195,6 +216,23 @@ describe('SanitationPanel', () => {
     const coherence = screen.getByRole('columnheader', { name: 'VIF' }).closest('table')!;
     expect(within(coherence).getByRole('rowheader', { name: 'area' }).closest('tr')!.textContent).toContain('1,25');
     expect(screen.queryByText(/posição/i)).toBeNull();
+  });
+
+  it('mostra o ponto no limite como sugerido, com o operador que o motor publicou', () => {
+    panel({ statistics: [0.4, -2, 0.9, 2, -0.2] });
+    expect(cells('A-20', ['Resíduo studentizado'])).toEqual(['Sugerido: -2 (|r| ≥ 2)']);
+    expect(cells('A-40', ['Resíduo studentizado'])).toEqual(['Sugerido: 2 (|r| ≥ 2)']);
+    expect(cells('A-10', ['Resíduo studentizado'])).toEqual(['Examinado, sem sugestão']);
+  });
+
+  it('segue o operador da política do caso', () => {
+    panel({ comparison: { operator: '>', absolute: false } });
+    expect(cells('A-40', ['Resíduo studentizado'])).toEqual(['Sugerido: 2,3 (r > 2)']);
+  });
+
+  it('mostra só o limiar na execução anterior à publicação do operador', () => {
+    panel({ comparison: null });
+    expect(cells('A-20', ['Resíduo studentizado'])).toEqual(['Sugerido: -2,6 (limiar 2)']);
   });
 
   it('mostra valor não examinável com o motivo quando não há variância residual', () => {

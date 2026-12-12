@@ -1,0 +1,18 @@
+{
+  "method": "direct_comparative_linear",
+  "version": "1.0.0",
+  "scope": "sanitation_suggestions_of_the_regression_result",
+  "family": {
+    "threshold": "Limit of the criterion, taken from residualOutlier of the effective statistical policy, or 2 without a policy.",
+    "operator": ">=, > or <: the comparison the engine applied between the statistic and the threshold.",
+    "absolute": "true when the operator compares the absolute value of the statistic; false when it compares the signed statistic.",
+    "policyComparisons": {
+      "absolute_at_least": { "operator": ">=", "absolute": true },
+      "absolute_greater_than": { "operator": ">", "absolute": true },
+      "greater_than": { "operator": ">", "absolute": false },
+      "less_than": { "operator": "<", "absolute": false }
+    }
+  },
+  "tie": "Under >= the statistic ties with the threshold when they are at most 64*epsilon*max(|statistic|, |threshold|) apart, and the tie is suggested. Strict operators have no tolerance (ADR 0053).",
+  "history": "An input without this contract reproduces the families without operator and absolute, as they were sealed."
+}

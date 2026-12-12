@@ -110,7 +110,7 @@
 
 ## Saneamento assistido da amostra
 
-- **Sugestão de saneamento** é a indicação, produzida pelo motor, de que um elemento merece exame por um critério estatístico. Ela nomeia o elemento, o critério com a sua proveniência, os valores observados e a execução de origem. Sugerir não é excluir: nenhuma família de critério remove elemento algum.
+- **Sugestão de saneamento** é a indicação, produzida pelo motor, de que um elemento merece exame por um critério estatístico. Ela nomeia o elemento, o critério com a sua proveniência, os valores observados e a execução de origem. O critério mostra o operador que o motor aplicou, como |r| ≥ 2. Sugerir não é excluir: nenhuma família de critério remove elemento algum.
 - **Família de critério** é a regra que examina a amostra — resíduo studentizado, Chauvenet e boxplot de Tukey na regressão. As famílias leem a mesma evidência e podem discordar; a divergência entre elas é informação exibida ao avaliador, jamais conflito resolvido automaticamente.
 - **Exclusão assistida** é a retirada de um elemento confirmada individualmente pelo profissional, com justificativa pré-preenchida pelo critério e editável. A autoria da decisão é sempre dele; seleção em lote gera N decisões individuais na trilha da amostra auditada.
 - **Invariante de atualidade** prende cada sugestão, por hash, à execução que a produziu. Mudou a amostra, mudou o hash: a sugestão anterior fica **obsoleta** e é inaplicável — nem em silêncio, nem com confirmação.
