@@ -213,8 +213,11 @@ const searchProjectionSchema=Schema.Union([
 const searchInterceptSchema=openStruct({
   coefficient:Schema.Finite,sign_not_applicable_reason:Schema.String.check(Schema.isPattern(/\S/)),
 });
-/** Versões do contrato da mesa e o produtor de cada uma. */
-const searchTableProducers={'1.0.0':'2.12.0','1.1.0':'2.13.0'} as const;
+/** O que cada versão do contrato da mesa publica, e o produtor dela. */
+const searchTableVersions={
+  '1.0.0':{producer:'2.12.0',publishesIntercept:false},
+  '1.1.0':{producer:'2.13.0',publishesIntercept:true},
+} as const;
 const searchTableContractSchema=Schema.Struct({
   version:Schema.Literals(['1.0.0','1.1.0']),sha256:Schema.String.check(Schema.isPattern(/^[a-f0-9]{64}$/)),
 });
@@ -246,10 +249,10 @@ export const modelSearchMethodResultSchema=openStruct({
   rejected_by_sign:Schema.Natural,truncated:Schema.Boolean,candidates:Schema.Array(rankedModelSchema),
   table_contract:Schema.optional(searchTableContractSchema),
 }).check(Schema.makeFilter(result=>{
-  const table=result.table_contract;
-  if(table?searchTableProducers[table.version]!==result.engine_version:Object.values<string>(searchTableProducers).includes(result.engine_version))return 'Produtor e contrato da mesa andam juntos.';
-  const publishesIntercept=table?.version==='1.1.0';
-  if(result.candidates.some(c=>(c.intercept!=null)!==publishesIntercept))return 'O intercepto do candidato é do contrato 1.1.0 da mesa, e só dele.';
+  const table=result.table_contract&&searchTableVersions[result.table_contract.version];
+  if(table?table.producer!==result.engine_version:Object.values(searchTableVersions).some(({producer})=>producer===result.engine_version))return 'Produtor e contrato da mesa andam juntos.';
+  const publishesIntercept=table?.publishesIntercept??false;
+  if(result.candidates.some(c=>(c.intercept!=null)!==publishesIntercept))return 'O intercepto do candidato só existe no contrato da mesa que o publica (1.1.0).';
   if(!table&&result.candidates.some(c=>c.original_scale_signs||c.projections))return 'Mesa completa sem contrato próprio.';
   return undefined;
 }));
@@ -443,16 +446,14 @@ export const factorMeanIntervalNumberSchema=Schema.Union([
   openStruct({state:Schema.Literal('computed'),value:Schema.Finite,reason:Schema.Null}),
   openStruct({state:Schema.Literal('unavailable'),value:Schema.Null,reason:Schema.String.check(Schema.isNonEmpty())}),
 ]);
-const meanIntervalFields={state:computedState,lower:nullableFinite,upper:nullableFinite,reason:nullableString};
-function meanIntervalState(component:{state:'computed'|'unavailable';lower:number|null;upper:number|null;reason:string|null}){
-  if(component.state==='computed'&&(component.lower===null||component.upper===null||component.reason!==null))return 'Intervalo computado exige os limites publicados e motivo nulo.';
-  if(component.state==='unavailable'&&(component.lower!==null||component.upper!==null||!component.reason))return 'Intervalo indisponível exige motivo e nenhum limite imputado.';
-  return undefined;
-}
 /** Os dois limites faltam juntos, e o motivo do intervalo explica ambos. */
-export const factorMeanIntervalIntervalSchema=openStruct(meanIntervalFields).check(Schema.makeFilter(meanIntervalState));
-export const factorMeanIntervalCandidateSchema=openStruct({...meanIntervalFields,nominalConfidence:Schema.Literal(0.8),estimand:Schema.Literal('arithmetic_mean_in_declared_reference')}).check(Schema.makeFilter(meanIntervalState));
-export const factorMeanIntervalIntersectionSchema=openStruct({...meanIntervalFields,inheritsCoverage:Schema.Literal(false)}).check(Schema.makeFilter(meanIntervalState));
+const meanIntervalSchema=<const F extends Schema.Struct.Fields>(fields:F)=>Schema.Union([
+  openStruct({state:Schema.Literal('computed'),lower:Schema.Finite,upper:Schema.Finite,reason:Schema.Null,...fields}),
+  openStruct({state:Schema.Literal('unavailable'),lower:Schema.Null,upper:Schema.Null,reason:Schema.String.check(Schema.isNonEmpty()),...fields}),
+]);
+export const factorMeanIntervalIntervalSchema=meanIntervalSchema({});
+export const factorMeanIntervalCandidateSchema=meanIntervalSchema({nominalConfidence:Schema.Literal(0.8),estimand:Schema.Literal('arithmetic_mean_in_declared_reference')});
+export const factorMeanIntervalIntersectionSchema=meanIntervalSchema({inheritsCoverage:Schema.Literal(false)});
 const factRefSchema=openStruct({id:Schema.String,hash:Schema.String});
 const contractOf=(contract:{version:string;sha256:string})=>openStruct({version:Schema.Literal(contract.version),sha256:Schema.Literal(contract.sha256)});
 const familyOf=(family:{familyId:string;familyVersion:string;familyHash:string})=>openStruct({familyId:Schema.Literal(family.familyId),familyVersion:Schema.Literal(family.familyVersion),familyHash:Schema.Literal(family.familyHash)});

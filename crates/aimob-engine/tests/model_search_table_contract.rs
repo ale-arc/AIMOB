@@ -145,9 +145,9 @@ fn o_intercepto_e_publicado_com_o_motivo_de_nao_ter_sinal() {
 
 #[test]
 fn o_contrato_1_0_0_se_reproduz_sem_o_intercepto() {
-    let historical = search(true, json!({"table_contract": search_table::historical_contract()}));
+    let historical = search(true, json!({"table_contract": search_table::contract_1_0_0()}));
     assert_eq!(historical["engine_version"], "2.12.0");
-    assert_eq!(historical["table_contract"], json!(search_table::historical_contract()));
+    assert_eq!(historical["table_contract"], json!(search_table::contract_1_0_0()));
     assert!(
         aimob_engine::methods::RecognizedResult::decode(Method::ModelSearch, historical.clone())
             .is_ok()

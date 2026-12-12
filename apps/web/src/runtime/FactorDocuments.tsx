@@ -124,10 +124,10 @@ function FactorDocumentItem({ client, document }: { client: AimobClient; documen
 type Evidence = FactorAdoptionDomain['evidence'];
 type Limits = Evidence['profileBand'];
 /** The two limits, or why the engine published neither (the contract demands the reason). */
-const range = ({ lower, upper, reason }: Limits) =>
-  lower === null || upper === null
-    ? unavailable(String(reason))
-    : `[${formatNumeric(lower, 2)}; ${formatNumeric(upper, 2)}]`;
+const range = (limits: Limits) =>
+  limits.state === 'unavailable'
+    ? unavailable(limits.reason)
+    : `[${formatNumeric(limits.lower, 2)}; ${formatNumeric(limits.upper, 2)}]`;
 
 const CONFIDENCE = 'IC80 da média (I)';
 const BAND = 'Campo de arbítrio (B)';
