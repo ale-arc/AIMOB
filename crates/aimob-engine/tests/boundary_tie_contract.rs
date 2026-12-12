@@ -24,7 +24,7 @@ fn with_case_policy(mut wire: Value, limit: f64, comparison: &str) -> Value {
     policy["thresholds"]["residualOutlier"]["value"] = json!(limit);
     policy["thresholds"]["residualOutlier"]["comparison"] = json!(comparison);
     policy.as_object_mut().unwrap().remove("policyHash");
-    policy["policyHash"] = json!(aimob_engine::canonical::canonical_hash(&policy).unwrap());
+    policy["policyHash"] = json!(aimob_engine::assurance::assurance_hash(&policy).unwrap());
     wire["policy_document"] = policy;
     wire
 }

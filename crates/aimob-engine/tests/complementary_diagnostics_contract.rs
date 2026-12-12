@@ -358,7 +358,7 @@ fn sealed_policy_changes_serial_alpha_screening_and_robust_reference() {
     policy["thresholds"]["autocorrelationScreening"]["noAlertMaximum"] = json!(2.7);
     policy["thresholds"]["robustInferenceReference"]["referenceCovarianceType"] = json!("HC1");
     policy.as_object_mut().unwrap().remove("policyHash");
-    policy["policyHash"] = json!(aimob_engine::canonical::canonical_hash(&policy).unwrap());
+    policy["policyHash"] = json!(aimob_engine::assurance::assurance_hash(&policy).unwrap());
     let mut revised = input;
     revised["policy_document"] = policy.clone();
     let revised = execute(revised);

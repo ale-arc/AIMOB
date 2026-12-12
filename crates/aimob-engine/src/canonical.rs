@@ -1,5 +1,5 @@
 //! Canonical JSON and SHA-256 identities for new AIMOB records.
-use serde_json::Value;
+use serde_json::{Number, Value};
 use sha2::{Digest, Sha256};
 use std::fmt::Write;
 
@@ -30,23 +30,40 @@ impl std::error::Error for CanonicalizationError {}
 
 /// Serializes JSON with recursively UTF-8-ordinal object keys and stable array order.
 pub fn canonical_json(value: &Value) -> Result<String, CanonicalizationError> {
+    canonical_json_with(value, serde_number)
+}
+
+/// How a canonical form spells a number: the only thing in which the forms of the engine differ.
+pub(crate) type NumberForm = fn(&Number) -> Result<String, CanonicalizationError>;
+
+/// The canonical structure with the numbers spelled by `number`.
+pub(crate) fn canonical_json_with(
+    value: &Value,
+    number: NumberForm,
+) -> Result<String, CanonicalizationError> {
     let mut output = String::new();
-    write_canonical_json(value, &mut output)?;
+    write_canonical_json(value, number, &mut output)?;
     Ok(output)
 }
 
-fn write_canonical_json(value: &Value, output: &mut String) -> Result<(), CanonicalizationError> {
+/// Number form of the stored records: a float keeps its fraction (`5000.0`). Never changes, because
+/// the recorded hashes depend on it.
+fn serde_number(value: &Number) -> Result<String, CanonicalizationError> {
+    if value.as_f64().is_some_and(|float| !float.is_finite()) {
+        return Err(CanonicalizationError::UnsupportedNonFiniteNumber);
+    }
+    Ok(value.to_string())
+}
+
+fn write_canonical_json(
+    value: &Value,
+    number: NumberForm,
+    output: &mut String,
+) -> Result<(), CanonicalizationError> {
     match value {
         Value::Null => output.push_str("null"),
         Value::Bool(value) => output.push_str(if *value { "true" } else { "false" }),
-        Value::Number(value) => {
-            if let Some(float) = value.as_f64()
-                && !float.is_finite()
-            {
-                return Err(CanonicalizationError::UnsupportedNonFiniteNumber);
-            }
-            output.push_str(&value.to_string());
-        }
+        Value::Number(value) => output.push_str(&number(value)?),
         Value::String(value) => {
             output.push_str(
                 &serde_json::to_string(value)
@@ -59,7 +76,7 @@ fn write_canonical_json(value: &Value, output: &mut String) -> Result<(), Canoni
                 if index > 0 {
                     output.push(',');
                 }
-                write_canonical_json(value, output)?;
+                write_canonical_json(value, number, output)?;
             }
             output.push(']');
         }
@@ -76,7 +93,7 @@ fn write_canonical_json(value: &Value, output: &mut String) -> Result<(), Canoni
                         .map_err(|_| CanonicalizationError::SerializationFailure)?,
                 );
                 output.push(':');
-                write_canonical_json(value, output)?;
+                write_canonical_json(value, number, output)?;
             }
             output.push('}');
         }

@@ -1,4 +1,5 @@
 //! Pure calculation and document composition. No database, HTTP or migration authority.
+pub mod assurance;
 pub mod canonical;
 mod error;
 pub mod factors;
