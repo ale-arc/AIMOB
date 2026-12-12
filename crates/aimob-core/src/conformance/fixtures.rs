@@ -163,6 +163,33 @@ pub(super) fn decision<S: AppraisalStore>(
     created: u32,
 ) -> Uuid {
     let (document, hash) = sealed_value("decisão");
+    insert_decision(store, appraisal, execution, created, document, hash)
+}
+
+/// A decision whose adopted document declares `category`, or none.
+pub(super) fn decision_of_category<S: AppraisalStore>(
+    store: &S,
+    appraisal: Uuid,
+    execution: Uuid,
+    created: u32,
+    category: Option<&str>,
+) -> Uuid {
+    let mut document = json!({"conformance": "decisão", "document": {}});
+    if let Some(category) = category {
+        document["document"]["dependentCategory"] = json!(category);
+    }
+    let hash = canonical_hash(&document).expect("ato canonicalizável");
+    insert_decision(store, appraisal, execution, created, document, hash)
+}
+
+fn insert_decision<S: AppraisalStore>(
+    store: &S,
+    appraisal: Uuid,
+    execution: Uuid,
+    created: u32,
+    document: Value,
+    hash: String,
+) -> Uuid {
     let decision = Decision {
         id: Uuid::new_v4(),
         appraisal_id: appraisal,

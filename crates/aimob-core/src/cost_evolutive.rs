@@ -58,6 +58,9 @@ pub fn docx(revision: &AppraisalRevision) -> Result<Vec<u8>> {
     report(revision)?.docx(cost_evolutive_document::render)
 }
 
+/// Categoria da variável dependente que vale como terreno: valor total, nunca unitário.
+pub const LAND_CATEGORY: &str = "total";
+
 fn grade(decision: &Decision) -> Option<u8> {
     match decision.document["framingReview"]["document"]["framing"]["final_grade"].as_str()? {
         "I" => Some(1),
@@ -73,7 +76,7 @@ fn grade(decision: &Decision) -> Option<u8> {
 /// adotou.
 pub fn adopted_land(verified: &VerifiedDecision) -> Result<AdoptedDecision> {
     let VerifiedDecision { decision, document, frozen } = verified;
-    if document.dependent_category.as_deref() != Some("total")
+    if document.dependent_category.as_deref() != Some(LAND_CATEGORY)
         || !matches!(document.dependent.unit.trim(), "R$" | "BRL")
     {
         return Err(CoreError::invalid(
