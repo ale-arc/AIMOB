@@ -25,6 +25,8 @@ import {
   type RetiredRecoveries,
 } from './income-capitalization';
 import { formatExact, periodLabels, regimeLabels } from './income-schedule';
+import { RetirementNotice } from './RetirementNotice';
+import { useRetirements } from './useRetirements';
 
 type Regime = IncomeCapitalization['monetaryBasis']['regime'];
 
@@ -158,13 +160,10 @@ function RetiredRecoveriesNotice({
 }) {
   const { expense, recoveries } = retired;
   return (
-    <p role="status" className="runtime-notice">
+    <RetirementNotice undo={`Desfazer a mudança na despesa ${expense.id}`} onUndo={onUndo}>
       Recuperação retirada quando a despesa {expense.id} deixou de abater a renda líquida do
-      proprietário: {recoveries.map(item => item.id).join(', ')}.{' '}
-      <button type="button" onClick={onUndo}>
-        Desfazer a mudança na despesa {expense.id}
-      </button>
-    </p>
+      proprietário: {recoveries.map(item => item.id).join(', ')}.
+    </RetirementNotice>
   );
 }
 
@@ -188,12 +187,9 @@ export function IncomeCapitalizationEditor({
   onChange,
   onRemove,
 }: EditorProps) {
-  // As retiradas valem só para o rascunho que este editor emitiu: trocado por fora, elas caducam.
-  const [emitted, setEmitted] = useState<{
-    value: IncomeCapitalization;
-    retirements: readonly RetiredRecoveries[];
-  }>();
-  const retirements = emitted && emitted.value === value ? emitted.retirements : [];
+  const [retirements, recordEmitted] = useRetirements<IncomeCapitalization, RetiredRecoveries>(
+    value,
+  );
   const evidence = document.evidence ?? [];
   if (!value) {
     return (
@@ -216,13 +212,10 @@ export function IncomeCapitalizationEditor({
       ...patch,
       monetaryBasis: { ...value.monetaryBasis, ...patch.monetaryBasis, baseDate: document.baseDate },
     };
-    setEmitted({
-      value: next,
-      retirements: pendingRetirements(
-        next.income,
-        retired ? [...retirements, retired] : retirements,
-      ),
-    });
+    recordEmitted(
+      next,
+      pendingRetirements(next.income, retired ? [...retirements, retired] : retirements),
+    );
     onChange(next);
   };
   const updateIncome = (patch: Partial<Formation>) => update({ income: { ...income, ...patch } });

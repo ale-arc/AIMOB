@@ -6,6 +6,7 @@ import {
   readNumber,
   sameDecimal,
   scaled,
+  sumDecimals,
   toPtBrInput,
 } from './decimal';
 
@@ -78,4 +79,14 @@ describe('valor adotado', () => {
     expect(sameDecimal('6523.41372915', '6523.41372916')).toBe(false);
     expect(scaled('1.5') < scaled('1.50000001')).toBe(true);
   });
+});
+
+it.each([
+  [[], '0'],
+  [['0.1', '0.2'], '0.3'],
+  [['1.50', '-1.5'], '0'],
+  [['-0.75', '0.5'], '-0.25'],
+  [['9007199254740993', '0.0000000000000000000000000001'], '9007199254740993.0000000000000000000000000001'],
+])('soma %p exatamente como %p', (values, total) => {
+  expect(sumDecimals(values)).toBe(total);
 });

@@ -39,6 +39,20 @@ export function nextId(prefix: string, items: readonly { id: string }[]): string
   return `${prefix}-${index}`;
 }
 
+/** Devolve linhas retiradas à lista; a que teve o identificador reusado recebe outro. */
+export function restoreRows<Row extends { id: string }>(
+  prefix: string,
+  rows: readonly Row[],
+  retired: readonly Row[],
+): Row[] {
+  const restored = [...rows];
+  for (const row of retired) {
+    const taken = restored.some(item => item.id === row.id);
+    restored.push(taken ? { ...row, id: nextId(prefix, restored) } : row);
+  }
+  return restored;
+}
+
 export function newExpense(expenses: readonly IncomeExpense[]): IncomeExpense {
   return {
     id: nextId('despesa', expenses),
@@ -113,17 +127,12 @@ export const pendingRetirements = (
  */
 export function restoreRecoveries(income: Formation, retired: RetiredRecoveries): Formation {
   const { id, payer, includedInNetIncome } = retired.expense;
-  const recoveries = [...income.recoveries];
-  for (const recovery of retired.recoveries) {
-    const taken = recoveries.some(item => item.id === recovery.id);
-    recoveries.push(taken ? { ...recovery, id: nextId('recuperacao', recoveries) } : recovery);
-  }
   return {
     ...income,
     expenses: income.expenses.map(item =>
       item.id === id ? { ...item, payer, includedInNetIncome } : item,
     ),
-    recoveries,
+    recoveries: restoreRows('recuperacao', income.recoveries, retired.recoveries),
   };
 }
 
