@@ -1,5 +1,7 @@
 # Dossiê técnico por avaliando — #604
 
+> **Documento histórico em parte.** A [ADR 0042](../adr/0042-arquitetura-offline-tauri-sqlite.md) suspendeu a arquitetura cliente-servidor em que esta verificação rodou. Deixaram de valer as rotas HTTP, o Storage, a RLS, os papéis e a prova `dossier-smoke.mjs` em Docker. O dossiê por avaliando continua no produto, sobre `aimob-core` e SQLite.
+
 O runtime Rust/Supabase registra solicitante, caracterização, vistoria, pressupostos, condições limitantes, diagnóstico profissional e evidências na revisão do documento. O Workbench ativo oferece a etapa **Dossiê**, os metadados de proveniência na amostra e critérios/escalas no cadastro de variáveis qualitativas.
 
 ## Contrato e evolução

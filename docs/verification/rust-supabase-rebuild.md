@@ -1,5 +1,7 @@
 # Evidência da reconstrução Rust + Supabase + Effect
 
+> **Documento histórico em parte.** A [ADR 0042](../adr/0042-arquitetura-offline-tauri-sqlite.md) suspendeu a arquitetura cliente-servidor em que esta verificação rodou. Deixaram de valer `aimob-runtime`, API, worker, Supabase, Docker e a conversão por Gotenberg e veraPDF. O crate `aimob-engine` continua na `main`.
+
 Verificação local em 2026-10-03. Branch: `agents/rebuild-rust-supabase`; predecessor: `b121901b8706c1d01017f8896440a023c5e77253`. A coleta inicial ocorreu antes da publicação no GitHub, sem implantação externa.
 
 Na preparação do push/PR/merge solicitados pelo usuário, a reconstrução `f0fb824c` foi conciliada com `origin/main` em `8f7b6baa`. Os documentos e registros históricos da migração incremental foram preservados; executáveis, scripts e migrations substituídos pela instalação nova permaneceram retirados conforme a ADR 0040. O código ativo da API, worker, motor, interface, contratos, lockfiles e composição permaneceu igual ao validado. Testes (842), tipagem, lint e build foram executados novamente com exit 0; logs em `output/publish-*.log`.

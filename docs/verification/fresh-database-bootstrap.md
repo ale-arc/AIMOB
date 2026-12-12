@@ -1,5 +1,7 @@
 # Verificação do bootstrap de banco novo
 
+> **Documento histórico.** Descreve a arquitetura cliente-servidor suspensa pela [ADR 0042](../adr/0042-arquitetura-offline-tauri-sqlite.md). Os scripts, as migrações e o `compose.yaml` citados não existem na `main`.
+
 Esta página descreve a guarda repetível contra regressões de provisionamento que só se manifestam em volume limpo — nunca em bancos já provisionados (motivação na issue #160; ver também o ADR 0009 sobre lacunas registradas no manifesto).
 
 ## O que a verificação cobre
