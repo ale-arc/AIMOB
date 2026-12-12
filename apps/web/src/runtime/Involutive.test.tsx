@@ -90,6 +90,8 @@ it('declara o projeto sem campo de terreno, financiamento ou lucro, na data-base
     target: { value: 'post_horizon_capitalization' },
   });
   state.rerender();
+  const exitRate = within(screen.getByRole('group', { name: 'Taxa de capitalização de saída' }));
+  expect(exitRate.queryByRole('option', { name: 'Mensal' })).toBeNull();
   fireEvent.click(screen.getByRole('checkbox', { name: 'Produto' }));
   const residual = state.value()?.residual;
   if (residual?.kind !== 'post_horizon_capitalization') throw new Error('kind');
