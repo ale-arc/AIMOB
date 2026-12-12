@@ -278,6 +278,17 @@ pub trait DecisionRepo: Send + Sync {
 
     /// Lists decisions for an appraisal ordered newest-first.
     fn list_decisions(&self, appraisal_id: Uuid) -> Result<Vec<RawDecision>>;
+
+    /// The records of [`list_decisions`](Self::list_decisions), in the same order, whose adopted
+    /// document declares `category` as its `dependentCategory`.
+    ///
+    /// The adapter selects before it reads the records, over content no seal has vouched for yet:
+    /// a record left out was not conferred, and a record returned still has to be.
+    fn list_decisions_of_category(
+        &self,
+        appraisal_id: Uuid,
+        category: &str,
+    ) -> Result<Vec<RawDecision>>;
 }
 
 /// Owner repository of the reports and of the PDFs derived from them, which are a kind of
