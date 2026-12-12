@@ -19,6 +19,7 @@ import {
   localProfileInputSchema,
   pdfConverterKindSchema,
   reportKindSchema,
+  periodicBackupPreferencesSchema,
   updatePreferencesSchema,
   uploadEvidenceInputSchema,
 } from './types';
@@ -262,6 +263,12 @@ export const ipcCommands = {
   export_backup: command(Schema.Struct({ destinationPath: optionalPath }), 'exportBackupResult'),
   inspect_backup: command(Schema.Struct({ sourcePath: optionalPath }), 'inspectBackupResult'),
   restore_backup: command(Schema.Struct({ sourcePath: Schema.String }), 'restoreBackupResult'),
+  get_periodic_backup: command(none, 'periodicBackup'),
+  save_periodic_backup_preferences: command(
+    Schema.Struct({ preferences: periodicBackupPreferencesSchema }),
+    'periodicBackup',
+  ),
+  pick_periodic_backup_folder: command(Schema.Struct({ folderPath: optionalPath }), 'pickedFolder'),
   export_diagnostic: command(
     Schema.Struct({ destinationPath: optionalPath }),
     'exportDiagnosticResult',

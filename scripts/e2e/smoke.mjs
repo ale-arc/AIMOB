@@ -123,7 +123,7 @@ async function main() {
     driver = running.driver;
     session = await startSession(running.base, application);
     await session.setScriptTimeout(120_000);
-    if (smokeOnly) await runSmoke(session, { fixturesDir });
+    if (smokeOnly) await runSmoke(session, { fixturesDir, dataDir: sandbox.data });
     else {
       const journey = await runJourney(session, { fixturesDir, dialogDir: sandbox.dialogs });
       await session.close();

@@ -10,6 +10,7 @@ use aimob_core::{
         Statement,
     },
     models::Artifact,
+    periodic_backup::PeriodicBackups,
     report_pdf::{ConverterInfo, ConverterKind, PdfConverter},
     report_requirements::ReportModality,
     sha256_hex,
@@ -20,7 +21,7 @@ use aimob_engine::{
     report::{docx::create_deterministic_zip, validate_docx_invariants},
 };
 use serde_json::json;
-use std::{collections::BTreeMap, fs, path::Path, sync::Mutex};
+use std::{collections::BTreeMap, fs, num::NonZeroUsize, path::Path, sync::Mutex, time::Duration};
 use tempfile::tempdir;
 use uuid::Uuid;
 
@@ -923,4 +924,76 @@ fn backup_carries_derived_report_pdfs_through_restore() {
 
     let (restored, bytes) = target.read_report_pdf(pdf.id).expect("restored pdf");
     assert_eq!((restored, bytes.as_slice()), (pdf, PDF_BYTES));
+}
+
+#[test]
+fn periodic_backup_restores_like_a_manual_one_and_rotates_only_after_it_is_written() {
+    let dir = tempdir().expect("tempdir");
+    let service = open_file_service(dir.path());
+    let (.., report_id) = populate_complete_case(&service);
+    let docx = service.get_report(report_id).expect("report").artifact.expect("docx");
+    let folder = dir.path().join("backups");
+    let backups = PeriodicBackups::new(&folder, "maquina");
+    let day = Duration::from_secs(24 * 60 * 60);
+    assert!(backups.is_overdue(day).expect("no backup yet"));
+
+    let manual = service.export_backup(&folder.join("aimob-backup-manual.zip")).expect("manual");
+    let first = service.take_periodic_backup(&backups, NonZeroUsize::MIN).expect("periodic");
+    assert!(!backups.is_overdue(day).expect("just taken"));
+    assert_eq!(first.manifest.counts, manual.manifest.counts);
+
+    let target_dir = tempdir().expect("target tempdir");
+    let target = open_file_service(target_dir.path());
+    target.restore_backup(&first.path, None).expect("verified restore");
+    assert!(blob_file(target_dir.path(), &docx).exists());
+
+    // An older one goes only with a new package in place: a failed export removes nothing.
+    let name = first.path.file_name().unwrap().to_str().unwrap();
+    let stamp_at = name.len() - "AAAAMMDD-HHMMSS.zip".len();
+    let older = folder.join(format!("{}20200101-000000.zip", &name[..stamp_at]));
+    fs::rename(&first.path, &older).expect("age the backup");
+    let docx_path = blob_file(dir.path(), &docx);
+    let docx_bytes = fs::read(&docx_path).expect("docx bytes");
+    fs::remove_file(&docx_path).expect("lose the docx");
+    service.take_periodic_backup(&backups, NonZeroUsize::MIN).expect_err("missing blob");
+    assert!(older.exists());
+    assert_eq!(fs::read_dir(&folder).expect("folder").count(), 2);
+
+    fs::write(&docx_path, docx_bytes).expect("docx back");
+    let second = service.take_periodic_backup(&backups, NonZeroUsize::MIN).expect("periodic");
+    assert!(second.path.exists());
+    assert!(!older.exists());
+    assert!(manual.path.exists());
+}
+
+/// The database was lost and the application opened an empty one: its backup must not push out the
+/// only package that still has the work.
+#[test]
+fn periodic_backup_without_appraisals_never_removes_one_that_has_them() {
+    let dir = tempdir().expect("tempdir");
+    let backups = PeriodicBackups::new(dir.path().join("backups"), "maquina");
+    let keep = NonZeroUsize::MIN;
+    let aged = |backup: &Path, stamp: &str| {
+        let name = backup.file_name().unwrap().to_str().unwrap();
+        let stamp_at = name.len() - "AAAAMMDD-HHMMSS.zip".len();
+        let older = backup.with_file_name(format!("{}{stamp}.zip", &name[..stamp_at]));
+        fs::rename(backup, &older).expect("age the backup");
+        older
+    };
+    let service = open_file_service(&dir.path().join("antes"));
+    populate_complete_case(&service);
+    let taken = service.take_periodic_backup(&backups, keep).expect("periodic");
+    let with_work = aged(&taken.path, "20200101-000000");
+
+    let empty = open_file_service(&dir.path().join("depois"));
+    let taken = empty.take_periodic_backup(&backups, keep).expect("empty");
+    assert!(with_work.exists());
+    let without_work = aged(&taken.path, "20200102-000000");
+    empty.take_periodic_backup(&backups, keep).expect("empty again");
+    assert!(with_work.exists());
+    assert!(!without_work.exists());
+
+    let current = service.take_periodic_backup(&backups, keep).expect("work is back");
+    assert!(!with_work.exists());
+    assert!(current.path.exists());
 }

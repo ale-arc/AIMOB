@@ -842,12 +842,18 @@ pub fn default_backup_filename() -> String {
     format!("aimob-backup-{stamp}.zip")
 }
 
-/// Exports a consistent SQLite snapshot (`VACUUM INTO`), referenced `blobs/`, and `manifest.json` into a ZIP file.
-pub(crate) fn export_backup(
+/// Everything a backup package carries, read from the local state and not written yet.
+pub(crate) struct BackupContents {
+    manifest: BackupManifest,
+    db_bytes: Vec<u8>,
+    blobs: Vec<(String, Vec<u8>)>,
+}
+
+/// Reads a consistent SQLite snapshot (`VACUUM INTO`) and the `blobs/` it references.
+pub(crate) fn read_contents(
     store: &SqliteStore,
     blobs: &LocalFsBlobStore,
-    destination: &Path,
-) -> Result<BackupExportSummary> {
+) -> Result<BackupContents> {
     let DatabaseSnapshot { dir: _snapshot_dir, path: snapshot_path, schema_version, inspection } =
         take_database_snapshot(store)?;
     let db_bytes = fs::read(&snapshot_path)?;
@@ -881,24 +887,22 @@ pub(crate) fn export_backup(
         files,
         counts: inspection.counts,
     };
-    let manifest_bytes = serde_json::to_vec_pretty(&manifest)?;
+    Ok(BackupContents { manifest, db_bytes, blobs: blob_entries })
+}
 
-    let mut zip_inputs: Vec<(&str, &[u8])> = Vec::with_capacity(2 + blob_entries.len());
-    zip_inputs.push((MANIFEST_ENTRY_NAME, &manifest_bytes));
-    zip_inputs.push((DATABASE_ENTRY_NAME, &db_bytes));
-    for (zip_path, bytes) in &blob_entries {
-        zip_inputs.push((zip_path.as_str(), bytes.as_slice()));
+impl BackupContents {
+    /// Writes the package, `manifest.json` included, into a ZIP file.
+    pub(crate) fn write_to(self, destination: &Path) -> Result<BackupExportSummary> {
+        let manifest_bytes = serde_json::to_vec_pretty(&self.manifest)?;
+        let mut zip_inputs: Vec<(&str, &[u8])> = Vec::with_capacity(2 + self.blobs.len());
+        zip_inputs.push((MANIFEST_ENTRY_NAME, &manifest_bytes));
+        zip_inputs.push((DATABASE_ENTRY_NAME, &self.db_bytes));
+        for (zip_path, bytes) in &self.blobs {
+            zip_inputs.push((zip_path.as_str(), bytes.as_slice()));
+        }
+        let (path, sha256, size_bytes) = write_zip_atomically(destination, &zip_inputs)?;
+        Ok(BackupExportSummary { path, sha256, size_bytes, manifest: self.manifest })
     }
-
-    let (written_path, zip_sha256, zip_size_bytes) =
-        write_zip_atomically(destination, &zip_inputs)?;
-
-    Ok(BackupExportSummary {
-        path: written_path,
-        sha256: zip_sha256,
-        size_bytes: zip_size_bytes,
-        manifest,
-    })
 }
 
 /// Reads and verifies a backup archive without modifying local application state.
@@ -927,7 +931,7 @@ pub(crate) fn restore_backup(
         let stamp = crate::calendar::now_file_stamp();
         let short_id: String = Uuid::new_v4().to_string().chars().take(8).collect();
         let safety_target = dir.join(format!("aimob-pre-restore-{stamp}-{short_id}.zip"));
-        let safety = export_backup(store, blobs, &safety_target)?;
+        let safety = read_contents(store, blobs)?.write_to(&safety_target)?;
         Some(safety.path)
     } else {
         None

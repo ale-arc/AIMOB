@@ -56,6 +56,9 @@ const responseSchema: Record<keyof AimobClient, keyof typeof clientSchemas | nul
   exportBackup: 'exportBackupResult',
   inspectBackup: 'inspectBackupResult',
   restoreBackup: 'restoreBackupResult',
+  getPeriodicBackup: 'periodicBackup',
+  savePeriodicBackupPreferences: 'periodicBackup',
+  pickPeriodicBackupFolder: 'pickedFolder',
   exportDiagnostic: 'exportDiagnosticResult',
   checkForUpdate: 'updateCheck',
   getUpdatePreferences: 'updatePreferences',
@@ -251,6 +254,11 @@ describe('memory client no contrato do núcleo', () => {
     await client.inspectBackup('C:/backups/aimob.zip');
     await client.restoreBackup('C:/backups/aimob.zip');
     await client.exportDiagnostic('C:/diagnosticos/aimob.zip');
+
+    const { preferences } = await client.getPeriodicBackup();
+    const folder = await client.pickPeriodicBackupFolder('C:/backups');
+    const changed = { ...preferences, folder, keep: 3 };
+    expect((await client.savePeriodicBackupPreferences(changed)).preferences).toEqual(changed);
 
     await client.saveUpdatePreferences({ checkOnStartup: false });
     expect(await client.getUpdatePreferences()).toEqual({ checkOnStartup: false });

@@ -6,12 +6,12 @@
 //! release build, not from the repository: a build without both values never looks for updates.
 //! The private key that signs the manifest artifacts lives only on the machine that publishes.
 
-use crate::error::{DesktopError, DesktopResult};
-use serde::{Deserialize, Serialize};
-use std::{
-    fs,
-    path::{Path, PathBuf},
+use crate::{
+    error::{DesktopError, DesktopResult},
+    preferences,
 };
+use serde::{Deserialize, Serialize};
+use std::path::{Path, PathBuf};
 use tauri::Url;
 use tauri_plugin_updater::Update;
 use tokio::sync::Mutex;
@@ -62,29 +62,13 @@ fn preferences_path(data_dir: &Path) -> PathBuf {
     data_dir.join(PREFERENCES_FILENAME)
 }
 
-/// Reads the preference; a missing or unreadable file yields the default and never blocks opening.
+/// Update preference of this machine; the default when the file is missing or unreadable.
 pub fn load_preferences(data_dir: &Path) -> UpdatePreferences {
-    let path = preferences_path(data_dir);
-    let Ok(raw) = fs::read(&path) else {
-        return UpdatePreferences::default();
-    };
-    serde_json::from_slice(&raw).unwrap_or_else(|_| {
-        tracing::warn!("preferência de atualização ilegível; usando o padrão");
-        UpdatePreferences::default()
-    })
+    preferences::load(&preferences_path(data_dir), |_| true)
 }
 
-/// Writes the preference through a temporary file renamed over the previous one.
 pub fn save_preferences(data_dir: &Path, preferences: UpdatePreferences) -> DesktopResult<()> {
-    fs::create_dir_all(data_dir)?;
-    let path = preferences_path(data_dir);
-    let temporary = path.with_extension("json.tmp");
-    let rendered = serde_json::to_vec_pretty(&preferences).map_err(|_| {
-        DesktopError::internal("Falha ao preparar a preferência de atualização para gravação.")
-    })?;
-    fs::write(&temporary, rendered)?;
-    fs::rename(&temporary, &path)?;
-    Ok(())
+    preferences::save(&preferences_path(data_dir), &preferences)
 }
 
 /// Outcome of one look at the update channel.

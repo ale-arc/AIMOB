@@ -5,7 +5,7 @@ use aimob_core::Report;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use tauri::{AppHandle, Runtime};
-use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_dialog::{DialogExt, FilePath};
 use tauri_plugin_opener::OpenerExt;
 use uuid::Uuid;
 
@@ -24,6 +24,7 @@ pub mod factor_judgments;
 pub mod factor_sources;
 pub mod framing;
 pub mod income_scenarios;
+pub mod periodic_backup;
 pub mod profile;
 pub mod report_pdfs;
 pub mod reports;
@@ -47,6 +48,7 @@ pub mod ops {
     pub use super::factor_sources::ops::*;
     pub use super::framing::ops::*;
     pub use super::income_scenarios::ops::*;
+    pub use super::periodic_backup::ops::*;
     pub use super::profile::ops::*;
     pub use super::report_pdfs::ops::*;
     pub use super::reports::ops::*;
@@ -154,14 +156,32 @@ async fn pick_open_path<R: Runtime>(
             let _ = tx.send(picked);
         },
     );
-    let picked = rx
+    local_selection(rx).await
+}
+
+/// Opens the native folder picker and waits for the chosen local folder; `None` when cancelled.
+async fn pick_folder<R: Runtime>(
+    app: &AppHandle<R>,
+    title: &str,
+) -> DesktopResult<Option<PathBuf>> {
+    if let Some(injected) = crate::e2e::folder()? {
+        return Ok(Some(injected));
+    }
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    app.dialog().file().set_title(title).pick_folder(move |picked| {
+        let _ = tx.send(picked);
+    });
+    local_selection(rx).await
+}
+
+/// Waits for what a native selection window answers; `None` when the person cancels.
+async fn local_selection(
+    answer: tokio::sync::oneshot::Receiver<Option<FilePath>>,
+) -> DesktopResult<Option<PathBuf>> {
+    let picked = answer
         .await
         .map_err(|_| DesktopError::internal("Falha ao aguardar a janela nativa de seleção."))?;
-    let Some(file_path) = picked else {
-        return Ok(None);
-    };
-    let source = file_path.into_path().map_err(|err| {
-        DesktopError::invalid(format!("Caminho selecionado não é um arquivo local válido: {err}"))
-    })?;
-    Ok(Some(source))
+    picked.map(FilePath::into_path).transpose().map_err(|err| {
+        DesktopError::invalid(format!("O caminho selecionado não é um caminho local válido: {err}"))
+    })
 }

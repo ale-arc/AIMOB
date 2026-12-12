@@ -171,4 +171,21 @@ export const aimobClientContractCases: readonly AimobClientContractCase[] = [
       await rejectsWith(client.installUpdate('999.0.0'), 'conflict', 'versão nunca anunciada');
     },
   },
+  {
+    name: 'preferência de backup periódico persiste',
+    run: async client => {
+      const { preferences: original } = await client.getPeriodicBackup();
+      try {
+        const changed = { ...original, enabled: !original.enabled, keep: original.keep + 1 };
+        const saved = await client.savePeriodicBackupPreferences(changed);
+        const read = await client.getPeriodicBackup();
+        for (const { preferences } of [saved, read]) {
+          check(preferences.enabled === changed.enabled, 'ligado ou desligado não persistiu');
+          check(preferences.keep === changed.keep, 'a quantidade a manter não persistiu');
+        }
+      } finally {
+        await client.savePeriodicBackupPreferences(original);
+      }
+    },
+  },
 ];

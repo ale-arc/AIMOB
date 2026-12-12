@@ -1,4 +1,4 @@
-import type { AppraisalDeletionImpact, BackupManifest } from '../client';
+import type { AppraisalDeletionImpact, BackupManifest, PeriodicBackupStatus } from '../client';
 
 function countLabel(count: number, singular: string, plural: string): string {
   return `${count} ${count === 1 ? singular : plural}`;
@@ -34,4 +34,11 @@ export function formatBackupDate(createdAt: string): string {
   return Number.isNaN(date.getTime())
     ? createdAt
     : date.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+}
+
+/** States when the last periodic backup of this machine was taken. */
+export function describeLastBackup({ lastBackupAt }: PeriodicBackupStatus): string {
+  return lastBackupAt
+    ? `Último backup periódico: ${formatBackupDate(lastBackupAt)}.`
+    : 'Nenhum backup periódico encontrado na pasta de destino.';
 }

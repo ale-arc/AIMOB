@@ -1,6 +1,7 @@
 use crate::{
     error::{DesktopError, DesktopResult},
     files::require_non_blank_path,
+    periodic_backup::OpeningBackup,
     searches::RunningSearches,
 };
 use aimob_core::{
@@ -40,6 +41,7 @@ pub struct DesktopState {
     searches: Arc<RunningSearches>,
     /// Whether this opening already asked for its orphan sweep.
     opening_swept: Arc<AtomicBool>,
+    opening_backup: Arc<OpeningBackup>,
 }
 
 impl DesktopState {
@@ -62,6 +64,7 @@ impl DesktopState {
             converters: Arc::new(SystemConverters),
             searches: Arc::default(),
             opening_swept: Arc::default(),
+            opening_backup: Arc::default(),
         })
     }
 
@@ -91,6 +94,11 @@ impl DesktopState {
         &self.searches
     }
 
+    /// The periodic backup of this opening and how it ended.
+    pub fn opening_backup(&self) -> &OpeningBackup {
+        &self.opening_backup
+    }
+
     /// Returns a cloned handle to the underlying `aimob-core` service.
     pub fn service(&self) -> Arc<DesktopService> {
         Arc::clone(&self.service)
@@ -116,7 +124,8 @@ impl DesktopState {
         self.data_dir.join(PREVIEW_DIRNAME)
     }
 
-    /// Returns the directory where automatic pre-restore safety backups are stored.
+    /// Returns the directory of the automatic backups: before a restore, before an update and, by
+    /// default, the periodic ones.
     pub fn backups_dir(&self) -> PathBuf {
         self.data_dir.join(BACKUPS_DIRNAME)
     }

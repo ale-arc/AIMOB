@@ -93,3 +93,4 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .runtime-about{display:grid;grid-template-columns:max-content 1fr;gap:6px 18px;margin:0 0 16px}.runtime-about dt{color:#6b8175}.runtime-about dd{margin:0;font-family:ui-monospace,monospace}
 .runtime-update-notes{white-space:pre-wrap;max-height:240px;overflow-y:auto}
 .runtime-incident-note{display:grid;gap:6px;margin:14px 0}
+.runtime-backup-status{font-size:12px;color:#6b8175;overflow-wrap:anywhere}.runtime-backup-folder{overflow-wrap:anywhere}
