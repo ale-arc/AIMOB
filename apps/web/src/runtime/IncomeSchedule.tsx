@@ -16,6 +16,7 @@ import {
   periodLabels,
   regimeLabels,
 } from './income-schedule';
+import { YearGroupedRows } from './YearGroupedRows';
 
 type Regime = IncomeSchedule['monetaryBasis']['regime'];
 
@@ -213,7 +214,7 @@ export function IncomeScheduleProjectionView({ projection }: { projection: Incom
           <caption>Fluxos por instante</caption>
           <thead>
             <tr>
-              <th scope="col">Mês</th>
+              <th scope="col">Ano e mês</th>
               <th scope="col">Instante</th>
               <th scope="col">Expoente de desconto (meses)</th>
               <th scope="col">Valor exato</th>
@@ -221,15 +222,25 @@ export function IncomeScheduleProjectionView({ projection }: { projection: Incom
             </tr>
           </thead>
           <tbody>
-            {projection.periods.map(period => (
-              <tr key={period.month}>
-                <th scope="row">{period.kind === 'initial' ? 'Inicial' : period.month}</th>
-                <td>{period.instant}</td>
-                <td>{period.discountExponentMonths}</td>
-                <td>{formatExact(period.amount.exact)}</td>
-                <td>{formatExact(period.amount.display2)}</td>
-              </tr>
-            ))}
+            <YearGroupedRows
+              years={projection.years}
+              periods={projection.periods}
+              yearCells={year => (
+                <>
+                  <td colSpan={2}>Total do ano</td>
+                  <td>{formatExact(year.total.exact)}</td>
+                  <td>{formatExact(year.total.display2)}</td>
+                </>
+              )}
+              periodCells={period => (
+                <>
+                  <td>{period.instant}</td>
+                  <td>{period.discountExponentMonths}</td>
+                  <td>{formatExact(period.amount.exact)}</td>
+                  <td>{formatExact(period.amount.display2)}</td>
+                </>
+              )}
+            />
           </tbody>
         </table>
       </div>

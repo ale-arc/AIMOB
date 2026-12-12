@@ -19,6 +19,8 @@ import {
   withRegime,
 } from './income-dcf';
 import { formatExact, periodLabels, regimeLabels } from './income-schedule';
+import { sumDisplayed, yearSpans } from './income-years';
+import { YearGroupedRows } from './YearGroupedRows';
 
 type Sale = Extract<IncomeResidual, { kind: 'sale' }>;
 type Capitalization = Extract<IncomeResidual, { kind: 'post_horizon_capitalization' }>;
@@ -323,7 +325,8 @@ export function IncomeDcfEditor({ value, document, disabled, onChange, onRemove 
   );
 }
 
-const money = (published: Published) => formatExact(published.display2 ?? published.amount);
+const displayed = (published: Published) => published.display2 ?? published.amount;
+const money = (published: Published) => formatExact(displayed(published));
 const exact = (published: Published) =>
   published.representation === 'exact_terminating'
     ? formatExact(published.amount)
@@ -355,6 +358,23 @@ function ResidualSummary({ residual }: { residual: IncomeDcfValuation['residual'
   }
 }
 
+/**
+ * Anos do DCF com os totais das linhas mensais apresentadas. O núcleo não publica total anual de
+ * valor presente, e os valores presentes são arredondados; somar o que a tela mostra faz o total
+ * bater com os meses abertos. O fator de desconto não se soma.
+ */
+const discountedYears = ({ horizonMonths, periods }: IncomeDcfValuation) =>
+  yearSpans(horizonMonths).map(span => {
+    const lines = periods.filter(
+      ({ month }) => month >= span.firstMonth && month <= span.lastMonth,
+    );
+    return {
+      ...span,
+      cashFlow: sumDisplayed(lines.map(line => line.cashFlow.display2)),
+      presentValue: sumDisplayed(lines.map(line => displayed(line.presentValue))),
+    };
+  });
+
 /** DCF conferido pelo núcleo: taxa, fluxos descontados, residual, reconciliação e recusas. */
 export function IncomeDcfView({ valuation }: { valuation: IncomeDcfValuation }) {
   const { discountRate, residual, reconciliation, value } = valuation;
@@ -377,7 +397,7 @@ export function IncomeDcfView({ valuation }: { valuation: IncomeDcfValuation }) 
           <caption>Fluxos descontados</caption>
           <thead>
             <tr>
-              <th scope="col">Mês</th>
+              <th scope="col">Ano e mês</th>
               <th scope="col">Instante</th>
               <th scope="col">Fluxo</th>
               <th scope="col">Fator de desconto</th>
@@ -385,15 +405,26 @@ export function IncomeDcfView({ valuation }: { valuation: IncomeDcfValuation }) 
             </tr>
           </thead>
           <tbody>
-            {valuation.periods.map(line => (
-              <tr key={line.month}>
-                <th scope="row">{line.kind === 'initial' ? 'Inicial' : line.month}</th>
-                <td>{line.instant}</td>
-                <td>{formatExact(line.cashFlow.display2)}</td>
-                <td>{formatExact(line.discountFactor.amount)}</td>
-                <td>{money(line.presentValue)}</td>
-              </tr>
-            ))}
+            <YearGroupedRows
+              years={discountedYears(valuation)}
+              periods={valuation.periods}
+              yearCells={year => (
+                <>
+                  <td>Total do ano</td>
+                  <td>{formatExact(year.cashFlow)}</td>
+                  <td>Não se soma</td>
+                  <td>{formatExact(year.presentValue)}</td>
+                </>
+              )}
+              periodCells={line => (
+                <>
+                  <td>{line.instant}</td>
+                  <td>{formatExact(line.cashFlow.display2)}</td>
+                  <td>{formatExact(line.discountFactor.amount)}</td>
+                  <td>{money(line.presentValue)}</td>
+                </>
+              )}
+            />
             <tr>
               <th scope="row">Residual</th>
               <td>{residual.instant}</td>
@@ -406,6 +437,10 @@ export function IncomeDcfView({ valuation }: { valuation: IncomeDcfValuation }) 
           </tbody>
         </table>
       </div>
+      <p>
+        O total do ano soma as linhas mensais apresentadas, em duas casas, e pode diferir em centavos
+        da consolidação anual do cronograma, que arredonda a soma exata.
+      </p>
       <p>
         Valor descontado: <strong>{money(value)}</strong> (exato {exact(value)}). Fluxos{' '}
         {money(reconciliation.flowsPresentValue)} e residual{' '}

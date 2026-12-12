@@ -22,6 +22,12 @@ it('mostra fluxos descontados, residual separado, reconciliação e recusas do n
   render(<IncomeDcfView valuation={valuation} />);
   const table = within(screen.getByRole('table', { name: 'Fluxos descontados' }));
   expect(table.getByRole('row', { name: /^Inicial/ })).toHaveTextContent('-1.500,01');
+  const year = table.getByRole('row', { name: /^Ano 1/ });
+  expect(year).toHaveTextContent('Total do ano6.400,20Não se soma6.314,83');
+  expect(table.queryByRole('row', { name: /^1 / })).toBeNull();
+  fireEvent.click(within(year).getByRole('button'));
+  expect(table.getByRole('row', { name: /^1 / })).toHaveTextContent('3.171,56');
+  expect(table.getByRole('row', { name: /^2 / })).toHaveTextContent('3.143,27');
   const residual = table.getByRole('row', { name: /^Residual/ });
   expect(residual).toHaveTextContent('meses 3 a 14');
   expect(residual).toHaveTextContent('425.999,25');
