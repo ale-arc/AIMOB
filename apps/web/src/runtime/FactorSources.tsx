@@ -465,7 +465,7 @@ export function FactorSourceLibrary({
             const open = usableVersion(record);
             return (
               <tr key={record.id}>
-                <td>{last?.document.title}</td>
+                <th scope="row" className="runtime-row-header">{last?.document.title}</th>
                 <td>
                   {record.scope === "case" ? "Estudo deste caso" : "Biblioteca"}
                 </td>

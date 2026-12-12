@@ -70,14 +70,16 @@ it('mostra o ponto fora do envoltório dentro das faixas individuais', () => {
   expect(screen.getByText('Exterior')).toBeInTheDocument();
   const ranges = screen.getByRole('table', { name: 'Faixas do avaliando' });
   expect(ranges.textContent).not.toContain('Não');
+  expect(within(ranges).getAllByRole('rowheader').map(cell => cell.textContent)).toEqual(['a', 'b']);
   expect(screen.getByRole('figure', { name: 'Envoltório conjunto padronizado' })).toBeInTheDocument();
   // Margem em dígitos significativos, com a tolerância que decidiu a fronteira.
   expect(screen.getByText(/margem conjunta/)).toHaveTextContent('-1,01114');
   expect(screen.getByText(/margem conjunta/)).toHaveTextContent('tolerância de fronteira');
   const scales = screen.getByRole('table', { name: 'Padronização do estrato' });
-  expect(scales.querySelectorAll('tbody tr')).toHaveLength(2);
+  expect(within(scales).getAllByRole('rowheader')).toHaveLength(2);
   const neighbors = screen.getByRole('table', { name: 'Vizinhos do avaliando' });
   expect(neighbors.textContent).toContain('(transformada)');
+  expect(within(neighbors).getAllByRole('rowheader')).toHaveLength(neighbors.querySelectorAll('tbody tr').length);
 });
 
 it('mostra o motivo publicado quando a transformação não admite o avaliando', () => {

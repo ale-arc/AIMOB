@@ -96,7 +96,7 @@ export function SanitationPanel({
           <tbody>
             {coherence.regressors.map(row => (
               <tr key={row.variable}>
-                <td>{row.variable}</td>
+                <th scope="row" className="runtime-row-header">{row.variable}</th>
                 <td>{formatOrReason(row.minimum, RANGE_UNPUBLISHED, 4)}</td>
                 <td>{formatOrReason(row.maximum, RANGE_UNPUBLISHED, 4)}</td>
                 <td>

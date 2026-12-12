@@ -124,7 +124,7 @@ export function SampleImport({document,editable,onPrepare,onConfirm,onReadWorkbo
       <div className="runtime-table-wrap"><table><thead><tr><th scope="col">Linha / ID</th><th scope="col">Dados importados</th><th scope="col">Decisão local</th><th scope="col">Estado importado</th><th scope="col">Decisão da importação</th></tr></thead><tbody>{preview.rows.map(row=>{
         const id=row.incoming.id;const stateDecision=(row.conflict||row.missingOriginalReason)&&!row.issue;const duplicateOf=row.duplicateOf??null;
         return <tr key={id}>
-        <td>{row.line} / {id} · {newIds.has(id)?'Novo':changedIds.has(id)?'Alterado':'Existente'}</td>
+        <th scope="row" className="runtime-row-header">{row.line} / {id} · {newIds.has(id)?'Novo':changedIds.has(id)?'Alterado':'Existente'}</th>
         <td>{Object.entries(row.incoming.values).map(([key,value])=><div key={key}>{key}: {value.toLocaleString('pt-BR')}</div>)}{Object.entries(row.incoming.textValues??{}).map(([key,value])=><div key={key}>{key}: {value}</div>)}{row.incoming.source}</td>
         <td>{row.current?<>{stateLabel(row.current.excluded)}<p>{row.current.justification||'Sem justificativa local'}</p></>:'Novo elemento'}</td>
         <td>{stateLabel(row.incomingState)}<p>{row.incoming.justification}</p>{row.missingOriginalReason&&<p>Justificativa original indisponível. Registre somente a razão de transcrição/reprodução; não atribua motivo ao avaliador anterior.</p>}{row.issue&&<p role="alert" className="runtime-error">{row.issue}</p>}

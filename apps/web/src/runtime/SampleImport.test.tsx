@@ -14,6 +14,7 @@ it('prepara e cancela sem alterar a amostra e exige decisão de transcrição an
   fireEvent.change(screen.getByLabelText('Conteúdo CSV'),{target:{value:'id;area;unit_price;estado\nE-7;100;1000;*'}});
   fireEvent.click(screen.getByRole('button',{name:'Preparar importação'}));
   await screen.findByText(/Justificativa original indisponível/);
+  expect(screen.getByRole('rowheader',{name:'2 / E-7 · Novo'})).toBeInTheDocument();
   expect(screen.getByRole('button',{name:'Confirmar importação'})).toBeDisabled();
   expect(document.sample).toHaveLength(0);
   fireEvent.click(screen.getByRole('button',{name:'Cancelar importação'}));
