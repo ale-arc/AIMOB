@@ -8,15 +8,15 @@
 use super::{
     DiscountRate, MonetaryBasis, RatePeriod, Regime, Result, SourceEvidence, SourceState, invalid,
 };
+use crate::financial::amount::Amount;
 use crate::financial::decimal::{self, Contract};
+use crate::financial::ratio::DIVISION_POLICY;
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 /// Horizonte máximo, em meses (100 anos).
 pub const MAX_HORIZON_MONTHS: u32 = 1200;
-/// Política de divisão que as famílias de renda usam sobre este cronograma.
-pub const DIVISION_POLICY: &str = "income-rational-8@1.0.0";
 
 fn protocol() -> Value {
     serde_json::from_str(include_str!("../../../../../protocols/urban-income-schedule/1.0.0.json"))
@@ -55,20 +55,6 @@ pub struct Schedule {
 pub enum PeriodKind {
     Initial,
     EndOfMonth,
-}
-
-/// Valor exato com a apresentação monetária em duas casas derivada dele.
-#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct Amount {
-    pub exact: String,
-    pub display2: String,
-}
-
-impl Amount {
-    pub(crate) fn of(value: Decimal) -> Result<Self> {
-        Ok(Self { exact: value.to_string(), display2: decimal::money2(value)? })
-    }
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]

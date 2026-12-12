@@ -141,7 +141,7 @@ fn refused(value: Value) -> bool {
     parse(value).map_or(true, |depreciation| depreciation.reedit(&case()).is_err())
 }
 
-fn exact(amount: Option<&aimob_engine::financial::income::schedule::Amount>) -> Option<&str> {
+fn exact(amount: Option<&aimob_engine::financial::amount::Amount>) -> Option<&str> {
     amount.map(|amount| amount.exact.as_str())
 }
 

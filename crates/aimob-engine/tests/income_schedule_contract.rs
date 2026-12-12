@@ -1,8 +1,8 @@
 //! Contrato do cronograma de renda (R1). Os instantes e somas esperados são escritos à mão a
 //! partir do calendário civil, nunca copiados do próprio motor.
 use aimob_engine::financial::decimal;
-use aimob_engine::financial::income::ratio::divide;
 use aimob_engine::financial::income::schedule::{PeriodKind, Schedule, add_months, contract};
+use aimob_engine::financial::ratio::divide;
 use serde_json::{Value, json};
 
 fn declared() -> Value {

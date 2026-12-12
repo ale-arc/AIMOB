@@ -5,6 +5,7 @@ pub mod backup;
 mod blob_sweep;
 pub mod blobs;
 pub mod calendar;
+mod case_binding;
 pub mod characterization;
 pub mod conclusion;
 #[cfg(feature = "conformance")]

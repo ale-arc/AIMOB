@@ -8,12 +8,14 @@
 //!
 //! O valor e as recusas são independentes: o valor sai mesmo quando a adoção é recusada, e toda
 //! recusa aplicável é listada. Catálogo de cenários, adoção e laudo pertencem à R5.
-use super::schedule::{Amount, Precision};
+use super::schedule::{self, Precision};
 use super::{
     CapitalizationRate, MonetaryBasis, RatePeriod, Regime, Result, SourceEvidence, SourceState,
-    invalid, ratio, schedule, text,
+    invalid, text,
 };
+use crate::financial::amount::Amount;
 use crate::financial::decimal::{self, Contract};
+use crate::financial::ratio;
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -260,7 +262,7 @@ pub(crate) fn capitalized(numerator: Decimal, rate: Decimal) -> Result<Capitaliz
         ratio: Ratio {
             numerator: numerator.normalize().to_string(),
             denominator: rate.normalize().to_string(),
-            policy: schedule::DIVISION_POLICY.into(),
+            policy: ratio::DIVISION_POLICY.into(),
         },
     })
 }
