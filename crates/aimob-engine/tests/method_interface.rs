@@ -53,6 +53,17 @@ fn each_method_recognizes_only_its_own_result_and_subject() {
     }
 }
 #[test]
+fn regression_evidence_is_read_in_place_and_only_from_a_regression() {
+    for case in vectors() {
+        let kind = Method::try_from(case["method"].as_str().unwrap()).unwrap();
+        let result = RecognizedResult::decode(kind, case["result"].clone()).unwrap();
+        // The published vectors predate the review regime and the estimator of Y.
+        assert!(result.regression_review_requirements().is_none());
+        let absent = (kind == Method::Regression).then_some(&Value::Null);
+        assert_eq!(result.regression_retransformation_details(), absent);
+    }
+}
+#[test]
 fn ambiguous_identity_and_unavailable_interval_without_reason_are_refused() {
     let mut duplicate = regression();
     duplicate["projections"][1]["subject_property_id"] =
