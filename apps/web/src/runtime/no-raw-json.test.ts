@@ -7,7 +7,7 @@ import { expect, it } from '#test';
  * (`PublishedFields` for the open parts). This scan keeps `runtime-json` and a rendered
  * `JSON.stringify` from coming back. `JSON.stringify` as a React key or in logic stays allowed.
  * It also keeps one numeric formatter (`numeric-format.ts`) and no bare "—" for a missing value,
- * and requires `scope` on every `th` of `apps/web/src`, so screen readers tie cells to headers.
+ * one money formatter (`formatMoney`, same module), and requires `scope` on every `th` of `apps/web/src`, so screen readers tie cells to headers.
  */
 const root = import.meta.dir;
 const webRoot = join(root, '..');
@@ -36,8 +36,16 @@ const RENDERED_JSON = [
 ];
 
 /** A second number formatter (pt-BR with a fraction limit) or a dash standing for a missing value. */
-const NUMBER_FORMATTER = /toLocaleString\(\s*['"]pt-BR['"]\s*,\s*\{\s*maximumFractionDigits/;
+const NUMBER_FORMATTER = /toLocaleString\(\s*['"]pt-BR['"]\s*,\s*\{\s*maximum(?:Fraction|Significant)Digits/;
 const BARE_DASH = /['"]—['"]/;
+
+/**
+ * A second money formatter: two fixed decimals, the `currency` style, `Intl.NumberFormat`, or a
+ * local `money` that formats a number. Costs and income print the core's `display2` text through
+ * `formatExact`, with no rounding on screen, so a `money` over it is not a formatter.
+ */
+const MONEY_FORMATTER =
+  /minimumFractionDigits:\s*2\b|style:\s*['"]currency['"]|Intl\.NumberFormat|\bmoney\s*=[^;]*(?:formatNumeric|toLocaleString|toFixed)\(/;
 
 /** A `th` opened without a literal `scope`. Put `scope` first: the scan stops at the first `>`, even in `=>`. */
 const UNSCOPED_HEADER = /<th\b(?![^>]*\sscope="(?:col|row)(?:group)?")/;
@@ -60,8 +68,23 @@ it('a bancada tem um só formatador numérico e nenhum "—" no lugar do motivo'
 it('a varredura enxerga o formatador paralelo e o travessão sem motivo', () => {
   expect(NUMBER_FORMATTER.test("value.toLocaleString('pt-BR', { maximumFractionDigits: 4 })")).toBe(true);
   expect(NUMBER_FORMATTER.test("Number(x).toLocaleString('pt-BR', { minimumFractionDigits: 2 })")).toBe(false);
+  expect(NUMBER_FORMATTER.test("value.toLocaleString('pt-BR', { maximumSignificantDigits: 6 })")).toBe(true);
   expect(BARE_DASH.test("{value || '—'}")).toBe(true);
   expect(BARE_DASH.test('`${row.id} — ${row.description}`')).toBe(false);
+});
+
+it('a bancada tem um só formatador de moeda', () => {
+  expect(offenders(/\.tsx?$/, [MONEY_FORMATTER], ['numeric-format.ts'])).toEqual([]);
+});
+
+it('a varredura enxerga o formatador de moeda paralelo', () => {
+  const caught = (source: string) => MONEY_FORMATTER.test(source);
+  expect(caught("Number(x).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })")).toBe(true);
+  expect(caught("x.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })")).toBe(true);
+  expect(caught("new Intl.NumberFormat('pt-BR')")).toBe(true);
+  expect(caught('const money = (value: number) => formatNumeric(value, 2);')).toBe(true);
+  expect(caught('const money = (amount: Published) => formatExact(amount.display2);')).toBe(false);
+  expect(caught('formatMoney(value)')).toBe(false);
 });
 
 it('todo th da bancada declara scope', () => {

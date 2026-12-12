@@ -7,7 +7,7 @@ import {
   type SupportBlockKey,
   type SupportNote,
 } from '@aimob/contracts';
-import { formatNumeric } from './numeric-format';
+import { formatNumeric, formatOrReason, formatSignificantOrReason } from './numeric-format';
 import { justificationProblem } from './sanitation';
 import { CartesianGrid, Line, ComposedChart, Scatter, Tooltip, XAxis, YAxis } from 'recharts';
 
@@ -16,16 +16,7 @@ import { CartesianGrid, Line, ComposedChart, Scatter, Tooltip, XAxis, YAxis } fr
  * congelada: não recalcula geometria, não exclui dados e não decide grau, valor ou adoção.
  */
 
-const number = (value: number | null | undefined, digits = 4) =>
-  value == null || !Number.isFinite(value)
-    ? 'Indisponível'
-    : formatNumeric(value, digits);
-
-/** Dígitos significativos: margens pequenas não viram zero nem invertem a pertença lida. */
-const significant = (value: number | null | undefined, digits = 6) =>
-  value == null || !Number.isFinite(value)
-    ? 'Indisponível'
-    : value.toLocaleString('pt-BR', { maximumSignificantDigits: digits });
+const UNPUBLISHED = 'valor não publicado pelo motor';
 
 const short = (hash: string) => `${hash.slice(0, 12)}…`;
 
@@ -197,17 +188,15 @@ function SupportView({
                 <td>{label(range.variable)}</td>
                 <td>{roleLabel[range.role]}</td>
                 <td>
-                  {number(range.original.minimum)} a {number(range.original.maximum)}
+                  {formatNumeric(range.original.minimum, 4)} a {formatNumeric(range.original.maximum, 4)}
                 </td>
-                <td>{number(range.original.subject)}</td>
+                <td>{formatNumeric(range.original.subject, 4)}</td>
                 <td>{range.transformation}</td>
                 <td>
-                  {number(range.transformed.minimum)} a {number(range.transformed.maximum)}
+                  {formatNumeric(range.transformed.minimum, 4)} a {formatNumeric(range.transformed.maximum, 4)}
                 </td>
                 <td>
-                  {range.transformed.subject == null
-                    ? `Indisponível: ${range.unavailable_reason ?? ''}`
-                    : number(range.transformed.subject)}
+                  {formatOrReason(range.transformed.subject, range.unavailable_reason ?? UNPUBLISHED, 4)}
                 </td>
                 <td>{range.inside ? 'Sim' : 'Não'}</td>
               </tr>
@@ -226,7 +215,7 @@ function SupportView({
               <ul>
                 {variable.states.map(state => (
                   <li key={state.value}>
-                    Código {number(state.value)} — {state.meaning ?? 'significado não declarado'}:{' '}
+                    Código {formatNumeric(state.value, 4)} — {state.meaning ?? 'significado não declarado'}:{' '}
                     {state.count} elemento(s)
                     {state.value === variable.subject_state.value ? ' (avaliando)' : ''}
                     {!state.declared ? ' · fora do domínio declarado' : ''}
@@ -251,7 +240,7 @@ function SupportView({
               {coverage.observed_combinations.map(item => (
                 <li key={JSON.stringify(item.states)}>
                   {Object.entries(item.states)
-                    .map(([key, value]) => `${label(key)} = ${number(value)}`)
+                    .map(([key, value]) => `${label(key)} = ${formatNumeric(value, 4)}`)
                     .join('; ')}
                   : {item.count} elemento(s)
                 </li>
@@ -266,9 +255,9 @@ function SupportView({
       {leverage.status === 'computed' && (
         <>
           <p>
-            h₀ = <strong>{significant(leverage.value)}</strong> · média p/n ={' '}
-            {number(leverage.mean_leverage, 6)} · razão {number(leverage.ratio_to_mean, 3)} ·
-            referência prática {number(leverage.multiplier)} × p/n = {number(leverage.reference, 6)}{' '}
+            h₀ = <strong>{formatSignificantOrReason(leverage.value, UNPUBLISHED)}</strong> · média p/n ={' '}
+            {formatOrReason(leverage.mean_leverage, UNPUBLISHED, 6)} · razão {formatOrReason(leverage.ratio_to_mean, UNPUBLISHED, 3)} ·
+            referência prática {formatNumeric(leverage.multiplier, 4)} × p/n = {formatOrReason(leverage.reference, UNPUBLISHED, 6)}{' '}
             (p = {leverage.parameter_count}, n = {leverage.observation_count})
           </p>
           <p>
@@ -305,9 +294,9 @@ function SupportView({
                 <tr key={item.variable}>
                   <td>{label(item.variable)}</td>
                   <td>{item.transformation}</td>
-                  <td>{significant(item.mean)}</td>
-                  <td>{significant(item.standard_deviation)}</td>
-                  <td>{significant(standardization.subject?.[item.variable])}</td>
+                  <td>{formatSignificantOrReason(item.mean, UNPUBLISHED)}</td>
+                  <td>{formatSignificantOrReason(item.standard_deviation, UNPUBLISHED)}</td>
+                  <td>{formatSignificantOrReason(standardization.subject?.[item.variable], UNPUBLISHED)}</td>
                 </tr>
               ))}
             </tbody>
@@ -343,12 +332,12 @@ function SupportView({
                     <td>
                       <ElementLink id={item.element_id} />
                     </td>
-                    <td>{significant(item.distance)}</td>
+                    <td>{formatSignificantOrReason(item.distance, UNPUBLISHED)}</td>
                     {Object.entries(item.original).map(([key, value]) => (
-                      <td key={key}>{number(value)}</td>
+                      <td key={key}>{formatNumeric(value, 4)}</td>
                     ))}
                     {Object.entries(item.transformed).map(([key, value]) => (
-                      <td key={`t-${key}`}>{significant(value)}</td>
+                      <td key={`t-${key}`}>{formatSignificantOrReason(value, UNPUBLISHED)}</td>
                     ))}
                   </tr>
                 ))}
@@ -365,8 +354,8 @@ function SupportView({
           <p>
             Pertença em {(hull.dimensions ?? []).map(label).join(', ')}:{' '}
             <strong>{membershipLabel[hull.membership]}</strong> · margem conjunta{' '}
-            <strong>{significant(hull.margin)}</strong> · tolerância de fronteira{' '}
-            {significant(hull.tolerance)}
+            <strong>{formatSignificantOrReason(hull.margin, UNPUBLISHED)}</strong> · tolerância de fronteira{' '}
+            {formatSignificantOrReason(hull.tolerance, UNPUBLISHED)}
           </p>
           <p>{hull.reading}</p>
           <p className="runtime-notice">

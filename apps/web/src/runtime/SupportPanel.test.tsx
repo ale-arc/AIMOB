@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { Schema } from 'effect';
 import { expect, it } from '#test';
 import { regressionMethodResultSchema, type RuntimeDocument, type SupportNote } from '@aimob/contracts';
@@ -78,6 +78,27 @@ it('mostra o ponto fora do envoltório dentro das faixas individuais', () => {
   expect(scales.querySelectorAll('tbody tr')).toHaveLength(2);
   const neighbors = screen.getByRole('table', { name: 'Vizinhos do avaliando' });
   expect(neighbors.textContent).toContain('(transformada)');
+});
+
+it('mostra o motivo publicado quando a transformação não admite o avaliando', () => {
+  const reason = 'Logaritmo exige valor positivo.';
+  const [first, ...others] = triangle!.ranges.variables;
+  const support = {
+    ...triangle,
+    ranges: {
+      ...triangle!.ranges,
+      variables: [
+        { ...first, transformed: { ...first!.transformed, subject: null }, unavailable_reason: reason },
+        ...others,
+      ],
+    },
+  };
+  render(
+    <SupportPanel execution={execution} result={result([support])} document={documentWith()} editable={false}
+      onSaveNotes={async () => {}} />,
+  );
+  const ranges = screen.getByRole('table', { name: 'Faixas do avaliando' });
+  expect(within(ranges).getByRole('cell', { name: `Indisponível: ${reason}` })).toBeInTheDocument();
 });
 
 it('aplica ao botão a regra do núcleo: dez caracteres não brancos', () => {

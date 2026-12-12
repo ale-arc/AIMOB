@@ -11,6 +11,7 @@ const ids = ['A-10', 'A-20', 'A-30', 'A-40', 'A-50'];
 const studentized = [0.4, -2.6, 0.9, 2.3, -0.2];
 
 const UNIT_LEVERAGE = 'Alavancagem unitária: resíduo indefinido.';
+const NO_VARIANCE = 'Variância residual nula ou abaixo da resolução numérica.';
 const COLLINEAR = 'R² auxiliar unitário: VIF não representável.';
 
 function result(
@@ -78,9 +79,18 @@ function result(
     fitted_values: observations.map(row => row.fitted_original),
     residuals: observations.map(row => row.residual_original),
     diagnostics: {
+      ...(examined
+        ? {}
+        : {
+            numeric_availability: {
+              execution_status: 'completed',
+              unavailable_reason: NO_VARIANCE,
+              fields: ['studentized_residuals'],
+            },
+          }),
       influence: {
         status: 'warning',
-        details: { threshold: 0.8, occurrences: [{ ...point(4), statistic: 0.95 }] },
+        details: { threshold: 0.8, occurrences: examined ? [{ ...point(4), statistic: 0.95 }] : [] },
       },
       multicollinearity: {
         status: 'met',
@@ -163,6 +173,16 @@ function panel(
   return onExclude;
 }
 
+const INFLUENCE_COLUMNS = ['Studentizado', 'Studentizado externo', 'Cook', 'DFFITS', 'Influência'];
+
+/** Texto das células de um elemento nas colunas pedidas da tabela de exame. */
+function cells(elementId: string, columns: string[]) {
+  const table = screen.getByRole('table', { name: 'Exame por elemento' });
+  const headers = within(table).getAllByRole('columnheader').map(header => header.textContent);
+  const row = within(table).getByRole('row', { name: new RegExp(elementId) });
+  return columns.map(column => row.children[headers.indexOf(column)]?.textContent);
+}
+
 describe('SanitationPanel', () => {
   it('identifica cada linha pelo elemento e mostra sugestão, influência, variação e coerência', () => {
     panel();
@@ -191,6 +211,21 @@ describe('SanitationPanel', () => {
     const coherence = screen.getByRole('columnheader', { name: 'VIF' }).closest('table')!;
     expect(within(coherence).getByRole('row', { name: /area/ }).textContent).toContain(
       `Indisponível: ${COLLINEAR}`,
+    );
+  });
+
+  it('mostra em cada medida de influência ausente o motivo publicado para o elemento', () => {
+    panel({ unitLeverage: true });
+    expect(cells('A-30', INFLUENCE_COLUMNS)).toEqual(
+      INFLUENCE_COLUMNS.map(() => `Indisponível: ${UNIT_LEVERAGE}`),
+    );
+    expect(cells('A-20', ['Cook', 'Influência'])).toEqual(['0,1', 'Abaixo do limiar']);
+  });
+
+  it('sem variância residual, mostra nas medidas o motivo publicado para a amostra', () => {
+    panel({ residualVariance: false });
+    expect(cells('A-10', INFLUENCE_COLUMNS)).toEqual(
+      INFLUENCE_COLUMNS.map(() => `Indisponível: ${NO_VARIANCE}`),
     );
   });
 
