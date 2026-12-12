@@ -233,12 +233,12 @@ fn arbitration_record(
 }
 
 /// Cross-checks every field of a decision that already passed the sealed read against its frozen
-/// calculation.
-pub fn verify_decision_against_frozen(
-    decision: Decision,
+/// calculation, read in place, and returns the document the decision sealed.
+pub(crate) fn check_decision_against_frozen(
+    decision: &Decision,
     appraisal_id: Uuid,
-    frozen: FrozenCalculation,
-) -> Result<VerifiedDecision> {
+    frozen: &FrozenCalculation,
+) -> Result<Document> {
     if decision.appraisal_id != appraisal_id {
         return Err(CoreError::invalid("Decisão pertence a outra avaliação."));
     }
@@ -273,5 +273,15 @@ pub fn verify_decision_against_frozen(
         ));
     }
 
+    Ok(document)
+}
+
+/// Checks the decision against its frozen calculation and pairs the two.
+pub fn verify_decision_against_frozen(
+    decision: Decision,
+    appraisal_id: Uuid,
+    frozen: FrozenCalculation,
+) -> Result<VerifiedDecision> {
+    let document = check_decision_against_frozen(&decision, appraisal_id, &frozen)?;
     Ok(VerifiedDecision { decision, document, frozen })
 }

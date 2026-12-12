@@ -8,7 +8,7 @@
 //! value of a qualified IC80, or with the reasons the interval stays evidence.
 use crate::{
     CoreError, Result,
-    decisions::verify_decision_against_frozen,
+    decisions::check_decision_against_frozen,
     factor_documentary_framing, factor_framing, factor_value_conversion,
     models::{Artifact, Decision, ExecutionMethod, FrozenCalculation, SealedListItem},
     ports::{AppraisalStore, BlobStore},
@@ -136,8 +136,8 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
             .into_iter()
             .find(|item| item.execution_id == execution.id && item.subject_id == subject_id)
             .map(|decision| {
-                verify_decision_against_frozen(decision, execution.appraisal_id, frozen.clone())
-                    .map(|verified| verified.decision)
+                check_decision_against_frozen(&decision, execution.appraisal_id, frozen)
+                    .map(|_| decision)
             })
             .transpose()
     }
