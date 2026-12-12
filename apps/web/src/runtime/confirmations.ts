@@ -40,5 +40,5 @@ export function formatBackupDate(createdAt: string): string {
 export function describeLastBackup({ lastBackupAt }: PeriodicBackupStatus): string {
   return lastBackupAt
     ? `Último backup periódico: ${formatBackupDate(lastBackupAt)}.`
-    : 'Nenhum backup periódico na pasta de destino.';
+    : 'Nenhum backup periódico encontrado na pasta de destino.';
 }

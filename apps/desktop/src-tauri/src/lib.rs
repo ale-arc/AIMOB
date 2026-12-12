@@ -7,6 +7,7 @@ pub mod e2e;
 pub mod error;
 pub mod files;
 pub mod periodic_backup;
+pub mod preferences;
 pub mod searches;
 pub mod state;
 pub mod updates;

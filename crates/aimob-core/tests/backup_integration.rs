@@ -965,3 +965,35 @@ fn periodic_backup_restores_like_a_manual_one_and_rotates_only_after_it_is_writt
     assert!(!older.exists());
     assert!(manual.path.exists());
 }
+
+/// The database was lost and the application opened an empty one: its backup must not push out the
+/// only package that still has the work.
+#[test]
+fn periodic_backup_without_appraisals_never_removes_one_that_has_them() {
+    let dir = tempdir().expect("tempdir");
+    let backups = PeriodicBackups::new(dir.path().join("backups"), "maquina");
+    let keep = NonZeroUsize::MIN;
+    let aged = |backup: &Path, stamp: &str| {
+        let name = backup.file_name().unwrap().to_str().unwrap();
+        let stamp_at = name.len() - "AAAAMMDD-HHMMSS.zip".len();
+        let older = backup.with_file_name(format!("{}{stamp}.zip", &name[..stamp_at]));
+        fs::rename(backup, &older).expect("age the backup");
+        older
+    };
+    let service = open_file_service(&dir.path().join("antes"));
+    populate_complete_case(&service);
+    let taken = service.take_periodic_backup(&backups, keep).expect("periodic");
+    let with_work = aged(&taken.path, "20200101-000000");
+
+    let empty = open_file_service(&dir.path().join("depois"));
+    let taken = empty.take_periodic_backup(&backups, keep).expect("empty");
+    assert!(with_work.exists());
+    let without_work = aged(&taken.path, "20200102-000000");
+    empty.take_periodic_backup(&backups, keep).expect("empty again");
+    assert!(with_work.exists());
+    assert!(!without_work.exists());
+
+    let current = service.take_periodic_backup(&backups, keep).expect("work is back");
+    assert!(!with_work.exists());
+    assert!(current.path.exists());
+}

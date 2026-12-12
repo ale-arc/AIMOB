@@ -34,7 +34,7 @@ describe('backup periódico', () => {
       .mockResolvedValue(await statusWith({ warning }));
     render(<RuntimeApp client={createMemoryClient({ overrides: { getPeriodicBackup } })} />);
 
-    await screen.findByText('Nenhum backup periódico na pasta de destino.');
+    await screen.findByText('Nenhum backup periódico encontrado na pasta de destino.');
     const create = screen.getByRole('button', { name: 'Nova avaliação' }) as HTMLButtonElement;
     expect(create.disabled).toBe(false);
 

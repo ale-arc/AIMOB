@@ -11,6 +11,7 @@ use crate::{
     sha256_hex,
 };
 use std::{
+    cmp::Reverse,
     fs, io,
     num::NonZeroUsize,
     path::{Path, PathBuf},
@@ -103,29 +104,53 @@ impl PeriodicBackups {
         Ok(found)
     }
 
-    /// Deletes all but the `keep` most recent backups and returns how many went. `newest`, the
-    /// package just written, always stays, whatever date the others carry. A file that cannot be
-    /// deleted (open in another program) stays for the next rotation.
-    fn rotate(&self, newest: &Path, keep: NonZeroUsize) -> Result<usize> {
-        let mut older = self.list()?;
-        older.retain(|found| found.path.file_name() != newest.file_name());
-        older.sort_by_key(|found| std::cmp::Reverse(found.taken_at));
-        let mut removed = 0;
-        for found in older.into_iter().skip(keep.get() - 1) {
-            match fs::remove_file(&found.path) {
-                Ok(()) => removed += 1,
-                Err(error) => {
-                    tracing::warn!(error_kind = ?error.kind(), "backup periódico antigo não removido");
-                }
-            }
-        }
-        Ok(removed)
+    /// The backups beyond the `keep` most recent, `newest` (the package just written) among the
+    /// kept. Another window of the application may be rotating the same folder: what it wrote
+    /// after `newest` is never surplus here, or each would remove the backup of the other. A name
+    /// dated after `now`, from a clock that was wrong, counts as older than any other: it would
+    /// otherwise hold its place until that date.
+    fn surplus(
+        &self,
+        newest: &Path,
+        keep: NonZeroUsize,
+        now: OffsetDateTime,
+    ) -> Result<Vec<PathBuf>> {
+        let newest_at = newest.file_name().and_then(|name| self.taken_at(name.to_str()?));
+        let mut others = self.list()?;
+        others.retain(|found| found.path.file_name() != newest.file_name());
+        others.sort_by_key(|found| (found.taken_at > now, Reverse(found.taken_at)));
+        Ok(others
+            .into_iter()
+            .skip(keep.get() - 1)
+            .filter(|found| found.taken_at > now || Some(found.taken_at) < newest_at)
+            .map(|found| found.path)
+            .collect())
     }
+}
+
+/// Deletes the files and returns how many went. One that cannot be deleted (open in another
+/// program) stays for the next rotation.
+fn remove_files(paths: &[PathBuf]) -> usize {
+    let removed = |path: &&PathBuf| match fs::remove_file(path) {
+        Ok(()) => true,
+        Err(error) => {
+            tracing::warn!(error_kind = ?error.kind(), "backup periódico antigo não removido");
+            false
+        }
+    };
+    paths.iter().filter(removed).count()
+}
+
+/// Whether the package is known to hold no appraisal; one that cannot be read may hold some.
+fn holds_no_appraisal(package: &Path) -> bool {
+    backup::inspect_backup(package).is_ok_and(|manifest| manifest.counts.appraisals == 0)
 }
 
 impl AppraisalService<SqliteStore, LocalFsBlobStore> {
     /// Exports a periodic backup, verifies the written package as a restore would and only then
     /// removes the oldest ones beyond `keep`. Any failure before that removes no earlier backup.
+    /// Neither does a package without appraisals remove one that may have them: the local
+    /// database may have been lost, and the old package be all that is left.
     pub fn take_periodic_backup(
         &self,
         backups: &PeriodicBackups,
@@ -137,9 +162,15 @@ impl AppraisalService<SqliteStore, LocalFsBlobStore> {
             let _ = fs::remove_file(&summary.path);
             return Err(error);
         }
-        if let Err(error) = backups.rotate(&summary.path, keep) {
+        match backups.surplus(&summary.path, keep, OffsetDateTime::now_utc()) {
+            Ok(mut surplus) => {
+                if summary.manifest.counts.appraisals == 0 {
+                    surplus.retain(|path| holds_no_appraisal(path));
+                }
+                remove_files(&surplus);
+            }
             // The new backup is safe; the next one rotates again.
-            tracing::warn!(%error, "rotação dos backups periódicos não concluída");
+            Err(_) => tracing::warn!("rotação dos backups periódicos não concluída"),
         }
         Ok(summary)
     }
@@ -178,8 +209,9 @@ mod tests {
             .collect()
     }
 
-    fn keep(count: usize) -> NonZeroUsize {
-        NonZeroUsize::new(count).unwrap()
+    fn rotate(backups: &PeriodicBackups, newest: &Path, keep: usize) -> usize {
+        let keep = NonZeroUsize::new(keep).unwrap();
+        remove_files(&backups.surplus(newest, keep, now()).unwrap())
     }
 
     #[test]
@@ -210,7 +242,7 @@ mod tests {
         assert!(backups.is_overdue_at(now(), 30 * DAY).unwrap());
 
         let newest = plant(&backups, now());
-        assert_eq!(backups.rotate(&newest, keep(1)).unwrap(), 0);
+        assert_eq!(rotate(&backups, &newest, 1), 0);
         assert!(theirs.exists());
     }
 
@@ -219,7 +251,7 @@ mod tests {
         let (dir, backups) = folder();
         let planted: Vec<PathBuf> =
             (0..6_u32).rev().map(|age| plant(&backups, now() - age * DAY)).collect();
-        assert_eq!(backups.rotate(&planted[5], keep(3)).unwrap(), 3);
+        assert_eq!(rotate(&backups, &planted[5], 3), 3);
         let expected: BTreeSet<String> = planted[3..]
             .iter()
             .map(|path| path.file_name().unwrap().to_str().unwrap().to_owned())
@@ -232,9 +264,36 @@ mod tests {
         let (_dir, backups) = folder();
         let future = plant(&backups, now() + 400 * DAY);
         let newest = plant(&backups, now());
-        assert_eq!(backups.rotate(&newest, keep(1)).unwrap(), 1);
+        assert_eq!(rotate(&backups, &newest, 1), 1);
         assert!(newest.exists());
         assert!(!future.exists());
+    }
+
+    #[test]
+    fn names_dated_in_the_future_go_before_any_other() {
+        let (_dir, backups) = folder();
+        let future: Vec<PathBuf> =
+            (400..403_u32).map(|days| plant(&backups, now() + days * DAY)).collect();
+        let yesterday = plant(&backups, now() - DAY);
+        let newest = plant(&backups, now());
+        assert_eq!(rotate(&backups, &newest, 2), 3);
+        assert!(future.iter().all(|path| !path.exists()));
+        assert!(yesterday.exists() && newest.exists());
+    }
+
+    /// Two windows opened together each write a backup before either rotates.
+    #[test]
+    fn two_windows_rotating_the_same_folder_leave_a_backup() {
+        let (_dir, backups) = folder();
+        let old = plant(&backups, now() - 9 * DAY);
+        let first = plant(&backups, now() - Duration::from_secs(1));
+        let second = plant(&backups, now());
+
+        assert_eq!(rotate(&backups, &first, 1), 1);
+        assert!(!old.exists());
+        assert!(second.exists(), "a primeira janela não apaga o backup da segunda");
+        assert_eq!(rotate(&backups, &second, 1), 1);
+        assert!(second.exists());
     }
 
     #[test]
@@ -271,7 +330,7 @@ mod tests {
         let before = names(dir.path());
 
         let newest = plant(&backups, now());
-        assert_eq!(backups.rotate(&newest, keep(1)).unwrap(), 0);
+        assert_eq!(rotate(&backups, &newest, 1), 0);
 
         let mut after = names(dir.path());
         after.remove(newest.file_name().unwrap().to_str().unwrap());
@@ -298,7 +357,7 @@ mod tests {
         assert!(made.status.success(), "mklink /J falhou");
 
         let newest = plant(&backups, now());
-        assert_eq!(backups.rotate(&newest, keep(1)).unwrap(), 0);
+        assert_eq!(rotate(&backups, &newest, 1), 0);
         assert_eq!(names(dir.path()).len(), 2);
         assert!(target.path().join("dentro.txt").exists());
     }
@@ -314,12 +373,12 @@ mod tests {
         let newest = plant(&backups, now());
         let handle = fs::OpenOptions::new().read(true).share_mode(0).open(&in_use).unwrap();
 
-        assert_eq!(backups.rotate(&newest, keep(1)).unwrap(), 1);
+        assert_eq!(rotate(&backups, &newest, 1), 1);
         assert!(!older.exists());
         assert!(in_use.exists());
 
         drop(handle);
-        assert_eq!(backups.rotate(&newest, keep(1)).unwrap(), 1);
+        assert_eq!(rotate(&backups, &newest, 1), 1);
         assert!(!in_use.exists());
         assert!(newest.exists());
     }

@@ -5,7 +5,7 @@ use aimob_core::Report;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use tauri::{AppHandle, Runtime};
-use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_dialog::{DialogExt, FilePath};
 use tauri_plugin_opener::OpenerExt;
 use uuid::Uuid;
 
@@ -156,16 +156,7 @@ async fn pick_open_path<R: Runtime>(
             let _ = tx.send(picked);
         },
     );
-    let picked = rx
-        .await
-        .map_err(|_| DesktopError::internal("Falha ao aguardar a janela nativa de seleção."))?;
-    let Some(file_path) = picked else {
-        return Ok(None);
-    };
-    let source = file_path.into_path().map_err(|err| {
-        DesktopError::invalid(format!("Caminho selecionado não é um arquivo local válido: {err}"))
-    })?;
-    Ok(Some(source))
+    local_selection(rx).await
 }
 
 /// Opens the native folder picker and waits for the chosen local folder; `None` when cancelled.
@@ -180,14 +171,17 @@ async fn pick_folder<R: Runtime>(
     app.dialog().file().set_title(title).pick_folder(move |picked| {
         let _ = tx.send(picked);
     });
-    let picked = rx
+    local_selection(rx).await
+}
+
+/// Waits for what a native selection window answers; `None` when the person cancels.
+async fn local_selection(
+    answer: tokio::sync::oneshot::Receiver<Option<FilePath>>,
+) -> DesktopResult<Option<PathBuf>> {
+    let picked = answer
         .await
         .map_err(|_| DesktopError::internal("Falha ao aguardar a janela nativa de seleção."))?;
-    picked
-        .map(|folder| {
-            folder.into_path().map_err(|err| {
-                DesktopError::invalid(format!("A pasta selecionada não é local: {err}"))
-            })
-        })
-        .transpose()
+    picked.map(FilePath::into_path).transpose().map_err(|err| {
+        DesktopError::invalid(format!("O caminho selecionado não é um caminho local válido: {err}"))
+    })
 }

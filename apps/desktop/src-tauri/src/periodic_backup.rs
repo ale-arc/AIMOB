@@ -7,6 +7,7 @@
 
 use crate::{
     error::{DesktopError, DesktopResult},
+    preferences,
     state::DesktopState,
 };
 use aimob_core::periodic_backup::PeriodicBackups;
@@ -154,19 +155,10 @@ fn preferences_path(data_dir: &Path) -> PathBuf {
     data_dir.join(PREFERENCES_FILENAME)
 }
 
-/// Reads the file; a missing, unreadable or invalid one yields the default and never blocks
-/// opening.
 fn load_stored(data_dir: &Path) -> StoredPreferences {
-    let Ok(raw) = fs::read(preferences_path(data_dir)) else {
-        return StoredPreferences::default();
-    };
-    serde_json::from_slice::<StoredPreferences>(&raw)
-        .ok()
-        .filter(|stored| stored.preferences.validate().is_ok())
-        .unwrap_or_else(|| {
-            tracing::warn!("preferência de backup periódico ilegível; usando o padrão");
-            StoredPreferences::default()
-        })
+    preferences::load(&preferences_path(data_dir), |stored: &StoredPreferences| {
+        stored.preferences.validate().is_ok()
+    })
 }
 
 /// Periodic backup preference of this machine.
@@ -174,7 +166,7 @@ pub fn load_preferences(data_dir: &Path) -> PeriodicBackupPreferences {
     load_stored(data_dir).preferences
 }
 
-/// Validates and writes the preference through a temporary file renamed over the previous one.
+/// Validates and writes the preference.
 /// Turning the backup off dates it; saving again while it is off keeps that date.
 pub fn save_preferences(
     data_dir: &Path,
@@ -194,14 +186,7 @@ pub fn save_preferences(
     let disabled_since = (!preferences.enabled)
         .then(|| load_stored(data_dir).disabled_since.unwrap_or_else(now_unix));
     let stored = StoredPreferences { preferences, disabled_since };
-    let rendered = serde_json::to_vec_pretty(&stored).map_err(|_| {
-        DesktopError::internal("Falha ao preparar a preferência de backup periódico.")
-    })?;
-    let path = preferences_path(data_dir);
-    let temporary = path.with_extension("json.tmp");
-    fs::write(&temporary, rendered)?;
-    fs::rename(&temporary, &path)?;
-    Ok(())
+    preferences::save(&preferences_path(data_dir), &stored)
 }
 
 /// The periodic backups of this installation in the folder the preference points to.
@@ -211,18 +196,18 @@ fn backups_of(state: &DesktopState, preferences: &PeriodicBackupPreferences) -> 
     PeriodicBackups::new(folder, &format!("{machine}\n{}", state.data_dir().display()))
 }
 
-/// Takes the periodic backup when it is on and the last one is overdue, with the same export as
-/// the manual backup.
-async fn take_if_overdue(state: &DesktopState) -> DesktopResult<()> {
-    let preferences = load_preferences(state.data_dir());
-    if !preferences.enabled {
-        return Ok(());
-    }
+/// Takes the periodic backup when the last one is overdue, with the same export as the manual
+/// backup.
+async fn take_if_overdue(
+    state: &DesktopState,
+    backups: PeriodicBackups,
+    preferences: &PeriodicBackupPreferences,
+) -> DesktopResult<()> {
     let keep = preferences.keep()?;
-    let backups = backups_of(state, &preferences);
+    let interval = preferences.interval.duration();
     state
         .run_blocking(move |service| {
-            if backups.is_overdue(preferences.interval.duration())? {
+            if backups.is_overdue(interval)? {
                 service.take_periodic_backup(&backups, keep)?;
             }
             Ok::<_, DesktopError>(())
@@ -230,25 +215,26 @@ async fn take_if_overdue(state: &DesktopState) -> DesktopResult<()> {
         .await
 }
 
-/// Runs the opening's periodic backup once and remembers how it ended. A failure goes to the log
-/// by category and to the bench as a warning; the application goes on.
+/// Runs the opening's periodic backup once, when it is on, and remembers how it ended. A failure
+/// goes to the log by category and to the bench as a warning; the application goes on.
 pub async fn run_at_opening(state: &DesktopState) {
     if !state.opening_backup().begin() {
         return;
     }
-    let failure = match take_if_overdue(state).await {
-        Ok(()) => None,
-        Err(error) => {
-            tracing::warn!(error_code = error.code.as_str(), "backup periódico não concluído");
-            let preferences = load_preferences(state.data_dir());
-            Some(format!(
-                "O backup periódico não foi gravado em {}: {} O AIMOB tenta de novo na próxima \
-                 abertura.",
-                backups_of(state, &preferences).folder().display(),
-                with_final_period(&error.message),
-            ))
-        }
-    };
+    let preferences = load_preferences(state.data_dir());
+    if !preferences.enabled {
+        return state.opening_backup().settle(None);
+    }
+    let backups = backups_of(state, &preferences);
+    let folder = backups.folder().display().to_string();
+    let failure = take_if_overdue(state, backups, &preferences).await.err().map(|error| {
+        tracing::warn!(error_code = error.code.as_str(), "backup periódico não concluído");
+        format!(
+            "O backup periódico não foi gravado em {folder}: {} O AIMOB tenta de novo na próxima \
+             abertura.",
+            with_final_period(&error.message),
+        )
+    });
     state.opening_backup().settle(failure);
 }
 
@@ -279,6 +265,8 @@ pub fn status(state: &DesktopState) -> PeriodicBackupStatus {
     };
     let warning = if preferences.enabled {
         failure.or(unreadable)
+    } else if unreadable.is_some() {
+        unreadable
     } else {
         let off_for = now_unix().saturating_sub(disabled_since.unwrap_or_default());
         (off_for > LONG_DISABLED.as_secs()).then(|| {
