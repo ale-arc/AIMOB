@@ -6,8 +6,12 @@
 //! do fato ao caso, à execução congelada e ao artefato DOCX fica com o dono do vínculo
 //! (`crate::factor_sample_judgments`, `crate::factor_documents`), que recebe o fato já conferido.
 
-use super::confer;
-use crate::{Result, factor_documents::FactorDocument, factor_sample_judgments::Fact};
+use super::{confer, listed_record};
+use crate::{
+    CoreError, Result, factor_documents::FactorDocument, factor_sample_judgments::Fact,
+    models::SealedListItem,
+};
+use uuid::Uuid;
 
 /// Registro bruto de um recibo ou ato F4, como o repositório do dono o leu.
 #[derive(Debug)]
@@ -32,28 +36,49 @@ impl RawFact {
 
 /// Registro bruto de uma memória de evidências F5, como o repositório do dono o leu.
 #[derive(Debug)]
-pub struct RawFactorDocument(FactorDocument);
+pub struct RawFactorDocument {
+    id: Uuid,
+    /// Ausente quando o artefato gravado não se lê.
+    document: Option<FactorDocument>,
+}
 
 impl RawFactorDocument {
     /// Embala o registro lido pelo adapter; o adapter não confere nada.
     pub fn new(document: FactorDocument) -> Self {
-        Self(document)
+        Self { id: document.id, document: Some(document) }
+    }
+
+    /// Registro cujo artefato gravado não se lê: sobra só a identidade, e a leitura o recusa.
+    pub fn without_artifact(id: Uuid) -> Self {
+        Self { id, document: None }
     }
 
     /// Leitura selada da **memória**: confere a montagem contra o selo gravado.
     pub fn verify(self) -> Result<FactorDocument> {
+        let document = self.document.ok_or_else(|| {
+            CoreError::integrity("Artefato registrado da memória de fatores ilegível.")
+        })?;
         let divergent = "Montagem da memória de fatores diverge do selo registrado.";
-        confer(&self.0.assembly, Some(&self.0.assembly_hash), divergent)?;
-        Ok(self.0)
+        confer(&document.assembly, Some(&document.assembly_hash), divergent)?;
+        Ok(document)
+    }
+
+    /// Leitura selada da memória **como item de lista**. `bind` confere o vínculo dela à execução
+    /// congelada e ao artefato: a divergência de qualquer um vira incidente desta memória; os
+    /// demais erros sobem.
+    pub fn verify_listed(
+        self,
+        bind: impl FnOnce(FactorDocument) -> Result<FactorDocument>,
+    ) -> Result<SealedListItem<FactorDocument>> {
+        listed_record(self.id, self.verify().and_then(bind))
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{CoreError, sealed_read::seal};
+    use crate::sealed_read::seal;
     use serde_json::json;
-    use uuid::Uuid;
 
     fn fact(document: serde_json::Value, hash: String) -> Fact {
         Fact { id: Uuid::nil(), hash, document }

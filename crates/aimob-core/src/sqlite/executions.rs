@@ -2,7 +2,7 @@
 
 use super::{
     appraisals::list_appraisal_rows,
-    rows::{EXECUTION_COLUMNS, parse_json_col, row_to_execution},
+    rows::{EXECUTION_COLUMNS, body_col, row_to_execution},
 };
 use crate::{
     CoreError, Result,
@@ -10,7 +10,6 @@ use crate::{
     sealed_read::RawExecutionPayload,
 };
 use rusqlite::{Connection, OptionalExtension, params};
-use serde_json::Value;
 use uuid::Uuid;
 
 pub(super) fn insert_execution(
@@ -67,11 +66,7 @@ pub(super) fn get_execution_with_payload(
     let sql = format!("SELECT {EXECUTION_COLUMNS}, input, snapshot FROM executions WHERE id = ?1");
     conn.query_row(&sql, params![id.to_string()], |row| {
         let execution = row_to_execution(row)?;
-        let input_str: String = row.get(13)?;
-        let snapshot_str: String = row.get(14)?;
-        let input: Value = parse_json_col(13, &input_str)?;
-        let snapshot: Value = parse_json_col(14, &snapshot_str)?;
-        Ok(RawExecutionPayload::new(execution, input, snapshot))
+        Ok(RawExecutionPayload::new(execution, body_col(row, 13)?, body_col(row, 14)?))
     })
     .optional()?
     .ok_or_else(|| CoreError::not_found("Execução não encontrada."))

@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::model_search::SearchObserver;
-use crate::sealed_read::{RawExecution, seal};
+use crate::sealed_read::{RawExecution, naming_execution, seal};
 use std::ops::ControlFlow;
 
 /// Explicit factor starts over the canonical preparation; each one is still sealed as `factors`.
@@ -308,7 +308,11 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
             if execution.method == ExecutionMethod::ModelSearch
                 && execution.status == ExecutionStatus::Completed
             {
-                let frozen = self.frozen_calculation(execution.id)?;
+                let frozen = naming_execution(
+                    execution.id,
+                    execution.method,
+                    self.frozen_calculation(execution.id),
+                )?;
                 searched.push(frozen.snapshot["document"].clone());
             }
         }
@@ -316,9 +320,11 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
     }
 
     /// The executions of an appraisal through the sealed read, without the derived annotations:
-    /// any tampered result refuses them all, because what reads them derives a rule from the set.
+    /// any tampered result refuses them all, naming the divergent execution, because what reads
+    /// them derives a rule from the set.
     pub(crate) fn sealed_executions(&self, appraisal_id: Uuid) -> Result<Vec<Execution>> {
-        self.store.list_executions(appraisal_id)?.into_iter().map(RawExecution::verify).collect()
+        let raws = self.store.list_executions(appraisal_id)?;
+        raws.into_iter().map(RawExecution::verify_named).collect()
     }
 
     /// Lists executions for an appraisal. An execution `get_execution` would refuse, for its own

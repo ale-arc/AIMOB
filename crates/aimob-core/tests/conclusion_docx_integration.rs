@@ -1,7 +1,7 @@
 use aimob_core::models::{ExecutionMethod, ExecutionStatus};
 use aimob_core::{
     AppraisalService, AttachEvidenceInput, CoreError, DecisionInput, LocalFsBlobStore,
-    LocalProfileInput, SqliteStore,
+    LocalProfileInput, Report, SealedListItem, SqliteStore,
     domain::Document,
     framing::{
         AdditionalRequirement, DiagnosticReview, ItemJudgment, ReviewInput as FramingReviewInput,
@@ -1151,8 +1151,9 @@ fn end_to_end_appraisal_to_verified_docx_report_and_tamper_detection() {
 
     let listed = service.list_reports(rev3.id).expect("list reports");
     assert_eq!(listed.len(), 1);
-    assert_eq!(listed[0].id, report.id);
-    assert_eq!(listed[0].seal, simplified_seal);
+    let listed = listed[0].verified().expect("laudo conferido");
+    assert_eq!(listed.id, report.id);
+    assert_eq!(listed.seal, simplified_seal);
     let fetched = service.get_report(report.id).expect("get report");
     assert_eq!(fetched.assembly_hash, report.assembly_hash);
 
@@ -1290,11 +1291,73 @@ fn end_to_end_appraisal_to_verified_docx_report_and_tamper_detection() {
     }
     assert!(matches!(service.get_report(tampered_report_id), Err(CoreError::Integrity(_))));
     assert!(matches!(service.read_report_docx(tampered_report_id), Err(CoreError::Integrity(_))));
-    assert!(matches!(service.list_reports(updated.id), Err(CoreError::Integrity(_))));
     assert!(matches!(
         service.generate_report_docx(updated.id, tampered_decision_id, Full),
         Err(CoreError::Integrity(_))
     ));
+
+    // 6. The list survives (#132): a report divergent by its seal, by its decision or by an
+    // unreadable artifact is an incident with the identity and the reason, and the others stay.
+    let verified_ids = |reports: &[SealedListItem<Report>]| -> Vec<Uuid> {
+        reports.iter().filter_map(|item| item.verified()).map(|report| report.id).collect()
+    };
+    let sound = verified_ids(&service.list_reports(updated.id).expect("a lista sobrevive"));
+    assert!(sound.len() > 1, "os laudos íntegros continuam disponíveis: {sound:?}");
+    let by_seal = Uuid::new_v4();
+    copy.insert(&service, by_seal, &"0".repeat(64), None);
+    let by_decision = Uuid::new_v4();
+    let on_tampered = SealedCopy { decision: tampered_decision_id, ..copy };
+    on_tampered.insert(&service, by_decision, &report.assembly_hash, None);
+    // The decision is intact, but its row now points to the execution of another calculation.
+    let unbound_decision = Uuid::new_v4();
+    let by_unbound_decision = Uuid::new_v4();
+    let unreadable = Uuid::new_v4();
+    {
+        let conn = service.store().connection().expect("conn");
+        conn.execute(
+            "INSERT INTO decisions (id, appraisal_id, execution_id, subject_id, document, document_hash, created_at)
+             SELECT ?1, appraisal_id, ?2, subject_id, document, document_hash, created_at
+             FROM decisions WHERE id = ?3",
+            [unbound_decision.to_string(), factors_exec.id.to_string(), decision.id.to_string()],
+        )
+        .expect("insert unbound decision");
+        // The seal confers; only the artifact is not JSON.
+        conn.execute(
+            "INSERT INTO reports (id, appraisal_id, decision_id, execution_id, assembly_hash, status, artifact, error, created_at, app_version)
+             VALUES (?1, ?2, ?3, ?4, ?5, 'ready', '{', NULL, ?6, '0.0.1')",
+            [
+                unreadable.to_string(),
+                updated.id.to_string(),
+                decision.id.to_string(),
+                execution.id.to_string(),
+                {
+                    let (mut assembly, _) =
+                        build_assembly_payload(&verified, unreadable, &report.created_at, Full)
+                            .expect("montagem");
+                    assembly["app_version"] = json!("0.0.1");
+                    aimob_engine::canonical::canonical_hash(&assembly).expect("hash")
+                },
+                report.created_at.clone(),
+            ],
+        )
+        .expect("insert report with unreadable artifact");
+    }
+    let on_unbound = SealedCopy { decision: unbound_decision, ..on_tampered };
+    on_unbound.insert(&service, by_unbound_decision, &report.assembly_hash, None);
+
+    let listed = service.list_reports(updated.id).expect("a lista sobrevive");
+    assert_eq!(verified_ids(&listed), sound);
+    for (id, reason) in [
+        (by_seal, "Integridade da montagem do laudo divergente do selo registrado."),
+        (by_decision, "Integridade de decisão profissional divergente do selo registrado."),
+        (by_unbound_decision, "Decisão não corresponde à execução e ao avaliando registrados."),
+        (unreadable, "Laudo pronto sem artefato DOCX legível no registro."),
+    ] {
+        let incident = json!({"kind": "integrityIncident", "id": id, "reason": reason});
+        let wire = serde_json::to_value(&listed).expect("wire");
+        assert!(wire.as_array().expect("lista").contains(&incident), "{reason}");
+        assert!(matches!(service.get_report(id), Err(CoreError::Integrity(_))));
+    }
 }
 
 const CLAUSE_SECTIONS: [&str; 7] = [

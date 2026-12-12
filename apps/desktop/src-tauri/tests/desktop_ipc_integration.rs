@@ -1,7 +1,8 @@
 use aimob_core::models::{ExecutionMethod, ExecutionStatus};
 use aimob_core::{
     AppraisalHistoryItem, AppraisalListItem, AppraisalRevision, BACKUP_FORMAT_VERSION,
-    DecisionInput, Execution, FramingReview, FramingReviewInput, LocalProfileInput, SealedListItem,
+    DecisionInput, Execution, FramingReview, FramingReviewInput, LocalProfileInput, Report,
+    SealedListItem,
     backup::BackupEntryKind,
     domain::Document,
     dossier::{Inspection, InspectionStatus},
@@ -852,7 +853,7 @@ async fn framing_decision_and_docx_report_export_and_open_end_to_end() {
 
     let reports = ops::list_reports(&state, &appraisal_id).await.expect("list reports");
     assert_eq!(reports.len(), 1);
-    assert_eq!(reports[0].id, report.id);
+    assert_eq!(verified(&reports[0]).id, report.id);
 
     let report_id = report.id.to_string();
     let export_target = dir.path().join("exports").join("laudo-oficial");
@@ -1858,9 +1859,11 @@ async fn full_offline_journey_through_backup_and_clean_directory_restore() {
     let restored_reports =
         ops::list_reports(&clean_state, &appraisal_id).await.expect("restored reports");
     assert_eq!(restored_reports.len(), 1);
-    assert_eq!(restored_reports[0].assembly_hash, report.assembly_hash);
+    assert_eq!(verified(&restored_reports[0]).assembly_hash, report.assembly_hash);
     wire.command("list_reports", json!({ "appraisalId": appraisal_id }), "reports");
     wire.record_probed("reports", &restored_reports);
+    let divergent = "Integridade da montagem do laudo divergente do selo registrado.";
+    wire.add_variants("reports", &vec![divergent_item::<Report>(report.id, divergent)]);
     let restored_docx =
         ops::read_verified_report_docx(&clean_state, &report_id).await.expect("read restored docx");
     assert_eq!(restored_docx.sha256, original_docx.sha256);

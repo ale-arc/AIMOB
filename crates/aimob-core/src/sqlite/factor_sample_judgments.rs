@@ -1,7 +1,7 @@
 //! Queries for individual factor sample acts (F4): one receipt, its acts and the appraisal
 //! revision they produce are written in the same transaction.
 
-use super::appraisals::revise;
+use super::{appraisals::revise, rows::body_col};
 use crate::{
     CoreError, Result,
     factor_sample_judgments::{Commit, Fact},
@@ -112,9 +112,9 @@ type FactRow = Result<Fact>;
 
 fn row_to_fact(row: &rusqlite::Row<'_>) -> rusqlite::Result<FactRow> {
     let id: String = row.get(0)?;
-    let document: String = row.get(1)?;
+    let document = body_col(row, 1)?;
     let hash: String = row.get(2)?;
-    Ok((|| Ok(Fact { id: parse(&id)?, hash, document: serde_json::from_str(&document)? }))())
+    Ok(parse(&id).map(|id| Fact { id, hash, document }))
 }
 
 fn parse(id: &str) -> Result<Uuid> {

@@ -4,6 +4,8 @@ const of = {
   Enquadramento: 'do enquadramento',
   Decisão: 'da decisão',
   Fonte: 'da fonte',
+  Laudo: 'do laudo',
+  Memória: 'da memória',
 } as const;
 
 /**

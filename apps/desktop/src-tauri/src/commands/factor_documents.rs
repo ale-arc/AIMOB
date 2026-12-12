@@ -8,7 +8,10 @@ use crate::{
     files::{ExportReportResult, require_non_blank_path, write_exported_docx},
     state::DesktopState,
 };
-use aimob_core::factor_documents::{AdoptionIntent, Command, FactorDocument};
+use aimob_core::{
+    SealedListItem,
+    factor_documents::{AdoptionIntent, Command, FactorDocument},
+};
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 use tauri::{AppHandle, Runtime, State};
@@ -39,11 +42,11 @@ pub mod ops {
         state.run_blocking(move |service| service.generate_factor_document(command)).await
     }
 
-    /// Lists the memories of an appraisal after re-verifying each seal.
+    /// Lists the memories of an appraisal, the divergent ones as integrity incidents.
     pub async fn list_factor_documents(
         state: &DesktopState,
         appraisal_id: &str,
-    ) -> DesktopResult<Vec<FactorDocument>> {
+    ) -> DesktopResult<Vec<SealedListItem<FactorDocument>>> {
         let id = parse_uuid(appraisal_id, "avaliação")?;
         state.run_blocking(move |service| service.list_factor_documents(id)).await
     }
@@ -128,7 +131,7 @@ pub async fn generate_factor_document(
 pub async fn list_factor_documents(
     state: State<'_, DesktopState>,
     appraisal_id: String,
-) -> DesktopResult<Vec<FactorDocument>> {
+) -> DesktopResult<Vec<SealedListItem<FactorDocument>>> {
     traced("list_factor_documents", Some(&appraisal_id), async {
         ops::list_factor_documents(&state, &appraisal_id).await
     })

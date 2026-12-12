@@ -11,7 +11,7 @@ use crate::{
     state::DesktopState,
 };
 use aimob_core::{
-    Report,
+    Report, SealedListItem,
     report_requirements::{Readiness, ReportModality},
     reports::DOCX_MEDIA_TYPE,
 };
@@ -22,11 +22,11 @@ use tauri::{AppHandle, Runtime, State};
 pub mod ops {
     use super::*;
 
-    /// Lists generated DOCX reports for an appraisal after verifying assembly and decision seals.
+    /// Lists generated DOCX reports for an appraisal, the divergent ones as integrity incidents.
     pub async fn list_reports(
         state: &DesktopState,
         appraisal_id: &str,
-    ) -> DesktopResult<Vec<Report>> {
+    ) -> DesktopResult<Vec<SealedListItem<Report>>> {
         let id = parse_uuid(appraisal_id, "avaliação")?;
         state.run_blocking(move |service| service.list_reports(id)).await
     }
@@ -149,7 +149,7 @@ pub mod ops {
 pub async fn list_reports(
     state: State<'_, DesktopState>,
     appraisal_id: String,
-) -> DesktopResult<Vec<Report>> {
+) -> DesktopResult<Vec<SealedListItem<Report>>> {
     traced("list_reports", Some(&appraisal_id), async {
         ops::list_reports(&state, &appraisal_id).await
     })

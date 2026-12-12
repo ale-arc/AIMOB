@@ -67,7 +67,7 @@ export function ReportStep({
   onDecisionReasonChange: (reason: string) => void;
   selection: ReportSelection;
   decisions: UseQueryResult<SealedListItem<DecisionRecord>[]>;
-  reports: UseQueryResult<ReportRecord[]>;
+  reports: UseQueryResult<SealedListItem<ReportRecord>[]>;
   refetchExecutions: () => Promise<unknown>;
   refetchConclusion: () => Promise<unknown>;
 }) {
