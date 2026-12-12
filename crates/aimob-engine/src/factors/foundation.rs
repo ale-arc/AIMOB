@@ -17,6 +17,20 @@ pub struct Basis {
     pub precision: Value,
 }
 
+/// Name of an additional requirement of grade III (9.2.2.1) in the reports.
+pub fn requirement_label(key: &str) -> &str {
+    match key {
+        "full_report_modality" => "Modalidade completa do laudo",
+        "complete_address_and_source_identification" => {
+            "Identificação completa dos endereços e das fontes dos dados de mercado"
+        }
+        "adopted_value_equals_central_tendency_point_estimate" => {
+            "Adoção da estimativa de tendência central"
+        }
+        other => other,
+    }
+}
+
 /// Reads the items of Table 3 and the precision from the sealed evidence, without recalculating.
 pub fn basis(evidence: &DocumentEvidence<'_>) -> Result<Basis, EngineError> {
     let (profile, _) = documentary_framing::profile()?;

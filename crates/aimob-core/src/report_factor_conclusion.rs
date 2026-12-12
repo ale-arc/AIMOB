@@ -14,6 +14,7 @@ use crate::{
     report_content::{paragraph, shown, table},
     report_text::fixed,
 };
+use aimob_engine::factors::foundation::requirement_label;
 use serde_json::Value;
 
 /// A decisão sustenta-se num IC80 de fatores (contrato próprio, não o tratamento legado).
@@ -110,7 +111,10 @@ fn judged_framing(review: &Value) -> Vec<Value> {
     rows.extend(review["additionalRequirements"].as_array().into_iter().flatten().map(
         |requirement| {
             vec![
-                format!("Grau III: {}", requirement_label(&text(&requirement["key"]))),
+                format!(
+                    "Grau III: {}",
+                    requirement_label(requirement["key"].as_str().unwrap_or_default())
+                ),
                 "declarado pelo profissional".to_owned(),
                 "—".to_owned(),
                 text(&requirement["justification"]),
@@ -130,19 +134,6 @@ fn judged_framing(review: &Value) -> Vec<Value> {
             None => format!("Fundamentação: sem grau, com {points} pontos na Tabela 3."),
         }),
     ]
-}
-
-fn requirement_label(key: &str) -> &str {
-    match key {
-        "full_report_modality" => "laudo na modalidade completa",
-        "complete_address_and_source_identification" => {
-            "identificação completa dos endereços e das fontes dos dados de mercado"
-        }
-        "adopted_value_equals_central_tendency_point_estimate" => {
-            "valor final coincidente com a estimativa pontual de tendência central"
-        }
-        other => other,
-    }
 }
 
 /// Blocos da conclusão de fatores ao fim da memória de cálculo (10.1 k).

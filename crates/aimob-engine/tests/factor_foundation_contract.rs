@@ -57,7 +57,8 @@ fn judged_items_one_and_three_give_the_grade_of_table_four() {
         // Enough points for II, held at I by the mandatory item 2 or 4.
         (3, "III", "III", "III", 10, "I"),
         (5, "I", "II", "II", 7, "I"),
-        (3, "I", "I", "I", 4, "I"),
+        (3, "III", "I", "I", 6, "I"),
+        (5, "I", "I", "I", 5, "I"),
     ] {
         let result = assessed(count, adjustment, Some(first), Some(third));
         assert_eq!(

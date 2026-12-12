@@ -39,13 +39,10 @@ fn label(value: &Value) -> &str {
         "complete_market_addresses_and_sources" => {
             "Endereços completos e fontes dos dados de mercado"
         }
-        "adopted_central_tendency" | "adopted_value_equals_central_tendency_point_estimate" => {
-            "Adoção da estimativa de tendência central"
+        "adopted_central_tendency" => "Adoção da estimativa de tendência central",
+        other => {
+            crate::factors::foundation::requirement_label(crate::linear::framing::item_label(other))
         }
-        "complete_address_and_source_identification" => {
-            "Identificação completa dos endereços e das fontes dos dados de mercado"
-        }
-        other => crate::linear::framing::item_label(other),
     }
 }
 fn statement(body: &mut String, value: &Value) {

@@ -229,15 +229,18 @@ pub(crate) fn apply_item_judgments(
     for judgment in &input.item_judgments {
         if !seen.insert(judgment.item_id.as_str()) {
             return Err(CoreError::invalid(format!(
-                "Item da {} duplicado na conferência.",
-                tables.items_name
+                "Item {} da {} duplicado na conferência.",
+                judgment.item_id, tables.items_name
             )));
         }
         let item = items
             .iter_mut()
             .find(|i| i["id"].as_str() == Some(&judgment.item_id))
             .ok_or_else(|| {
-                CoreError::invalid(format!("Item inexistente na {} do perfil.", tables.items_name))
+                CoreError::invalid(format!(
+                    "Item {} inexistente na {} do perfil.",
+                    judgment.item_id, tables.items_name
+                ))
             })?;
         validate_statement(&judgment.statement, document, input.subject_id, profile, tables.items)?;
         if item["evaluation"] == "professional" {

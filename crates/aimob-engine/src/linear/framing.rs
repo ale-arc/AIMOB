@@ -353,6 +353,7 @@ pub fn item_label(key: &str) -> &str {
         "extrapolation" => "Extrapolação",
         "regressor_significance" => "Significância dos regressores",
         "model_significance" => "Significância global do modelo",
+        "adjustment_interval" => "Intervalo admissível de ajuste para o conjunto de fatores",
         other => other,
     }
 }

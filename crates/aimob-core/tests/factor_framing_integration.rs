@@ -226,6 +226,48 @@ fn the_judgment_is_refused_beyond_what_the_frozen_case_sustains() {
     assert!(case.service.list_framing_reviews(case.case.id).unwrap().is_empty());
 }
 
+/// Twelve comparables with close prices: items 2 and 4 reach III.
+fn grade_three(document: &mut Document) {
+    documented(document);
+    grow(document, 12, "FA-G3");
+    for (index, element) in document.sample.iter_mut().enumerate() {
+        element.values.insert("price".into(), 100.0 + index as f64);
+        element.address = Some(format!("Rua DEMO, {index}"));
+    }
+}
+
+#[test]
+fn the_final_grade_three_asks_for_its_additional_requirements() {
+    let act = |case: &Case| {
+        let mut act = case.act(Some("II"), Some("II"), Some("III"));
+        act["additionalRequirements"] = json!(
+            [
+                "full_report_modality",
+                "complete_address_and_source_identification",
+                "adopted_value_equals_central_tendency_point_estimate"
+            ]
+            .map(|key| json!({"key": key, "justification": "Requisito conferido.",
+                "references": ["NBR2-9.2.2.1"], "evidenceIds": []}))
+        );
+        act
+    };
+    let case = case_with(grade_three);
+    let mut incomplete = act(&case);
+    incomplete["additionalRequirements"].as_array_mut().unwrap().pop();
+    assert!(case.record(incomplete).unwrap_err().contains("9.2.2.1 integralmente"));
+    let review = case.record(act(&case)).unwrap();
+    assert_eq!(review.document["framing"]["final_grade"], "III");
+    case.decide(Some(review.id));
+    assert_eq!(case.readiness(), ("ready".into(), None));
+
+    let case = case_with(|document| {
+        grade_three(document);
+        document.sample[11].address = None;
+    });
+    let refusal = case.record(act(&case)).unwrap_err();
+    assert!(refusal.contains("endereço") && refusal.contains("FA-G3-11"), "{refusal}");
+}
+
 #[test]
 fn item_one_asks_for_the_dossier_and_only_the_sealed_ic80_is_judged() {
     let case = case_with(|document| {

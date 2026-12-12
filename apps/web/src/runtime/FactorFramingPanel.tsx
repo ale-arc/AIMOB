@@ -198,6 +198,7 @@ export function FactorFramingPanel({
         <p>
           Precisão pela amplitude do IC80: {precisionGrade ? `Grau ${precisionGrade}` : 'sem grau'}.{' '}
           {state === 'not_qualified' && precisionReason}
+          {qualifiedGrade === 'not_enquadrado' && 'A amplitude passa do último limite da Tabela 5.'}
         </p>
         {!precisionGrade && justificationField(PRECISION, 'Justificativa da precisão')}
         <label>
