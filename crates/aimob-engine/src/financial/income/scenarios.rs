@@ -24,6 +24,7 @@ use super::dcf::Dcf;
 use super::involutive::Involutive;
 use super::schedule::Schedule;
 use super::{Result, SourceEvidence, invalid, text};
+use crate::EngineError;
 use crate::canonical::canonical_hash;
 use crate::financial::decimal::{self, Contract};
 use rust_decimal::Decimal;
@@ -511,7 +512,7 @@ fn classify(family: Family, paths: &BTreeSet<String>) -> Result<BTreeSet<Dimensi
                 .map(|(dimension, _)| *dimension)
                 .ok_or_else(|| {
                     invalid(&format!(
-                        "A sensibilidade altera {path}, que não é premissa individual de dimensão alguma da família."
+                        "Altera {path}, que não é premissa individual de dimensão alguma da família."
                     ))
                 })
         })
@@ -526,23 +527,37 @@ fn family_contract(family: Family) -> Contract {
     }
 }
 
-impl Scenarios {
-    /// Fontes citadas pela declaração (natureza, alternativas e sensibilidades).
-    pub fn sources(&self) -> Vec<&SourceEvidence> {
-        let mut sources = vec![&self.economic_nature.source];
-        sources.extend(self.adverse.premises.sources());
-        sources.extend(self.favorable.premises.sources());
-        for sensitivity in &self.sensitivities {
-            sources.extend(sensitivity.premises.sources());
-        }
-        sources
+/// Recusa da família precedida do cenário ou da sensibilidade em que ela ocorreu.
+fn within(subject: &str, error: EngineError) -> EngineError {
+    match error {
+        EngineError::Domain(message) => invalid(&format!("{subject}: {message}")),
+        other => other,
     }
+}
 
-    /// Base monetária das alternativas e sensibilidades, que o núcleo confere contra o caso.
-    pub fn alternative_premises(&self) -> impl Iterator<Item = &Premises> {
-        [&self.adverse.premises, &self.favorable.premises]
+/// Cenário alternativo como a recusa o nomeia: o papel e o nome declarado, quando houver.
+fn scenario_label(role: Role, scenario: &AlternativeScenario) -> String {
+    let role = if role == Role::Adverse { "adverso" } else { "favorável" };
+    match scenario.name.trim() {
+        "" => format!("Cenário {role}"),
+        name => format!("Cenário {role} “{name}”"),
+    }
+}
+
+impl Sensitivity {
+    /// A sensibilidade como a recusa a nomeia.
+    fn label(&self) -> String {
+        format!("Sensibilidade “{}”", self.id)
+    }
+}
+
+impl Scenarios {
+    /// Premissas das alternativas e das sensibilidades, com o nome que a recusa cita.
+    pub fn labeled_premises(&self) -> impl Iterator<Item = (String, &Premises)> {
+        [(Role::Adverse, &self.adverse), (Role::Favorable, &self.favorable)]
             .into_iter()
-            .chain(self.sensitivities.iter().map(|s| &s.premises))
+            .map(|(role, scenario)| (scenario_label(role, scenario), &scenario.premises))
+            .chain(self.sensitivities.iter().map(|s| (s.label(), &s.premises)))
     }
 
     fn alternative(
@@ -552,16 +567,16 @@ impl Scenarios {
         base_value: &Value,
         base: &Computed,
     ) -> Result<ScenarioResult> {
-        let label = if role == Role::Adverse { "adverso" } else { "favorável" };
-        text(&scenario.name, &format!("Dê nome ao cenário {label}."))?;
-        text(&scenario.justification, &format!("Justifique o cenário {label}."))?;
+        let label = scenario_label(role, scenario);
+        text(&scenario.name, &format!("{label}: dê nome ao cenário."))?;
+        text(&scenario.justification, &format!("{label}: justifique o cenário."))?;
         let changed = changes(base_value, &scenario.premises)?;
         if changed.is_empty() {
             return Err(invalid(&format!(
-                "O cenário {label} não altera premissa alguma do base; declare as premissas que mudam."
+                "{label}: não altera premissa alguma do base; declare as premissas que mudam."
             )));
         }
-        let computed = scenario.premises.compute()?;
+        let computed = scenario.premises.compute().map_err(|error| within(&label, error))?;
         Ok(ScenarioResult {
             role,
             name: scenario.name.clone(),
@@ -588,14 +603,16 @@ impl Scenarios {
             return Err(invalid("Base, adverso e favorável exigem nomes distintos."));
         }
         let basis = base.monetary_basis();
-        for premises in self.alternative_premises() {
+        for (label, premises) in self.labeled_premises() {
             if premises.family() != self.family {
-                return Err(invalid("Cenários e sensibilidades exigem a família do base."));
+                return Err(invalid(&format!(
+                    "{label}: cenários e sensibilidades exigem a família do base."
+                )));
             }
             if premises.monetary_basis() != basis {
-                return Err(invalid(
-                    "Cenários e sensibilidades compartilham a moeda, a data-base e o regime do base.",
-                ));
+                return Err(invalid(&format!(
+                    "{label}: cenários e sensibilidades compartilham a moeda, a data-base e o regime do base; readote as premissas do base."
+                )));
             }
         }
         if self.sensitivities.len() > MAX_SENSITIVITIES {
@@ -626,19 +643,19 @@ impl Scenarios {
             if !ids.insert(sensitivity.id.as_str()) {
                 return Err(invalid("Sensibilidades exigem identificador único."));
             }
-            text(&sensitivity.justification, "Justifique a faixa da sensibilidade.")?;
+            let label = sensitivity.label();
+            text(&sensitivity.justification, &format!("{label}: justifique a faixa."))?;
             if !supported.contains(&sensitivity.dimension) {
-                return Err(invalid("A dimensão da sensibilidade não pertence à família."));
+                return Err(invalid(&format!("{label}: a dimensão não pertence à família.")));
             }
             let changed = changes(&base_value, &sensitivity.premises)?;
-            let found = classify(self.family, &changed)?;
+            let found = classify(self.family, &changed).map_err(|error| within(&label, error))?;
             if found.len() != 1 || !found.contains(&sensitivity.dimension) {
                 return Err(invalid(&format!(
-                    "A sensibilidade {} deve alterar só premissas da dimensão declarada, mantendo as demais.",
-                    sensitivity.id
+                    "{label}: deve alterar só premissas da dimensão declarada, mantendo as demais."
                 )));
             }
-            let result = sensitivity.premises.compute()?;
+            let result = sensitivity.premises.compute().map_err(|error| within(&label, error))?;
             sensitivities.push(SensitivityResult {
                 id: sensitivity.id.clone(),
                 dimension: sensitivity.dimension,

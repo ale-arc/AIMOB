@@ -8,7 +8,7 @@ import {
   type InvolutiveProduct,
   type InvolutiveSale,
 } from '@aimob/contracts';
-import { sumDecimals } from './decimal';
+import { subtractDecimals, sumDecimals } from './decimal';
 import { restoreRows } from './income-capitalization';
 
 /** Um produto, um orçamento ou as linhas fora do horizonte, com tudo o que saiu junto. */
@@ -157,6 +157,5 @@ export type Balance = { used: string; declared: string; remaining: string };
 export function balanceOf(declared: string, parts: readonly string[]): Balance | undefined {
   if (![declared, ...parts].every(value => exactDecimalPattern.test(value))) return undefined;
   const used = sumDecimals(parts);
-  const negated = used.startsWith('-') ? used.slice(1) : `-${used}`;
-  return { used, declared, remaining: sumDecimals([declared, negated]) };
+  return { used, declared, remaining: subtractDecimals(declared, used) };
 }
