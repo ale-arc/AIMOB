@@ -14,17 +14,18 @@ import {
   admitsRecovery,
   changeExpense,
   expenseKindLabels,
+  type Formation,
   newExpense,
   newIncomeCapitalization,
   newRecovery,
   payerLabels,
+  pendingRetirements,
   refusalLabels,
   restoreRecoveries,
   type RetiredRecoveries,
 } from './income-capitalization';
 import { formatExact, periodLabels, regimeLabels } from './income-schedule';
 
-type Formation = IncomeCapitalization['income'];
 type Regime = IncomeCapitalization['monetaryBasis']['regime'];
 
 function ExpenseFields({
@@ -158,8 +159,8 @@ function RetiredRecoveriesNotice({
   const { expense, recoveries } = retired;
   return (
     <p role="status" className="runtime-notice">
-      A despesa {expense.id} deixou de abater a renda líquida do proprietário. Recuperação retirada:{' '}
-      {recoveries.map(item => item.id).join(', ')}.{' '}
+      Recuperação retirada quando a despesa {expense.id} deixou de abater a renda líquida do
+      proprietário: {recoveries.map(item => item.id).join(', ')}.{' '}
       <button type="button" onClick={onUndo}>
         Desfazer a mudança na despesa {expense.id}
       </button>
@@ -187,9 +188,12 @@ export function IncomeCapitalizationEditor({
   onChange,
   onRemove,
 }: EditorProps) {
-  const [retirements, setRetirements] = useState<readonly RetiredRecoveries[]>([]);
-  const forget = (expenseId: string) =>
-    setRetirements(current => current.filter(item => item.expense.id !== expenseId));
+  // As retiradas valem só para o rascunho que este editor emitiu: trocado por fora, elas caducam.
+  const [emitted, setEmitted] = useState<{
+    value: IncomeCapitalization;
+    retirements: readonly RetiredRecoveries[];
+  }>();
+  const retirements = emitted && emitted.value === value ? emitted.retirements : [];
   const evidence = document.evidence ?? [];
   if (!value) {
     return (
@@ -206,12 +210,21 @@ export function IncomeCapitalizationEditor({
     );
   }
   const income = value.income;
-  const update = (patch: Partial<IncomeCapitalization>) =>
-    onChange({
+  const update = (patch: Partial<IncomeCapitalization>, retired?: RetiredRecoveries) => {
+    const next = {
       ...value,
       ...patch,
       monetaryBasis: { ...value.monetaryBasis, ...patch.monetaryBasis, baseDate: document.baseDate },
+    };
+    setEmitted({
+      value: next,
+      retirements: pendingRetirements(
+        next.income,
+        retired ? [...retirements, retired] : retirements,
+      ),
     });
+    onChange(next);
+  };
   const updateIncome = (patch: Partial<Formation>) => update({ income: { ...income, ...patch } });
   const setRegime = (regime: Regime) =>
     update({
@@ -221,19 +234,8 @@ export function IncomeCapitalizationEditor({
   const ownerDeducted = income.expenses.filter(admitsRecovery);
   const updateExpense = (next: IncomeExpense) => {
     const { income: changed, retired } = changeExpense(income, next);
-    update({ income: changed });
-    if (retired) {
-      setRetirements(current => [
-        ...current.filter(item => item.expense.id !== next.id),
-        retired,
-      ]);
-    }
+    update({ income: changed }, retired);
   };
-  // Com outra recuperação já declarada na despesa, desfazer criaria uma segunda, que o núcleo recusa.
-  const undoable = (expense: IncomeExpense) =>
-    income.recoveries.some(item => item.expenseId === expense.id)
-      ? undefined
-      : retirements.find(item => item.expense.id === expense.id);
   return (
     <fieldset disabled={disabled} aria-label="Capitalização da renda">
       <legend>Capitalização direta da renda estabilizada</legend>
@@ -302,28 +304,24 @@ export function IncomeCapitalizationEditor({
         onChange={defaultSource => updateIncome({ defaultSource })}
       />
       {income.expenses.map((expense, index) => {
-        const retired = undoable(expense);
+        const retired = retirements.find(item => item.expense.id === expense.id);
         return (
           <Fragment key={expense.id}>
             <ExpenseFields
               expense={expense}
               evidence={evidence}
               onChange={updateExpense}
-              onRemove={() => {
+              onRemove={() =>
                 updateIncome({
                   expenses: income.expenses.filter((_, at) => at !== index),
                   recoveries: income.recoveries.filter(item => item.expenseId !== expense.id),
-                });
-                forget(expense.id);
-              }}
+                })
+              }
             />
             {retired && (
               <RetiredRecoveriesNotice
                 retired={retired}
-                onUndo={() => {
-                  update({ income: restoreRecoveries(income, retired) });
-                  forget(expense.id);
-                }}
+                onUndo={() => update({ income: restoreRecoveries(income, retired) })}
               />
             )}
           </Fragment>
@@ -378,13 +376,7 @@ export function IncomeCapitalizationEditor({
         evidence={evidence}
         onChange={capitalizationRate => update({ capitalizationRate })}
       />
-      <button
-        type="button"
-        onClick={() => {
-          setRetirements([]);
-          onRemove();
-        }}
-      >
+      <button type="button" onClick={onRemove}>
         Retirar capitalização da renda
       </button>
     </fieldset>

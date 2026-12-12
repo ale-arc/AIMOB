@@ -345,19 +345,23 @@ impl Capitalization {
                 })?;
             let expense = &income.expenses[index];
             if !ids.insert(&recovery.id) || recovered[index].is_some() {
-                return Err(invalid(
-                    "Recuperação repetida ou segunda recuperação da mesma despesa.",
-                ));
+                return Err(invalid(&format!(
+                    "A recuperação {} está repetida ou é a segunda da despesa {}.",
+                    recovery.id, expense.id
+                )));
             }
             if expense.payer != Payer::Owner || !expense.included_in_net_income {
                 return Err(invalid(&format!(
                     "A recuperação {} cita a despesa {}, que não abate a renda líquida do \
-                     proprietário. Retire a recuperação ou volte a deduzir a despesa.",
+                     proprietário. Retire a recuperação ou volte a abater a despesa.",
                     recovery.id, expense.id
                 )));
             }
             if amount > decimal::parse(&expense.amount)? {
-                return Err(invalid("A recuperação não pode exceder a despesa."));
+                return Err(invalid(&format!(
+                    "A recuperação {} não pode exceder a despesa {}.",
+                    recovery.id, expense.id
+                )));
             }
             recovered[index] = Some(amount);
         }

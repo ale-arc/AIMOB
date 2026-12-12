@@ -62,7 +62,7 @@ export function newRecovery(
   };
 }
 
-/** Só a despesa do proprietário já deduzida da renda líquida admite recuperação. */
+/** Só a despesa do proprietário que já abate a renda líquida admite recuperação. */
 export const admitsRecovery = (expense: IncomeExpense): boolean =>
   expense.payer === 'owner' && expense.includedInNetIncome;
 
@@ -72,7 +72,7 @@ export type RetiredRecoveries = {
   recoveries: readonly IncomeRecovery[];
 };
 
-type Formation = IncomeCapitalization['income'];
+export type Formation = IncomeCapitalization['income'];
 
 /** Troca a despesa e retira as recuperações que ela deixa de admitir. */
 export function changeExpense(
@@ -85,9 +85,7 @@ export function changeExpense(
   };
   const expense = income.expenses.find(item => item.id === next.id);
   const recoveries = income.recoveries.filter(item => item.expenseId === next.id);
-  if (!expense || !admitsRecovery(expense) || admitsRecovery(next) || !recoveries.length) {
-    return { income: changed };
-  }
+  if (!expense || admitsRecovery(next) || !recoveries.length) return { income: changed };
   return {
     income: {
       ...changed,
@@ -97,9 +95,21 @@ export function changeExpense(
   };
 }
 
+/** Retiradas que ainda se podem desfazer: a despesa segue na lista e sem outra recuperação. */
+export const pendingRetirements = (
+  income: Formation,
+  retirements: readonly RetiredRecoveries[],
+): readonly RetiredRecoveries[] =>
+  retirements.filter(
+    ({ expense }) =>
+      income.expenses.some(item => item.id === expense.id) &&
+      !income.recoveries.some(item => item.expenseId === expense.id),
+  );
+
 /**
- * Desfaz a retirada: a despesa volta a ser deduzida e as recuperações voltam à lista. O que foi
- * editado depois permanece, e uma recuperação cujo identificador foi reusado recebe outro.
+ * Desfaz a retirada: a despesa volta ao pagador e à dedução de antes, e as recuperações voltam à
+ * lista. O que foi editado depois permanece, e uma recuperação cujo identificador foi reusado
+ * recebe outro.
  */
 export function restoreRecoveries(income: Formation, retired: RetiredRecoveries): Formation {
   const { id, payer, includedInNetIncome } = retired.expense;
