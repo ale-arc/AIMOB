@@ -9,7 +9,7 @@ import type {
 } from '@aimob/contracts';
 import { useState } from 'react';
 import type { AimobClient } from './api';
-import { DecimalField, type Evidence, RateFields, SourceFields } from './IncomeFields';
+import { DecimalField, type Evidence, SourceFields } from './IncomeFields';
 import {
   dcfRefusalLabels,
   newExitExpense,
@@ -22,6 +22,7 @@ import { formatExact, periodLabels, regimeLabels } from './income-schedule';
 
 type Sale = Extract<IncomeResidual, { kind: 'sale' }>;
 type Capitalization = Extract<IncomeResidual, { kind: 'post_horizon_capitalization' }>;
+type ExitRate = Capitalization['exitCapitalizationRate'];
 type Published = IncomeDcfValuation['value'];
 
 function ExitExpenseFields({
@@ -116,6 +117,58 @@ export function ExitExpensesFields({
   );
 }
 
+/**
+ * Taxa de saída, sempre anual. Um rascunho antigo pode trazer taxa mensal: ela aparece como foi
+ * declarada e só sai a pedido, com o valor em branco, porque a taxa nunca é convertida.
+ */
+function ExitRateFields({
+  rate,
+  horizon,
+  evidence,
+  onChange,
+}: {
+  rate: ExitRate;
+  horizon: number;
+  evidence: readonly Evidence[];
+  onChange: (rate: ExitRate) => void;
+}) {
+  return (
+    <fieldset aria-label="Taxa de capitalização de saída">
+      <legend>Taxa de capitalização de saída</legend>
+      <p>
+        A taxa é anual: a capitalização de saída usa a renda líquida dos 12 meses seguintes ao
+        horizonte (meses {horizon + 1} a {horizon + 12}).
+      </p>
+      {rate.period === 'annual' ? (
+        <DecimalField
+          label="Taxa efetiva anual (fração; 0.01 = 1%)"
+          value={rate.value}
+          onChange={value => onChange({ ...rate, value })}
+        />
+      ) : (
+        <>
+          <p role="alert">
+            O rascunho traz taxa mensal ({rate.value}), que será recusada ao confirmar. Ela não é
+            convertida: troque-a, informe a taxa anual e confira se a fonte a sustenta.
+          </p>
+          <button
+            type="button"
+            onClick={() => onChange({ ...rate, period: 'annual', value: '' })}
+          >
+            Trocar por taxa anual
+          </button>
+        </>
+      )}
+      <SourceFields
+        legend="Fonte da taxa de capitalização de saída"
+        source={rate.source}
+        evidence={evidence}
+        onChange={source => onChange({ ...rate, source })}
+      />
+    </fieldset>
+  );
+}
+
 /** Renda dos 12 meses posteriores a H, estabilização e taxa de saída; comum ao DCF e ao involutivo. */
 export function CapitalizationFields<Residual extends Capitalization>({
   residual,
@@ -163,15 +216,12 @@ export function CapitalizationFields<Residual extends Capitalization>({
         evidence={evidence}
         onChange={stabilization => onChange({ ...residual, stabilization })}
       />
-      <RateFields
-        legend="Taxa de capitalização de saída"
+      <ExitRateFields
         rate={residual.exitCapitalizationRate}
+        horizon={horizon}
         evidence={evidence}
         onChange={exitCapitalizationRate => onChange({ ...residual, exitCapitalizationRate })}
       />
-      {residual.exitCapitalizationRate.period !== 'annual' && (
-        <p role="status">A taxa de capitalização de saída é anual.</p>
-      )}
     </>
   );
 }

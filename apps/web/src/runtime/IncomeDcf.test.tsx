@@ -13,7 +13,7 @@ import fixtures from '../../../../protocols/ipc/0.1.0/wire-fixtures.json';
 import { createMemoryClient } from '../client';
 import { newDocument } from './document';
 import { IncomeDcfEditor, IncomeDcfRead, IncomeDcfView } from './IncomeDcf';
-import { newIncomeDcf } from './income-dcf';
+import { newIncomeDcf, newResidual } from './income-dcf';
 import { newIncomeSchedule } from './income-schedule';
 
 const valuation = Schema.decodeUnknownSync(incomeDcfValuationSchema)(fixtures.responses.incomeDcf);
@@ -32,8 +32,8 @@ it('mostra fluxos descontados, residual separado, reconciliação e recusas do n
   expect(refusals.getByText(/estabilização da renda posterior/)).toBeVisible();
 });
 
-function editor(document: RuntimeDocument) {
-  let value: IncomeDcf | undefined;
+function editor(document: RuntimeDocument, initial?: IncomeDcf) {
+  let value = initial;
   const element = () => (
     <IncomeDcfEditor
       value={value}
@@ -83,6 +83,56 @@ it('declara uma só alternativa de encerramento, com a taxa de saída no regime 
   expect(sale.exitExpenses.map(expense => expense.id)).toEqual(['saida-1']);
   expect(Object.keys(sale)).not.toContain('monthlyNetIncome');
   expect(() => Schema.decodeUnknownSync(incomeDcfSchema)(state.value())).not.toThrow();
+});
+
+function exitRateEditor(rate: { value: string; period: 'monthly' | 'annual' }) {
+  const residual = newResidual('post_horizon_capitalization', 'real');
+  if (residual.kind !== 'post_horizon_capitalization') throw new Error('kind');
+  const declared = { ...residual.exitCapitalizationRate, ...rate };
+  const document = { ...newDocument(true), incomeSchedule: newIncomeSchedule('2026-11-21') };
+  const state = editor(document as RuntimeDocument, {
+    residual: { ...residual, exitCapitalizationRate: declared },
+  });
+  return {
+    ...state,
+    declared,
+    rate: () => {
+      const current = state.value()?.residual;
+      if (current?.kind !== 'post_horizon_capitalization') throw new Error('kind');
+      return current.exitCapitalizationRate;
+    },
+    fields: () => within(screen.getByRole('group', { name: 'Taxa de capitalização de saída' })),
+  };
+}
+
+it('a taxa de saída é anual, sem oferecer período mensal', () => {
+  const state = exitRateEditor({ value: '0.08', period: 'annual' });
+  expect(state.fields().queryByRole('combobox', { name: 'Período' })).toBeNull();
+  expect(state.fields().queryByRole('option', { name: 'Mensal' })).toBeNull();
+  expect(state.fields().getByText(/renda líquida dos 12 meses seguintes/)).toHaveTextContent(
+    'meses 13 a 24',
+  );
+  expect(state.fields().queryByRole('alert')).toBeNull();
+  fireEvent.change(state.fields().getByRole('textbox', { name: /^Taxa efetiva anual/ }), {
+    target: { value: '0.095' },
+  });
+  expect(state.rate()).toEqual({ ...state.declared, value: '0.095' });
+});
+
+it('o rascunho com taxa de saída mensal avisa e só troca a pedido, sem converter', () => {
+  const state = exitRateEditor({ value: '0.0065', period: 'monthly' });
+  expect(state.fields().getByRole('alert')).toHaveTextContent('taxa mensal (0.0065)');
+  expect(state.fields().queryByRole('textbox', { name: /^Taxa efetiva/ })).toBeNull();
+  expect(state.rate()).toEqual(state.declared);
+
+  fireEvent.click(state.fields().getByRole('button', { name: 'Trocar por taxa anual' }));
+  expect(state.rate()).toEqual({ ...state.declared, period: 'annual', value: '' });
+  state.rerender();
+  expect(state.fields().queryByRole('alert')).toBeNull();
+  const value = state.fields().getByRole('textbox', { name: /^Taxa efetiva anual/ });
+  expect(value).toBeInvalid();
+  fireEvent.change(value, { target: { value: '0.08' } });
+  expect(state.rate()).toEqual({ ...state.declared, period: 'annual', value: '0.08' });
 });
 
 it('desconta a revisão confirmada só quando pedido', async () => {
