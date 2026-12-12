@@ -1,7 +1,7 @@
 //! Suporte multivariado do avaliando (#676): resultados públicos do motor contra oráculos
 //! independentes (fórmula fechada da alavancagem, desigualdades e distâncias geométricas).
 
-use aimob_engine::linear::{RegressionRequest, regression::fit_linear_regression};
+use aimob_engine::linear::{RegressionRequest, regression::fit_linear_regression, support};
 use serde_json::{Value, json};
 
 fn quantitative(key: &str) -> Value {
@@ -24,6 +24,7 @@ fn request(
         "rows": rows, "element_ids": ids, "dependent_variable": "y",
         "independent_variables": keys, "variable_definitions": definitions,
         "projections": projections,
+        "support_contract": support::contract(),
     }))
     .unwrap()
 }
@@ -156,27 +157,126 @@ fn tetraedro_exterior_em_tres_dimensoes_sem_projecao_plana() {
     assert!(hull["plot"].is_null(), "3D não publica projeção plana como prova");
 }
 
-#[test]
-fn mais_de_tres_dimensoes_preserva_os_demais_blocos() {
-    let rows: Vec<Value> = (0..12)
+/// Amostra com quatro regressoras quantitativas, sem dependência linear entre elas.
+fn four_dimensional_rows(count: usize) -> Vec<Value> {
+    (0..count)
         .map(|i| {
             let i = i as f64;
             json!({"a":i,"b":(i * 1.7).sin(),"c":(i * 0.9).cos(),"d":(i * 2.3).sin() * i,"y":i + (i * 3.1).sin()})
         })
+        .collect()
+}
+
+fn four_dimensional(rows: Vec<Value>, subjects: Vec<Value>) -> RegressionRequest {
+    let keys = ["a", "b", "c", "d"];
+    request(rows, &keys, keys.iter().map(|k| quantitative(k)).collect(), subjects)
+}
+
+/// Média das linhas, que é combinação convexa da amostra.
+fn centroid(rows: &[Value]) -> Value {
+    let mean =
+        |key: &str| rows.iter().map(|r| r[key].as_f64().unwrap()).sum::<f64>() / rows.len() as f64;
+    json!({"a":mean("a"),"b":mean("b"),"c":mean("c"),"d":mean("d")})
+}
+
+#[test]
+fn acima_de_tres_dimensoes_sai_a_pertenca_sem_margem() {
+    let rows = four_dimensional_rows(12);
+    let mut vertex = rows[11].clone();
+    vertex.as_object_mut().unwrap().remove("y");
+    // Cada valor está na sua faixa, mas nenhum elemento com `a` alto tem `b` e `c` altos.
+    let outside = json!({"a":11.0,"b":0.9,"c":0.9,"d":0.0});
+    let support =
+        supports(&four_dimensional(rows.clone(), vec![centroid(&rows), vertex, outside.clone()]));
+    let memberships: Vec<_> = support.iter().map(|s| s["hull"]["membership"].clone()).collect();
+    assert_eq!(memberships, ["inside", "inside", "outside"]);
+    assert!(
+        support[2]["ranges"]["variables"].as_array().unwrap().iter().all(|v| v["inside"] == true)
+    );
+    for block in &support {
+        let hull = &block["hull"];
+        assert_eq!(block["contract"]["contract_version"], "1.1.0");
+        assert_eq!(hull["status"], "computed");
+        assert_eq!(hull["method"], "linear_programming");
+        assert!(hull["margin"].is_null(), "margem nunca é aproximada");
+        assert_eq!(hull["margin_reason_code"], "facet_dimension_limit");
+        assert!(hull["margin_reason"].as_str().unwrap().contains("até 3 dimensões"));
+        assert_eq!(hull["distinct_point_count"], 12);
+        assert!(hull["plot"].is_null());
+        assert_eq!(block["neighbors"]["status"], "computed");
+        assert_eq!(block["leverage"]["status"], "computed");
+    }
+}
+
+#[test]
+fn permutar_linhas_e_identificadores_nao_muda_a_pertenca() {
+    let rows = four_dimensional_rows(30);
+    let subjects: Vec<Value> = (0..12)
+        .map(|i| {
+            let i = f64::from(i);
+            json!({"a":4.0 + i * 1.8,"b":(i * 0.8).sin() * 0.7,"c":(i * 1.9).cos() * 0.7,"d":(i * 1.1).sin() * 12.0})
+        })
         .collect();
-    let defs = ["a", "b", "c", "d"].iter().map(|k| quantitative(k)).collect();
-    let support = supports(&request(
-        rows,
-        &["a", "b", "c", "d"],
-        defs,
-        vec![json!({"a":3.0,"b":0.1,"c":0.2,"d":0.5})],
-    ));
-    assert_eq!(support[0]["hull"]["status"], "unavailable");
-    assert_eq!(support[0]["hull"]["reason_code"], "dimension_out_of_contract");
-    assert!(support[0]["hull"].get("membership").is_none());
-    assert_eq!(support[0]["neighbors"]["status"], "computed");
-    assert_eq!(support[0]["leverage"]["status"], "computed");
-    assert_eq!(support[0]["ranges"]["status"], "computed");
+    let memberships = |request: &RegressionRequest| -> Vec<Value> {
+        supports(request).iter().map(|s| s["hull"]["membership"].clone()).collect()
+    };
+    let base = four_dimensional(rows.clone(), subjects.clone());
+    let original = memberships(&base);
+    assert!(original.contains(&json!("inside")) && original.contains(&json!("outside")));
+    let mut permuted = four_dimensional(rows.into_iter().rev().collect(), subjects);
+    assert_eq!(memberships(&permuted), original);
+    let ids = permuted.element_ids.as_mut().unwrap();
+    ids.rotate_left(7);
+    assert_eq!(memberships(&permuted), original);
+}
+
+#[test]
+fn muitos_pontos_trocam_as_facetas_pela_programacao_linear() {
+    let rows: Vec<Value> = (0..401)
+        .map(|i| {
+            let i = f64::from(i);
+            let (a, b) = ((i * 0.37).sin() * (i + 1.0), (i * 0.37).cos() * (i + 1.0));
+            json!({"a":a,"b":b,"y":500.0 + a + 2.0 * b + (i * 1.3).sin()})
+        })
+        .collect();
+    let defs = vec![quantitative("a"), quantitative("b")];
+    let subjects = vec![json!({"a":0.0,"b":0.0}), json!({"a":390.0,"b":390.0})];
+    let hulls: Vec<_> = supports(&request(rows, &["a", "b"], defs, subjects))
+        .into_iter()
+        .map(|s| s["hull"].clone())
+        .collect();
+    assert_eq!(hulls[0]["membership"], "inside");
+    assert_eq!(hulls[1]["membership"], "outside");
+    for hull in &hulls {
+        assert_eq!(hull["margin_reason_code"], "facet_point_limit");
+        assert_eq!(hull["distinct_point_count"], 401);
+    }
+}
+
+#[test]
+fn estrato_degenerado_em_quatro_dimensoes_nunca_sai_como_fora() {
+    // No estrato s=1, d = a + b + c; a matriz global do modelo segue regular.
+    let rows: Vec<Value> = four_dimensional_rows(24)
+        .into_iter()
+        .enumerate()
+        .map(|(i, mut row)| {
+            row["s"] = json!(if i < 12 { 0.0 } else { 1.0 });
+            if i >= 12 {
+                let sum: f64 = ["a", "b", "c"].iter().map(|k| row[*k].as_f64().unwrap()).sum();
+                row["d"] = json!(sum);
+            }
+            row
+        })
+        .collect();
+    let keys = ["a", "b", "c", "d", "s"];
+    let mut defs: Vec<Value> = keys[..4].iter().map(|k| quantitative(k)).collect();
+    defs.push(dichotomous("s"));
+    let subject = json!({"a":15.0,"b":0.1,"c":0.1,"d":-5.0,"s":1.0});
+    let support = supports(&request(rows, &keys, defs, vec![subject]));
+    let hull = &support[0]["hull"];
+    assert_eq!(hull["status"], "unavailable");
+    assert_eq!(hull["reason_code"], "affine_rank");
+    assert!(hull.get("membership").is_none());
 }
 
 fn dichotomous(key: &str) -> Value {
@@ -206,26 +306,90 @@ fn mixed_rows(code_of: impl Fn(f64) -> f64) -> Vec<Value> {
 }
 
 fn mixed(code_of: impl Fn(f64) -> f64, codes: &[(f64, &str)], subjects: Vec<Value>) -> Vec<Value> {
+    supports(&mixed_request(code_of, codes, subjects))
+}
+
+fn mixed_request(
+    code_of: impl Fn(f64) -> f64,
+    codes: &[(f64, &str)],
+    subjects: Vec<Value>,
+) -> RegressionRequest {
     let defs = vec![quantitative("x"), quantitative("z"), dichotomous("d"), coded("c", codes)];
-    supports(&request(mixed_rows(code_of), &["x", "z", "d", "c"], defs, subjects))
+    request(mixed_rows(code_of), &["x", "z", "d", "c"], defs, subjects)
+}
+
+/// Entradas da fixture compartilhada que existem desde o contrato 1.0.0.
+fn fixture_requests() -> [RegressionRequest; 2] {
+    let codes = [(1.0, "Padrão baixo"), (2.0, "Padrão alto")];
+    [
+        mixed_request(
+            |c| c,
+            &codes,
+            vec![
+                json!({"x":80.0,"z":3.2,"d":1.0,"c":1.0}),
+                json!({"x":110.0,"z":3.1,"d":1.0,"c":2.0}),
+            ],
+        ),
+        request(
+            triangle_rows(),
+            &["a", "b"],
+            vec![quantitative("a"), quantitative("b")],
+            vec![json!({"a":1.5,"b":1.5})],
+        ),
+    ]
+}
+
+/// Entrada selada antes da 1.1.0: não declarava o contrato de suporte.
+fn historical(mut request: RegressionRequest) -> RegressionRequest {
+    request.support_contract = None;
+    request
+}
+
+/// Blocos gravados pelo motor sob `multivariate_support/1.0.0` (commit c7ab8a18). A fixture não se
+/// regenera: uma diferença aqui é mudança de semântica de resultado já selado.
+#[test]
+fn entrada_sob_o_contrato_1_0_0_reproduz_o_bloco_e_o_hash() {
+    let recorded: Value = serde_json::from_str(include_str!(
+        "../../../test/fixtures/multivariate-support-1.0.0-history.json"
+    ))
+    .unwrap();
+    let reproduced: Vec<Value> =
+        fixture_requests().into_iter().flat_map(|request| supports(&historical(request))).collect();
+    assert_eq!(recorded["supports"], json!(reproduced));
+    assert!(recorded["supports"][2]["support_hash"].as_str().is_some_and(|hash| hash.len() == 64));
+}
+
+#[test]
+fn contrato_1_0_0_continua_sem_envoltorio_alem_das_facetas() {
+    let rows = four_dimensional_rows(12);
+    let subject = centroid(&rows);
+    let support = supports(&historical(four_dimensional(rows, vec![subject])));
+    let hull = &support[0]["hull"];
+    assert_eq!(support[0]["contract"]["contract_version"], "1.0.0");
+    assert_eq!(hull["status"], "unavailable");
+    assert_eq!(hull["reason_code"], "dimension_out_of_contract");
+    assert_eq!(
+        hull["reason"],
+        "4 dimensões numéricas: envoltório fora do contrato inicial (até 3). Faixas, alavancagem e vizinhança permanecem."
+    );
+    assert!(hull.get("membership").is_none() && hull.get("method").is_none());
+}
+
+#[test]
+fn contrato_de_suporte_desconhecido_e_recusado() {
+    let [mut request, _] = fixture_requests();
+    request.support_contract.as_mut().unwrap().sha256 = "a".repeat(64);
+    assert!(fit_linear_regression(&request).unwrap_err().contains("Contrato de suporte"));
 }
 
 /// Fixture compartilhado com o contrato TypeScript: a forma publicada é conferida nos dois lados.
 /// Regerar com `AIMOB_WRITE_FIXTURES=1 cargo test -p aimob-engine --test integration multivariate_support`.
 #[test]
 fn fixture_do_contrato_corresponde_a_saida_do_motor() {
-    let codes = [(1.0, "Padrão baixo"), (2.0, "Padrão alto")];
-    let mut produced = mixed(
-        |c| c,
-        &codes,
-        vec![json!({"x":80.0,"z":3.2,"d":1.0,"c":1.0}), json!({"x":110.0,"z":3.1,"d":1.0,"c":2.0})],
-    );
-    produced.extend(supports(&request(
-        triangle_rows(),
-        &["a", "b"],
-        vec![quantitative("a"), quantitative("b")],
-        vec![json!({"a":1.5,"b":1.5})],
-    )));
+    let mut produced: Vec<Value> = fixture_requests().iter().flat_map(supports).collect();
+    let rows = four_dimensional_rows(12);
+    let subject = centroid(&rows);
+    produced.extend(supports(&four_dimensional(rows, vec![subject])));
     let produced = json!({"supports": produced});
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../test/fixtures/multivariate-support.json");

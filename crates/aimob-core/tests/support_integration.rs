@@ -8,6 +8,7 @@ use aimob_core::{
     domain::Document,
     support::{self, SupportBlock, SupportNote},
 };
+use aimob_engine::canonical::canonical_hash;
 use serde_json::{Value, json};
 use tempfile::{TempDir, tempdir};
 use uuid::Uuid;
@@ -77,6 +78,55 @@ fn suporte_fica_na_execucao_congelada_e_sobrevive_a_edicao_do_rascunho() {
         service.run_method(appraisal.id, ExecutionMethod::Regression, revised.revision).unwrap();
     assert_eq!(support(&service.get_execution(first.id).unwrap()), block);
     assert_ne!(support(&second)["support_hash"], block["support_hash"]);
+}
+
+/// Blocos publicados pelo motor sob `multivariate_support/1.0.0` (commit c7ab8a18) e o hash de cada
+/// um. A fixture não se regenera.
+const HISTORY: &str =
+    include_str!("../../../test/fixtures/multivariate-support-1.0.0-history.json");
+const HISTORY_HASHES: [&str; 3] = [
+    "d3b90ffca1ac4ea0dc8d08827dd335888808a4cda698d1ea166f005d7ecad776",
+    "ef83cc854a5a32c2fb53c8c963b5324d1f806c91d39c47a2cc9e33eefc35e9fc",
+    "de531e6ae25b649fdfdb402c54df344b78daf256cb527b3b219f61042ca4adb9",
+];
+
+#[test]
+fn execucao_sob_o_contrato_1_0_0_reproduz_o_bloco_e_o_hash() {
+    let (_dir, service) = service();
+    let subject_id = Uuid::new_v4();
+    let appraisal = service.create_appraisal(document(subject_id)).unwrap();
+    let current = service.run_method(appraisal.id, ExecutionMethod::Regression, 1).unwrap();
+    assert_eq!(support(&current)["contract"]["contract_version"], "1.1.0");
+
+    let history: Value = serde_json::from_str(HISTORY).unwrap();
+    let blocks = history["supports"].as_array().unwrap();
+    assert_eq!(blocks.len(), HISTORY_HASHES.len());
+    for (block, expected) in blocks.iter().zip(HISTORY_HASHES) {
+        assert_eq!(canonical_hash(block).unwrap(), expected);
+        // Execução gravada antes da 1.1.0: mesma linha, com o bloco e o selo daquele motor.
+        let mut result = current.result.clone().unwrap();
+        result["projections"][0]["support"] = block.clone();
+        let result_hash = canonical_hash(&result).unwrap();
+        let id = Uuid::new_v4();
+        service
+            .store()
+            .connection()
+            .unwrap()
+            .execute(
+                "INSERT INTO executions (id, appraisal_id, revision, method, input, snapshot,
+                     input_hash, snapshot_hash, engine_version, status, result, result_hash, error,
+                     created_at, completed_at)
+                 SELECT ?1, appraisal_id, revision, method, input, snapshot, input_hash,
+                     snapshot_hash, engine_version, status, ?2, ?3, error, created_at, completed_at
+                 FROM executions WHERE id = ?4",
+                [id.to_string(), result.to_string(), result_hash.clone(), current.id.to_string()],
+            )
+            .unwrap();
+        let historical = service.get_execution(id).unwrap();
+        assert_eq!(historical.result_hash.as_deref(), Some(result_hash.as_str()));
+        assert_eq!(&support(&historical), block);
+        assert_eq!(support::subject_support(&historical, subject_id), Some(block));
+    }
 }
 
 #[test]

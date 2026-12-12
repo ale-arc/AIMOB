@@ -2,6 +2,7 @@ import {describe,expect,it} from 'bun:test';
 import {Schema} from 'effect';
 import vectors from '../../../protocols/method-execution/runtime-0.1.0/result-conformance.json';
 import fixture from '../../../test/fixtures/multivariate-support.json';
+import history from '../../../test/fixtures/multivariate-support-1.0.0-history.json';
 import {regressionMethodResultSchema} from '../src/method-results.js';
 import {subjectSupport,subjectSupportSchema,supportNoteSchema} from '../src/runtime-support.js';
 
@@ -15,14 +16,39 @@ const withSupport=(support:unknown)=>{
 
 describe('Suporte multivariado do avaliando',()=>{
   it('decodifica a saída real do motor com estados próprios por bloco',()=>{
-    const [missing,observed,triangle]=fixture.supports.map(item=>Schema.decodeUnknownSync(subjectSupportSchema)(item));
+    const [missing,observed,triangle,programmed]=fixture.supports.map(item=>Schema.decodeUnknownSync(subjectSupportSchema)(item));
     expect(missing!.coverage.combination?.status).toBe('not_observed');
     expect(missing!.hull.status).toBe('unavailable');
     expect(missing!.hull.reason_code).toBe('empty_stratum');
     expect(missing!.leverage.status).toBe('computed');
     expect(observed!.hull.partial_scope).toBe(true);
     expect(triangle!.hull.membership).toBe('exterior');
+    expect(triangle!.hull.method).toBe('facets');
     expect(triangle!.ranges.variables.every(range=>range.inside)).toBe(true);
+    expect(programmed!.hull.method).toBe('linear_programming');
+    expect(programmed!.hull.membership).toBe('inside');
+    expect(programmed!.hull.margin).toBeNull();
+    expect(programmed!.hull.margin_reason_code).toBe('facet_dimension_limit');
+  });
+  it('lê o bloco do contrato 1.0.0 como foi publicado',()=>{
+    const [,,triangle]=history.supports.map(item=>{
+      const reading=subjectSupport(withSupport(item),'s0');
+      if(reading.kind!=='available') throw new Error('bloco 1.0.0 não reconhecido');
+      return reading.support;
+    });
+    expect(triangle!.contract.contract_version).toBe('1.0.0');
+    expect(triangle!.hull.method).toBeUndefined();
+    expect(triangle!.hull.membership).toBe('exterior');
+    expect(triangle!.hull.margin).toBeLessThan(0);
+  });
+  it('recusa pertença por programação linear com margem ou sem o motivo dela',()=>{
+    const programmed=fixture.supports[3]!;
+    const decode=(hull:object)=>subjectSupport(withSupport({...programmed,hull:{...programmed.hull,...hull}}),'s0').kind;
+    expect(decode({})).toBe('available');
+    expect(decode({margin:0.1})).toBe('unavailable');
+    expect(decode({margin_reason:' '})).toBe('unavailable');
+    expect(decode({membership:'interior'})).toBe('unavailable');
+    expect(decode({method:'facets'})).toBe('unavailable');
   });
   it('preserva a ausência em execução histórica e não transforma forma estranha em suporte',()=>{
     const historical=Schema.decodeUnknownSync(regressionMethodResultSchema)(regression());

@@ -7,28 +7,31 @@
 mod geometry;
 mod roles;
 mod sealed;
+mod simplex;
 
 use super::math::clean_8;
 use super::models::RegressionRequest;
 use super::regression::Estimation;
 use super::transforms::apply_transform;
-use geometry::{Membership, Unavailable};
+use geometry::{Membership, Method, Unavailable, WithoutFacets};
 use roles::{Role, Semantics};
 use serde_json::{Value, json};
+use simplex::Containment;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
-pub use sealed::Sealed;
+use sealed::Sealed;
+pub use sealed::{Contract, contract, validate};
 
 const SCOPE: &str = "Evidência complementar de suporte: orienta exame profissional e nova coleta. Não exclui dados, não altera modelo, valor adotado, grau nem o enquadramento normativo de extrapolação.";
 const MARGIN_UNIT: &str = "Distância euclidiana em coordenadas padronizadas pelo estrato (adimensional); não é probabilidade, erro monetário, cobertura de intervalo nem distância física.";
 
 /// Envoltório de um estrato, ou o motivo de indisponibilidade, compartilhado entre avaliandos.
-type CachedHull = Rc<Result<geometry::Hull, Unavailable>>;
+type CachedEnvelope = Rc<Result<geometry::Envelope, Unavailable>>;
 
 /// Regressoras com papel, colunas originais e transformadas já resolvidas.
-pub struct Analyzer<'a> {
+pub(crate) struct Analyzer<'a> {
     request: &'a RegressionRequest,
     estimation: &'a Estimation,
     sealed: Result<Sealed, String>,
@@ -36,7 +39,7 @@ pub struct Analyzer<'a> {
     roles: Vec<(String, Role)>,
     transformed: BTreeMap<String, Vec<f64>>,
     /// Envoltório por estrato (linhas da amostra), calculado uma vez por execução.
-    hulls: RefCell<BTreeMap<Vec<usize>, CachedHull>>,
+    envelopes: RefCell<BTreeMap<Vec<usize>, CachedEnvelope>>,
 }
 
 /// Estado de um bloco: calculado, não aplicável ou indisponível, sempre com motivo nos dois últimos.
@@ -85,13 +88,51 @@ fn describe(reason: &Unavailable, dimensions: &[String]) -> (String, &'static st
             ),
             "affine_rank",
         ),
-        Unavailable::OperationalLimit { points, limit } => (
+        Unavailable::BeyondFacets(WithoutFacets::Dimension { dimensions, limit }) => (
+            format!(
+                "{dimensions} dimensões numéricas: envoltório fora do contrato inicial (até {limit}). Faixas, alavancagem e vizinhança permanecem."
+            ),
+            "dimension_out_of_contract",
+        ),
+        Unavailable::BeyondFacets(WithoutFacets::Points { points, limit }) => (
             format!(
                 "{points} pontos distintos excedem o limite operacional de {limit} do contrato."
             ),
             "operational_limit",
         ),
+        Unavailable::NumericalLimit => (
+            "A programação linear não chegou a uma resposta numericamente certificada.".into(),
+            "numerical_limit",
+        ),
     }
+}
+
+/// Motivo da margem indisponível quando a pertença sai por programação linear.
+fn describe_margin(reason: WithoutFacets) -> (String, &'static str) {
+    const CONSEQUENCE: &str = "A pertença sai por programação linear, que não mede a distância.";
+    match reason {
+        WithoutFacets::Dimension { dimensions, limit } => (
+            format!(
+                "Margem calculada só até {limit} dimensões numéricas, há {dimensions}. {CONSEQUENCE}"
+            ),
+            "facet_dimension_limit",
+        ),
+        WithoutFacets::Points { points, limit } => (
+            format!(
+                "Margem calculada só até {limit} pontos distintos nesta dimensão, há {points}. {CONSEQUENCE}"
+            ),
+            "facet_point_limit",
+        ),
+    }
+}
+
+/// Leitura do avaliando diante do envoltório, conforme o método que a decidiu.
+struct Reading {
+    method: &'static str,
+    membership: &'static str,
+    /// Margem, ou o motivo e o código de ela faltar.
+    margin: Result<f64, (String, &'static str)>,
+    text: &'static str,
 }
 
 impl<'a> Analyzer<'a> {
@@ -111,11 +152,11 @@ impl<'a> Analyzer<'a> {
         Self {
             request,
             estimation,
-            sealed: Sealed::load(),
+            sealed: Sealed::load(request.support_contract.as_ref()),
             ids,
             roles,
             transformed,
-            hulls: RefCell::default(),
+            envelopes: RefCell::default(),
         }
     }
 
@@ -547,69 +588,105 @@ impl<'a> Analyzer<'a> {
         target: &[f64],
         sealed: &Sealed,
     ) -> Value {
-        let d = dimensions.len();
-        if d > sealed.maximum_hull_dimensions() {
-            return unavailable(
-                "dimension_out_of_contract",
-                &format!(
-                    "{d} dimensões numéricas: envoltório fora do contrato inicial (até {}). Faixas, alavancagem e vizinhança permanecem.",
-                    sealed.maximum_hull_dimensions()
-                ),
-            );
-        }
-        let limit = sealed.maximum_hull_points(d);
+        let limits = sealed.limits(dimensions.len());
         // O envoltório depende só do estrato: avaliandos do mesmo estrato reutilizam o cálculo.
         let cached = self
-            .hulls
+            .envelopes
             .borrow_mut()
             .entry(stratum.to_vec())
-            .or_insert_with(|| {
-                Rc::new(geometry::hull(points, sealed.tolerance(), sealed.rank_tolerance(), limit))
-            })
+            .or_insert_with(|| Rc::new(geometry::envelope(points, &limits)))
             .clone();
-        let hull = match cached.as_ref() {
-            Ok(hull) => hull,
+        let located = cached.as_ref().as_ref().map_err(Clone::clone).and_then(|envelope| {
+            read_position(envelope, target, limits.tolerance).map(|reading| (envelope, reading))
+        });
+        let (envelope, reading) = match located {
+            Ok(located) => located,
             Err(reason) => {
-                let (text, code) = describe(reason, dimensions);
+                let (text, code) = describe(&reason, dimensions);
                 return unavailable(code, &text);
             }
         };
-        let position = hull.locate(target, sealed.tolerance());
+        let distinct_points = &envelope.distinct_points;
         let partial = self.roles.iter().any(|(_, role)| !matches!(role, Role::Metric));
         let id_of = |distinct: usize| -> &str {
-            let point = &hull.distinct_points[distinct];
+            let point = &distinct_points[distinct];
             points.iter().position(|p| p == point).map_or("", |i| self.ids[stratum[i]].as_str())
         };
-        let plot = (d <= 2).then(|| {
-            json!({
+        let plot = match &envelope.method {
+            Method::Facets(hull) if dimensions.len() <= 2 => json!({
                 "points": stratum.iter().zip(points).map(|(&row, p)| json!({"element_id":self.ids[row],
                     "coordinates":p.iter().map(|v| clean_8(*v)).collect::<Vec<_>>()})).collect::<Vec<_>>(),
                 "subject": target.iter().map(|v| clean_8(*v)).collect::<Vec<_>>(),
                 "facets": hull.facets.iter().map(|f| f.vertices.iter().map(|&v| id_of(v)).collect::<Vec<_>>()).collect::<Vec<_>>(),
-            })
-        });
-        json!({
+            }),
+            _ => Value::Null,
+        };
+        let mut block = json!({
             "status": "computed",
-            "membership": position.membership.code(),
+            "membership": reading.membership,
             // Sem arredondamento: o valor publicado não pode cruzar o zero que decidiu a pertença.
-            "margin": position.margin,
+            "margin": reading.margin.as_ref().ok(),
             "margin_unit": MARGIN_UNIT,
-            "tolerance": sealed.tolerance(),
-            "distinct_point_count": hull.distinct_points.len(),
-            "duplicate_count": points.len() - hull.distinct_points.len(),
+            "tolerance": limits.tolerance,
+            "distinct_point_count": distinct_points.len(),
+            "duplicate_count": points.len() - distinct_points.len(),
             "partial_scope": partial,
             "scope_note": if partial {
                 "Envoltório do subconjunto numérico admitido, no estrato do avaliando; não representa todas as colunas do modelo."
             } else {
                 "Envoltório de todas as regressoras do modelo, na amostra ativa."
             },
-            "reading": match position.membership {
-                Membership::Interior => "Dentro do envoltório conjunto admitido.",
-                Membership::Boundary => "Sobre a fronteira do envoltório conjunto admitido.",
-                Membership::Exterior => "Fora do envoltório conjunto admitido, ainda que dentro das faixas individuais quando assim indicado.",
-            },
+            "reading": reading.text,
             "plot": plot,
-        })
+        });
+        // O bloco do contrato 1.0.0 não declarava o método.
+        if limits.linear_programming.is_some() {
+            block["method"] = json!(reading.method);
+        }
+        if let Err((text, code)) = reading.margin {
+            block["margin_reason_code"] = json!(code);
+            block["margin_reason"] = json!(text);
+        }
+        block
+    }
+}
+
+/// Pertença do avaliando pelo método do estrato; a margem só existe com facetas.
+fn read_position(
+    envelope: &geometry::Envelope,
+    target: &[f64],
+    tolerance: f64,
+) -> Result<Reading, Unavailable> {
+    const OUTSIDE: &str = "Fora do envoltório conjunto admitido, ainda que dentro das faixas individuais quando assim indicado.";
+    match &envelope.method {
+        Method::Facets(hull) => {
+            let position = hull.locate(target, tolerance);
+            Ok(Reading {
+                method: "facets",
+                membership: position.membership.code(),
+                margin: Ok(position.margin),
+                text: match position.membership {
+                    Membership::Interior => "Dentro do envoltório conjunto admitido.",
+                    Membership::Boundary => "Sobre a fronteira do envoltório conjunto admitido.",
+                    Membership::Exterior => OUTSIDE,
+                },
+            })
+        }
+        Method::LinearProgramming { pivots, reason } => {
+            let containment =
+                simplex::contains(&envelope.distinct_points, target, tolerance, pivots)?;
+            Ok(Reading {
+                method: "linear_programming",
+                membership: containment.code(),
+                margin: Err(describe_margin(*reason)),
+                text: match containment {
+                    Containment::Inside => {
+                        "Dentro do envoltório conjunto admitido, com a fronteira incluída."
+                    }
+                    Containment::Outside => OUTSIDE,
+                },
+            })
+        }
     }
 }
 

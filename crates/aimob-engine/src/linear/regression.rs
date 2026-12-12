@@ -311,6 +311,7 @@ pub fn validate_contracts(request: &RegressionRequest) -> Result<(), String> {
         )?;
     }
     super::lognormal_interval::validate(request)?;
+    super::support::validate(request.support_contract.as_ref())?;
     super::review_requirements::validate(
         request.review_contract.as_ref(),
         request.inference_contract.is_some(),
