@@ -96,18 +96,9 @@ O `bun install` instala um hook `pre-push` que roda esse mesmo comando antes de 
 
 ### Teste de fumaça do aplicativo empacotado
 
-`bun run test:e2e` compila o executável de release (sem instalador nem assinatura) e o dirige por WebDriver pelo caminho feliz: perfil, avaliação, amostra, regressão, enquadramento, decisão, laudo DOCX, backup, restauração e varredura de órfãos na reabertura. Roda com dados num diretório temporário, sem tocar o `%APPDATA%` do usuário, e reprova em qualquer erro do console da WebView, inclusive violação de CSP. Fica fora do `verify:local` padrão pelo tempo de build; `bun run verify:local --e2e` o acrescenta ao fim.
+`bun run test:e2e` compila o executável de release (sem instalador nem assinatura) e o dirige por WebDriver pelo caminho feliz: perfil, avaliação, amostra, regressão, enquadramento, decisão, laudo DOCX, backup, restauração e varredura de órfãos na reabertura. Roda com dados num diretório temporário, sem tocar o `%APPDATA%` do usuário, e reprova em qualquer erro do console da WebView, inclusive violação de CSP. O `verify:local` roda só o começo dele (`bun run test:e2e:smoke`), e só quando o diff toca `apps/desktop` ou `apps/web`; `--e2e` força o roteiro completo e `--no-e2e` pula.
 
-Pré-requisitos (só Windows):
-
-- `tauri-driver`: `cargo install tauri-driver --locked`.
-- `msedgedriver.exe` da **mesma versão** da WebView2 instalada, baixado da fonte oficial da Microsoft ([Microsoft Edge WebDriver](https://developer.microsoft.com/microsoft-edge/tools/webdriver/)). Versões diferentes deixam a sessão pendurada. A versão instalada da WebView2 aparece em:
-
-  ```powershell
-  (Get-ItemProperty 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}').pv
-  ```
-
-  Ponha o `msedgedriver.exe` no `PATH` ou indique-o em `AIMOB_MSEDGEDRIVER`. Detalhes e variáveis em [docs/agents/local-workflow.md](docs/agents/local-workflow.md#teste-de-fumaça-do-aplicativo-empacotado).
+Só roda no Windows, com o `tauri-driver` instalado (`cargo install tauri-driver --locked`). O `msedgedriver` da versão da WebView2 é baixado da Microsoft e conferido na primeira vez. Detalhes e variáveis em [docs/agents/local-workflow.md](docs/agents/local-workflow.md#teste-de-fumaça-do-aplicativo-empacotado).
 
 ## Versão do produto
 

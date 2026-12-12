@@ -15,7 +15,9 @@ const sourceRoot = resolve(import.meta.dir, '../..');
 const jsLane = ['contracts:build', 'js:lint', 'js:typecheck', 'js:test', 'js:bundle'];
 const rustLane = ['rust:fmt', 'rust:clippy', 'rust:test', 'rust:reference'];
 const always = ['version:check', 'numbering:check'];
-const gateSteps = [...always, ...jsLane, ...rustLane, 'rust:build', 'test:e2e'];
+const smoke = 'test:e2e:smoke';
+const complete = [...always, ...jsLane, ...rustLane, smoke];
+const gateSteps = [...complete, 'rust:build', 'test:e2e'];
 function fixture(failingGate = '', exitCode = 7) {
   const root = mkdtempSync(join(tmpdir(), 'aimob-agent-controls-'));
   fixtures.push(root);
@@ -59,7 +61,7 @@ function trace(root) {
 function only(steps, lane) {
   return steps.filter(step => lane.includes(step));
 }
-subprocessTest.concurrent('sem Git, o gate roda as conferências fixas e as duas trilhas completas, cada uma na sua ordem', async () => {
+subprocessTest.concurrent('sem Git, o gate roda as conferências fixas, as duas trilhas completas, cada uma na sua ordem, e o smoke', async () => {
   const root = fixture();
   const result = await runGate(root);
   assert.equal(result.status, 0, result.stderr);
@@ -67,7 +69,8 @@ subprocessTest.concurrent('sem Git, o gate roda as conferências fixas e as duas
   assert.deepEqual(steps.slice(0, 3), [...always, 'contracts:build']);
   assert.deepEqual(only(steps, jsLane), jsLane);
   assert.deepEqual(only(steps, rustLane), rustLane);
-  assert.equal(steps.length, always.length + jsLane.length + rustLane.length);
+  assert.equal(steps.at(-1), smoke);
+  assert.equal(steps.length, complete.length);
   assert.match(result.stdout, /Escopo: gate completo \(sem diff/);
 });
 subprocessTest.concurrent('falha numa trilha interrompe só ela, preserva o código de saída e mostra a saída do passo', async () => {
@@ -102,19 +105,26 @@ function scopedFixture(changes) {
   return root;
 }
 // Um teste por cenário, todos ao mesmo tempo: cada um sobe git e um gate inteiro.
-for (const [title, changes, args, expected] of [
-  ['só documentação não roda nenhuma trilha', ['docs/adr/0099-nova.md', 'README.md'], [], always],
-  ['só apps/web roda só a trilha JS', ['apps/web/src/novo.ts'], [], [...always, ...jsLane]],
-  ['só um crate roda só a trilha Rust', ['crates/aimob-engine/src/novo.rs'], [], [...always, ...rustLane]],
-  ['um pacote compartilhado roda as duas trilhas', ['packages/contracts/src/novo.ts'], [], null],
-  ['--full ignora o diff e roda as duas trilhas', ['docs/x.md'], ['--full'], null],
+for (const [title, changes, args, expected, e2eLine] of [
+  ['só documentação não roda nenhuma trilha', ['docs/adr/0099-nova.md', 'README.md'], [], always, /^dispensado$/],
+  ['só apps/web roda a trilha JS e o smoke', ['apps/web/src/novo.ts'], [], [...always, ...jsLane, smoke], /^roda o smoke \(por apps\/web\/src\/novo\.ts\)$/],
+  ['só o shell roda a trilha Rust e o smoke', ['apps/desktop/src-tauri/src/novo.rs'], [], [...always, ...rustLane, smoke], /^roda o smoke \(por apps\/desktop\/src-tauri\/src\/novo\.rs\)$/],
+  ['--no-e2e pula o smoke que o diff pediria', ['apps/web/src/novo.ts'], ['--no-e2e'], [...always, ...jsLane], /^pulado \(--no-e2e\)$/],
+  ['--e2e força o roteiro completo mesmo sem o diff pedir', ['docs/x.md'], ['--e2e'], [...always, 'test:e2e'], /^roda o roteiro completo \(--e2e\)$/],
+  ['--e2e troca o smoke pelo roteiro completo, que o contém', ['apps/web/src/novo.ts'], ['--e2e'], [...always, ...jsLane, 'test:e2e'], /^roda o roteiro completo \(--e2e\)$/],
+  ['só um crate roda só a trilha Rust', ['crates/aimob-engine/src/novo.rs'], [], [...always, ...rustLane], /^dispensado$/],
+  ['um pacote compartilhado roda as duas trilhas, sem o smoke', ['packages/contracts/src/novo.ts'], [], [...always, ...jsLane, ...rustLane], /^dispensado$/],
+  ['--full ignora o diff e roda as duas trilhas e o smoke', ['docs/x.md'], ['--full'], complete, /^roda o smoke$/],
 ]) {
   subprocessTest.concurrent(`escopo do gate: ${title}`, async () => {
     const root = scopedFixture(changes);
     const result = await runGate(root, args);
     assert.equal(result.status, 0, result.stderr);
-    if (expected) assert.deepEqual(trace(root), expected);
-    else assert.deepEqual(trace(root).sort(), [...always, ...jsLane, ...rustLane].sort());
+    const steps = trace(root);
+    // As duas trilhas se intercalam; com uma só, a ordem é fixa.
+    if (expected.includes(jsLane[0]) && expected.includes(rustLane[0])) assert.deepEqual(steps.sort(), [...expected].sort());
+    else assert.deepEqual(steps, expected);
+    assert.match(/^ {2}E2E: (.*)$/m.exec(result.stdout)?.[1], e2eLine);
   });
 }
 // Repositório em que o rastro dos passos não muda a árvore, como o build e os testes reais, que só
@@ -158,7 +168,27 @@ subprocessTest.concurrent('um passo extra ainda não aprovado roda o gate de nov
   assert.equal((await runGate(root, ['--release'])).status, 7);
   assert.deepEqual(trace(root).slice(2 * always.length + 1), [...always, 'rust:build']);
 }, 3 * SUBPROCESS_TEST_TIMEOUT);
-subprocessTest.concurrent('gate inclui o build de release e o teste de fumaça só quando pedidos, depois das trilhas', async () => {
+subprocessTest.concurrent('o roteiro completo aprovado dispensa o smoke da mesma árvore, e pulá-lo não o aprova', async () => {
+  const root = stampedFixture();
+  mkdirSync(join(root, 'apps/desktop'), { recursive: true });
+  writeFileSync(join(root, 'apps/desktop/package.json'), '{}\n');
+  assert.equal((await runGate(root, ['--no-e2e'])).status, 0);
+  assert.equal(trace(root).includes(smoke), false);
+  assert.equal((await runGate(root, ['--e2e'])).status, 0);
+  assert.equal(trace(root).at(-1), 'test:e2e');
+  const pushed = await runGate(root);
+  assert.equal(pushed.status, 0, pushed.stderr);
+  assert.match(pushed.stdout, /já aprovado para esta árvore/);
+  assert.equal(trace(root).includes(smoke), false);
+}, 3 * SUBPROCESS_TEST_TIMEOUT);
+subprocessTest.concurrent('gate recusa --e2e com --no-e2e sem executar nada', async () => {
+  const root = fixture();
+  const result = await runGate(root, ['--e2e', '--no-e2e']);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /se contradizem/);
+  assert.equal(existsSync(join(root, 'trace.txt')), false);
+});
+subprocessTest.concurrent('gate inclui o build de release e o roteiro completo só quando pedidos, depois das trilhas', async () => {
   const root = fixture();
   const result = await runGate(root, ['--e2e', '--release']);
   assert.equal(result.status, 0, result.stderr);
@@ -202,7 +232,7 @@ subprocessTest('hook opcional executa o gate e remove somente o arquivo instalad
   const installed = run(root, 'hooks.mjs', ['install']);
   assert.equal(installed.status, 0, installed.stderr);
   git(root, ['hook', 'run', 'pre-push']);
-  assert.deepEqual(trace(root).sort(), [...always, ...jsLane, ...rustLane].sort());
+  assert.deepEqual(trace(root).sort(), [...complete].sort());
   const removed = run(root, 'hooks.mjs', ['remove']);
   assert.equal(removed.status, 0, removed.stderr);
   assert.equal(existsSync(join(hooks, 'pre-push')), false);

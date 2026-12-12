@@ -213,6 +213,45 @@ async function recordDecision(call, appraisalId, execution, subjectId, framingRe
   });
 }
 
+/** Começo comum ao smoke e à jornada: o aplicativo abre vazio e aceita o perfil do avaliador. */
+async function openWithProfile(session, log) {
+  step(log, 'Aplicativo inicia com o diretório de dados vazio');
+  await session.text(`//p[normalize-space()='Nenhuma avaliação cadastrada.']`, 60_000);
+
+  step(log, 'Perfil do avaliador pela interface');
+  await saveProfileThroughUi(session);
+}
+
+/** Cria a avaliação da fixture pela ponte IPC. */
+function createCase(call, fixturesDir) {
+  return call('create_appraisal', { document: JSON.parse(readFileSync(join(fixturesDir, 'caso.json'), 'utf8')) });
+}
+
+/** A interface recarregada lê do núcleo a avaliação gravada. */
+async function assertListedAfterReload(session, title, log) {
+  step(log, 'A avaliação aparece na lista após recarregar a interface');
+  await assertNoWebViewErrors(session, 'antes do recarregamento');
+  await session.refresh();
+  await session.element(caseButton(title), 60_000);
+}
+
+/**
+ * Smoke do gate local: a interface empacotada abre, grava e relê pelo núcleo, sem erro na WebView.
+ * O restante do caminho feliz fica com `runJourney`.
+ */
+export async function runSmoke(session, { fixturesDir, log = console.log }) {
+  await openWithProfile(session, log);
+
+  step(log, 'Cria a avaliação');
+  const created = await createCase(ipc(session), fixturesDir);
+  await assertListedAfterReload(session, created.document.title, log);
+
+  step(log, 'Abre a avaliação pela interface');
+  await session.click(caseButton(created.document.title));
+  await session.element(button('Excluir avaliação'));
+  await assertNoWebViewErrors(session, 'depois de abrir a avaliação');
+}
+
 /**
  * Roda o roteiro da primeira abertura; `log` recebe o progresso. Lança na primeira divergência.
  * Devolve o que a reabertura confere: o título do caso e os blobs que o banco cita.
@@ -220,15 +259,10 @@ async function recordDecision(call, appraisalId, execution, subjectId, framingRe
 export async function runJourney(session, { fixturesDir, dialogDir, log = console.log }) {
   const call = ipc(session);
 
-  step(log, 'Aplicativo inicia com o diretório de dados vazio');
-  await session.text(`//p[normalize-space()='Nenhuma avaliação cadastrada.']`, 60_000);
-
-  step(log, 'Perfil do avaliador pela interface');
-  await saveProfileThroughUi(session);
+  await openWithProfile(session, log);
 
   step(log, 'Cria a avaliação e importa a amostra de fixture');
-  const document = JSON.parse(readFileSync(join(fixturesDir, 'caso.json'), 'utf8'));
-  const created = await call('create_appraisal', { document });
+  const created = await createCase(call, fixturesDir);
   const imported = await importSample(call, created, readFileSync(join(fixturesDir, 'amostra.csv'), 'utf8'));
   assert(imported.document.sample.length === 12, `amostra importada com ${imported.document.sample.length} dados`);
   const { updated, evidence, subjectId } = await recordInspection(call, imported, join(fixturesDir, 'fachada.png'));
@@ -250,13 +284,10 @@ export async function runJourney(session, { fixturesDir, dialogDir, log = consol
   assert(sha256(docx) === report.artifact.sha256, 'o hash do DOCX exportado difere do registrado');
   assert(exported.sha256 === report.artifact.sha256, 'a exportação informou outro hash');
 
-  const title = document.title;
+  const title = created.document.title;
   const caseState = await call('get_appraisal', { appraisalId: created.id });
 
-  step(log, 'A avaliação aparece na lista após recarregar a interface');
-  await assertNoWebViewErrors(session, 'antes do recarregamento');
-  await session.refresh();
-  await session.element(caseButton(title), 60_000);
+  await assertListedAfterReload(session, title, log);
 
   step(log, 'Exporta o backup pela interface');
   await session.click(button('Exportar backup'));

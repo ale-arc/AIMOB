@@ -3,7 +3,8 @@
 // Compila o executável de release com a feature `e2e` num diretório de destino próprio
 // (`target/e2e`, para nunca se confundir com o build distribuível), sobe o `tauri-driver` e roda
 // o roteiro com dados, diálogos e perfil da WebView2 num diretório temporário isolado.
-// Opções: `--no-build` reaproveita o executável já compilado.
+// Opções: `--smoke` roda só o começo do roteiro (o que o gate local usa); `--no-build` reaproveita
+// o executável já compilado.
 // Pré-requisitos e variáveis: docs/agents/local-workflow.md, seção "Teste de fumaça".
 
 import { spawn, spawnSync } from 'node:child_process';
@@ -12,7 +13,8 @@ import { createServer } from 'node:net';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { runJourney, runReopening } from './journey.mjs';
+import { locateEdgeDriver } from './edge-driver.mjs';
+import { runJourney, runReopening, runSmoke } from './journey.mjs';
 import { plantOrphan } from './opening-sweep.mjs';
 import { startSession, waitFor } from './webdriver.mjs';
 
@@ -60,10 +62,9 @@ function stopTree(child) {
   spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore' });
 }
 
-async function startDriver(sandbox) {
+async function startDriver(sandbox, edgeDriver) {
   const [port, nativePort] = [await freePort(), await freePort()];
-  const args = ['--port', String(port), '--native-port', String(nativePort)];
-  if (process.env.AIMOB_MSEDGEDRIVER) args.push('--native-driver', process.env.AIMOB_MSEDGEDRIVER);
+  const args = ['--port', String(port), '--native-port', String(nativePort), '--native-driver', edgeDriver];
   const driver = spawn(tauriDriverPath(), args, {
     stdio: ['ignore', 'inherit', 'inherit'],
     // O app herda o ambiente do driver: é assim que o diretório isolado chega a ele.
@@ -81,9 +82,7 @@ async function startDriver(sandbox) {
     waitFor('o tauri-driver responder', async () => (await fetch(`${base}/status`)).ok, { timeoutMs: 20_000 }),
   ]).catch(error => {
     stopTree(driver);
-    throw new Error(
-      `tauri-driver não iniciou (${error.message}). Instale-o com \`cargo install tauri-driver --locked\`.`,
-    );
+    throw new Error(`tauri-driver não iniciou: ${error.message}`);
   });
   return { driver, base };
 }
@@ -98,8 +97,17 @@ function createSandbox() {
 async function main() {
   if (process.platform !== 'win32') fail('O teste de fumaça usa a WebView2 e o msedgedriver: só roda no Windows.');
   const args = process.argv.slice(2);
-  const unknown = args.filter(arg => arg !== '--no-build');
-  if (unknown.length) fail(`Opção desconhecida: ${unknown.join(' ')}. Use --no-build para reaproveitar o build.`);
+  const unknown = args.filter(arg => !['--smoke', '--no-build'].includes(arg));
+  if (unknown.length) fail(`Opção desconhecida: ${unknown.join(' ')}. Use --smoke para o roteiro curto e --no-build para reaproveitar o build.`);
+
+  const smokeOnly = args.includes('--smoke');
+  const title = smokeOnly ? 'Smoke' : 'Roteiro completo';
+
+  // Antes do build, que leva minutos: sem um dos drivers, a falha aparece logo.
+  if (spawnSync(tauriDriverPath(), ['--help'], { stdio: 'ignore' }).error) {
+    fail('tauri-driver não encontrado. Instale-o com `cargo install tauri-driver --locked` ou indique-o em AIMOB_TAURI_DRIVER.');
+  }
+  const edgeDriver = await locateEdgeDriver().catch(error => fail(error.message));
 
   if (!args.includes('--no-build')) build();
   if (!existsSync(application)) fail(`Executável ausente em ${application}; rode sem --no-build.`);
@@ -111,15 +119,18 @@ async function main() {
   let session;
   let passed = false;
   try {
-    const running = await startDriver(sandbox);
+    const running = await startDriver(sandbox, edgeDriver);
     driver = running.driver;
     session = await startSession(running.base, application);
     await session.setScriptTimeout(120_000);
-    const journey = await runJourney(session, { fixturesDir, dialogDir: sandbox.dialogs });
-    await session.close();
-    plantOrphan(sandbox.data);
-    session = await startSession(running.base, application);
-    await runReopening(session, { dataDir: sandbox.data, ...journey });
+    if (smokeOnly) await runSmoke(session, { fixturesDir });
+    else {
+      const journey = await runJourney(session, { fixturesDir, dialogDir: sandbox.dialogs });
+      await session.close();
+      plantOrphan(sandbox.data);
+      session = await startSession(running.base, application);
+      await runReopening(session, { dataDir: sandbox.data, ...journey });
+    }
     passed = true;
   } finally {
     await session?.close().catch(() => undefined);
@@ -127,9 +138,9 @@ async function main() {
     const seconds = ((Date.now() - started) / 1000).toFixed(1);
     if (passed) {
       rmSync(sandbox.dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
-      console.log(`\nTeste de fumaça aprovado em ${seconds}s (depois do build).`);
+      console.log(`\n${title} aprovado em ${seconds}s (depois do build).`);
     } else {
-      console.error(`\nTeste de fumaça reprovado em ${seconds}s. Dados do teste mantidos em ${sandbox.dir}.`);
+      console.error(`\n${title} reprovado em ${seconds}s. Dados do teste mantidos em ${sandbox.dir}.`);
     }
   }
 }
