@@ -9,6 +9,7 @@ use aimob_engine::linear::{
     least_squares, lognormal_interval, policy, regression, retransformation, review_requirements,
     support,
 };
+use serde::Deserialize;
 use serde_json::Value;
 use std::collections::BTreeSet;
 
@@ -39,12 +40,12 @@ pub fn bind(
     }
     let declaration: SelectionDeclaration =
         configuration.map(|scope| scope.selection.clone()).unwrap_or_default();
-    let request: RegressionRequest = serde_json::from_value(payload.clone())?;
+    let request = RegressionRequest::deserialize(&*payload)?;
     let known = known_same_sample_selection || document.sample.iter().any(|row| row.excluded);
     let provenance =
         inference_scope::provenance(&request, declaration, known).map_err(CoreError::invalid)?;
     payload["selection_provenance"] = serde_json::to_value(provenance)?;
-    let bound: RegressionRequest = serde_json::from_value(payload.clone())?;
+    let bound = RegressionRequest::deserialize(&*payload)?;
     inference_scope::admit(&bound).map_err(CoreError::invalid)?;
     diagnostics::admit(&bound).map_err(CoreError::invalid)?;
     regression::validate_contracts(&bound).map_err(CoreError::invalid)?;

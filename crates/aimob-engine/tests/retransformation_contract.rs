@@ -231,7 +231,11 @@ fn the_frozen_estimand_of_each_projection_rejects_drift() {
     use aimob_engine::methods::RecognizedResult;
     let corpus = corpus();
     let result = execute(input(&corpus["cases"][1], "lognormal_mean"));
-    assert!(RecognizedResult::decode(Method::Regression, result.clone()).is_ok());
+    let recognized = RecognizedResult::decode(Method::Regression, result.clone()).unwrap();
+    assert_eq!(
+        recognized.regression_retransformation_details(),
+        Some(&result["retransformation_details"])
+    );
     let mut forged = result;
     forged["projections"][0]["retransformation_details"]["estimand"] = json!("Alvo adulterado");
     assert!(RecognizedResult::decode(Method::Regression, forged).is_err());

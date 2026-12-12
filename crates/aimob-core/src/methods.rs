@@ -6,6 +6,7 @@ use crate::{
     variables::{expected_signs, materialize},
 };
 use aimob_engine::methods::{Command, Method, RecognizedResult};
+use serde::Deserialize;
 use serde_json::{Value, json};
 
 /// Embedded canonical normative profile for NBR 14653-2 urban appraisals.
@@ -53,8 +54,7 @@ fn prepare_factors(document: &Document, kind: Method) -> Result<Command> {
         .factors
         .clone()
         .ok_or_else(|| CoreError::invalid("Configure o tratamento por fatores."))?;
-    let request: aimob_engine::factors::FactorTreatmentRequest =
-        serde_json::from_value(payload.clone())?;
+    let request = aimob_engine::factors::FactorTreatmentRequest::deserialize(&payload)?;
     if !request
         .subject
         .identifier

@@ -83,6 +83,10 @@ impl Command {
         };
         Ok(Self { prepared, wire })
     }
+    /// The original queued input, read in place.
+    pub fn wire(&self) -> &Value {
+        &self.wire
+    }
     /// Storage encoding preserves the original queued input, including its canonical identity.
     pub fn into_wire(self) -> Value {
         self.wire
@@ -352,6 +356,24 @@ impl RecognizedResult {
             Meaning::FactorMeanInterval(_) => {
                 Some(&self.wire["homogenizationEvidence"]["normativeComponents"]["profile"])
             }
+            _ => None,
+        }
+    }
+    /// Review requirements a regression froze under the professional review regime, read in
+    /// place; `None` for a regression prior to the regime and for any other method.
+    pub fn regression_review_requirements(&self) -> Option<&Value> {
+        match &self.meaning {
+            Meaning::Regression(_) if self.wire.get("review_contract").is_some() => {
+                Some(&self.wire["review_requirements"])
+            }
+            _ => None,
+        }
+    }
+    /// Estimator of Y a regression published, read in place; `Null` when the regression predates
+    /// it, `None` for any other method.
+    pub fn regression_retransformation_details(&self) -> Option<&Value> {
+        match &self.meaning {
+            Meaning::Regression(_) => Some(&self.wire["retransformation_details"]),
             _ => None,
         }
     }

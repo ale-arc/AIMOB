@@ -197,18 +197,16 @@ pub fn assess(
     })
 }
 
-/// A current regression decision opens only over an accepted act of the same regime.
-pub fn require_accepted(result: &Value, review: Option<&Value>) -> Result<()> {
-    if !applies(result) {
-        return Ok(());
-    }
+/// A current regression decision opens only over an accepted act of the same regime, given the
+/// review requirements its result froze.
+pub fn require_accepted(requirements: &Value, review: Option<&Value>) -> Result<()> {
     let review = review.ok_or_else(|| {
         CoreError::invalid(
             "Adoção sobre regressão corrente exige julgamento profissional aceito do enquadramento.",
         )
     })?;
     if review["reviewOutcome"]["status"] != "accepted"
-        || review["reviewRequirements"] != result["review_requirements"]
+        || review["reviewRequirements"] != *requirements
     {
         return Err(CoreError::invalid(
             "Julgamento rejeitado ou pendente não abre adoção; resolva as pendências em novo ato.",
