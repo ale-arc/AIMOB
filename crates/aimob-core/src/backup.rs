@@ -843,7 +843,7 @@ pub fn default_backup_filename() -> String {
 }
 
 /// Exports a consistent SQLite snapshot (`VACUUM INTO`), referenced `blobs/`, and `manifest.json` into a ZIP file.
-pub fn export_backup(
+pub(crate) fn export_backup(
     store: &SqliteStore,
     blobs: &LocalFsBlobStore,
     destination: &Path,
@@ -907,7 +907,7 @@ pub fn inspect_backup(source: &Path) -> Result<BackupManifest> {
 }
 
 /// Validates a backup archive completely, creates a safety backup if requested, and restores SQLite + blobs atomically.
-pub fn restore_backup(
+pub(crate) fn restore_backup(
     store: &SqliteStore,
     blobs: &LocalFsBlobStore,
     source: &Path,

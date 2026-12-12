@@ -10,7 +10,10 @@ use aimob_core::{
 use std::{
     fs,
     path::{Path, PathBuf},
-    sync::Arc,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
 };
 
 pub const DATABASE_FILENAME: &str = "aimob.db";
@@ -35,6 +38,8 @@ pub struct DesktopState {
     data_dir: PathBuf,
     converters: Arc<dyn ConverterDetector>,
     searches: Arc<RunningSearches>,
+    /// Whether this opening already asked for its orphan sweep.
+    opening_swept: Arc<AtomicBool>,
 }
 
 impl DesktopState {
@@ -56,14 +61,18 @@ impl DesktopState {
             data_dir,
             converters: Arc::new(SystemConverters),
             searches: Arc::default(),
+            opening_swept: Arc::default(),
         })
     }
 
     /// Removes, on a thread of its own, the files a deletion could not (a crash after the
-    /// commit); the opening does not wait for it (#72). A failure goes to the log, and the next
-    /// deletion or start tries again.
-    pub fn sweep_orphans_in_background(&self) {
-        self.service.request_orphan_sweep();
+    /// commit, or a sweep the closing cut short); the opening does not wait for it (#72). Only
+    /// the first call per opening asks; later ones (a page reload) return at once (#110). A
+    /// failure goes to the log, and the next deletion or start tries again.
+    pub fn sweep_orphans_after_opening(&self) {
+        if !self.opening_swept.swap(true, Ordering::SeqCst) {
+            self.service.request_orphan_sweep();
+        }
     }
 
     /// Replaces how PDF converters are found (a double in tests).

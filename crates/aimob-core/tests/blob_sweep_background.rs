@@ -1,6 +1,7 @@
 //! The orphan sweep after an appraisal deletion runs in the background (#72, ADR 0046): the
 //! deletion returns once committed, the sweep removes what no record cites afterwards, and
-//! deletions that arrive during a sweep schedule at most one more.
+//! deletions that arrive during a sweep schedule at most one more. A sweep the closing cuts short
+//! leaves the rest to the next one (#110).
 
 use aimob_core::{
     AppraisalService, AttachEvidenceInput, CoreError, LocalFsBlobStore, Result, SqliteStore,
@@ -30,6 +31,8 @@ struct SweepGate {
     opened: Condvar,
     listings: AtomicUsize,
     fail: AtomicBool,
+    /// Removals allowed before the sweep thread dies as if the application closed; `None` allows all.
+    removals_left: Mutex<Option<usize>>,
 }
 
 impl SweepGate {
@@ -72,6 +75,10 @@ impl BlobStore for GatedBlobs {
     }
 
     fn remove(&self, key: &BlobKey) -> Result<()> {
+        if let Some(left) = self.gate.removals_left.lock().expect("limit").as_mut() {
+            assert!(*left > 0, "aplicativo fechado no meio da varredura");
+            *left -= 1;
+        }
         self.inner.remove(key)
     }
 }
@@ -208,4 +215,35 @@ fn a_failed_background_sweep_keeps_the_deletion_and_the_next_one_runs() {
     service.request_orphan_sweep();
     service.wait_for_orphan_sweep();
     assert!(!photo.exists(), "a varredura seguinte recolhe o que a falha deixou");
+}
+
+#[test]
+fn a_sweep_cut_short_by_closing_removes_nothing_referenced_and_the_next_opening_finishes_it() {
+    let dir = tempdir().expect("tempdir");
+    let (service, gate) = gated_service(dir.path());
+    let doomed: Vec<_> = ["primeira", "segunda", "terceira"]
+        .into_iter()
+        .map(|photo| appraisal_with_photo(&service, dir.path(), photo))
+        .collect();
+    let (_kept, kept_photo) = appraisal_with_photo(&service, dir.path(), "fachada-mantida");
+
+    for (id, _) in &doomed {
+        delete_without_waiting_for_the_sweep(&service, &gate, *id);
+    }
+    *gate.removals_left.lock().expect("limit") = Some(1);
+    gate.open();
+    service.wait_for_orphan_sweep();
+
+    let left = || doomed.iter().filter(|(_, photo)| photo.exists()).count();
+    assert_eq!(left(), 2, "a varredura parou depois do primeiro arquivo");
+    assert!(kept_photo.exists(), "a interrupção não remove o que um registro cita");
+    drop(service);
+
+    let reopened = AppraisalService::new(
+        SqliteStore::open(dir.path().join("aimob.db")).expect("sqlite"),
+        LocalFsBlobStore::new(dir.path().join("blobs")).expect("blobs"),
+    );
+    assert_eq!(reopened.sweep_orphan_blobs().expect("sweep"), 2);
+    assert_eq!(left(), 0, "a varredura seguinte termina o trabalho");
+    assert!(kept_photo.exists(), "a foto citada continua");
 }
