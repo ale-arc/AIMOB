@@ -47,7 +47,15 @@ macro_rules! appraisal_store_conformance {
             $make,
             [framing_reviews_are_listed_newest_first]
         );
-        $crate::__conformance_tests!(decision_repo, $make, [decisions_are_listed_newest_first]);
+        $crate::__conformance_tests!(
+            decision_repo,
+            $make,
+            [
+                decisions_are_listed_newest_first,
+                decisions_of_a_category_are_the_listed_ones_that_declare_it,
+                decisions_of_a_category_come_from_the_listed_window,
+            ]
+        );
         $crate::__conformance_tests!(
             report_repo,
             $make,

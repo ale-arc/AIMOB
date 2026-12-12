@@ -242,6 +242,62 @@ fn a_unit_value_decision_is_not_a_land_source() {
     assert!(service.land_decisions().unwrap().is_empty());
 }
 
+/// Copia a decisão `source` do caso com uma expressão SQL no lugar de uma coluna e o mesmo selo.
+fn forge(service: &Service, source: &str, column: &str, value: &str) -> Uuid {
+    let id = Uuid::new_v4();
+    let of = |name: &'static str| if name == column { value } else { name };
+    let sql = format!(
+        "INSERT INTO decisions (
+            id, appraisal_id, execution_id, subject_id, document, document_hash, created_at
+        )
+        SELECT ?1, appraisal_id, execution_id, {}, {}, document_hash, created_at
+        FROM decisions WHERE id = ?2",
+        of("subject_id"),
+        of("document"),
+    );
+    let conn = service.store().connection().unwrap();
+    assert_eq!(conn.execute(&sql, [id.to_string(), source.to_string()]).unwrap(), 1);
+    id
+}
+
+/// Uma decisão de valor unitário com o avaliando ilegível derruba toda leitura que a alcança; a
+/// busca de terrenos passa por ela sem lê-la e devolve o mesmo terreno.
+#[test]
+fn the_land_search_reads_only_the_candidates() {
+    let (_dir, service) = new_service();
+    let (_, land) = adopted_land(&service);
+    let subject_id = Uuid::new_v4();
+    let unit_case = adopt(&service, subject_id, grade_iii_document(subject_id));
+    assert_eq!(service.land_decisions().unwrap(), std::slice::from_ref(&land));
+
+    let listed = service.list_decisions(unit_case).unwrap();
+    let unit = listed[0].verified().unwrap().id.to_string();
+    forge(&service, &unit, "subject_id", "'ilegível'");
+    assert!(service.list_decisions(unit_case).is_err(), "a lista do caso lê a linha");
+    assert_eq!(service.land_decisions().unwrap(), [land]);
+}
+
+/// Dentro ou fora da seleção do SQL, a decisão adulterada não é oferecida, o terreno íntegro
+/// continua e a lista do caso de origem mostra cada incidente.
+#[test]
+fn a_tampered_land_decision_is_never_offered_and_stays_an_incident_of_its_case() {
+    let (_dir, service) = new_service();
+    let (case, land) = adopted_land(&service);
+    let forged = [
+        "json_set(document, '$.value', '999999')",
+        "json_set(document, '$.document.dependentCategory', 'unit')",
+        "json_remove(document, '$.document.dependentCategory')",
+        "'{ilegível'",
+        "''",
+    ]
+    .map(|body| forge(&service, &land.decision_id, "document", body));
+
+    assert_eq!(service.land_decisions().unwrap(), [land]);
+    let listed = service.list_decisions(case).unwrap();
+    let incidents = listed.iter().filter(|item| item.verified().is_none()).count();
+    assert_eq!((listed.len(), incidents), (forged.len() + 1, forged.len()));
+}
+
 #[test]
 fn the_core_refuses_foreign_evidence_and_missing_improvements() {
     let (_dir, service) = new_service();
