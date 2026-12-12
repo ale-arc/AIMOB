@@ -231,7 +231,7 @@ fn assembly_v9(
     let mut assembly =
         assembly_v8(verified, report_id, prepared_at, modality, profiles, list, app_version)?;
     assembly["assembly_version"] = json!(9);
-    append_limitations(&mut assembly, &report_inference::limitations(verified));
+    append_limitations(&mut assembly, &report_inference::pending_limitations(verified));
     Ok(assembly)
 }
 

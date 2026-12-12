@@ -1,6 +1,7 @@
 //! Estimands, admissible inverse branches and qualified original-scale projections.
 use super::transforms::{InverseBranch, invert_on_branch};
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -81,7 +82,7 @@ impl Configuration {
     pub fn validate(&self, scale: &str) -> Result<(), String> {
         match self.method {
             Method::InverseFunction if self.assumptions.is_some() => {
-                Err("Pressupostos da média lognormal não se aplicam à inversa simples.".into())
+                Err("A inversa simples não declara pressupostos dos erros.".into())
             }
             Method::InverseFunction => Ok(()),
             Method::LognormalMean => self.validate_lognormal_mean(scale),
@@ -215,7 +216,10 @@ impl Smearing<'_> {
     pub fn point(&self, mean: f64) -> Result<f64, String> {
         let estimate = self.average(mean, |_, y| y)?;
         if !estimate.is_finite() {
-            return Err("Smearing de Duan excedeu a resolução numérica.".into());
+            return Err(format!(
+                "Smearing de Duan com μ̂ = {} excedeu a resolução numérica.",
+                decimal(mean)
+            ));
         }
         Ok(estimate)
     }
@@ -234,13 +238,15 @@ impl Smearing<'_> {
     fn refusal(&self, mean: f64, z: f64, index: usize, reason: &str) -> String {
         let element = super::sanitation::element_ids(self.element_ids, self.residuals.len())
             .swap_remove(index);
-        let decimal = |value: f64| format!("{value:.6}").replace('.', ",");
         format!(
             "Smearing de Duan recusado: com μ̂ = {}, o resíduo do elemento {element} leva μ̂ + e a {}, fora do domínio da inversa de Y, e nenhum resíduo é descartado. {reason}",
             decimal(mean),
             decimal(z)
         )
     }
+}
+fn decimal(value: f64) -> String {
+    format!("{value:.6}").replace('.', ",")
 }
 pub fn derivative(
     mean: f64,
@@ -327,6 +333,28 @@ pub fn pending(
             "Retransformação sob heterocedasticidade: {tests} a variância constante dos resíduos, que {estimator} supõe. A correção heterocedástica da média (Manning, 1998) não está implementada; a adoção exige justificativa profissional."
         ),
     })
+}
+/// Assumptions of the estimator that their diagnosis does not support. The smearing does not assume
+/// normal errors, so their diagnosis does not qualify it.
+pub fn unmet_assumptions(
+    method: &str,
+    diagnostics: &BTreeMap<String, serde_json::Value>,
+    pending: Option<&Pending>,
+) -> Vec<String> {
+    let met = |key: &str| {
+        diagnostics[key]["execution_status"] == "completed" && diagnostics[key]["status"] == "met"
+    };
+    let mut unmet = Vec::new();
+    if method != "smearing" && !met("normality") {
+        unmet.push("Normalidade");
+    }
+    if pending.is_some() || !met("homoscedasticity") {
+        unmet.push("Variância constante");
+    }
+    unmet
+        .into_iter()
+        .map(|label| format!("{label}: diagnóstico inconclusivo ou requer análise; a hipótese declarada precisa de revisão profissional."))
+        .collect()
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MemoryLine {
@@ -474,10 +502,8 @@ pub fn describe(facts: Facts<'_>) -> Description {
         });
     }
     if let Some(pending) = &pending {
-        memory.push(MemoryLine {
-            label: "Pendência para o laudo".into(),
-            text: pending.reason.clone(),
-        });
+        memory
+            .push(MemoryLine { label: "Pendência do motor".into(), text: pending.reason.clone() });
     }
     Description {
         contract: reference.clone(),

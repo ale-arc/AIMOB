@@ -353,7 +353,14 @@ pub fn fit_linear_regression(request: &RegressionRequest) -> Result<RegressionRe
     // Inverted fitted values and residuals on original scale
     let fitted_orig: Vec<f64> = fitted_trans
         .iter()
-        .map(|value| estimation.project_y(request, *value))
+        .enumerate()
+        .map(|(row, value)| {
+            estimation.project_y(request, *value).map_err(|reason| {
+                let element = super::sanitation::element_ids(request.element_ids.as_ref(), nobs)
+                    .swap_remove(row);
+                format!("Valor ajustado do elemento {element}: {reason}")
+            })
+        })
         .collect::<Result<_, _>>()?;
     let mut residuals_orig = vec![0.0; nobs];
     for row in 0..nobs {
@@ -723,21 +730,8 @@ pub fn fit_linear_regression(request: &RegressionRequest) -> Result<RegressionRe
                     .is_some_and(|test| test["conditional_hypothesis_result"] == "rejected"),
             },
         );
-        let mut reasons = Vec::new();
-        // The smearing does not assume normal errors, so their diagnosis is not its pending.
-        let assumed: &[(&str, &str)] = if method == "smearing" {
-            &[("homoscedasticity", "Variância constante")]
-        } else {
-            &[("normality", "Normalidade"), ("homoscedasticity", "Variância constante")]
-        };
-        for &(key, label) in assumed {
-            if diagnostics[key]["execution_status"] != "completed"
-                || diagnostics[key]["status"] != "met"
-                || (key == "homoscedasticity" && pending.is_some())
-            {
-                reasons.push(format!("{label}: diagnóstico inconclusivo ou requer análise; a hipótese declarada precisa de revisão profissional."));
-            }
-        }
+        let reasons =
+            super::retransformation::unmet_assumptions(method, &diagnostics, pending.as_ref());
         serde_json::to_value(super::retransformation::describe(super::retransformation::Facts {
             contract: reference,
             method,
@@ -778,7 +772,8 @@ pub fn fit_linear_regression(request: &RegressionRequest) -> Result<RegressionRe
         .projections
         .iter()
         .map(|subject| {
-            let mut result = project(&subject.values, subject.subject_property_id.as_deref())?;
+            let mut result = project(&subject.values, subject.subject_property_id.as_deref())
+                .map_err(|reason| format!("Avaliando {}: {reason}", subject.designation))?;
             result["subject_property_id"] = serde_json::json!(subject.subject_property_id);
             result["designation"] = serde_json::json!(subject.designation);
             Ok(result)

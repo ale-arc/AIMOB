@@ -126,7 +126,7 @@ export function RetransformationEvidence({ result }: { result: RegressionMethodR
       <h3>Retransformação de Y</h3>
       <p>{details.estimand}</p>
       <p>Fórmula: {details.formula}</p>
-      {details.pending && <p role="note">Pendência para o laudo: {details.pending.reason}</p>}
+      {details.pending && <p role="note">Pendência do motor: {details.pending.reason}</p>}
       <ul>
         {details.limitations.map(limitation => (
           <li key={limitation}>{limitation}</li>

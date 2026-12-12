@@ -6,7 +6,7 @@ export const retransformationAssumptionsSchema=Schema.Struct({normalErrorJustifi
 type Declaration={readonly method:typeof retransformationMethodSchema.Type;readonly assumptions?:typeof retransformationAssumptionsSchema.Type};
 function declarationError({method,assumptions}:Declaration):string|undefined{
   switch(method){
-    case 'inverse_function':return assumptions?'Pressupostos da média lognormal não se aplicam à inversa simples.':undefined;
+    case 'inverse_function':return assumptions?'A inversa simples não declara pressupostos dos erros.':undefined;
     case 'lognormal_mean':return assumptions?.normalErrorJustification===undefined?'Declare os pressupostos da média lognormal.':undefined;
     case 'smearing':
       if(!assumptions)return 'Justifique a variância constante dos erros para o smearing de Duan.';

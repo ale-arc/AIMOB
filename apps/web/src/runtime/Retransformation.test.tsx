@@ -100,7 +100,7 @@ it('mostra a pendência da retransformação que a execução congelou', () => {
   } as unknown as RegressionMethodResult;
   render(<RetransformationEvidence result={result} />);
   expect(screen.getByRole('note').textContent).toBe(
-    'Pendência para o laudo: White rejeita a variância constante.',
+    'Pendência do motor: White rejeita a variância constante.',
   );
 });
 

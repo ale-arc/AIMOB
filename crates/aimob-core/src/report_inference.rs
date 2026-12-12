@@ -139,7 +139,7 @@ fn review_blocks(framing_review: &Value) -> Vec<Value> {
 }
 
 /// Pendência da retransformação que a execução congelou (ADR 0024), para as limitações do laudo.
-pub fn limitations(verified: &VerifiedDecision) -> Vec<String> {
+pub fn pending_limitations(verified: &VerifiedDecision) -> Vec<String> {
     if verified.frozen.execution.method != ExecutionMethod::Regression {
         return Vec::new();
     }

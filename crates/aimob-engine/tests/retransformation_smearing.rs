@@ -126,9 +126,14 @@ fn a_point_outside_the_inverse_domain_is_refused_naming_the_element() {
     root["element_ids"] = json!(["a", "b", "c", "d", "e", "f", "g", "h"]);
     root["projections"][0]["values"]["x"] = json!(-17.0);
     let reason = refusal(root);
-    for expected in
-        ["elemento a ", "μ̂ = 1,500000", "-0,500000", "nenhum resíduo é descartado", "raiz"]
-    {
+    for expected in [
+        "Avaliando Ponto: ",
+        "elemento a ",
+        "μ̂ = 1,500000",
+        "-0,500000",
+        "nenhum resíduo é descartado",
+        "raiz",
+    ] {
         assert!(reason.contains(expected), "{reason}");
     }
     let mut simple = of(&case("sqrt"), "inverse_function");
@@ -138,6 +143,15 @@ fn a_point_outside_the_inverse_domain_is_refused_naming_the_element() {
     let mut pole = of(&case("inverse"), "smearing");
     pole["projections"][0]["values"]["x"] = json!(-20.0);
     assert!(refusal(pole).contains("mesmo lado de zero"));
+    // O ponto também pode ser o valor ajustado de um elemento: μ̂ = 1 em x = −1 com e = −3 de x = 1.
+    let rows: Vec<Value> = [(-1., 1., 0.5), (1., 5., 3.)]
+        .iter()
+        .flat_map(|(x, fit, c): &(f64, f64, f64)| {
+            [-c, *c, -c, *c].map(|e| json!({"x": x, "y": (fit + e).powi(2)}))
+        })
+        .collect();
+    let reason = refusal(request("sqrt", &json!(rows), "smearing"));
+    assert!(reason.contains("Valor ajustado do elemento #1: "), "{reason}");
     // Amostra de sinal misto não fixa o lado do polo.
     let mut mixed = of(&case("inverse"), "smearing");
     mixed["rows"][0]["y"] = json!(-4.0);
