@@ -194,6 +194,16 @@ export const ipcCommands = {
   ),
   cost_reproduction: command(Schema.Struct({ appraisalId: uuid, revision }), 'costReproduction'),
   cost_reedition: command(Schema.Struct({ appraisalId: uuid, revision }), 'costReedition'),
+  export_cost_reedition_docx: command(
+    Schema.Struct({ appraisalId: uuid, revision, destinationPath: optionalPath }),
+    'exportReportResult',
+  ),
+  cost_evolutive: command(Schema.Struct({ appraisalId: uuid, revision }), 'costEvolutive'),
+  export_cost_evolutive_docx: command(
+    Schema.Struct({ appraisalId: uuid, revision, destinationPath: optionalPath }),
+    'exportReportResult',
+  ),
+  list_land_decisions: command(none, 'landDecisions'),
   preview_cost_source_import: command(
     Schema.Struct({ request: costImportRequestSchema }),
     'costImportPreview',

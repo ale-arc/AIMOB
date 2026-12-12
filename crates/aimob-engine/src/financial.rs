@@ -1,7 +1,8 @@
 //! Decimal valuation formulas retained from the previous analytical implementation.
 //! Values are transported as strings; arithmetic never passes through IEEE-754 money.
 //! `cost`, `decimal` and `income` hold the exact contracts that replace these kernels stage by stage:
-//! the land-plus-depreciation `cost` kernel left with C2 (`cost::depreciation`).
+//! the land-plus-depreciation `cost` kernel left with C2 (`cost::depreciation`) and `evolutive` left
+//! with C3 (`cost::evolutive`). Only the servitude compensation remains here.
 pub mod cost;
 pub mod decimal;
 pub mod income;
@@ -39,20 +40,6 @@ fn money(value: Decimal) -> String {
 pub fn execute(method: &str, input: &Value) -> Result<Value> {
     let mut components: BTreeMap<&str, String> = BTreeMap::new();
     let total = match method {
-        "evolutive" => {
-            let land = amount(input, "land_value")?;
-            let improvements = amount(input, "improvements_value")?;
-            let factor = amount(input, "commercialization_factor")?;
-            if factor <= Decimal::ZERO {
-                return Err("Fator de comercialização deve ser positivo.".into());
-            }
-            let subtotal = checked(land.checked_add(improvements))?;
-            components.insert("land", money(land));
-            components.insert("improvements", money(improvements));
-            components.insert("subtotal", money(subtotal));
-            components.insert("commercialization_factor", factor.to_string());
-            checked(subtotal.checked_mul(factor))?
-        }
         "servitude_compensation" => {
             let base = checked(
                 checked(

@@ -15,7 +15,7 @@ Os demais diretórios guardam vetores numéricos e de regras dos métodos de cá
 
 - Regressão linear: `linear-numerics/`, `lognormal-mean-interval/`, `model-search-table/`, `urban-inference-review/`, `urban-linear-diagnostics/`, `urban-linear-inference/` e `y-retransformation/`.
 - Renda: `financial-decimal/` (aritmética decimal exata compartilhada pelos métodos financeiros), `urban-income-schedule/` (base monetária, taxas e cronograma mensal), `urban-income-capitalization/` (formação da renda líquida e capitalização direta), `urban-income-dcf/` (fluxo de caixa descontado mensal e residual), `urban-involutive/` (involutivo com aquisição linear do terreno) e `urban-income-scenarios/` (cenários, sensibilidades e escolha das três famílias), lidos por `financial/`.
-- Custo: `urban-cost-composition/` (fontes, áreas equivalentes, orçamento, CUB e mapa de cobertura da reprodução das benfeitorias) e `urban-cost-depreciation/` (depreciação por coeficiente documentado ou analítica, custo de reedição e Tabelas 6/7), lidos por `financial/cost`.
+- Custo: `urban-cost-composition/` (fontes, áreas equivalentes, orçamento, CUB e mapa de cobertura da reprodução das benfeitorias), `urban-cost-depreciation/` (depreciação por coeficiente documentado ou analítica, custo de reedição e Tabelas 6/7) e `urban-cost-evolutive/` (terreno, fator de comercialização, cenários do evolutivo e Tabelas 10/11), lidos por `financial/cost`.
 - Fatores: `urban-factor-documentary-framing/`, `urban-factor-homogenization/`, `urban-factor-mean-interval/`, `urban-factor-sample-judgments/`, `urban-factor-sanitation-preview/`, `urban-factor-sources/` e `urban-factor-value-conversion/`.
 
 ## Protocolos congelados

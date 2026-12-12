@@ -2,11 +2,6 @@ use aimob_engine::financial::execute;
 use serde_json::json;
 
 #[test]
-fn evolutive_keeps_exact_decimal_components() {
-    let evolutive=execute("evolutive",&json!({"land_value":"300000","improvements_value":"336000","commercialization_factor":"1.05"})).unwrap();
-    assert_eq!(evolutive["total_value"], "667800.00");
-}
-#[test]
 fn income_kernels_left_for_their_own_contracts() {
     // A capitalização direta saiu deste kernel na R2 (`income::capitalization`) e o DCF anual
     // simplificado saiu na R3 (`income::dcf`, mensal sobre o cronograma da R1). O involutivo com
@@ -33,8 +28,22 @@ fn servitude_preserves_assumptions() {
     assert_eq!(servitude["total_value"], "50800.00");
 }
 #[test]
+fn evolutive_kernel_left_for_its_own_contract() {
+    // O evolutivo saiu deste kernel na C3 (`cost::evolutive`): CB vem da reedição do caso, VT de
+    // uma fonte identificada e FC declara sua natureza.
+    assert!(
+        execute(
+            "evolutive",
+            &json!({"land_value":"300000","improvements_value":"336000","commercialization_factor":"1.05"})
+        )
+        .is_err()
+    );
+}
+#[test]
 fn money_never_passes_through_double_precision() {
-    let evolutive=execute("evolutive",&json!({"land_value":"9007199254740993.25","improvements_value":"0","commercialization_factor":"1"})).unwrap();
-    assert_eq!(evolutive["total_value"], "9007199254740993.25");
-    assert!(execute("evolutive",&json!({"land_value":9007199254740993_f64,"improvements_value":"0","commercialization_factor":"1"})).is_err());
+    let input = |area: serde_json::Value| json!({"affected_area":area,"unit_land_value":"1","restriction_factor":"1"});
+    let servitude =
+        execute("servitude_compensation", &input(json!("9007199254740993.25"))).unwrap();
+    assert_eq!(servitude["total_value"], "9007199254740993.25");
+    assert!(execute("servitude_compensation", &input(json!(9007199254740993_f64))).is_err());
 }
