@@ -5,6 +5,19 @@
 //! se trocam: os registros gravados são selados pela outra.
 use crate::canonical::{CanonicalizationError, canonical_json_with, sha256_hex};
 use serde_json::{Number, Value};
+use std::sync::LazyLock;
+
+/// Manifesto embutido no binário: o registro de quais documentos da árvore o motor aceita. Quem o
+/// confere contra os arquivos são os testes dos dois runtimes (`assurance/README.md`).
+static MANIFEST: LazyLock<Value> = LazyLock::new(|| {
+    serde_json::from_str(include_str!("../../../assurance/manifest.json"))
+        .expect("manifesto de assurance")
+});
+
+/// Hash registrado no manifesto para a entrada `<documento>@<versão>`; `None` se ela não existe.
+pub(crate) fn registered_hash(entry: &str) -> Option<&'static str> {
+    MANIFEST["entries"][entry]["documentHash"].as_str()
+}
 
 /// JSON compacto, chaves em ordem de bytes UTF-8 e números na forma do ECMAScript.
 pub fn assurance_json(value: &Value) -> Result<String, CanonicalizationError> {

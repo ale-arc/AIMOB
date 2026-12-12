@@ -1,3 +1,4 @@
+use crate::policy_seal::seal_policy;
 use aimob_engine::methods::{Command, Method};
 use serde_json::{Value, json};
 
@@ -52,8 +53,7 @@ fn a_sealed_policy_changes_the_alert_and_the_calculation_identity() {
     policy["classification"] = json!("custom");
     policy["label"] = json!("Política do caso — não normativa");
     policy["thresholds"]["residualOutlier"]["value"] = json!(0);
-    policy.as_object_mut().unwrap().remove("policyHash");
-    policy["policyHash"] = json!(aimob_engine::assurance::assurance_hash(&policy).unwrap());
+    seal_policy(&mut policy);
     wire["policy_document"] = policy.clone();
     let revised = Command::decode(Method::Regression, wire).unwrap().execute().unwrap().into_wire();
     assert_eq!(baseline["diagnostics"]["outliers"]["status"], "met");
@@ -113,8 +113,7 @@ fn a_custom_policy_without_identity_is_refused_even_when_sealed() {
     policy["policyId"] = Value::Null;
     policy["classification"] = json!("custom");
     policy["label"] = json!("Política do caso — não normativa");
-    policy.as_object_mut().unwrap().remove("policyHash");
-    policy["policyHash"] = json!(aimob_engine::assurance::assurance_hash(&policy).unwrap());
+    seal_policy(&mut policy);
     wire["policy_document"] = policy;
     assert!(Command::decode(Method::Regression, wire).is_err());
 }
@@ -204,8 +203,7 @@ fn inclusive_resolution_does_not_round_a_material_gap_or_change_the_strict_opera
         policy["label"] = json!("Política do caso — não normativa");
         policy["thresholds"]["residualOutlier"]["value"] = json!(limit);
         policy["thresholds"]["residualOutlier"]["comparison"] = json!(operator);
-        policy.as_object_mut().unwrap().remove("policyHash");
-        policy["policyHash"] = json!(aimob_engine::assurance::assurance_hash(&policy).unwrap());
+        seal_policy(&mut policy);
         wire["policy_document"] = policy;
         let result =
             Command::decode(Method::Regression, wire).unwrap().execute().unwrap().into_wire();
@@ -233,8 +231,7 @@ fn an_effective_threshold_requires_its_source_even_in_a_custom_sealed_policy() {
     policy["classification"] = json!("custom");
     policy["label"] = json!("Política do caso — não normativa");
     policy["thresholds"]["residualOutlier"].as_object_mut().unwrap().remove("sourceId");
-    policy.as_object_mut().unwrap().remove("policyHash");
-    policy["policyHash"] = json!(aimob_engine::assurance::assurance_hash(&policy).unwrap());
+    seal_policy(&mut policy);
     wire["policy_document"] = policy;
     assert!(Command::decode(Method::Regression, wire).is_err());
 }
@@ -248,8 +245,7 @@ fn custom_policy(change: impl FnOnce(&mut Value)) -> Value {
     policy["classification"] = json!("custom");
     policy["label"] = json!("Política do caso — não normativa");
     change(&mut policy);
-    policy.as_object_mut().unwrap().remove("policyHash");
-    policy["policyHash"] = json!(aimob_engine::assurance::assurance_hash(&policy).unwrap());
+    seal_policy(&mut policy);
     policy
 }
 

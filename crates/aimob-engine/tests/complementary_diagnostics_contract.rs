@@ -1,3 +1,4 @@
+use crate::policy_seal::seal_policy;
 use aimob_engine::methods::{Command, Method, RecognizedResult};
 use serde_json::{Value, json};
 
@@ -357,8 +358,7 @@ fn sealed_policy_changes_serial_alpha_screening_and_robust_reference() {
     policy["thresholds"]["autocorrelationScreening"]["noAlertMinimum"] = json!(2.6);
     policy["thresholds"]["autocorrelationScreening"]["noAlertMaximum"] = json!(2.7);
     policy["thresholds"]["robustInferenceReference"]["referenceCovarianceType"] = json!("HC1");
-    policy.as_object_mut().unwrap().remove("policyHash");
-    policy["policyHash"] = json!(aimob_engine::assurance::assurance_hash(&policy).unwrap());
+    seal_policy(&mut policy);
     let mut revised = input;
     revised["policy_document"] = policy.clone();
     let revised = execute(revised);

@@ -1,6 +1,7 @@
 //! Regra de empate nos limites (#53, ADR 0053): o valor que cai no limite, dentro de
 //! 64·ε·max(|valor|, |limite|), fica do lado inclusivo, com ou sem política efetiva.
 
+use crate::policy_seal::seal_policy;
 use aimob_engine::linear::sanitation::contract;
 use aimob_engine::methods::{Command, Method, RecognizedResult};
 use serde_json::{Value, json};
@@ -24,8 +25,7 @@ fn with_case_policy(mut wire: Value, limit: f64, comparison: &str) -> Value {
     policy["label"] = json!("Política do caso — não normativa");
     policy["thresholds"]["residualOutlier"]["value"] = json!(limit);
     policy["thresholds"]["residualOutlier"]["comparison"] = json!(comparison);
-    policy.as_object_mut().unwrap().remove("policyHash");
-    policy["policyHash"] = json!(aimob_engine::assurance::assurance_hash(&policy).unwrap());
+    seal_policy(&mut policy);
     wire["policy_document"] = policy;
     wire
 }
