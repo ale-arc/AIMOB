@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type {
   FramingReview,
@@ -39,26 +39,34 @@ const appraisalWith = (document: RuntimeAppraisal['document'], revision = 1): Ru
   document,
 });
 
-it('histórico mostra o documento da revisão em tabela rotulada', async () => {
+it('histórico monta o documento da revisão, em tabela rotulada, só enquanto ela está aberta', async () => {
   const legacy = newDocument(true);
-  const { container } = renderWorkbench(appraisalWith(legacy, 2), {
-    history: {
-      [appraisalId]: [
-        {
-          appraisalId,
-          revision: 1,
-          document: legacy,
-          documentHash: 'old-hash',
-          justification: 'Revisão anterior.',
-          createdAt: '2026-10-02T00:00:00Z',
-        },
-      ],
-    },
+  const revision = (number: number) => ({
+    appraisalId,
+    revision: number,
+    document: legacy,
+    documentHash: `hash-${number}`,
+    justification: 'Revisão anterior.',
+    createdAt: '2026-10-02T00:00:00Z',
+  });
+  const { container } = renderWorkbench(appraisalWith(legacy, 3), {
+    history: { [appraisalId]: [revision(2), revision(1)] },
   });
   fireEvent.click(screen.getByRole('button', { name: 'Histórico' }));
+  const summary = await screen.findByText(/^Revisão 1 ·/);
+  // Read from the DOM, not by role: a closed `details` hides its rows without unmounting them.
+  const mountedCaptions = () =>
+    [...container.querySelectorAll('details table')].map(table => table.querySelector('caption')?.textContent);
+  expect(mountedCaptions()).toEqual([]);
+
+  fireEvent.click(summary);
   const table = await screen.findByRole('table', { name: 'Documento da revisão 1' });
   expect(valueOf(table, 'title')).toHaveTextContent(legacy.title);
+  expect(mountedCaptions()).toEqual(['Documento da revisão 1']);
   noRawJson(container);
+
+  fireEvent.click(summary);
+  await waitFor(() => expect(mountedCaptions()).toEqual([]));
 });
 
 it('configuração histórica de fatores sai em tabela, com o motivo do campo ausente', () => {
