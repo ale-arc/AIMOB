@@ -6745,12 +6745,13 @@
                 "contract": {
                   "contract_hash": "86ae35d50000000000000000000000000000000000000000000000000000000b",
                   "contract_id": "multivariate-support",
-                  "contract_version": "1.0.0",
+                  "contract_version": "1.1.0",
                   "limits": {
-                    "maximumHullDimensions": 3,
-                    "maximumHullPoints": 400,
-                    "maximumHullPoints3d": 150,
+                    "maximumFacetDimensions": 3,
+                    "maximumFacetPoints": 400,
+                    "maximumFacetPoints3d": 150,
                     "maximumNeighborDimensions": 5,
+                    "maximumPivots": 50000,
                     "neighborCount": 5
                   },
                   "normalization": {
@@ -6779,6 +6780,7 @@
                   "margin": 1.4122696252860127,
                   "margin_unit": "Distância euclidiana em coordenadas padronizadas pelo estrato (adimensional); não é probabilidade, erro monetário, cobertura de intervalo nem distância física.",
                   "membership": "interior",
+                  "method": "facets",
                   "omitted_dimensions": [],
                   "partial_scope": false,
                   "plot": {
@@ -9946,12 +9948,13 @@
             "contract": {
               "contract_hash": "a402c43300000000000000000000000000000000000000000000000000000004",
               "contract_id": "multivariate-support",
-              "contract_version": "1.0.0",
+              "contract_version": "1.1.0",
               "limits": {
-                "maximumHullDimensions": 3,
-                "maximumHullPoints": 400,
-                "maximumHullPoints3d": 150,
+                "maximumFacetDimensions": 3,
+                "maximumFacetPoints": 400,
+                "maximumFacetPoints3d": 150,
                 "maximumNeighborDimensions": 5,
+                "maximumPivots": 50000,
                 "neighborCount": 5
               },
               "normalization": {
@@ -9980,6 +9983,7 @@
               "margin": 1.4122696252860127,
               "margin_unit": "Distância euclidiana em coordenadas padronizadas pelo estrato (adimensional); não é probabilidade, erro monetário, cobertura de intervalo nem distância física.",
               "membership": "interior",
+              "method": "facets",
               "omitted_dimensions": [],
               "partial_scope": false,
               "plot": {
@@ -10387,12 +10391,13 @@
               "contract": {
                 "contract_hash": "a402c43300000000000000000000000000000000000000000000000000000004",
                 "contract_id": "multivariate-support",
-                "contract_version": "1.0.0",
+                "contract_version": "1.1.0",
                 "limits": {
-                  "maximumHullDimensions": 3,
-                  "maximumHullPoints": 400,
-                  "maximumHullPoints3d": 150,
+                  "maximumFacetDimensions": 3,
+                  "maximumFacetPoints": 400,
+                  "maximumFacetPoints3d": 150,
                   "maximumNeighborDimensions": 5,
+                  "maximumPivots": 50000,
                   "neighborCount": 5
                 },
                 "normalization": {
@@ -10421,6 +10426,7 @@
                 "margin": 1.4122696252860127,
                 "margin_unit": "Distância euclidiana em coordenadas padronizadas pelo estrato (adimensional); não é probabilidade, erro monetário, cobertura de intervalo nem distância física.",
                 "membership": "interior",
+                "method": "facets",
                 "omitted_dimensions": [],
                 "partial_scope": false,
                 "plot": {
@@ -14934,12 +14940,13 @@
             "contract": {
               "contract_hash": "1fa1135800000000000000000000000000000000000000000000000000000008",
               "contract_id": "multivariate-support",
-              "contract_version": "1.0.0",
+              "contract_version": "1.1.0",
               "limits": {
-                "maximumHullDimensions": 3,
-                "maximumHullPoints": 400,
-                "maximumHullPoints3d": 150,
+                "maximumFacetDimensions": 3,
+                "maximumFacetPoints": 400,
+                "maximumFacetPoints3d": 150,
                 "maximumNeighborDimensions": 5,
+                "maximumPivots": 50000,
                 "neighborCount": 5
               },
               "normalization": {
@@ -14968,6 +14975,7 @@
               "margin": 1.4122696252860127,
               "margin_unit": "Distância euclidiana em coordenadas padronizadas pelo estrato (adimensional); não é probabilidade, erro monetário, cobertura de intervalo nem distância física.",
               "membership": "interior",
+              "method": "facets",
               "omitted_dimensions": [],
               "partial_scope": false,
               "plot": {
@@ -16796,12 +16804,13 @@
                 "contract": {
                   "contract_hash": "397baa5c00000000000000000000000000000000000000000000000000000008",
                   "contract_id": "multivariate-support",
-                  "contract_version": "1.0.0",
+                  "contract_version": "1.1.0",
                   "limits": {
-                    "maximumHullDimensions": 3,
-                    "maximumHullPoints": 400,
-                    "maximumHullPoints3d": 150,
+                    "maximumFacetDimensions": 3,
+                    "maximumFacetPoints": 400,
+                    "maximumFacetPoints3d": 150,
                     "maximumNeighborDimensions": 5,
+                    "maximumPivots": 50000,
                     "neighborCount": 5
                   },
                   "normalization": {
@@ -16830,6 +16839,7 @@
                   "margin": 1.4122696252860127,
                   "margin_unit": "Distância euclidiana em coordenadas padronizadas pelo estrato (adimensional); não é probabilidade, erro monetário, cobertura de intervalo nem distância física.",
                   "membership": "interior",
+                  "method": "facets",
                   "omitted_dimensions": [],
                   "partial_scope": false,
                   "plot": {
@@ -22139,7 +22149,7 @@
       "executionId": "845e9183-0000-4000-8000-000000000002",
       "id": "845e9183-0000-4000-8000-000000000003",
       "seal": {
-        "assemblyVersion": 9,
+        "assemblyVersion": 10,
         "modality": "full"
       },
       "status": "ready"
@@ -22554,7 +22564,7 @@
           "executionId": "7f26104f-0000-4000-8000-000000000002",
           "id": "7f26104f-0000-4000-8000-000000000003",
           "seal": {
-            "assemblyVersion": 9,
+            "assemblyVersion": 10,
             "modality": "full"
           },
           "status": "ready"
@@ -42450,12 +42460,13 @@
                   "contract": {
                     "contract_hash": "970300350000000000000000000000000000000000000000000000000000000b",
                     "contract_id": "multivariate-support",
-                    "contract_version": "1.0.0",
+                    "contract_version": "1.1.0",
                     "limits": {
-                      "maximumHullDimensions": 3,
-                      "maximumHullPoints": 400,
-                      "maximumHullPoints3d": 150,
+                      "maximumFacetDimensions": 3,
+                      "maximumFacetPoints": 400,
+                      "maximumFacetPoints3d": 150,
                       "maximumNeighborDimensions": 5,
+                      "maximumPivots": 50000,
                       "neighborCount": 5
                     },
                     "normalization": {
@@ -42484,6 +42495,7 @@
                     "margin": 1.4122696252860127,
                     "margin_unit": "Distância euclidiana em coordenadas padronizadas pelo estrato (adimensional); não é probabilidade, erro monetário, cobertura de intervalo nem distância física.",
                     "membership": "interior",
+                    "method": "facets",
                     "omitted_dimensions": [],
                     "partial_scope": false,
                     "plot": {
@@ -42891,12 +42903,13 @@
                     "contract": {
                       "contract_hash": "970300350000000000000000000000000000000000000000000000000000000b",
                       "contract_id": "multivariate-support",
-                      "contract_version": "1.0.0",
+                      "contract_version": "1.1.0",
                       "limits": {
-                        "maximumHullDimensions": 3,
-                        "maximumHullPoints": 400,
-                        "maximumHullPoints3d": 150,
+                        "maximumFacetDimensions": 3,
+                        "maximumFacetPoints": 400,
+                        "maximumFacetPoints3d": 150,
                         "maximumNeighborDimensions": 5,
+                        "maximumPivots": 50000,
                         "neighborCount": 5
                       },
                       "normalization": {
@@ -42925,6 +42938,7 @@
                       "margin": 1.4122696252860127,
                       "margin_unit": "Distância euclidiana em coordenadas padronizadas pelo estrato (adimensional); não é probabilidade, erro monetário, cobertura de intervalo nem distância física.",
                       "membership": "interior",
+                      "method": "facets",
                       "omitted_dimensions": [],
                       "partial_scope": false,
                       "plot": {
@@ -78960,7 +78974,7 @@
         "executionId": "845e9183-0000-4000-8000-000000000002",
         "id": "845e9183-0000-4000-8000-000000000003",
         "seal": {
-          "assemblyVersion": 9
+          "assemblyVersion": 10
         },
         "status": "ready"
       },
@@ -78985,7 +78999,7 @@
         "executionId": "845e9183-0000-4000-8000-000000000002",
         "id": "845e9183-0000-4000-8000-000000000003",
         "seal": {
-          "assemblyVersion": 9,
+          "assemblyVersion": 10,
           "modality": "simplified"
         },
         "status": "ready"
@@ -79123,7 +79137,7 @@
             "executionId": "7f26104f-0000-4000-8000-000000000002",
             "id": "7f26104f-0000-4000-8000-000000000003",
             "seal": {
-              "assemblyVersion": 9
+              "assemblyVersion": 10
             },
             "status": "ready"
           }
@@ -79158,7 +79172,7 @@
             "executionId": "7f26104f-0000-4000-8000-000000000002",
             "id": "7f26104f-0000-4000-8000-000000000003",
             "seal": {
-              "assemblyVersion": 9,
+              "assemblyVersion": 10,
               "modality": "simplified"
             },
             "status": "ready"

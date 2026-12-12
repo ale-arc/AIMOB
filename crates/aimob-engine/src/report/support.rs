@@ -75,6 +75,8 @@ fn membership(code: &Value) -> &str {
         Some("interior") => "interior",
         Some("boundary") => "fronteira",
         Some("exterior") => "exterior",
+        Some("inside") => "dentro, com a fronteira incluída",
+        Some("outside") => "fora",
         _ => "indisponível",
     }
 }
@@ -295,7 +297,19 @@ fn memory(body: &mut String, support: &Value) {
         paragraph(body, &format!("Vizinhança: {}.", status(neighbors)));
     }
     let hull = &support["hull"];
-    if hull["status"] == "computed" {
+    if hull["status"] == "computed" && hull["method"] == "linear_programming" {
+        paragraph(
+            body,
+            &format!(
+                "Envoltório convexo em {}, por programação linear: {}; tolerância de fronteira {}. Margem conjunta indisponível: {} {}",
+                list(&hull["dimensions"]),
+                membership(&hull["membership"]),
+                significant(&hull["tolerance"]),
+                hull["margin_reason"].as_str().unwrap_or("motivo não informado."),
+                hull["scope_note"].as_str().unwrap_or_default(),
+            ),
+        );
+    } else if hull["status"] == "computed" {
         paragraph(
             body,
             &format!(
@@ -355,6 +369,25 @@ mod tests {
         assert!(body.contains("Envoltório convexo: indisponível — Pontos insuficientes."));
         assert!(!body.to_lowercase().contains("risco alto"));
         assert!(!body.contains("Anotações profissionais"));
+    }
+
+    #[test]
+    fn pertenca_por_programacao_linear_leva_o_motivo_da_margem() {
+        let text = |membership: &str| {
+            let mut body = String::new();
+            render(
+                &mut body,
+                &json!({"support_memory": {"hull": {"status": "computed", "method": "linear_programming",
+                    "dimensions": ["a", "b", "c", "d"], "membership": membership, "margin": null,
+                    "margin_reason_code": "facet_dimension_limit", "margin_reason": "Margem só até 3 dimensões.",
+                    "tolerance": 1e-9, "scope_note": "Todas as regressoras."}}}),
+            );
+            body
+        };
+        assert!(text("inside").contains(
+            "Envoltório convexo em a, b, c, d, por programação linear: dentro, com a fronteira incluída; tolerância de fronteira 0,000000001. Margem conjunta indisponível: Margem só até 3 dimensões. Todas as regressoras."
+        ));
+        assert!(text("outside").contains("por programação linear: fora; tolerância"));
     }
 
     #[test]
