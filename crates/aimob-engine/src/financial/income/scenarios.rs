@@ -101,6 +101,16 @@ impl Premises {
         }
     }
 
+    /// Confere as premissas pelo contrato da família sem descontar nenhum fluxo. A capitalização
+    /// não desconta: conferi-la é calculá-la, como a gravação dela já faz.
+    fn check(&self) -> Result<()> {
+        match self {
+            Self::Capitalization { capitalization } => capitalization.capitalize().map(|_| ()),
+            Self::Dcf { schedule, dcf } => dcf.check(schedule),
+            Self::Involutive { involutive } => involutive.check(),
+        }
+    }
+
     /// Resultado do contrato da família, sem nenhum cálculo próprio.
     fn compute(&self) -> Result<Computed> {
         let memory = match self {
@@ -544,6 +554,28 @@ fn scenario_label(role: Role, scenario: &AlternativeScenario) -> String {
     }
 }
 
+impl Choice {
+    /// A escolha exige justificativa e responsável identificado.
+    fn check(&self) -> Result<()> {
+        text(&self.justification, "Justifique a escolha do cenário.")?;
+        text(&self.professional_name, "Identifique o responsável pela escolha.")?;
+        text(
+            &self.professional_registration,
+            "Informe o registro profissional do responsável pela escolha.",
+        )
+    }
+}
+
+/// Declaração conferida sobre o base, antes de qualquer cálculo: os caminhos que cada cenário e
+/// cada sensibilidade alteram.
+struct CheckedDeclaration {
+    base_value: Value,
+    adverse_changes: BTreeSet<String>,
+    favorable_changes: BTreeSet<String>,
+    /// Na ordem das sensibilidades declaradas.
+    sensitivity_changes: Vec<BTreeSet<String>>,
+}
+
 impl Sensitivity {
     /// A sensibilidade como a recusa a nomeia.
     fn label(&self) -> String {
@@ -560,13 +592,12 @@ impl Scenarios {
             .chain(self.sensitivities.iter().map(|s| (s.label(), &s.premises)))
     }
 
-    fn alternative(
-        &self,
+    /// Confere nome, justificativa e premissas alteradas de uma alternativa.
+    fn alternative_changes(
         role: Role,
         scenario: &AlternativeScenario,
         base_value: &Value,
-        base: &Computed,
-    ) -> Result<ScenarioResult> {
+    ) -> Result<BTreeSet<String>> {
         let label = scenario_label(role, scenario);
         text(&scenario.name, &format!("{label}: dê nome ao cenário."))?;
         text(&scenario.justification, &format!("{label}: justifique o cenário."))?;
@@ -576,6 +607,45 @@ impl Scenarios {
                 "{label}: não altera premissa alguma do base; declare as premissas que mudam."
             )));
         }
+        Ok(changed)
+    }
+
+    /// Confere identificador, justificativa e dimensão de cada sensibilidade.
+    fn sensitivity_changes(&self, base_value: &Value) -> Result<Vec<BTreeSet<String>>> {
+        if self.sensitivities.len() > MAX_SENSITIVITIES {
+            return Err(invalid("Declare no máximo 100 sensibilidades."));
+        }
+        let mut ids = BTreeSet::new();
+        let mut changes_by_sensitivity = Vec::with_capacity(self.sensitivities.len());
+        for sensitivity in &self.sensitivities {
+            text(&sensitivity.id, "Identifique a sensibilidade.")?;
+            if !ids.insert(sensitivity.id.as_str()) {
+                return Err(invalid("Sensibilidades exigem identificador único."));
+            }
+            let label = sensitivity.label();
+            text(&sensitivity.justification, &format!("{label}: justifique a faixa."))?;
+            if !dimensions(self.family).iter().any(|(d, _)| *d == sensitivity.dimension) {
+                return Err(invalid(&format!("{label}: a dimensão não pertence à família.")));
+            }
+            let changed = changes(base_value, &sensitivity.premises)?;
+            let found = classify(self.family, &changed).map_err(|error| within(&label, error))?;
+            if found.len() != 1 || !found.contains(&sensitivity.dimension) {
+                return Err(invalid(&format!(
+                    "{label}: deve alterar só premissas da dimensão declarada, mantendo as demais."
+                )));
+            }
+            changes_by_sensitivity.push(changed);
+        }
+        Ok(changes_by_sensitivity)
+    }
+
+    fn alternative(
+        role: Role,
+        scenario: &AlternativeScenario,
+        changed: BTreeSet<String>,
+        base: &Computed,
+    ) -> Result<ScenarioResult> {
+        let label = scenario_label(role, scenario);
         let computed = scenario.premises.compute().map_err(|error| within(&label, error))?;
         Ok(ScenarioResult {
             role,
@@ -590,8 +660,19 @@ impl Scenarios {
         })
     }
 
-    /// Confere a declaração sobre as premissas do base e calcula cenários e sensibilidades.
-    pub fn analyze(&self, base: &Premises) -> Result<Analysis> {
+    /// Confere a declaração e as premissas de cada cenário e sensibilidade sem descontar nenhum
+    /// fluxo. As recusas que dependem de um valor calculado só aparecem em [`Scenarios::analyze`].
+    pub fn check(&self, base: &Premises) -> Result<()> {
+        self.checked_declaration(base)?;
+        base.check()?;
+        for (label, premises) in self.labeled_premises() {
+            premises.check().map_err(|error| within(&label, error))?;
+        }
+        Ok(())
+    }
+
+    /// Confere tudo o que não depende do contrato da família: a declaração contra o base.
+    fn checked_declaration(&self, base: &Premises) -> Result<CheckedDeclaration> {
         if base.family() != self.family {
             return Err(invalid("O cenário base deve ser a família declarada nos cenários."));
         }
@@ -615,10 +696,29 @@ impl Scenarios {
                 )));
             }
         }
-        if self.sensitivities.len() > MAX_SENSITIVITIES {
-            return Err(invalid("Declare no máximo 100 sensibilidades."));
-        }
         let base_value = premises_value(base)?;
+        let checked = CheckedDeclaration {
+            adverse_changes: Self::alternative_changes(Role::Adverse, &self.adverse, &base_value)?,
+            favorable_changes: Self::alternative_changes(
+                Role::Favorable,
+                &self.favorable,
+                &base_value,
+            )?,
+            sensitivity_changes: self.sensitivity_changes(&base_value)?,
+            base_value,
+        };
+        self.choice.as_ref().map(Choice::check).transpose()?;
+        Ok(checked)
+    }
+
+    /// Confere a declaração sobre as premissas do base e calcula cenários e sensibilidades.
+    pub fn analyze(&self, base: &Premises) -> Result<Analysis> {
+        let CheckedDeclaration {
+            base_value,
+            adverse_changes,
+            favorable_changes,
+            sensitivity_changes,
+        } = self.checked_declaration(base)?;
         let computed = base.compute()?;
         let base_result = ScenarioResult {
             role: Role::Base,
@@ -631,31 +731,17 @@ impl Scenarios {
             pending_premises: computed.pending_premises.clone(),
             memory: computed.memory.clone(),
         };
-        let adverse = self.alternative(Role::Adverse, &self.adverse, &base_value, &computed)?;
+        let adverse = Self::alternative(Role::Adverse, &self.adverse, adverse_changes, &computed)?;
         let favorable =
-            self.alternative(Role::Favorable, &self.favorable, &base_value, &computed)?;
+            Self::alternative(Role::Favorable, &self.favorable, favorable_changes, &computed)?;
 
         let supported: Vec<Dimension> = dimensions(self.family).iter().map(|(d, _)| *d).collect();
-        let mut ids = BTreeSet::new();
-        let mut sensitivities = Vec::new();
-        for sensitivity in &self.sensitivities {
-            text(&sensitivity.id, "Identifique a sensibilidade.")?;
-            if !ids.insert(sensitivity.id.as_str()) {
-                return Err(invalid("Sensibilidades exigem identificador único."));
-            }
-            let label = sensitivity.label();
-            text(&sensitivity.justification, &format!("{label}: justifique a faixa."))?;
-            if !supported.contains(&sensitivity.dimension) {
-                return Err(invalid(&format!("{label}: a dimensão não pertence à família.")));
-            }
-            let changed = changes(&base_value, &sensitivity.premises)?;
-            let found = classify(self.family, &changed).map_err(|error| within(&label, error))?;
-            if found.len() != 1 || !found.contains(&sensitivity.dimension) {
-                return Err(invalid(&format!(
-                    "{label}: deve alterar só premissas da dimensão declarada, mantendo as demais."
-                )));
-            }
-            let result = sensitivity.premises.compute().map_err(|error| within(&label, error))?;
+        let mut sensitivities = Vec::with_capacity(self.sensitivities.len());
+        for (sensitivity, changed) in self.sensitivities.iter().zip(sensitivity_changes) {
+            let result = sensitivity
+                .premises
+                .compute()
+                .map_err(|error| within(&sensitivity.label(), error))?;
             sensitivities.push(SensitivityResult {
                 id: sensitivity.id.clone(),
                 dimension: sensitivity.dimension,
@@ -704,12 +790,6 @@ impl Scenarios {
                 refusals.insert(AdoptionRefusal::NoChoice);
             }
             Some(choice) => {
-                text(&choice.justification, "Justifique a escolha do cenário.")?;
-                text(&choice.professional_name, "Identifique o responsável pela escolha.")?;
-                text(
-                    &choice.professional_registration,
-                    "Informe o registro profissional do responsável pela escolha.",
-                )?;
                 let chosen = scenarios
                     .iter()
                     .find(|scenario| scenario.role == choice.scenario)
