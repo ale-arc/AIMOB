@@ -1,6 +1,6 @@
 # ADR 0026: varredura periódica das credenciais que sustentam pacote publicado
 
-- Status: Accepted
+- Status: Accepted; suspensa pela [ADR 0042](0042-arquitetura-offline-tauri-sqlite.md)
 - Data: 2026-08-28
 - Escopo: AIMOB Urbano, módulos `ProfessionalIdentity` e `ConclusionPipeline`, reconsulta autônoma ao conselho de classe
 

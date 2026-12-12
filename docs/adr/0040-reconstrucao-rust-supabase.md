@@ -1,6 +1,6 @@
 # ADR 0040: reconstrução em Rust e Supabase self-hosted
 
-- Status: Accepted
+- Status: Accepted; topologia, autenticação, fila em PostgreSQL, multi-tenancy e conversão PDF/A suspensas pela [ADR 0042](0042-arquitetura-offline-tauri-sqlite.md)
 - Data: 2026-10-03
 - Autorização: o usuário dispensou dados e compatibilidade anteriores, autorizou reconstrução agressiva e pediu execução no Docker Desktop do Windows.
 

@@ -1,6 +1,6 @@
 # ADR 0036: fronteira documental Rust e adapters externos
 
-- Status: Accepted
+- Status: Accepted; worker, armazenamento remoto e conversão por Gotenberg e veraPDF suspensos pela [ADR 0042](0042-arquitetura-offline-tauri-sqlite.md)
 - Data: 2026-08-30
 - Escopo: montagem e selamento de DOCX/PDF-A, contratos documentais, armazenamento, conversão, validação, reprodução e retirada do renderer Python
 

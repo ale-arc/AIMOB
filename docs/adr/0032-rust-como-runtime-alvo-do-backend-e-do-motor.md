@@ -1,6 +1,6 @@
 # ADR 0032: Rust como runtime-alvo do backend e do motor do AIMOB
 
-- Status: Accepted
+- Status: Accepted; estratégia de migração incremental substituída pela [ADR 0040](0040-reconstrucao-rust-supabase.md); backend servidor e PostgreSQL/PostGIS suspensos pela [ADR 0042](0042-arquitetura-offline-tauri-sqlite.md)
 - Data: 2026-08-30
 - Escopo: frontend web, backend, execução de métodos, workers, persistência e transição da arquitetura atual
 

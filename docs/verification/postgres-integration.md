@@ -1,5 +1,7 @@
 # Verificação das suítes de integração contra PostgreSQL
 
+> **Documento histórico.** Descreve a arquitetura cliente-servidor suspensa pela [ADR 0042](../adr/0042-arquitetura-offline-tauri-sqlite.md). O comando `test:postgres`, os containers e as suítes de integração citados não existem na `main`.
+
 Esta página descreve a verificação que faz **toda** suíte de integração executar contra ambiente provisionado em toda PR. A #328 provou o caminho com uma suíte só — a prova de concorrência da onda operacional (ADR 0013) —, a #329 acendeu as treze que ainda pulavam por falta de variável de banco, e a #369 acendeu a prova de PDF/A com Gotenberg e veraPDF.
 
 Enquanto a #329 e a #369 estavam em curso, as bordas de identidade profissional (#336), de contração legada (#347), de validação de assurance (#345) e de relatórios PDF/A (#369) entraram na convenção única: ambiente descartável, um comando, um relatório sem suítes puladas.

@@ -1,5 +1,7 @@
 # Workspace Rust do AIMOB
 
+> **Documento histórico em parte.** Descreve a workspace de servidor que a [ADR 0040](../adr/0040-reconstrucao-rust-supabase.md) reorganizou e a [ADR 0042](../adr/0042-arquitetura-offline-tauri-sqlite.md) suspendeu. Não existem mais na `main` os executáveis `aimob-api`, `aimob-worker`, `aimob-migrate` e `aimob-lifecycle`, o crate `aimob-foundation`, o Compose e os comandos `rust:build:*` por plataforma. Os gates locais `verify:local` e `rust:deny` continuam em uso.
+
 Esta workspace é a fundação dos executáveis server-side previstos na migração
 incremental. `aimob-api`, `aimob-worker` e `aimob-lifecycle` continuam sem
 rotas HTTP ou jobs produtivos. `aimob-migrate` continua sendo o único executor
