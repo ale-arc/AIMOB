@@ -7,16 +7,20 @@ import type {
   RuntimeAppraisal,
   RuntimeDocument,
 } from '@aimob/contracts';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import type { AimobClient } from './api';
 import { DecimalField, type Evidence, RateFields, SourceFields } from './IncomeFields';
 import {
+  admitsRecovery,
+  changeExpense,
   expenseKindLabels,
   newExpense,
   newIncomeCapitalization,
   newRecovery,
   payerLabels,
   refusalLabels,
+  restoreRecoveries,
+  type RetiredRecoveries,
 } from './income-capitalization';
 import { formatExact, periodLabels, regimeLabels } from './income-schedule';
 
@@ -143,6 +147,26 @@ function RecoveryFields({
   );
 }
 
+/** Aviso da retirada automática, com a opção de desfazer. */
+function RetiredRecoveriesNotice({
+  retired,
+  onUndo,
+}: {
+  retired: RetiredRecoveries;
+  onUndo: () => void;
+}) {
+  const { expense, recoveries } = retired;
+  return (
+    <p role="status" className="runtime-notice">
+      A despesa {expense.id} deixou de abater a renda líquida do proprietário. Recuperação retirada:{' '}
+      {recoveries.map(item => item.id).join(', ')}.{' '}
+      <button type="button" onClick={onUndo}>
+        Desfazer a mudança na despesa {expense.id}
+      </button>
+    </p>
+  );
+}
+
 type EditorProps = {
   value: IncomeCapitalization | undefined;
   document: RuntimeDocument;
@@ -163,6 +187,9 @@ export function IncomeCapitalizationEditor({
   onChange,
   onRemove,
 }: EditorProps) {
+  const [retirements, setRetirements] = useState<readonly RetiredRecoveries[]>([]);
+  const forget = (expenseId: string) =>
+    setRetirements(current => current.filter(item => item.expense.id !== expenseId));
   const evidence = document.evidence ?? [];
   if (!value) {
     return (
@@ -191,9 +218,22 @@ export function IncomeCapitalizationEditor({
       monetaryBasis: { ...value.monetaryBasis, regime },
       capitalizationRate: { ...value.capitalizationRate, regime },
     });
-  const ownerDeducted = income.expenses.filter(
-    expense => expense.payer === 'owner' && expense.includedInNetIncome,
-  );
+  const ownerDeducted = income.expenses.filter(admitsRecovery);
+  const updateExpense = (next: IncomeExpense) => {
+    const { income: changed, retired } = changeExpense(income, next);
+    update({ income: changed });
+    if (retired) {
+      setRetirements(current => [
+        ...current.filter(item => item.expense.id !== next.id),
+        retired,
+      ]);
+    }
+  };
+  // Com outra recuperação já declarada na despesa, desfazer criaria uma segunda, que o núcleo recusa.
+  const undoable = (expense: IncomeExpense) =>
+    income.recoveries.some(item => item.expenseId === expense.id)
+      ? undefined
+      : retirements.find(item => item.expense.id === expense.id);
   return (
     <fieldset disabled={disabled} aria-label="Capitalização da renda">
       <legend>Capitalização direta da renda estabilizada</legend>
@@ -261,22 +301,34 @@ export function IncomeCapitalizationEditor({
         evidence={evidence}
         onChange={defaultSource => updateIncome({ defaultSource })}
       />
-      {income.expenses.map((expense, index) => (
-        <ExpenseFields
-          key={expense.id}
-          expense={expense}
-          evidence={evidence}
-          onChange={next =>
-            updateIncome({ expenses: income.expenses.map((item, at) => (at === index ? next : item)) })
-          }
-          onRemove={() =>
-            updateIncome({
-              expenses: income.expenses.filter((_, at) => at !== index),
-              recoveries: income.recoveries.filter(item => item.expenseId !== expense.id),
-            })
-          }
-        />
-      ))}
+      {income.expenses.map((expense, index) => {
+        const retired = undoable(expense);
+        return (
+          <Fragment key={expense.id}>
+            <ExpenseFields
+              expense={expense}
+              evidence={evidence}
+              onChange={updateExpense}
+              onRemove={() => {
+                updateIncome({
+                  expenses: income.expenses.filter((_, at) => at !== index),
+                  recoveries: income.recoveries.filter(item => item.expenseId !== expense.id),
+                });
+                forget(expense.id);
+              }}
+            />
+            {retired && (
+              <RetiredRecoveriesNotice
+                retired={retired}
+                onUndo={() => {
+                  update({ income: restoreRecoveries(income, retired) });
+                  forget(expense.id);
+                }}
+              />
+            )}
+          </Fragment>
+        );
+      })}
       <button
         type="button"
         onClick={() => updateIncome({ expenses: [...income.expenses, newExpense(income.expenses)] })}
@@ -326,7 +378,13 @@ export function IncomeCapitalizationEditor({
         evidence={evidence}
         onChange={capitalizationRate => update({ capitalizationRate })}
       />
-      <button type="button" onClick={onRemove}>
+      <button
+        type="button"
+        onClick={() => {
+          setRetirements([]);
+          onRemove();
+        }}
+      >
         Retirar capitalização da renda
       </button>
     </fieldset>

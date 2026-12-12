@@ -104,3 +104,29 @@ fn the_core_refuses_a_foreign_base_date_or_evidence() {
     wire["incomeCapitalization"]["income"]["vacancyRate"] = json!("1.5");
     assert!(service.create_appraisal(parse(wire)).is_err(), "premissa inválida não é gravada");
 }
+
+#[test]
+fn an_orphan_recovery_is_refused_naming_the_recovery_and_the_expense() {
+    let iptu = |payer: &str| {
+        json!([{"id": "iptu", "kind": "operation_tax", "amount": "350", "payer": payer,
+            "includedInNetIncome": false, "source": declared()}])
+    };
+    for (expenses, reason) in [
+        (iptu("tenant"), "não abate a renda líquida"),
+        (iptu("owner"), "não abate a renda líquida"),
+        (json!([]), "não está declarada"),
+    ] {
+        let (_dir, service) = new_service();
+        let mut wire = document();
+        wire["incomeCapitalization"] = capitalization("2026-12-10");
+        let income = &mut wire["incomeCapitalization"]["income"];
+        income["expenses"] = expenses;
+        income["recoveries"] = json!([
+            {"id": "reembolso", "expenseId": "iptu", "amount": "100", "source": declared()}
+        ]);
+        let error = service.create_appraisal(parse(wire)).unwrap_err().to_string();
+        assert!(error.contains("recuperação reembolso"), "{error}");
+        assert!(error.contains("despesa iptu"), "{error}");
+        assert!(error.contains(reason), "{error}");
+    }
+}
