@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { Schema } from 'effect';
+import { useState } from 'react';
 import {
   incomeCapitalizationSchema,
   incomeCapitalizationValuationSchema,
@@ -16,7 +17,13 @@ import {
   IncomeCapitalizationRead,
   IncomeCapitalizationView,
 } from './IncomeCapitalization';
-import { newIncomeCapitalization, nextId } from './income-capitalization';
+import {
+  changeExpense,
+  newExpense,
+  newIncomeCapitalization,
+  newRecovery,
+  nextId,
+} from './income-capitalization';
 
 const valuation = Schema.decodeUnknownSync(incomeCapitalizationValuationSchema)(
   fixtures.responses.incomeCapitalization,
@@ -84,6 +91,119 @@ it('declara a capitalização na data-base do caso e liga a recuperação à des
   fireEvent.click(screen.getByRole('button', { name: 'Retirar despesa despesa-1' }));
   expect(value?.income.expenses).toEqual([]);
   expect(value?.income.recoveries).toEqual([]);
+});
+
+/** Editor com uma despesa de 350 do proprietário e 100 recuperados, como o rascunho o mantém. */
+function renderWithRecovery() {
+  const document = newDocument(true);
+  const empty = newIncomeCapitalization(document.baseDate);
+  const initial: IncomeCapitalization = {
+    ...empty,
+    income: {
+      ...empty.income,
+      expenses: [{ ...newExpense([]), amount: '350' }],
+      recoveries: [{ ...newRecovery([], 'despesa-1'), amount: '100' }],
+    },
+  };
+  let current: IncomeCapitalization | undefined = initial;
+  function Draft() {
+    const [value, setValue] = useState<IncomeCapitalization | undefined>(initial);
+    current = value;
+    return (
+      <>
+        <IncomeCapitalizationEditor
+          value={value}
+          document={document}
+          disabled={false}
+          onChange={setValue}
+          onRemove={() => setValue(undefined)}
+        />
+        <button
+          type="button"
+          onClick={() => setValue({ ...initial, income: { ...initial.income, recoveries: [] } })}
+        >
+          Trocar o rascunho por fora
+        </button>
+      </>
+    );
+  }
+  render(<Draft />);
+  return { initial, income: () => current!.income };
+}
+
+const expenseGroup = () => within(screen.getByRole('group', { name: 'Despesa despesa-1' }));
+const setPayer = (payer: 'owner' | 'tenant') =>
+  fireEvent.change(expenseGroup().getByRole('combobox', { name: 'Quem suporta' }), {
+    target: { value: payer },
+  });
+const undoButton = () =>
+  screen.queryByRole('button', { name: 'Desfazer a mudança na despesa despesa-1' });
+
+it('trocar o pagador retira a recuperação com aviso, e desfazer restaura as duas', () => {
+  const { initial, income } = renderWithRecovery();
+  expect(screen.queryByRole('status')).toBeNull();
+  setPayer('tenant');
+  expect(income().recoveries).toEqual([]);
+  expect(income().expenses[0]).toMatchObject({ payer: 'tenant', includedInNetIncome: false });
+  expect(screen.getByRole('status')).toHaveTextContent(/despesa despesa-1 deixou de abater.*: recuperacao-1\./);
+
+  fireEvent.click(undoButton()!);
+  expect(income()).toEqual(initial.income);
+  expect(screen.queryByRole('status')).toBeNull();
+});
+
+it('deixar de abater a despesa também retira a recuperação, e desfazer preserva edições', () => {
+  const { income } = renderWithRecovery();
+  fireEvent.click(expenseGroup().getByRole('checkbox', { name: /Abate a renda líquida/ }));
+  expect(income().recoveries).toEqual([]);
+  // Outra despesa reusa o identificador da recuperação retirada.
+  fireEvent.click(screen.getByRole('button', { name: 'Acrescentar despesa' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Acrescentar recuperação' }));
+  fireEvent.click(undoButton()!);
+  expect(income().expenses.map(item => item.includedInNetIncome)).toEqual([true, true]);
+  expect(income().recoveries.map(item => [item.id, item.expenseId, item.amount])).toEqual([
+    ['recuperacao-1', 'despesa-2', '0'],
+    ['recuperacao-2', 'despesa-1', '100'],
+  ]);
+});
+
+it('não oferece desfazer sobre outra recuperação nem sobre outra despesa de mesmo nome', () => {
+  const { income } = renderWithRecovery();
+  setPayer('tenant');
+  setPayer('owner');
+  expect(undoButton()).not.toBeNull();
+  fireEvent.click(expenseGroup().getByRole('checkbox', { name: /Abate a renda líquida/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'Acrescentar recuperação' }));
+  expect(undoButton()).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Retirar recuperação recuperacao-1' }));
+  expect(undoButton()).toBeNull();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Acrescentar recuperação' }));
+  setPayer('tenant');
+  expect(undoButton()).not.toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Retirar despesa despesa-1' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Acrescentar despesa' }));
+  expect(income().expenses.map(item => item.id)).toEqual(['despesa-1']);
+  expect(undoButton()).toBeNull();
+});
+
+it('o rascunho trocado por fora encerra o aviso e o desfazer', () => {
+  renderWithRecovery();
+  setPayer('tenant');
+  expect(undoButton()).not.toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Trocar o rascunho por fora' }));
+  expect(undoButton()).toBeNull();
+});
+
+it('retira também a recuperação que o rascunho já trouxe órfã', () => {
+  const orphan = {
+    ...newIncomeCapitalization('2026-12-10').income,
+    expenses: [{ ...newExpense([]), includedInNetIncome: false }],
+    recoveries: [newRecovery([], 'despesa-1')],
+  };
+  const { income, retired } = changeExpense(orphan, { ...orphan.expenses[0]!, payer: 'tenant' });
+  expect(income.recoveries).toEqual([]);
+  expect(retired?.recoveries).toEqual(orphan.recoveries);
 });
 
 it('gera identificadores livres mesmo depois de retiradas', () => {
