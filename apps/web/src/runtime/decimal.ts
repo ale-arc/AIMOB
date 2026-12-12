@@ -74,6 +74,23 @@ export function scaled(canonical: string): bigint {
   return negative ? -units : units;
 }
 
+/** Soma exata de decimais canônicos, com qualquer número de casas e sem zeros à direita. */
+export function sumDecimals(values: readonly string[]): string {
+  const parts = values.map(value => {
+    const [whole = '0', fraction = ''] = value.split('.');
+    return { whole, fraction };
+  });
+  const scale = Math.max(0, ...parts.map(part => part.fraction.length));
+  const total = parts.reduce(
+    (sum, { whole, fraction }) => sum + BigInt(whole + fraction.padEnd(scale, '0')),
+    0n,
+  );
+  const digits = (total < 0n ? -total : total).toString().padStart(scale + 1, '0');
+  const point = digits.length - scale;
+  const fraction = digits.slice(point).replace(/0+$/, '');
+  return `${total < 0n ? '-' : ''}${digits.slice(0, point)}${fraction && `.${fraction}`}`;
+}
+
 /** Igualdade numérica de decimais canônicos ("6500" e "6500.00000000" são iguais). */
 export function sameDecimal(a: string, b: string): boolean {
   return scaled(a) === scaled(b);
