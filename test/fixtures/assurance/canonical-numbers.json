@@ -1,0 +1,16 @@
+[
+  {"literal": "5000.0", "canonical": "5000"},
+  {"literal": "-12.0", "canonical": "-12"},
+  {"literal": "0.0", "canonical": "0"},
+  {"literal": "-0.0", "canonical": "0"},
+  {"literal": "42", "canonical": "42"},
+  {"literal": "1e-09", "canonical": "1e-9"},
+  {"literal": "1.5e-07", "canonical": "1.5e-7"},
+  {"literal": "0.000001", "canonical": "0.000001"},
+  {"literal": "0.00001", "canonical": "0.00001"},
+  {"literal": "123.456", "canonical": "123.456"},
+  {"literal": "1e21", "canonical": "1e+21"},
+  {"literal": "1.25e22", "canonical": "1.25e+22"},
+  {"literal": "123456789012345680000", "canonical": "123456789012345680000"},
+  {"literal": "9007199254740993", "canonical": "9007199254740992"}
+]

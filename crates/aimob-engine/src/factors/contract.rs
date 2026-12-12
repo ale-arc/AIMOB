@@ -8,6 +8,8 @@ const SEALED_CONTRACT_HASH_V1_0_0: &str =
     "9781e70cf1934270a9f2023c72fa9b3630918dd54fa30cbf9b8c8f0966aea1ce";
 const SEALED_CONTRACT_HASH_V1_1_0: &str =
     "e2779a143f9d6d1125e64998f35c911cf30eff54cb017304608172324c381e12";
+const SEALED_CONTRACT_HASH_V1_2_0: &str =
+    "e0bb87ff76a838380d674151f63bd95cb323b8f9214eb852751ee5c857c84eb0";
 
 pub fn verify_method_envelope(
     envelope: &serde_json::Value,
@@ -39,6 +41,7 @@ pub fn verify_method_envelope(
         let expected_hash = match version {
             "1.0.0" => SEALED_CONTRACT_HASH_V1_0_0,
             "1.1.0" => SEALED_CONTRACT_HASH_V1_1_0,
+            "1.2.0" => SEALED_CONTRACT_HASH_V1_2_0,
             _ => {
                 return Err(EngineError::Domain(format!(
                     "Versão de contrato de assurance não reconhecida: {version}."

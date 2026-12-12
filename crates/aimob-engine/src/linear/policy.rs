@@ -1,5 +1,5 @@
 //! Sealed statistical policy. Values and comparison operators govern the calculation.
-use crate::canonical::canonical_hash;
+use crate::assurance::canonical_hash;
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 

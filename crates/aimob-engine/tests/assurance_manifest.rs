@@ -2,8 +2,10 @@
 //! o TypeScript (`packages/contracts/test/assurance-manifest.ts`); os dois aplicam as mesmas regras e
 //! devolvem as mesmas mensagens, para uma divergência entre eles aparecer como diferença de texto e
 //! não de semântica.
+use aimob_engine::assurance::{canonical_hash, canonical_json};
 use aimob_engine::canonical::sha256_hex;
-use serde_json::{Map, Number, Value};
+use aimob_engine::linear::policy::Policy;
+use serde_json::{Map, Value};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -29,103 +31,78 @@ fn unsealed(document: &Map<String, Value>) -> Value {
     Value::Object(copy)
 }
 
-/// Número na forma do `Number.prototype.toString` do ECMAScript, a mesma do RFC 8785: `5000.0` vira
-/// `5000` e `1e-09` vira `1e-9`. É a forma com que a árvore foi selada. O `canonical_json` do motor
-/// escreve o `f64` como o serde (`5000.0`), e com ele os goldens não fecham o hash.
-fn ecmascript_number(number: &Number) -> String {
-    let Some(value) = number.as_f64().filter(|_| number.is_f64()) else {
-        return number.to_string();
-    };
-    assert!(value.is_finite(), "JSON canônico aceita só números finitos");
-    if value == 0.0 {
-        return "0".into();
-    }
-    // `{:e}` dá os dígitos mais curtos que voltam ao mesmo f64, como o algoritmo do ECMAScript.
-    let scientific = format!("{:e}", value.abs());
-    let (mantissa, exponent) = scientific.split_once('e').expect("forma científica");
-    let digits = mantissa.replace('.', "");
-    let k = i32::try_from(digits.len()).expect("poucos dígitos");
-    let n = exponent.parse::<i32>().expect("expoente") + 1;
-    let sign = if value < 0.0 { "-" } else { "" };
-    let zeros = |count: i32| "0".repeat(usize::try_from(count).expect("contagem não negativa"));
-    let body = if k <= n && n <= 21 {
-        format!("{digits}{}", zeros(n - k))
-    } else if 0 < n && n <= 21 {
-        let (int, frac) = digits.split_at(usize::try_from(n).expect("positivo"));
-        format!("{int}.{frac}")
-    } else if -6 < n && n <= 0 {
-        format!("0.{}{digits}", zeros(-n))
-    } else {
-        let (first, rest) = digits.split_at(1);
-        let point = if rest.is_empty() { String::new() } else { format!(".{rest}") };
-        let e = n - 1;
-        format!("{first}{point}e{}{e}", if e > 0 { "+" } else { "" })
-    };
-    format!("{sign}{body}")
-}
-
-/// JSON canônico da árvore: compacto, chaves em ordem de bytes UTF-8, números na forma ECMAScript.
-fn canonical_json(value: &Value, output: &mut String) {
-    match value {
-        Value::Number(number) => output.push_str(&ecmascript_number(number)),
-        Value::Array(values) => {
-            output.push('[');
-            for (index, value) in values.iter().enumerate() {
-                if index > 0 {
-                    output.push(',');
-                }
-                canonical_json(value, output);
-            }
-            output.push(']');
-        }
-        Value::Object(object) => {
-            let mut keys: Vec<_> = object.keys().collect();
-            keys.sort_by(|left, right| left.as_bytes().cmp(right.as_bytes()));
-            output.push('{');
-            for (index, key) in keys.into_iter().enumerate() {
-                if index > 0 {
-                    output.push(',');
-                }
-                output.push_str(&serde_json::to_string(key).expect("chave serializável"));
-                output.push(':');
-                canonical_json(&object[key], output);
-            }
-            output.push('}');
-        }
-        scalar => output.push_str(&serde_json::to_string(scalar).expect("escalar serializável")),
-    }
-}
-
 fn document_hash(document: &Map<String, Value>) -> String {
-    let mut canonical = String::new();
-    canonical_json(&unsealed(document), &mut canonical);
-    sha256_hex(canonical.as_bytes())
+    canonical_hash(&unsealed(document)).expect("números finitos")
 }
 
 #[test]
-fn numbers_take_the_ecmascript_form() {
-    let cases = [
-        ("5000.0", "5000"),
-        ("-12.0", "-12"),
-        ("1e-09", "1e-9"),
-        ("1.5e-07", "1.5e-7"),
-        ("0.000001", "0.000001"),
-        ("123.456", "123.456"),
-        ("1e21", "1e+21"),
-        ("1.25e22", "1.25e+22"),
-        ("123456789012345680000", "123456789012345680000"),
-        ("0.0", "0"),
-        ("42", "42"),
-    ];
-    for (literal, expected) in cases {
-        let Value::Number(number) = serde_json::from_str(literal).expect("número") else {
-            unreachable!()
-        };
-        assert_eq!(ecmascript_number(&number), expected, "{literal}");
+fn numbers_take_the_canonical_form_shared_with_typescript() {
+    let cases: Vec<Value> = serde_json::from_str(include_str!(
+        "../../../test/fixtures/assurance/canonical-numbers.json"
+    ))
+    .expect("casos");
+    assert!(!cases.is_empty());
+    for case in cases {
+        let literal = case["literal"].as_str().expect("literal");
+        let value: Value = serde_json::from_str(literal).expect("número");
+        assert_eq!(canonical_json(&value).expect("finito"), case["canonical"], "{literal}");
     }
 }
 
-fn references(document: &Value, entries: &Map<String, Value>, errors: &mut Vec<String>, key: &str) {
+/// A forma dos registros gravados é outra, e não muda: os hashes deles dependem dela.
+#[test]
+fn the_form_of_stored_records_keeps_the_fraction() {
+    let value = serde_json::json!({"b": 5000.0, "a": [2.0, 1e-9, 0.00001, 1e21, 42]});
+    assert_eq!(
+        aimob_engine::canonical::canonical_json(&value).expect("finito"),
+        r#"{"a":[2.0,1e-9,0.00001,1e+21,42],"b":5000.0}"#
+    );
+}
+
+#[test]
+fn a_policy_with_an_integer_written_as_float_is_accepted_as_in_typescript() {
+    let text = include_str!("../../../test/fixtures/assurance/custom-policy-integral-float.json");
+    assert!(text.contains("\"value\": 2.0"));
+    let document: Value = serde_json::from_str(text).expect("política");
+    let policy = Policy::resolve(None, Some(&document)).expect("selo na forma da árvore");
+    assert_eq!(policy.document["thresholds"]["residualOutlier"]["value"], 2.0);
+}
+
+/// Confere uma referência para fora da árvore pela regra que o contrato declara em `hashRule` (ADR
+/// 0054); devolve o defeito. `reference` é relativa à raiz do repositório.
+fn external_defect(
+    repository: &Path,
+    reference: &str,
+    hash: Option<&Value>,
+    rule: Option<&Value>,
+) -> Option<String> {
+    let bytes = || std::fs::read(repository.join(reference)).ok();
+    let (rule, actual) = match rule.and_then(Value::as_str) {
+        Some("bytes") => ("bytes", bytes().map(|bytes| sha256_hex(&bytes))),
+        Some("canonical") => (
+            "canonical",
+            bytes()
+                .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
+                .and_then(|document| canonical_hash(&document).ok()),
+        ),
+        _ => return Some("sem regra de hash (bytes ou canonical)".into()),
+    };
+    match actual {
+        None => Some(format!("não recalculável pela regra {rule}")),
+        Some(actual) if hash.and_then(Value::as_str) != Some(&actual) => {
+            Some(format!("com hash divergente do arquivo pela regra {rule}"))
+        }
+        Some(_) => None,
+    }
+}
+
+fn references(
+    document: &Value,
+    entries: &Map<String, Value>,
+    errors: &mut Vec<String>,
+    key: &str,
+    repository: &Path,
+) {
     let check =
         |target: &str, entry: Option<&Value>, hash: &Value, errors: &mut Vec<String>| match entry {
             None => errors.push(format!("{key}: referência {target} não é entrada do manifesto")),
@@ -135,13 +112,23 @@ fn references(document: &Value, entries: &Map<String, Value>, errors: &mut Vec<S
             Some(_) => {}
         };
     match document {
-        Value::Array(values) => values.iter().for_each(|v| references(v, entries, errors, key)),
+        Value::Array(values) => {
+            values.iter().for_each(|v| references(v, entries, errors, key, repository));
+        }
         Value::Object(object) => {
-            if let Some(reference) = object.get("ref").and_then(Value::as_str)
-                && ENTRY_FOLDERS.iter().any(|folder| reference.starts_with(folder))
-            {
-                let entry = entries.values().find(|entry| entry["path"] == reference);
-                check(reference, entry, object.get("hash").unwrap_or(&Value::Null), errors);
+            if let Some(reference) = object.get("ref").and_then(Value::as_str) {
+                let (hash, rule) = (object.get("hash"), object.get("hashRule"));
+                // Versão superada anterior à ADR 0054 não declara a regra, e documento selado não é
+                // reescrito.
+                let superseded = !entries[key]["supersededBy"].is_null();
+                if ENTRY_FOLDERS.iter().any(|folder| reference.starts_with(folder)) {
+                    let entry = entries.values().find(|entry| entry["path"] == reference);
+                    check(reference, entry, hash.unwrap_or(&Value::Null), errors);
+                } else if (rule.is_some() || (hash.is_some() && !superseded))
+                    && let Some(defect) = external_defect(repository, reference, hash, rule)
+                {
+                    errors.push(format!("{key}: referência {reference} {defect}"));
+                }
             }
             if let (Some(id), Some(version), Some(hash)) = (
                 object.get("policyId").and_then(Value::as_str),
@@ -151,7 +138,7 @@ fn references(document: &Value, entries: &Map<String, Value>, errors: &mut Vec<S
                 let target = format!("{id}@{version}");
                 check(&target, entries.get(&target), hash, errors);
             }
-            object.values().for_each(|v| references(v, entries, errors, key));
+            object.values().for_each(|v| references(v, entries, errors, key, repository));
         }
         _ => {}
     }
@@ -171,8 +158,8 @@ fn lineage(key: &str, entry: &Value, entries: &Map<String, Value>, errors: &mut 
 }
 
 /// Recalcula o hash canônico de cada entrada do manifesto e confere contra o selo do arquivo e o
-/// registro, e confere as referências entre entradas e a supersessão. Devolve os defeitos; vazio é
-/// árvore íntegra.
+/// registro, e confere as referências (entre entradas e para arquivos do repositório, que é a
+/// pasta-mãe de `root`) e a supersessão. Devolve os defeitos; vazio é árvore íntegra.
 fn verify_assurance_tree(root: &Path) -> Vec<String> {
     let manifest: Value = serde_json::from_str(
         &std::fs::read_to_string(root.join("manifest.json")).expect("manifesto"),
@@ -203,7 +190,7 @@ fn verify_assurance_tree(root: &Path) -> Vec<String> {
                 "{key}: hash recalculado {hash} difere do documentHash do manifesto"
             ));
         }
-        references(&unsealed(&document), entries, &mut errors, key);
+        references(&unsealed(&document), entries, &mut errors, key, &root.join(".."));
         if let Some(parent) = document.get("extends").and_then(Value::as_str)
             && !entries.keys().any(|other| other.starts_with(&format!("{parent}@")))
         {
@@ -213,19 +200,43 @@ fn verify_assurance_tree(root: &Path) -> Vec<String> {
     errors
 }
 
-/// Cópia da árvore numa pasta temporária, apagada ao sair do escopo.
+const FACTORS: &str = "method-contract:direct_comparative_factors@1.2.0";
+const LINEAR: &str = "method-contract:direct_comparative_linear@1.3.0";
+/// Os arquivos fora da árvore que os contratos vigentes selam, com o contrato e a regra de cada um.
+const EXTERNAL: [(&str, &str, &str); 3] = [
+    (
+        FACTORS,
+        "protocols/method-execution/1.0.0/methods/direct_comparative_factors/result.schema.json",
+        "bytes",
+    ),
+    (LINEAR, "protocols/urban-linear-diagnostics/1.1.0.json", "canonical"),
+    (LINEAR, "test/reference/serial.v1.json", "bytes"),
+];
+
+/// Cópia da árvore e dos arquivos que ela referencia, na mesma posição relativa do repositório, numa
+/// pasta temporária apagada ao sair do escopo. O campo é a raiz da árvore copiada.
 struct Copy(PathBuf);
 
 impl Copy {
     fn new() -> Self {
         static NEXT: AtomicUsize = AtomicUsize::new(0);
-        let root = std::env::temp_dir().join(format!(
+        let base = std::env::temp_dir().join(format!(
             "aimob-assurance-{}-{}",
             std::process::id(),
             NEXT.fetch_add(1, Ordering::Relaxed)
         ));
+        let root = base.join("assurance");
         copy_dir(&tree(), &root);
+        for (_, reference, _) in EXTERNAL {
+            let target = base.join(reference);
+            std::fs::create_dir_all(target.parent().expect("pasta")).expect("pasta temporária");
+            std::fs::copy(tree().join("..").join(reference), target).expect("cópia");
+        }
         Self(root)
+    }
+
+    fn external(&self, reference: &str) -> PathBuf {
+        self.0.join("..").join(reference)
     }
 
     fn read(&self, path: &str) -> Value {
@@ -266,7 +277,7 @@ impl Copy {
 
 impl Drop for Copy {
     fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.0);
+        let _ = std::fs::remove_dir_all(self.0.parent().expect("pasta temporária"));
     }
 }
 
@@ -370,4 +381,75 @@ fn supersession_to_a_missing_entry_fails() {
             "statistical-policy@1.2.0: supersededBy statistical-policy@9.9.9 não é entrada do manifesto"
         ]
     );
+}
+
+#[test]
+fn changing_a_file_outside_the_tree_breaks_the_contract_that_seals_it() {
+    for (key, reference, rule) in EXTERNAL {
+        let copy = Copy::new();
+        let path = copy.external(reference);
+        let mut document: Value =
+            serde_json::from_slice(&std::fs::read(&path).expect("legível")).expect("JSON");
+        document["alterado"] = true.into();
+        std::fs::write(&path, serde_json::to_vec_pretty(&document).expect("serializável"))
+            .expect("gravável");
+        assert_eq!(
+            verify_assurance_tree(&copy.0),
+            [format!(
+                "{key}: referência {reference} com hash divergente do arquivo pela regra {rule}"
+            )]
+        );
+    }
+}
+
+#[test]
+fn the_bytes_rule_seals_the_text_and_the_canonical_rule_only_the_content() {
+    let copy = Copy::new();
+    for (_, reference, _) in EXTERNAL {
+        let path = copy.external(reference);
+        let mut bytes = std::fs::read(&path).expect("legível");
+        bytes.push(b'\n');
+        std::fs::write(path, bytes).expect("gravável");
+    }
+    let expected: Vec<_> = EXTERNAL
+        .into_iter()
+        .filter(|(_, _, rule)| *rule == "bytes")
+        .map(|(key, reference, _)| {
+            format!("{key}: referência {reference} com hash divergente do arquivo pela regra bytes")
+        })
+        .collect();
+    assert_eq!(verify_assurance_tree(&copy.0), expected);
+}
+
+#[test]
+fn a_missing_file_outside_the_tree_fails() {
+    for (key, reference, rule) in EXTERNAL {
+        let copy = Copy::new();
+        std::fs::remove_file(copy.external(reference)).expect("removível");
+        assert_eq!(
+            verify_assurance_tree(&copy.0),
+            [format!("{key}: referência {reference} não recalculável pela regra {rule}")]
+        );
+    }
+}
+
+#[test]
+fn a_current_contract_without_a_known_hash_rule_for_an_external_reference_fails() {
+    for rule in [None, Some("sha1")] {
+        let copy = Copy::new();
+        copy.reseal(FACTORS, |document| {
+            let reference = document["resultSchemaRef"].as_object_mut().expect("referência");
+            match rule {
+                None => drop(reference.remove("hashRule")),
+                Some(rule) => drop(reference.insert("hashRule".into(), rule.into())),
+            }
+        });
+        assert_eq!(
+            verify_assurance_tree(&copy.0),
+            [format!(
+                "{FACTORS}: referência {} sem regra de hash (bytes ou canonical)",
+                EXTERNAL[0].1
+            )]
+        );
+    }
 }

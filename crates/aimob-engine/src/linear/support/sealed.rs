@@ -2,7 +2,7 @@
 //!
 //! O multiplicador de triagem da alavancagem pertence à política; a tolerância geométrica e os
 //! limites de dimensão pertencem ao contrato. Nenhum dos dois reaproveita o perfil normativo.
-use crate::canonical::canonical_hash;
+use crate::assurance::canonical_hash;
 use serde_json::{Value, json};
 
 const CONTRACT: &str =
