@@ -178,7 +178,7 @@ impl FactorDocumentRepo for SqliteStore {
     }
 
     fn get_factor_document(&self, id: Uuid) -> Result<RawFactorDocument> {
-        factor_documents::get(&*self.connection()?, id).map(RawFactorDocument::new)
+        factor_documents::get(&*self.connection()?, id)
     }
 
     fn factor_document_by_key(
@@ -186,13 +186,11 @@ impl FactorDocumentRepo for SqliteStore {
         appraisal_id: Uuid,
         key: &str,
     ) -> Result<Option<RawFactorDocument>> {
-        let document = factor_documents::by_key(&*self.connection()?, appraisal_id, key)?;
-        Ok(document.map(RawFactorDocument::new))
+        factor_documents::by_key(&*self.connection()?, appraisal_id, key)
     }
 
     fn list_factor_documents(&self, appraisal_id: Uuid) -> Result<Vec<RawFactorDocument>> {
-        let documents = factor_documents::list(&*self.connection()?, appraisal_id)?;
-        Ok(documents.into_iter().map(RawFactorDocument::new).collect())
+        factor_documents::list(&*self.connection()?, appraisal_id)
     }
 }
 

@@ -1,6 +1,7 @@
 //! Prontidão, geração e leitura do laudo.
 
 use super::*;
+use crate::sealed_read::{listed_record, sealed_basis};
 
 impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
     /// Lista dos requisitos obrigatórios da modalidade para a decisão, lida do perfil efetivo e
@@ -63,7 +64,10 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
 
     /// Confere o selo e devolve o laudo com a versão da montagem e a modalidade que conferiram.
     fn verify_report_integrity(&self, mut report: Report) -> Result<Report> {
-        let verified = self.load_verified_decision(report.appraisal_id, report.decision_id)?;
+        let verified = sealed_basis(
+            "A decisão do laudo não confere com o registro.",
+            self.load_verified_decision(report.appraisal_id, report.decision_id),
+        )?;
         if report.execution_id != verified.frozen.execution.id {
             return Err(CoreError::integrity(
                 "Laudo não corresponde à execução congelada da decisão.",
@@ -80,18 +84,22 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
             CoreError::integrity("Integridade da montagem do laudo divergente do selo registrado.")
         })?;
         if report.status == "ready" && report.artifact.is_none() {
-            return Err(CoreError::integrity("Laudo pronto sem artefato DOCX registrado."));
+            return Err(CoreError::integrity(
+                "Laudo pronto sem artefato DOCX legível no registro.",
+            ));
         }
         report.seal = Some(seal);
         Ok(report)
     }
 
-    /// Lists generated reports for an appraisal ordered newest-first after verifying each seal.
-    pub fn list_reports(&self, appraisal_id: Uuid) -> Result<Vec<Report>> {
+    /// Lists generated reports for an appraisal, newest first. A report `get_report` would refuse,
+    /// for its own seal or for the decision it was generated from, is listed as an integrity
+    /// incident; the others stay available.
+    pub fn list_reports(&self, appraisal_id: Uuid) -> Result<Vec<SealedListItem<Report>>> {
         self.store
             .list_reports(appraisal_id)?
             .into_iter()
-            .map(|report| self.verify_report_integrity(report))
+            .map(|report| listed_record(report.id, self.verify_report_integrity(report)))
             .collect()
     }
 

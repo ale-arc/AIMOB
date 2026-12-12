@@ -22,9 +22,9 @@ pub mod framing;
 pub use framing::{Assessment, CandidateGrade, FoundationReview, FramingState};
 
 use super::{
-    Budget, ComponentReproduction, Composition, Currency, Declaration, DeclarationState,
-    MAX_COMPONENTS, Price, Refusal as ReproductionRefusal, Result, invalid, nonnegative, text,
-    total, unique_evidence,
+    Budget, ComponentReproduction, Composition, Currency, Declaration, DeclarationState, ItemRole,
+    MAX_COMPONENTS, Price, PricedItem, Refusal as ReproductionRefusal, Result, invalid,
+    nonnegative, text, total, unique_evidence,
 };
 use crate::financial::decimal::{self, Contract};
 use crate::financial::income::schedule::Amount;
@@ -521,9 +521,10 @@ impl Depreciation {
                     ));
                 }
             }
-            let priced = budget.reproduce(&mut context)?;
+            let priced = budget.reproduce(ItemRole::Recomposition, &mut context)?;
             if std::mem::take(&mut context.coverage_pending) {
-                ledger.pending.push(format!("recomposition:{}:coverage", budget.id));
+                let item = PricedItem { role: ItemRole::Recomposition, id: &budget.id };
+                ledger.pending.push(item.premise("coverage"));
             }
             ledger.repairs.insert(&budget.id, priced);
         }

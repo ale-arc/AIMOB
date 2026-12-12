@@ -481,7 +481,7 @@ export class TauriClient implements AimobClient {
     });
   }
 
-  listFactorDocuments(appraisalId: string): Promise<FactorDocument[]> {
+  listFactorDocuments(appraisalId: string): Promise<SealedListItem<FactorDocument>[]> {
     return this.call('list_factor_documents', { appraisalId });
   }
 
@@ -553,7 +553,7 @@ export class TauriClient implements AimobClient {
     });
   }
 
-  listReports(appraisalId: string): Promise<ReportRecord[]> {
+  listReports(appraisalId: string): Promise<SealedListItem<ReportRecord>[]> {
     return this.call('list_reports', { appraisalId });
   }
 

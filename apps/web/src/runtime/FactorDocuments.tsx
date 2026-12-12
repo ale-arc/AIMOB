@@ -6,8 +6,9 @@ import type {
   FactorMeanIntervalResult,
   RuntimeExecution,
 } from '@aimob/contracts';
-import type { AimobClient } from '../client/types';
+import { integrityIncidents, verifiedRecords, type AimobClient } from './api';
 import { formatOrReason } from './numeric-format';
+import { IntegrityIncidentNotes } from './workbench/shared/IntegrityIncidentNote';
 
 const reasonOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
@@ -28,7 +29,9 @@ export function FactorDocuments({
     retry: false,
     queryFn: () => client.listFactorDocuments(execution.appraisalId),
   });
-  const own = (documents.data ?? []).filter(document => document.executionId === execution.id);
+  const own = verifiedRecords(documents.data ?? []).filter(
+    document => document.executionId === execution.id,
+  );
   const generate = useMutation({
     mutationFn: () =>
       client.generateFactorDocument(
@@ -68,6 +71,8 @@ export function FactorDocuments({
           ))}
         </ul>
       )}
+      {/* O incidente não diz de que execução é: aparece em todas as do caso. */}
+      <IntegrityIncidentNotes record="Memória" incidents={integrityIncidents(documents.data ?? [])} />
       <button disabled={adoption.isPending} onClick={() => adoption.mutate()}>
         Consultar domínio de adoção central
       </button>

@@ -7,7 +7,7 @@ import {
   type SealedListItem,
 } from '../../api';
 import { DecisionSummary } from '../../AdoptionPanel';
-import { IntegrityIncidentNote } from '../shared/IntegrityIncidentNote';
+import { IntegrityIncidentNotes } from '../shared/IntegrityIncidentNote';
 
 /** Decisões persistidas: escolha da que gera o laudo e tabela da base para adoção. */
 export function RecordedDecisions({
@@ -45,14 +45,7 @@ export function RecordedDecisions({
           ))}
         </select>
       </label>
-      {integrityIncidents(listed ?? []).map(incident => (
-        <IntegrityIncidentNote
-          key={incident.id}
-          record="Decisão"
-          identity={incident.id.slice(0, 8)}
-          reason={incident.reason}
-        />
-      ))}
+      <IntegrityIncidentNotes record="Decisão" incidents={integrityIncidents(listed ?? [])} />
       {error && (
         <p role="alert" className="runtime-error">
           {error.message}

@@ -40,7 +40,7 @@ it('gera a memória com chave nova, lista a da execução e mostra a prontidão'
   const stored: FactorDocument[] = [];
   const keys: string[] = [];
   mount({
-    listFactorDocuments: async () => [...stored],
+    listFactorDocuments: async () => stored.map(record => ({ kind: 'verified' as const, record })),
     generateFactorDocument: async (executionId, subjectId, key) => {
       expect([executionId, subjectId]).toEqual([document.executionId, document.subjectId]);
       keys.push(key);
@@ -57,6 +57,24 @@ it('gera a memória com chave nova, lista a da execução e mostra a prontidão'
   const checks = await screen.findByRole('list', { name: 'Prontidão da memória' });
   expect(within(checks).getByText(/Atendido: IC80, fatores, fontes e trajetória qualificados/)).toBeVisible();
   expect(within(checks).queryByText(/Assinaturas|Revisão independente/)).toBeNull();
+});
+
+it('a memória divergente do selo aparece marcada, sem ação, ao lado da íntegra', async () => {
+  const divergent = '5b88e483-42ec-4a3a-9872-1edc5b9520aa';
+  const reason = 'Montagem da memória de fatores diverge do selo registrado.';
+  mount({
+    listFactorDocuments: async () => [
+      { kind: 'integrityIncident', id: divergent, reason },
+      { kind: 'verified', record: document },
+    ],
+  });
+  const incident = await screen.findByRole('note', {
+    name: 'Incidente de integridade da memória 5b88e483',
+  });
+  expect(incident).toHaveTextContent(reason);
+  expect(within(incident).queryByRole('button')).toBeNull();
+  const list = screen.getByRole('list', { name: 'Memórias desta execução' });
+  expect(within(list).getAllByRole('button', { name: 'Exportar DOCX' })).toHaveLength(1);
 });
 
 it('o domínio de adoção central qualificado mostra C e I, B e I∩B separados', async () => {

@@ -1,7 +1,7 @@
 //! Queries for factor evidence memories (F5, #707). Rows are immutable once inserted.
 
-use super::rows::parse_uuid_col;
-use crate::{CoreError, Result, factor_documents::FactorDocument};
+use super::rows::{body_col, json_col, parse_uuid_col};
+use crate::{CoreError, Result, factor_documents::FactorDocument, sealed_read::RawFactorDocument};
 use rusqlite::{Connection, OptionalExtension, params};
 use uuid::Uuid;
 
@@ -29,7 +29,7 @@ pub(super) fn insert(conn: &Connection, document: &FactorDocument) -> Result<()>
     Ok(())
 }
 
-pub(super) fn get(conn: &Connection, id: Uuid) -> Result<FactorDocument> {
+pub(super) fn get(conn: &Connection, id: Uuid) -> Result<RawFactorDocument> {
     conn.query_row(
         &format!("SELECT {COLUMNS} FROM factor_documents WHERE id = ?1"),
         params![id.to_string()],
@@ -43,7 +43,7 @@ pub(super) fn by_key(
     conn: &Connection,
     appraisal_id: Uuid,
     key: &str,
-) -> Result<Option<FactorDocument>> {
+) -> Result<Option<RawFactorDocument>> {
     Ok(conn
         .query_row(
             &format!(
@@ -55,7 +55,7 @@ pub(super) fn by_key(
         .optional()?)
 }
 
-pub(super) fn list(conn: &Connection, appraisal_id: Uuid) -> Result<Vec<FactorDocument>> {
+pub(super) fn list(conn: &Connection, appraisal_id: Uuid) -> Result<Vec<RawFactorDocument>> {
     let mut stmt = conn.prepare(&format!(
         "SELECT {COLUMNS} FROM factor_documents WHERE appraisal_id = ?1
              ORDER BY created_at DESC, id DESC"
@@ -64,27 +64,22 @@ pub(super) fn list(conn: &Connection, appraisal_id: Uuid) -> Result<Vec<FactorDo
     Ok(rows.collect::<rusqlite::Result<_>>()?)
 }
 
-fn row_to_document(row: &rusqlite::Row<'_>) -> rusqlite::Result<FactorDocument> {
+fn row_to_document(row: &rusqlite::Row<'_>) -> rusqlite::Result<RawFactorDocument> {
     let text = |idx: usize| row.get::<_, String>(idx);
-    fn json<T: serde::de::DeserializeOwned>(idx: usize, raw: String) -> rusqlite::Result<T> {
-        serde_json::from_str(&raw).map_err(|error| {
-            rusqlite::Error::FromSqlConversionFailure(
-                idx,
-                rusqlite::types::Type::Text,
-                Box::new(error),
-            )
-        })
-    }
-    Ok(FactorDocument {
-        id: parse_uuid_col(0, &text(0)?)?,
+    let id = parse_uuid_col(0, &text(0)?)?;
+    let Some(artifact) = json_col(row, 8)? else {
+        return Ok(RawFactorDocument::without_artifact(id));
+    };
+    Ok(RawFactorDocument::new(FactorDocument {
+        id,
         appraisal_id: parse_uuid_col(1, &text(1)?)?,
         execution_id: parse_uuid_col(2, &text(2)?)?,
         subject_id: parse_uuid_col(3, &text(3)?)?,
         idempotency_key: text(4)?,
         command_hash: text(5)?,
-        assembly: json(6, text(6)?)?,
+        assembly: body_col(row, 6)?,
         assembly_hash: text(7)?,
-        artifact: json(8, text(8)?)?,
+        artifact,
         created_at: text(9)?,
-    })
+    }))
 }

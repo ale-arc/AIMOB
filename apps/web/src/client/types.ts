@@ -619,7 +619,7 @@ export const clientSchemas = {
   landDecisions: Schema.Array(evolutiveAdoptedDecisionSchema).pipe(Schema.mutable),
   costImportPreview: costImportPreviewSchema,
   factorDocument: factorDocumentSchema,
-  factorDocuments: Schema.Array(factorDocumentSchema).pipe(Schema.mutable),
+  factorDocuments: Schema.Array(sealedListItemSchema(factorDocumentSchema)).pipe(Schema.mutable),
   factorDocumentReadiness: factorDocumentReadinessSchema,
   factorAdoptionDomain: factorAdoptionDomainSchema,
   adoptionBasis: adoptionBasisSchema,
@@ -629,7 +629,7 @@ export const clientSchemas = {
   decision: decisionRecordSchema,
   decisions: Schema.Array(sealedListItemSchema(decisionRecordSchema)).pipe(Schema.mutable),
   report: reportRecordSchema,
-  reports: Schema.Array(reportRecordSchema).pipe(Schema.mutable),
+  reports: Schema.Array(sealedListItemSchema(reportRecordSchema)).pipe(Schema.mutable),
   reportReadiness: reportReadinessSchema,
   exportReportResult: exportReportResultSchema,
   reportPdfConverters: reportPdfConvertersSchema,
@@ -827,7 +827,7 @@ export interface AimobClient {
     subjectId: string,
     idempotencyKey: string,
   ): Promise<FactorDocument>;
-  listFactorDocuments(appraisalId: string): Promise<FactorDocument[]>;
+  listFactorDocuments(appraisalId: string): Promise<SealedListItem<FactorDocument>[]>;
   /** O que falta à memória: revisão, fundamentação, precisão e decisão responsável; nunca publicável. */
   factorDocumentReadiness(documentId: string): Promise<FactorDocumentReadiness>;
   exportFactorDocumentDocx(
@@ -850,7 +850,7 @@ export interface AimobClient {
   listDecisions(appraisalId: string): Promise<SealedListItem<DecisionRecord>[]>;
   recordDecision(appraisalId: string, input: DecisionInput): Promise<DecisionRecord>;
 
-  listReports(appraisalId: string): Promise<ReportRecord[]>;
+  listReports(appraisalId: string): Promise<SealedListItem<ReportRecord>[]>;
   /** Requisitos obrigatórios da modalidade para a decisão, lidos do perfil; só lê. */
   reportReadiness(
     appraisalId: string,

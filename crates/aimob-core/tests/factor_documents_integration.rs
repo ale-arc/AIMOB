@@ -80,7 +80,8 @@ fn the_memory_is_produced_once_per_key_and_reread_from_its_seals() {
     assert!(
         service.generate_factor_document(other).unwrap_err().to_string().contains("outro comando")
     );
-    assert_eq!(service.list_factor_documents(case.id).unwrap(), vec![produced.clone()]);
+    let listed = service.list_factor_documents(case.id).unwrap();
+    assert_eq!(listed.iter().map(|item| item.verified()).collect::<Vec<_>>(), [Some(&produced)]);
 
     let (read, bytes) = service.read_factor_document_docx(produced.id).unwrap();
     assert_eq!(read, produced);

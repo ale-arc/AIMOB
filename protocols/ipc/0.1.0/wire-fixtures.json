@@ -12356,20 +12356,23 @@
     },
     "factorDocuments": [
       {
-        "appraisalId": "6af23619-0000-4000-8000-000000000001",
-        "artifact": {
-          "mediaType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-          "path": "sha256/6af2361900000000000000000000000000000000000000000000000000000001.docx",
-          "sha256": "6af2361900000000000000000000000000000000000000000000000000000001",
-          "sizeBytes": 1
-        },
-        "assemblyHash": "6af2361900000000000000000000000000000000000000000000000000000002",
-        "commandHash": "6af2361900000000000000000000000000000000000000000000000000000003",
-        "createdAt": "2026-01-01T00:00:00+00:00",
-        "executionId": "6af23619-0000-4000-8000-000000000002",
-        "id": "6af23619-0000-4000-8000-000000000003",
-        "idempotencyKey": "memoria-1",
-        "subjectId": "6af23619-0000-4000-8000-000000000004"
+        "kind": "verified",
+        "record": {
+          "appraisalId": "6af23619-0000-4000-8000-000000000001",
+          "artifact": {
+            "mediaType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            "path": "sha256/6af2361900000000000000000000000000000000000000000000000000000001.docx",
+            "sha256": "6af2361900000000000000000000000000000000000000000000000000000001",
+            "sizeBytes": 1
+          },
+          "assemblyHash": "6af2361900000000000000000000000000000000000000000000000000000002",
+          "commandHash": "6af2361900000000000000000000000000000000000000000000000000000003",
+          "createdAt": "2026-01-01T00:00:00+00:00",
+          "executionId": "6af23619-0000-4000-8000-000000000002",
+          "id": "6af23619-0000-4000-8000-000000000003",
+          "idempotencyKey": "memoria-1",
+          "subjectId": "6af23619-0000-4000-8000-000000000004"
+        }
       }
     ],
     "factorProfessionalDeclaration": {
@@ -22535,24 +22538,27 @@
     },
     "reports": [
       {
-        "appraisalId": "981c4af8-0000-4000-8000-000000000001",
-        "artifact": {
-          "mediaType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-          "path": "sha256/7f26104f00000000000000000000000000000000000000000000000000000001.docx",
-          "sha256": "7f26104f00000000000000000000000000000000000000000000000000000001",
-          "sizeBytes": 1
-        },
-        "assemblyHash": "7f26104f00000000000000000000000000000000000000000000000000000002",
-        "createdAt": "2026-01-01T00:00:00+00:00",
-        "decisionId": "7f26104f-0000-4000-8000-000000000001",
-        "error": null,
-        "executionId": "7f26104f-0000-4000-8000-000000000002",
-        "id": "7f26104f-0000-4000-8000-000000000003",
-        "seal": {
-          "assemblyVersion": 9,
-          "modality": "full"
-        },
-        "status": "ready"
+        "kind": "verified",
+        "record": {
+          "appraisalId": "981c4af8-0000-4000-8000-000000000001",
+          "artifact": {
+            "mediaType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            "path": "sha256/7f26104f00000000000000000000000000000000000000000000000000000001.docx",
+            "sha256": "7f26104f00000000000000000000000000000000000000000000000000000001",
+            "sizeBytes": 1
+          },
+          "assemblyHash": "7f26104f00000000000000000000000000000000000000000000000000000002",
+          "createdAt": "2026-01-01T00:00:00+00:00",
+          "decisionId": "7f26104f-0000-4000-8000-000000000001",
+          "error": null,
+          "executionId": "7f26104f-0000-4000-8000-000000000002",
+          "id": "7f26104f-0000-4000-8000-000000000003",
+          "seal": {
+            "assemblyVersion": 9,
+            "modality": "full"
+          },
+          "status": "ready"
+        }
       }
     ],
     "responseCurve": {
@@ -45105,6 +45111,15 @@
         "sha256": "fd1cbcd100000000000000000000000000000000000000000000000000000001",
         "sizeBytes": 1
       }
+    ],
+    "factorDocuments": [
+      [
+        {
+          "id": "6af23619-0000-4000-8000-000000000003",
+          "kind": "integrityIncident",
+          "reason": "Montagem da memória de fatores diverge do selo registrado."
+        }
+      ]
     ],
     "factorSource": [
       {
@@ -79097,48 +79112,64 @@
     "reports": [
       [
         {
-          "appraisalId": "981c4af8-0000-4000-8000-000000000001",
-          "artifact": null,
-          "assemblyHash": "7f26104f00000000000000000000000000000000000000000000000000000002",
-          "createdAt": "2026-01-01T00:00:00+00:00",
-          "decisionId": "7f26104f-0000-4000-8000-000000000001",
-          "error": null,
-          "executionId": "7f26104f-0000-4000-8000-000000000002",
-          "id": "7f26104f-0000-4000-8000-000000000003",
-          "seal": {
-            "assemblyVersion": 9
-          },
-          "status": "ready"
+          "kind": "verified",
+          "record": {
+            "appraisalId": "981c4af8-0000-4000-8000-000000000001",
+            "artifact": null,
+            "assemblyHash": "7f26104f00000000000000000000000000000000000000000000000000000002",
+            "createdAt": "2026-01-01T00:00:00+00:00",
+            "decisionId": "7f26104f-0000-4000-8000-000000000001",
+            "error": null,
+            "executionId": "7f26104f-0000-4000-8000-000000000002",
+            "id": "7f26104f-0000-4000-8000-000000000003",
+            "seal": {
+              "assemblyVersion": 9
+            },
+            "status": "ready"
+          }
         }
       ],
       [
         {
-          "appraisalId": "981c4af8-0000-4000-8000-000000000001",
-          "artifact": null,
-          "assemblyHash": "7f26104f00000000000000000000000000000000000000000000000000000002",
-          "createdAt": "2026-01-01T00:00:00+00:00",
-          "decisionId": "7f26104f-0000-4000-8000-000000000001",
-          "error": null,
-          "executionId": "7f26104f-0000-4000-8000-000000000002",
-          "id": "7f26104f-0000-4000-8000-000000000003",
-          "status": "ready"
+          "kind": "verified",
+          "record": {
+            "appraisalId": "981c4af8-0000-4000-8000-000000000001",
+            "artifact": null,
+            "assemblyHash": "7f26104f00000000000000000000000000000000000000000000000000000002",
+            "createdAt": "2026-01-01T00:00:00+00:00",
+            "decisionId": "7f26104f-0000-4000-8000-000000000001",
+            "error": null,
+            "executionId": "7f26104f-0000-4000-8000-000000000002",
+            "id": "7f26104f-0000-4000-8000-000000000003",
+            "status": "ready"
+          }
         }
       ],
       [
         {
-          "appraisalId": "981c4af8-0000-4000-8000-000000000001",
-          "artifact": null,
-          "assemblyHash": "7f26104f00000000000000000000000000000000000000000000000000000002",
-          "createdAt": "2026-01-01T00:00:00+00:00",
-          "decisionId": "7f26104f-0000-4000-8000-000000000001",
-          "error": null,
-          "executionId": "7f26104f-0000-4000-8000-000000000002",
+          "kind": "verified",
+          "record": {
+            "appraisalId": "981c4af8-0000-4000-8000-000000000001",
+            "artifact": null,
+            "assemblyHash": "7f26104f00000000000000000000000000000000000000000000000000000002",
+            "createdAt": "2026-01-01T00:00:00+00:00",
+            "decisionId": "7f26104f-0000-4000-8000-000000000001",
+            "error": null,
+            "executionId": "7f26104f-0000-4000-8000-000000000002",
+            "id": "7f26104f-0000-4000-8000-000000000003",
+            "seal": {
+              "assemblyVersion": 9,
+              "modality": "simplified"
+            },
+            "status": "ready"
+          }
+        }
+      ],
+      [
+        {
           "id": "7f26104f-0000-4000-8000-000000000003",
-          "seal": {
-            "assemblyVersion": 9,
-            "modality": "simplified"
-          },
-          "status": "ready"
+          "kind": "integrityIncident",
+          "reason": "Integridade da montagem do laudo divergente do selo registrado."
         }
       ]
     ],
