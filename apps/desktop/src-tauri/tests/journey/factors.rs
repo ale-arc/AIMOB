@@ -10,7 +10,7 @@ use aimob_core::{
     Decision, LocalProfileInput, SealedListItem,
     decisions::DecisionInput,
     domain::Document,
-    factor_documents::AdoptionIntent,
+    factor_documents::{AdoptionIntent, FactorDocument},
     factor_sources::{CreateSource, NewVersion, SourceListItem},
 };
 use aimob_desktop::{
@@ -272,6 +272,11 @@ pub async fn record(wire: &mut WireFixtures, dir: &Path) {
         "factorDocuments",
     );
     wire.record_probed("factorDocuments", &memories);
+    let divergent = SealedListItem::<FactorDocument>::IntegrityIncident {
+        id: memory.id,
+        reason: "Montagem da memória de fatores diverge do selo registrado.".into(),
+    };
+    wire.add_variants("factorDocuments", &vec![divergent]);
     let document_id = memory.id.to_string();
     let readiness =
         ops::factor_document_readiness(&state, &document_id).await.expect("prontidão da memória");

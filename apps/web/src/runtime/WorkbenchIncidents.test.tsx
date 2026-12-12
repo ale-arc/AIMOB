@@ -7,11 +7,16 @@ import type {
   RuntimeAppraisal,
   RuntimeExecution,
 } from '@aimob/contracts';
-import { createMemoryClient, type DecisionRecord, type MemoryClientOptions } from '../client';
+import {
+  createMemoryClient,
+  type DecisionRecord,
+  type MemoryClientOptions,
+  type ReportRecord,
+} from '../client';
 import { newDocument } from './document';
 import { Workbench } from './Workbench';
 
-// Item divergente do selo nas listas da bancada (#115, #75): aparece marcado, sem ação e sem
+// Item divergente do selo nas listas da bancada (#115, #75, #132): aparece marcado, sem ação e sem
 // conteúdo, e os demais continuam disponíveis.
 
 const document = newDocument(true);
@@ -155,6 +160,42 @@ it('o enquadramento divergente do selo aparece marcado e sem conteúdo', async (
   );
   expect(within(incident).queryByRole('button')).toBeNull();
   expect(screen.queryByText(/Nome Adulterado/)).toBeNull();
+});
+
+it('o laudo divergente do selo aparece marcado e sem ação', async () => {
+  const report = (id: string): ReportRecord => ({
+    id,
+    appraisalId: appraisal.id,
+    decisionId: SOUND,
+    executionId: SOUND,
+    assemblyHash: 'a'.repeat(64),
+    status: 'ready',
+    artifact: {
+      path: `sha256/${'b'.repeat(64)}.docx`,
+      sha256: 'b'.repeat(64),
+      mediaType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      sizeBytes: 4096,
+    },
+    error: null,
+    createdAt: '2026-12-11T00:00:00Z',
+    seal: { assemblyVersion: 8, modality: 'full' },
+  });
+  open('Laudo', {
+    reports: { [appraisal.id]: [report(DIVERGENT), report(SOUND)] },
+    integrityIncidents: [DIVERGENT],
+  });
+
+  const incident = await screen.findByRole('note', {
+    name: 'Incidente de integridade do laudo 5b88e483',
+  });
+  expect(incident).toHaveTextContent(
+    'Integridade da montagem do laudo divergente do selo registrado.',
+  );
+  expect(within(incident).queryByRole('button')).toBeNull();
+  // O íntegro continua com as ações; o divergente não as oferece.
+  expect(screen.getByText('Laudo 4a77d372')).toBeVisible();
+  expect(screen.getAllByRole('button', { name: 'Abrir no sistema' })).toHaveLength(1);
+  expect(screen.getAllByRole('button', { name: 'Salvar como' })).toHaveLength(1);
 });
 
 it('a fonte divergente do selo não é selecionável na preparação de fatores', async () => {

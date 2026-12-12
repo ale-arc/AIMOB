@@ -1,11 +1,10 @@
 //! Row → model conversions shared by the per-aggregate queries.
 
 use crate::{
-    models::{
-        Artifact, Decision, Execution, ExecutionMethod, ExecutionStatus, FramingReview, Report,
-    },
+    models::{Decision, Execution, ExecutionMethod, ExecutionStatus, FramingReview, Report},
     sealed_read::{RawAppraisal, RawAppraisalRevision},
 };
+use rusqlite::types::ValueRef;
 use serde_json::Value;
 use uuid::Uuid;
 
@@ -15,13 +14,20 @@ pub(super) fn parse_uuid_col(idx: usize, raw: &str) -> rusqlite::Result<Uuid> {
     })
 }
 
-pub(super) fn parse_json_col<T: serde::de::DeserializeOwned>(
+/// A JSON column, or `None` when what is stored there does not read as `T`.
+pub(super) fn json_col<T: serde::de::DeserializeOwned>(
+    row: &rusqlite::Row<'_>,
     idx: usize,
-    raw: &str,
-) -> rusqlite::Result<T> {
-    serde_json::from_str(raw).map_err(|err| {
-        rusqlite::Error::FromSqlConversionFailure(idx, rusqlite::types::Type::Text, Box::new(err))
-    })
+) -> rusqlite::Result<Option<T>> {
+    let stored = row.get_ref(idx)?;
+    Ok(stored.as_bytes().ok().and_then(|raw| serde_json::from_slice(raw).ok()))
+}
+
+/// The body of a sealed record. What is not JSON comes as `Null`, which no recorded seal matches
+/// because every sealed body is an object: the sealed read refuses that record as divergent, and
+/// the other rows of a list stay readable.
+pub(super) fn body_col(row: &rusqlite::Row<'_>, idx: usize) -> rusqlite::Result<Value> {
+    Ok(json_col(row, idx)?.unwrap_or_default())
 }
 
 pub(super) const APPRAISAL_COLUMNS: &str =
@@ -29,9 +35,8 @@ pub(super) const APPRAISAL_COLUMNS: &str =
 
 pub(super) fn row_to_appraisal(row: &rusqlite::Row<'_>) -> rusqlite::Result<RawAppraisal> {
     let id_str: String = row.get(0)?;
-    let doc_str: String = row.get(1)?;
     let id = parse_uuid_col(0, &id_str)?;
-    let document: Value = parse_json_col(1, &doc_str)?;
+    let document = body_col(row, 1)?;
     Ok(RawAppraisal::new(id, document, row.get(2)?, row.get(3)?, row.get(4)?, row.get(5)?))
 }
 
@@ -40,9 +45,8 @@ pub(super) const REVISION_COLUMNS: &str =
 
 pub(super) fn row_to_revision(row: &rusqlite::Row<'_>) -> rusqlite::Result<RawAppraisalRevision> {
     let id_str: String = row.get(0)?;
-    let doc_str: String = row.get(2)?;
     let id = parse_uuid_col(0, &id_str)?;
-    let document: Value = parse_json_col(2, &doc_str)?;
+    let document = body_col(row, 2)?;
     Ok(RawAppraisalRevision::new(id, row.get(1)?, document, row.get(3)?, row.get(4)?, row.get(5)?))
 }
 
@@ -70,7 +74,10 @@ pub(super) fn row_to_execution(row: &rusqlite::Row<'_>) -> rusqlite::Result<Exec
     let appraisal_id_str: String = row.get(1)?;
     let method_str: String = row.get(3)?;
     let status_str: String = row.get(4)?;
-    let result_str: Option<String> = row.get(8)?;
+    let result = match row.get_ref(8)? {
+        ValueRef::Null => None,
+        _ => Some(body_col(row, 8)?),
+    };
     Ok(Execution {
         id: parse_uuid_col(0, &id_str)?,
         appraisal_id: parse_uuid_col(1, &appraisal_id_str)?,
@@ -80,7 +87,7 @@ pub(super) fn row_to_execution(row: &rusqlite::Row<'_>) -> rusqlite::Result<Exec
         input_hash: row.get(5)?,
         snapshot_hash: row.get(6)?,
         engine_version: row.get(7)?,
-        result: result_str.as_deref().map(|raw| parse_json_col(8, raw)).transpose()?,
+        result,
         result_hash: row.get(9)?,
         error: row.get(10)?,
         created_at: row.get(11)?,
@@ -106,7 +113,6 @@ fn row_to_sealed_record(row: &rusqlite::Row<'_>) -> rusqlite::Result<SealedRecor
     let execution_id_str: String = row.get(2)?;
     let subject_id_str: String = row.get(3)?;
     let hash: String = row.get(4)?;
-    let doc_str: String = row.get(5)?;
     let created_at: String = row.get(6)?;
     Ok(SealedRecord {
         id: parse_uuid_col(0, &id_str)?,
@@ -114,7 +120,7 @@ fn row_to_sealed_record(row: &rusqlite::Row<'_>) -> rusqlite::Result<SealedRecor
         execution_id: parse_uuid_col(2, &execution_id_str)?,
         subject_id: parse_uuid_col(3, &subject_id_str)?,
         hash,
-        document: parse_json_col(5, &doc_str)?,
+        document: body_col(row, 5)?,
         created_at,
     })
 }
@@ -150,7 +156,6 @@ pub(super) fn row_to_report(row: &rusqlite::Row<'_>) -> rusqlite::Result<Report>
     let appraisal_id_str: String = row.get(1)?;
     let decision_id_str: String = row.get(2)?;
     let execution_id_str: String = row.get(3)?;
-    let artifact_str: Option<String> = row.get(6)?;
     Ok(Report {
         id: parse_uuid_col(0, &id_str)?,
         appraisal_id: parse_uuid_col(1, &appraisal_id_str)?,
@@ -158,10 +163,8 @@ pub(super) fn row_to_report(row: &rusqlite::Row<'_>) -> rusqlite::Result<Report>
         execution_id: parse_uuid_col(3, &execution_id_str)?,
         assembly_hash: row.get(4)?,
         status: row.get(5)?,
-        artifact: artifact_str
-            .as_deref()
-            .map(|raw| parse_json_col::<Artifact>(6, raw))
-            .transpose()?,
+        // An unreadable artifact reads as absent, which the report check refuses when ready.
+        artifact: json_col(row, 6)?,
         error: row.get(7)?,
         created_at: row.get(8)?,
         app_version: row.get(9)?,

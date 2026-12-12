@@ -124,6 +124,10 @@
   "exportReportResult": {
     ".path": ["null"]
   },
+  "factorDocuments": {
+    "[]<kind=integrityIncident>.kind": ["integrityIncident"],
+    "[]<kind=verified>.kind": ["verified"]
+  },
   "factorSource": {
     ".appraisalId": ["null"],
     ".scope": ["case","organization"],
@@ -726,9 +730,11 @@
     ".requirements[].state": ["met","pending","professional"]
   },
   "reports": {
-    "[].artifact": ["null"],
-    "[].error": ["null"],
-    "[].seal.modality": ["full","simplified"]
+    "[]<kind=integrityIncident>.kind": ["integrityIncident"],
+    "[]<kind=verified>.kind": ["verified"],
+    "[]<kind=verified>.record.artifact": ["null"],
+    "[]<kind=verified>.record.error": ["null"],
+    "[]<kind=verified>.record.seal.modality": ["full","simplified"]
   },
   "restoreBackupResult": {
     ".manifest": ["null"],

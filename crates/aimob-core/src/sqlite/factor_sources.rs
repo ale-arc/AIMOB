@@ -1,5 +1,6 @@
 //! Queries for versioned factor sources (F1): append-only versions and withdrawals.
 
+use super::rows::body_col;
 use crate::{
     CoreError, Result,
     factor_sources::{SourceRecord, Withdrawal},
@@ -124,13 +125,8 @@ fn sealed_items(
     id: &str,
 ) -> Result<Vec<(serde_json::Value, String)>> {
     let mut stmt = conn.prepare(sql)?;
-    let rows = stmt
-        .query_map(params![id], |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?)))?;
-    rows.map(|row| {
-        let (body, seal) = row?;
-        Ok((serde_json::from_str(&body)?, seal))
-    })
-    .collect()
+    let rows = stmt.query_map(params![id], |row| Ok((body_col(row, 0)?, row.get(1)?)))?;
+    Ok(rows.collect::<rusqlite::Result<_>>()?)
 }
 
 fn source_record(

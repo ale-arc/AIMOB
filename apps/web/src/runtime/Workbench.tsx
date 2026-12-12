@@ -114,7 +114,7 @@ export function Workbench({
     decisions: verifiedRecords(decisions.data ?? []).map(decision => ({
       subjectId: decision.subjectId ?? String(object(decision.document.subject).id ?? ''),
     })),
-    reports: reports.data ?? [],
+    reports: verifiedRecords(reports.data ?? []),
     panelEdits,
   });
   const focusedSubject =

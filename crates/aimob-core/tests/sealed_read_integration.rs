@@ -94,23 +94,30 @@ fn case(method: ExecutionMethod) -> Case {
     Case { _dir: dir, service, appraisal, subject_id, source }
 }
 
+/// Corpos que não são JSON: texto truncado e um BLOB que nem texto é.
+const UNREADABLE: [&str; 2] = ["'{\"adulterado\": '", "x'ff00'"];
+
 /// Grava ao lado da execução de origem uma cópia em que `column` foi alterado e os selos não.
 fn tamper(case: &Case, column: &str) -> Uuid {
+    tamper_to(case, column, &format!("json_set({column}, '$.adulterado', 1)"))
+}
+
+/// Como [`tamper`], com a expressão SQL que substitui o corpo.
+fn tamper_to(case: &Case, column: &str, body: &str) -> Uuid {
     let id = Uuid::new_v4();
     let conn = case.service.store().connection().expect("conexão");
-    let changed = |name: &str| {
-        if name == column { format!("json_set({name}, '$.adulterado', 1)") } else { name.into() }
-    };
+    let changed = |name: &str| if name == column { body.to_owned() } else { name.into() };
     let sql = format!(
         "INSERT INTO executions (
             id, appraisal_id, revision, method, input, snapshot,
             input_hash, snapshot_hash, engine_version, status,
             result, result_hash, error, created_at, completed_at
         )
-        SELECT ?1, appraisal_id, revision, method, {input}, {snapshot},
+        SELECT ?1, appraisal_id, revision, {method}, {input}, {snapshot},
                input_hash, snapshot_hash, engine_version, status,
                {result}, result_hash, error, created_at, completed_at
         FROM executions WHERE id = ?2",
+        method = changed("method"),
         input = changed("input"),
         snapshot = changed("snapshot"),
         result = changed("result"),
@@ -228,9 +235,13 @@ fn revised_case() -> Case {
 /// Altera o documento gravado sem tocar no selo. As revisões são imutáveis por gatilho; a
 /// adulteração de fora do aplicativo o remove antes.
 fn tamper_appraisal(case: &Case, body: AppraisalBody) {
+    tamper_appraisal_to(case, body, "json_set(document, '$.title', 'Adulterado')");
+}
+
+/// Como [`tamper_appraisal`], com a expressão SQL que substitui o documento.
+fn tamper_appraisal_to(case: &Case, body: AppraisalBody, changed: &str) {
     let conn = case.service.store().connection().expect("conexão");
     let id = case.appraisal.id.to_string();
-    let changed = "json_set(document, '$.title', 'Adulterado')";
     let updated = match body {
         AppraisalBody::Current => {
             conn.execute(&format!("UPDATE appraisals SET document = {changed} WHERE id = ?1"), [id])
@@ -531,6 +542,64 @@ fn listing_shows_the_executions_of_a_tampered_revision_as_incidents() {
     assert_eq!(incidents, [(case.source, "Integridade da revisão 1 divergente do selo.")]);
 }
 
+/// O selo cobre só o resultado. O método ou a revisão trocados na linha também são divergência da
+/// execução: ela vira incidente, e a regressão recusada a nomeia (#132).
+#[test]
+fn a_tampered_execution_row_is_an_incident_and_is_named() {
+    let case = case(ExecutionMethod::Regression);
+    let tampered = tamper_to(&case, "method", "'factors'");
+    let listed = case.service.list_executions(case.appraisal.id).expect("a lista sobrevive");
+    let (verified, incidents) = split(&listed, |execution| execution.id);
+    assert_eq!(verified, [case.source]);
+    let [(id, reason)] = incidents[..] else { panic!("um incidente: {incidents:?}") };
+    assert_eq!(id, tampered);
+    assert!(reason.starts_with("O resultado selado não corresponde ao método da execução."));
+    let refused = case
+        .service
+        .run_method(case.appraisal.id, ExecutionMethod::Regression, 1)
+        .expect_err("a regressão é recusada");
+    assert!(refused.to_string().contains(&tampered.to_string()), "{refused}");
+}
+
+#[test]
+fn an_execution_of_a_missing_revision_is_an_incident() {
+    let case = revised_case();
+    let conn = case.service.store().connection().expect("conexão");
+    // A exclusão de fora do aplicativo não respeita as chaves estrangeiras.
+    conn.execute_batch(
+        "PRAGMA foreign_keys = OFF; DELETE FROM appraisal_revisions WHERE revision = 1;",
+    )
+    .expect("exclui a revisão 1");
+    drop(conn);
+    let listed = case.service.list_executions(case.appraisal.id).expect("a lista sobrevive");
+    let (verified, incidents) = split(&listed, |execution| execution.id);
+    assert!(verified.is_empty());
+    let reason = "A revisão da execução não confere com o registro. \
+                  Revisão da avaliação não encontrada.";
+    assert_eq!(incidents, [(case.source, reason)]);
+}
+
+/// O que deriva uma regra do conjunto de execuções recusa se uma diverge, e diz qual (#132).
+#[test]
+fn a_regression_refused_by_a_tampered_execution_names_it() {
+    let rows = [
+        (ExecutionMethod::ModelSearch, "result", "busca de modelos"),
+        (ExecutionMethod::ModelSearch, "snapshot", "busca de modelos"),
+        (ExecutionMethod::Regression, "result", "regressão"),
+    ];
+    for (method, column, kind) in rows {
+        let case = case(method);
+        let tampered = tamper(&case, column);
+        let refused = case
+            .service
+            .run_method(case.appraisal.id, ExecutionMethod::Regression, 1)
+            .expect_err("a regressão é recusada");
+        assert!(matches!(refused, CoreError::Integrity(_)), "veio {refused:?}");
+        let expected = format!("Execução {tampered} ({kind}) divergente do selo. ");
+        assert!(refused.to_string().starts_with(&expected), "{column}: {refused}");
+    }
+}
+
 #[test]
 fn every_read_of_a_tampered_execution_body_is_refused() {
     for row in ROWS {
@@ -597,13 +666,18 @@ fn act(case: &Case, table: &str) -> Uuid {
 
 /// Grava ao lado do ato `source` uma cópia com o documento alterado e o selo não.
 fn tamper_act(case: &Case, table: &str, source: Uuid) -> Uuid {
+    tamper_act_to(case, table, source, "json_set(document, '$.adulterado', 1)")
+}
+
+/// Como [`tamper_act`], com a expressão SQL que substitui o documento.
+fn tamper_act_to(case: &Case, table: &str, source: Uuid, body: &str) -> Uuid {
     let id = Uuid::new_v4();
     let sql = format!(
         "INSERT INTO {table} (
             id, appraisal_id, execution_id, subject_id, document, document_hash, created_at
         )
         SELECT ?1, appraisal_id, execution_id, subject_id,
-               json_set(document, '$.adulterado', 1), document_hash, created_at
+               {body}, document_hash, created_at
         FROM {table} WHERE id = ?2"
     );
     let conn = case.service.store().connection().expect("conexão");
@@ -617,7 +691,7 @@ const LIST_FRAMING_REVIEWS: Read = Read {
     name: "list_framing_reviews",
     run: |case, _| case.service.list_framing_reviews(case.appraisal.id).map(drop),
 };
-/// A cópia de um enquadramento como rascunho lê a origem na lista selada.
+/// A cópia de um enquadramento como rascunho lê só a origem, pelo id.
 const FRAMING_COPY: Read = Read {
     name: "record_framing_review com origem",
     run: |case, id| {
@@ -719,6 +793,22 @@ fn every_read_of_a_tampered_professional_act_is_refused() {
         (row.list.run)(&case, tampered)
             .unwrap_or_else(|error| panic!("{} deveria listar: {error:?}", row.list.name));
     }
+}
+
+/// A cópia lê só a origem: outro enquadramento divergente do caso não a impede (#132).
+#[test]
+fn copying_a_sound_framing_review_ignores_a_tampered_sibling() {
+    let case = case(ExecutionMethod::Regression);
+    let sound = act(&case, "framing_reviews");
+    // O pedido mínimo é recusado depois de conferida a origem, por regra do enquadramento.
+    let copy = |id| (FRAMING_COPY.run)(&case, id).expect_err("pedido mínimo").to_string();
+    let before = copy(sound);
+    let unknown = "Conferência de origem inexistente nesta avaliação.";
+    assert_ne!(before, unknown);
+
+    tamper_act(&case, "framing_reviews", sound);
+    assert_eq!(copy(sound), before);
+    assert_eq!(copy(Uuid::new_v4()), unknown);
 }
 
 /// A divergência de um enquadramento não derruba a lista (#115).
@@ -879,15 +969,19 @@ const SOURCE_READS: &[SourceRead] = &[ADD_FACTOR_SOURCE_VERSION, WITHDRAW_FACTOR
 /// Altera `field` do corpo gravado da fonte sem tocar no selo, nem o do JSON nem o da coluna.
 /// A trigger de imutabilidade cai antes: a adulteração vem de fora do aplicativo.
 fn tamper_source(case: &SourceCase, row: &SourceRow) {
+    let body = format!("json_set({}, '{}', 'adulterado')", row.column, row.field);
+    tamper_source_to(case, row, &body);
+}
+
+/// Como [`tamper_source`], com a expressão SQL que substitui o corpo.
+fn tamper_source_to(case: &SourceCase, row: &SourceRow, body: &str) {
     let conn = case.service.store().connection().expect("conexão");
     conn.execute_batch(&format!("DROP TRIGGER protect_{}_update", row.table))
         .expect("derruba a trigger de imutabilidade");
     let sql = format!(
-        "UPDATE {table} SET {column} = json_set({column}, '{field}', 'adulterado')
-         WHERE source_id = ?1",
+        "UPDATE {table} SET {column} = {body} WHERE source_id = ?1",
         table = row.table,
         column = row.column,
-        field = row.field,
     );
     let changed = conn.execute(&sql, [case.source.to_string()]).expect("adultera");
     assert!(changed > 0, "nada adulterado em {}", row.table);
@@ -1069,13 +1163,15 @@ const JUDGED_ROWS: &[JudgedRow] = &[
 /// Altera o documento selado de todo recibo ou ato do caso sem tocar no selo. As tabelas são
 /// imutáveis por gatilho; a adulteração de fora do aplicativo o remove antes.
 fn tamper_judgment(case: &JudgedCase, table: &str) {
+    tamper_judgment_to(case, table, "json_set(document, '$.adulterado', 1)");
+}
+
+/// Como [`tamper_judgment`], com a expressão SQL que substitui o documento.
+fn tamper_judgment_to(case: &JudgedCase, table: &str, body: &str) {
     let conn = case.service.store().connection().expect("conexão");
     conn.execute_batch(&format!("DROP TRIGGER protect_{table}_update"))
         .expect("derruba a trigger de imutabilidade");
-    let sql = format!(
-        "UPDATE {table} SET document = json_set(document, '$.adulterado', 1)
-         WHERE appraisal_id = ?1"
-    );
+    let sql = format!("UPDATE {table} SET document = {body} WHERE appraisal_id = ?1");
     let changed = conn.execute(&sql, [case.appraisal.id.to_string()]).expect("adultera");
     assert!(changed > 0, "nada adulterado em {table}");
 }
@@ -1135,10 +1231,8 @@ fn memory_case() -> MemoryCase {
 /// Uma leitura pública da memória, com o nome que aparece na falha.
 type MemoryRead = (&'static str, fn(&MemoryCase) -> Result<()>);
 
+/// Leituras de uma memória; a lista não recusa, mostra a divergente como incidente (ver o teste).
 const MEMORY_READS: &[MemoryRead] = &[
-    ("list_factor_documents", |case| {
-        case.service.list_factor_documents(case.appraisal.id).map(drop)
-    }),
     ("read_factor_document_docx", |case| {
         case.service.read_factor_document_docx(case.memory).map(drop)
     }),
@@ -1150,28 +1244,181 @@ const MEMORY_READS: &[MemoryRead] = &[
     }),
 ];
 
+/// Troca `column` da memória pela expressão SQL `value`, sem tocar no selo.
+fn tamper_memory(case: &MemoryCase, column: &str, value: &str) {
+    let conn = case.service.store().connection().expect("conexão");
+    conn.execute_batch("DROP TRIGGER protect_factor_documents_update")
+        .expect("derruba a trigger de imutabilidade");
+    let sql = format!("UPDATE factor_documents SET {column} = {value} WHERE id = ?1");
+    assert_eq!(conn.execute(&sql, [case.memory.to_string()]).expect("adultera"), 1);
+}
+
+const TAMPERED_ASSEMBLY: &str = "json_set(assembly, '$.adulterado', 1)";
+
 #[test]
 fn every_read_of_a_tampered_factor_memory_is_refused() {
     for (name, read) in MEMORY_READS {
-        let intact = memory_case();
-        read(&intact).unwrap_or_else(|error| panic!("{name} lê a memória íntegra: {error:?}"));
         let tampered = memory_case();
-        let conn = tampered.service.store().connection().expect("conexão");
-        conn.execute_batch("DROP TRIGGER protect_factor_documents_update")
-            .expect("derruba a trigger de imutabilidade");
-        let changed = conn
-            .execute(
-                "UPDATE factor_documents SET assembly = json_set(assembly, '$.adulterado', 1)
-                 WHERE id = ?1",
-                [tampered.memory.to_string()],
-            )
-            .expect("adultera");
-        assert_eq!(changed, 1);
-        drop(conn);
+        read(&tampered).unwrap_or_else(|error| panic!("{name} lê a memória íntegra: {error:?}"));
+        tamper_memory(&tampered, "assembly", TAMPERED_ASSEMBLY);
         let outcome = read(&tampered);
         assert!(
             matches!(outcome, Err(CoreError::Integrity(_))),
             "{name} deveria recusar a memória adulterada, veio {outcome:?}",
         );
+    }
+}
+
+/// A divergência de uma memória, da montagem, do artefato ou da execução que ela transcreve, não
+/// derruba a lista (#132).
+#[test]
+fn listing_shows_a_tampered_factor_memory_as_an_incident_and_keeps_the_others() {
+    let assembly = "Montagem da memória de fatores diverge do selo registrado.";
+    let artifact = "Artefato registrado da memória de fatores ilegível.";
+    let binding = "Memória de fatores diverge da execução congelada ou do artefato registrado.";
+    let other_digest = format!("json_set(artifact, '$.sha256', '{}')", "0".repeat(64));
+    let failed = "(SELECT id FROM executions WHERE status = 'failed')";
+    for (column, value, expected) in [
+        ("assembly", TAMPERED_ASSEMBLY, assembly),
+        ("assembly", UNREADABLE[0], assembly),
+        ("assembly", UNREADABLE[1], assembly),
+        ("artifact", UNREADABLE[0], artifact),
+        ("artifact", UNREADABLE[1], artifact),
+        ("artifact", other_digest.as_str(), binding),
+        // Execução que falhou não tem cálculo congelado: a memória não pode ter saído dela.
+        (
+            "execution_id",
+            failed,
+            "A execução da memória não confere com o registro. \
+             Selecione resultado concluído desta avaliação.",
+        ),
+    ] {
+        let case = memory_case();
+        let mut other = case.command.clone();
+        other.idempotency_key = "outra".into();
+        let sound = case.service.generate_factor_document(other).expect("outra memória").id;
+        if column == "execution_id" {
+            insert_failed_execution(&case);
+        }
+        tamper_memory(&case, column, value);
+
+        let listed =
+            case.service.list_factor_documents(case.appraisal.id).expect("a lista sobrevive");
+        let (verified, incidents) = split(&listed, |document| document.id);
+        assert_eq!(verified, [sound], "{column} = {value}");
+        assert_eq!(incidents, [(case.memory, expected)], "{column} = {value}");
+        let incident = listed.iter().find(|item| item.verified().is_none()).expect("incidente");
+        assert_incident_wire(
+            incident,
+            &["id", "kind", "reason"],
+            &["adulterado", "assemblyHash", "executionId", "sha256"],
+        );
+    }
+}
+
+/// Grava ao lado da execução da memória uma que falhou, sem resultado.
+fn insert_failed_execution(case: &MemoryCase) {
+    let inserted = case
+        .service
+        .store()
+        .connection()
+        .expect("conexão")
+        .execute(
+            "INSERT INTO executions (
+                id, appraisal_id, revision, method, input, snapshot, input_hash, snapshot_hash,
+                engine_version, status, result, result_hash, error, created_at, completed_at
+            )
+            SELECT ?1, appraisal_id, revision, method, input, snapshot, input_hash, snapshot_hash,
+                   engine_version, 'failed', NULL, NULL, 'falhou', created_at, completed_at
+            FROM executions WHERE id = ?2",
+            [Uuid::new_v4().to_string(), case.command.execution_id.to_string()],
+        )
+        .expect("grava a execução que falhou");
+    assert_eq!(inserted, 1);
+}
+
+// Corpo ilegível (#132): o que não é JSON diverge do selo como qualquer outra adulteração. A
+// lista mostra o incidente e abrir o registro recusa por integridade.
+
+#[test]
+fn an_unreadable_execution_body_is_a_divergence() {
+    for body in UNREADABLE {
+        let case = case(ExecutionMethod::Regression);
+        let result = tamper_to(&case, "result", body);
+        let listed = case.service.list_executions(case.appraisal.id).expect("a lista sobrevive");
+        let (verified, incidents) = split(&listed, |execution| execution.id);
+        assert_eq!(verified, [case.source]);
+        assert_eq!(incidents, [(result, "O resultado não corresponde ao hash da execução.")]);
+        let opened = case.service.get_execution(result);
+        assert!(matches!(opened, Err(CoreError::Integrity(_))), "veio {opened:?}");
+        for column in ["input", "snapshot"] {
+            let frozen = case.service.frozen_calculation(tamper_to(&case, column, body));
+            assert!(matches!(frozen, Err(CoreError::Integrity(_))), "{column}: {frozen:?}");
+        }
+    }
+}
+
+#[test]
+fn an_unreadable_appraisal_document_is_a_divergence() {
+    for body in UNREADABLE {
+        let case = revised_case();
+        tamper_appraisal_to(&case, AppraisalBody::Revision(1), body);
+        let history = case.service.list_appraisal_history(case.appraisal.id).expect("o histórico");
+        let sound: Vec<bool> = history.iter().map(|item| item.verified().is_some()).collect();
+        assert_eq!(sound, [true, false]);
+
+        tamper_appraisal_to(&case, AppraisalBody::Current, body);
+        let listed = case.service.list_appraisals().expect("a lista sobrevive");
+        assert_eq!(listed.len(), 1);
+        assert!(listed[0].verified().is_none());
+        let opened = case.service.get_appraisal(case.appraisal.id);
+        assert!(matches!(opened, Err(CoreError::Integrity(_))), "veio {opened:?}");
+    }
+}
+
+#[test]
+fn an_unreadable_professional_act_is_a_divergence() {
+    for body in UNREADABLE {
+        let case = case(ExecutionMethod::Regression);
+        let review = act(&case, "framing_reviews");
+        let unreadable = tamper_act_to(&case, "framing_reviews", review, body);
+        let listed = case.service.list_framing_reviews(case.appraisal.id).expect("a lista");
+        let (verified, incidents) = split(&listed, |review| review.id);
+        assert_eq!((verified, incidents[0].0), (vec![review], unreadable));
+
+        let decision = act(&case, "decisions");
+        let unreadable = tamper_act_to(&case, "decisions", decision, body);
+        let listed = case.service.list_decisions(case.appraisal.id).expect("a lista");
+        let (verified, incidents) = split(&listed, |decision| decision.id);
+        assert_eq!((verified, incidents[0].0), (vec![decision], unreadable));
+    }
+}
+
+#[test]
+fn an_unreadable_factor_source_body_is_a_divergence() {
+    for row in SOURCE_ROWS {
+        for body in UNREADABLE {
+            let case = source_case(row.withdrawn);
+            tamper_source_to(&case, row, body);
+            let listed = case.service.list_factor_sources().expect("a lista sobrevive");
+            assert_eq!(listed.len(), 1);
+            assert!(listed[0].verified().is_none(), "{}", row.table);
+            let opened = (ADD_FACTOR_SOURCE_VERSION.run)(&case);
+            assert!(matches!(opened, Err(CoreError::Integrity(_))), "veio {opened:?}");
+        }
+    }
+}
+
+/// A lista dos atos da amostra continua recusada por inteiro; só a categoria da recusa é a da
+/// divergência.
+#[test]
+fn an_unreadable_sample_judgment_is_a_divergence() {
+    for row in JUDGED_ROWS {
+        let case = judged_case();
+        tamper_judgment_to(&case, row.table, UNREADABLE[0]);
+        for read in row.refused_by {
+            let outcome = (read.run)(&case);
+            assert!(matches!(outcome, Err(CoreError::Integrity(_))), "{}: {outcome:?}", read.name);
+        }
     }
 }
