@@ -80,7 +80,7 @@ pub struct AdoptionIntent {
 const RESPONSIBILITY: &str = "Esta memória de evidências não possui conclusão profissional e responsabilidade vinculadas à versão. Declaração nominal não comprova habilitação.";
 const STALE_HEAD: &str = "O caso mudou após este cálculo; a evidência preserva a revisão histórica, sem adoção na revisão atual.";
 
-/// Responsibility of the memory: the sealed decision and the professional profile it sealed, or
+/// Responsibility of the memory: the sealed decision and the professional it names, or
 /// pending while no decision adopts this calculation for the subject.
 fn responsibility(decision: Option<&Decision>) -> Value {
     let Some(decision) = decision else {
@@ -123,7 +123,8 @@ fn check(key: &str, label: &str, satisfied: bool, reason: &str) -> Value {
 
 impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
     /// The latest sealed decision that adopts this frozen calculation for the subject, conferred
-    /// against the calculation itself. Assembly and readiness answer from the same one.
+    /// against the calculation itself. The assembly freezes the one found when the memory is
+    /// produced; readiness looks it up again on every read.
     fn factor_decision(
         &self,
         frozen: &FrozenCalculation,

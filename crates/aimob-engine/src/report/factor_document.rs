@@ -15,10 +15,11 @@ use crate::{
 use serde_json::{Value, json};
 
 /// Assembly identity of the factor evidence memory; independent of the report assembly.
-pub const ASSEMBLY_VERSION: &str = "factor-evidence:1.1.0";
-/// First assembly, whose responsibility is always pending; still rendered to re-verify the
-/// memories stored with it.
-const PENDING_ONLY_ASSEMBLY: &str = "factor-evidence:1.0.0";
+pub const ASSEMBLY_VERSION: &str = ASSEMBLY_1_1;
+/// The responsibility may transcribe the sealed adoption decision (#61).
+const ASSEMBLY_1_1: &str = "factor-evidence:1.1.0";
+/// The responsibility is always pending. Still rendered to re-verify the memories stored with it.
+const ASSEMBLY_1_0: &str = "factor-evidence:1.0.0";
 /// Responsibility of a memory produced with no adoption decision.
 pub const RESPONSIBILITY_PENDING: &str = "pending";
 /// Responsibility transcribed from the sealed adoption decision.
@@ -115,22 +116,23 @@ fn decided(responsibility: &Value) -> bool {
 /// transcription of a sealed decision from 1.1.0 on.
 fn responsibility_published(version: &Value, responsibility: &Value) -> bool {
     let pending = responsibility["status"] == RESPONSIBILITY_PENDING;
-    if version == PENDING_ONLY_ASSEMBLY {
-        return pending;
-    }
-    let filled = |key: &str| responsibility[key].as_str().is_some_and(|s| !s.trim().is_empty());
-    version == ASSEMBLY_VERSION
-        && if pending {
-            closed(responsibility, &["status", "reason"]) && filled("reason")
-        } else {
+    let filled = |keys: &[&str]| {
+        closed(responsibility, keys)
+            && keys
+                .iter()
+                .all(|key| responsibility[*key].as_str().is_some_and(|s| !s.trim().is_empty()))
+    };
+    match version.as_str() {
+        Some(ASSEMBLY_1_0) => pending,
+        Some(ASSEMBLY_1_1) if pending => filled(&["status", "reason"]),
+        Some(ASSEMBLY_1_1) => {
             decided(responsibility)
-                && closed(responsibility, &DECIDED_FIELDS)
+                && filled(&DECIDED_FIELDS)
                 && identity(&responsibility["decisionId"])
                 && digest(&responsibility["decisionHash"])
-                && filled("professionalName")
-                && filled("professionalRegistration")
-                && filled("credentialStatus")
         }
+        _ => false,
+    }
 }
 
 /// Envelope checks that need no calculation: closed fields, identities, seals and the state.
