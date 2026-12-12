@@ -24,4 +24,5 @@ A [ADR 0045](0045-memoria-de-fatores-offline.md) deixou a prontidão da memória
 
 - O fio IPC muda (`ASSEMBLY_VERSION` 8 e as fixtures de fio); os contratos TS aceitam 1.0.0 e 1.1.0, com precisão, adoção e conclusão abrindo juntas.
 - O plano documental e a conversão de magnitude continuam com elegibilidade própria toda falsa; só transcrevem a qualificação do IC80.
+- A memória gerada depois da decisão transcreve na responsabilidade a decisão e o profissional que ela identifica ([#61](https://github.com/ale-arc/AIMOB/issues/61)), na montagem `factor-evidence:1.1.0`. Sem decisão, a responsabilidade continua pendente. As memórias 1.0.0 seguem conferidas como foram gravadas, e a montagem do laudo não muda.
 - Ampliar o escopo (fatores estimados, paradigma, outros critérios de saneamento) exige nova versão do estudo e do contrato.

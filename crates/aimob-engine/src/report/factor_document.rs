@@ -3,7 +3,8 @@
 //! The assembly is checked against its own seals before any byte is composed: the calculation
 //! must be the recognized IC80 result of the sealed execution, the document must be the frozen
 //! head, the F4 acts and receipts must be exactly the ones the scope references, and the plan
-//! and conversion must come from the same origin. Nothing here adopts, signs or qualifies.
+//! and conversion must come from the same origin. Nothing here adopts, signs or qualifies: a
+//! recorded adoption decision is only transcribed as the responsibility (#61).
 use super::plain_docx::{decimal, facts, heading, package, paragraph};
 use crate::{
     EngineError,
@@ -14,7 +15,15 @@ use crate::{
 use serde_json::{Value, json};
 
 /// Assembly identity of the factor evidence memory; independent of the report assembly.
-pub const ASSEMBLY_VERSION: &str = "factor-evidence:1.0.0";
+pub const ASSEMBLY_VERSION: &str = ASSEMBLY_1_1;
+/// The responsibility may transcribe the sealed adoption decision (#61).
+const ASSEMBLY_1_1: &str = "factor-evidence:1.1.0";
+/// The responsibility is always pending. Still rendered to re-verify the memories stored with it.
+const ASSEMBLY_1_0: &str = "factor-evidence:1.0.0";
+/// Responsibility of a memory produced with no adoption decision.
+pub const RESPONSIBILITY_PENDING: &str = "pending";
+/// Responsibility transcribed from the sealed adoption decision.
+pub const RESPONSIBILITY_DECIDED: &str = "decision_recorded";
 /// The only state this memory can have: evidence, without professional conclusion.
 pub const STATE: &str = "evidence_draft";
 const FIELDS: [&str; 16] = [
@@ -36,6 +45,14 @@ const FIELDS: [&str; 16] = [
     "documentaryFacts",
 ];
 const FACTS: [&str; 3] = ["sampleActs", "sampleReceipts", "responsibility"];
+const DECIDED_FIELDS: [&str; 6] = [
+    "status",
+    "decisionId",
+    "decisionHash",
+    "professionalName",
+    "professionalRegistration",
+    "credentialStatus",
+];
 
 fn invalid(message: &str) -> EngineError {
     EngineError::Domain(message.into())
@@ -91,12 +108,38 @@ fn facts_match(records: &Value, refs: &Value, case: &Value) -> Result<bool, Engi
     Ok(true)
 }
 
+fn decided(responsibility: &Value) -> bool {
+    responsibility["status"] == RESPONSIBILITY_DECIDED
+}
+
+/// The responsibility has a form its assembly version publishes: pending in both, or the
+/// transcription of a sealed decision from 1.1.0 on.
+fn responsibility_published(version: &Value, responsibility: &Value) -> bool {
+    let pending = responsibility["status"] == RESPONSIBILITY_PENDING;
+    let filled = |keys: &[&str]| {
+        closed(responsibility, keys)
+            && keys
+                .iter()
+                .all(|key| responsibility[*key].as_str().is_some_and(|s| !s.trim().is_empty()))
+    };
+    match version.as_str() {
+        Some(ASSEMBLY_1_0) => pending,
+        Some(ASSEMBLY_1_1) if pending => filled(&["status", "reason"]),
+        Some(ASSEMBLY_1_1) => {
+            decided(responsibility)
+                && filled(&DECIDED_FIELDS)
+                && identity(&responsibility["decisionId"])
+                && digest(&responsibility["decisionHash"])
+        }
+        _ => false,
+    }
+}
+
 /// Envelope checks that need no calculation: closed fields, identities, seals and the state.
 fn verify_envelope(wire: &Value) -> Result<(), EngineError> {
     let facts = &wire["documentaryFacts"];
     if !closed(wire, &FIELDS)
         || !closed(facts, &FACTS)
-        || wire["assemblyVersion"] != ASSEMBLY_VERSION
         || wire["state"] != STATE
         || !["id", "appraisalId", "subjectId", "sourceExecutionId"]
             .iter()
@@ -105,7 +148,7 @@ fn verify_envelope(wire: &Value) -> Result<(), EngineError> {
         || !wire["revision"].as_i64().is_some_and(|revision| revision > 0)
         || !wire["preparedAt"].as_str().is_some_and(|text| !text.is_empty())
         || !wire["sourceDocument"].is_object()
-        || facts["responsibility"]["status"] != "pending"
+        || !responsibility_published(&wire["assemblyVersion"], &facts["responsibility"])
         || hashed(&wire["calculation"])? != wire["resultHash"].as_str().unwrap_or_default()
     {
         return Err(invalid(
@@ -158,12 +201,21 @@ pub fn render(wire: &Value) -> Result<Vec<u8>, EngineError> {
         recognized.factor_document_evidence(wire["subjectId"].as_str().unwrap_or_default())?;
     verify_evidence(wire, &evidence)?;
     let components = evidence.mean_interval;
+    let responsibility = &wire["documentaryFacts"]["responsibility"];
+    let (notice, closing) = if decided(responsibility) {
+        (
+            "Rascunho de evidências. A decisão profissional de adoção registrada sobre este cálculo está transcrita na seção de responsabilidade. Este arquivo não constitui laudo profissional concluído.",
+            "Responsabilidade registrada e fechamento pendente",
+        )
+    } else {
+        (
+            "Rascunho de evidências. Adoção pontual e intervalar bloqueadas: IC80, fatores, fontes e trajetória sem qualificação efetiva. Este arquivo não constitui laudo profissional concluído.",
+            "Responsabilidades e fechamento pendentes",
+        )
+    };
     let mut body = String::new();
     heading(&mut body, "Memória de tratamento por fatores");
-    paragraph(
-        &mut body,
-        "Rascunho de evidências. Adoção pontual e intervalar bloqueadas: IC80, fatores, fontes e trajetória sem qualificação efetiva. Este arquivo não constitui laudo profissional concluído.",
-    );
+    paragraph(&mut body, notice);
     heading(&mut body, "Síntese do cálculo congelado");
     paragraph(
         &mut body,
@@ -236,8 +288,8 @@ pub fn render(wire: &Value) -> Result<Vec<u8>, EngineError> {
     heading(&mut body, "Enquadramento, adoção e limitações");
     facts(&mut body, "Qualificação científica", evidence.scientific_qualification);
     facts(&mut body, "Elegibilidade", evidence.eligibility);
-    heading(&mut body, "Responsabilidades e fechamento pendentes");
-    facts(&mut body, "Responsabilidade", &wire["documentaryFacts"]["responsibility"]);
+    heading(&mut body, closing);
+    facts(&mut body, "Responsabilidade", responsibility);
     paragraph(
         &mut body,
         "Revisão, credenciais verificadas e assinaturas não foram comprovadas para esta versão. Uma declaração profissional não habilita a família estatística.",
