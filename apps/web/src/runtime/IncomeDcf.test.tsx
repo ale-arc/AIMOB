@@ -88,7 +88,8 @@ it('declara uma só alternativa de encerramento, com a taxa de saída no regime 
 function exitRateEditor(rate: { value: string; period: 'monthly' | 'annual' }) {
   const residual = newResidual('post_horizon_capitalization', 'real');
   if (residual.kind !== 'post_horizon_capitalization') throw new Error('kind');
-  const declared = { ...residual.exitCapitalizationRate, ...rate };
+  const source = { state: 'declared' as const, statement: 'Pesquisa de mercado.' };
+  const declared = { ...residual.exitCapitalizationRate, ...rate, source };
   const document = { ...newDocument(true), incomeSchedule: newIncomeSchedule('2026-11-21') };
   const state = editor(document as RuntimeDocument, {
     residual: { ...residual, exitCapitalizationRate: declared },
@@ -126,13 +127,14 @@ it('o rascunho com taxa de saída mensal avisa e só troca a pedido, sem convert
   expect(state.rate()).toEqual(state.declared);
 
   fireEvent.click(state.fields().getByRole('button', { name: 'Trocar por taxa anual' }));
-  expect(state.rate()).toEqual({ ...state.declared, period: 'annual', value: '' });
+  const source = { ...state.declared.source, state: 'pending' as const };
+  expect(state.rate()).toEqual({ ...state.declared, period: 'annual', value: '', source });
   state.rerender();
   expect(state.fields().queryByRole('alert')).toBeNull();
   const value = state.fields().getByRole('textbox', { name: /^Taxa efetiva anual/ });
   expect(value).toBeInvalid();
   fireEvent.change(value, { target: { value: '0.08' } });
-  expect(state.rate()).toEqual({ ...state.declared, period: 'annual', value: '0.08' });
+  expect(state.rate()).toEqual({ ...state.declared, period: 'annual', value: '0.08', source });
 });
 
 it('desconta a revisão confirmada só quando pedido', async () => {

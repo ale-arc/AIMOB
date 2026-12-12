@@ -119,7 +119,8 @@ export function ExitExpensesFields({
 
 /**
  * Taxa de saída, sempre anual. Um rascunho antigo pode trazer taxa mensal: ela aparece como foi
- * declarada e só sai a pedido, com o valor em branco, porque a taxa nunca é convertida.
+ * declarada e só sai a pedido, com o valor em branco e a fonte pendente, porque a taxa nunca é
+ * convertida e a fonte da mensal não sustenta a anual.
  */
 function ExitRateFields({
   rate,
@@ -148,12 +149,20 @@ function ExitRateFields({
       ) : (
         <>
           <p role="alert">
-            O rascunho traz taxa mensal ({rate.value}), que será recusada ao confirmar. Ela não é
-            convertida: troque-a, informe a taxa anual e confira se a fonte a sustenta.
+            O rascunho traz taxa mensal ({rate.value}), recusada ao confirmar: só se aceita taxa
+            anual. A mensal não é convertida: ao trocar, o valor fica em branco e a fonte volta a
+            pendente.
           </p>
           <button
             type="button"
-            onClick={() => onChange({ ...rate, period: 'annual', value: '' })}
+            onClick={() =>
+              onChange({
+                ...rate,
+                period: 'annual',
+                value: '',
+                source: { ...rate.source, state: 'pending' },
+              })
+            }
           >
             Trocar por taxa anual
           </button>
