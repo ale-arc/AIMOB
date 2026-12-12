@@ -1,4 +1,6 @@
-//! Professional framing judgment over a frozen regression execution. Calculations stay in `aimob-engine`.
+//! Professional framing judgment over a frozen execution. The regression act is built here; the
+//! factor act (`crate::factor_framing`) reuses the same input, statements and item guards over its
+//! own tables. Calculations stay in `aimob-engine`.
 
 use crate::{
     CoreError, Result,
@@ -73,7 +75,8 @@ pub struct TransformedEstimand {
     pub limitations: String,
 }
 
-/// Input payload to record an immutable professional framing judgment for a regression execution.
+/// Input payload to record an immutable professional framing judgment for a regression execution or
+/// a factor IC80 execution.
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ReviewInput {
@@ -101,11 +104,48 @@ pub struct ReviewInput {
     pub source_review_id: Option<Uuid>,
 }
 
-/// Accepts a copy origin only when it is a review of the same appraisal and subject; `source`
-/// comes from the sealed read.
+/// The pair of foundation tables a method is framed by, read from the profile of the execution.
+pub(crate) struct FoundationTables<'a> {
+    /// Items table and its name in messages.
+    pub items: &'a Value,
+    pub items_name: &'static str,
+    /// Framing table and the name of the pair in messages.
+    pub framing: &'a Value,
+    pub pair_name: &'static str,
+}
+
+impl<'a> FoundationTables<'a> {
+    fn regression(profile: &'a Value) -> Self {
+        let rules = &profile["rules"]["foundation"];
+        Self {
+            items: &rules["table1"],
+            items_name: "Tabela 1",
+            framing: &rules["table2"],
+            pair_name: "Tabelas 1/2",
+        }
+    }
+    pub(crate) fn factors(profile: &'a Value) -> Self {
+        let rules = &profile["rules"]["factorTreatment"]["foundation"];
+        Self {
+            items: &rules["table3"],
+            items_name: "Tabela 3",
+            framing: &rules["table4"],
+            pair_name: "Tabelas 3/4",
+        }
+    }
+}
+
+/// Whether the sealed act judged a factor execution; regression acts carry no method.
+pub(crate) fn is_factor_review(review: &FramingReview) -> bool {
+    review.document["method"] == crate::factor_framing::METHOD
+}
+
+/// Accepts a copy origin only when it is a review of the same appraisal, method and subject;
+/// `source` comes from the sealed read.
 pub fn validate_source_review(
     input: &ReviewInput,
     appraisal_id: Uuid,
+    factors: bool,
     source: Option<&FramingReview>,
 ) -> Result<()> {
     let Some(source_id) = input.source_review_id else {
@@ -117,10 +157,13 @@ pub fn validate_source_review(
     if source.subject_id != input.subject_id {
         return Err(CoreError::invalid("A conferência de origem pertence a outro avaliando."));
     }
+    if is_factor_review(source) != factors {
+        return Err(CoreError::invalid("A conferência de origem é de outro método."));
+    }
     Ok(())
 }
 
-fn item_name(item: &Value) -> String {
+pub(crate) fn item_name(item: &Value) -> String {
     format!(
         "item {} ({})",
         item["id"].as_str().unwrap_or("?"),
@@ -133,6 +176,7 @@ fn validate_statement(
     document: &Document,
     subject_id: Uuid,
     profile: &Value,
+    items_table: &Value,
 ) -> Result<()> {
     justification(&statement.justification)?;
     if statement.references.is_empty()
@@ -149,9 +193,9 @@ fn validate_statement(
             .map(|(base, suffix)| (base, Some(suffix)))
             .unwrap_or((reference, None));
         let valid_suffix = suffix.is_none_or(|suffix| {
-            profile["rules"]["foundation"]["table1"]["referenceId"].as_str() == Some(base)
+            items_table["referenceId"].as_str() == Some(base)
                 && suffix.strip_prefix("item").is_some_and(|id| {
-                    profile["rules"]["foundation"]["table1"]["items"]
+                    items_table["items"]
                         .as_array()
                         .is_some_and(|items| items.iter().any(|i| i["id"].as_str() == Some(id)))
                 })
@@ -171,33 +215,42 @@ fn validate_statement(
     Ok(())
 }
 
-fn apply_item_judgments(
+/// Records each judgment on its item. `sustained` refuses a grade the frozen record of the method
+/// does not sustain; it never assigns one.
+pub(crate) fn apply_item_judgments(
     input: &ReviewInput,
     document: &Document,
-    subject: &crate::domain::Subject,
     profile: &Value,
+    tables: &FoundationTables<'_>,
     items: &mut [Value],
+    sustained: impl Fn(&ItemJudgment) -> Result<()>,
 ) -> Result<()> {
     let mut seen = BTreeSet::new();
     for judgment in &input.item_judgments {
         if !seen.insert(judgment.item_id.as_str()) {
-            return Err(CoreError::invalid("Item da Tabela 1 duplicado na conferência."));
+            return Err(CoreError::invalid(format!(
+                "Item da {} duplicado na conferência.",
+                tables.items_name
+            )));
         }
         let item = items
             .iter_mut()
             .find(|i| i["id"].as_str() == Some(&judgment.item_id))
-            .ok_or_else(|| CoreError::invalid("Item inexistente na Tabela 1 do perfil."))?;
-        validate_statement(&judgment.statement, document, input.subject_id, profile)?;
+            .ok_or_else(|| {
+                CoreError::invalid(format!("Item inexistente na {} do perfil.", tables.items_name))
+            })?;
+        validate_statement(&judgment.statement, document, input.subject_id, profile, tables.items)?;
         if item["evaluation"] == "professional" {
             if judgment.grade.is_some_and(|g| !item["criteria"][g.as_str()].is_string()) {
                 return Err(CoreError::invalid("Grau não definido pelo perfil."));
             }
-            validate_item_requirements(judgment, document, subject)?;
+            sustained(judgment)?;
             item["candidate_grade"] = json!(judgment.grade);
             item["status"] = json!("professional_recorded");
-            item["points"] = judgment.grade.as_ref().map_or(json!(0), |g| {
-                profile["rules"]["foundation"]["table1"]["pointsByGrade"][g.as_str()].clone()
-            });
+            item["points"] = judgment
+                .grade
+                .as_ref()
+                .map_or(json!(0), |g| tables.items["pointsByGrade"][g.as_str()].clone());
         } else if judgment.grade.is_some() {
             return Err(CoreError::invalid(format!(
                 "O {} é automático: registre a justificativa sem atribuir grau.",
@@ -215,7 +268,7 @@ fn apply_item_judgments(
 }
 
 /// NBR 14653-2 9.1.2 and product policy: every item not met, or below the final grade, is justified.
-fn require_item_justifications(
+pub(crate) fn require_item_justifications(
     final_grade: Option<FoundationGrade>,
     items: &[Value],
 ) -> Result<()> {
@@ -242,40 +295,49 @@ fn validate_item_requirements(
     document: &Document,
     subject: &crate::domain::Subject,
 ) -> Result<()> {
-    if judgment.item_id == "1" {
-        validate_characterization_item(judgment.grade, document, subject)?;
+    match judgment.item_id.as_str() {
+        "1" => {
+            let used: Vec<_> = document.independent_variables.iter().collect();
+            validate_characterization_item(judgment.grade, document, subject, &used)
+        }
+        "3" => validate_market_data_item(judgment, document),
+        _ => Ok(()),
     }
+}
 
-    if judgment.item_id == "3" {
-        let active: Vec<_> = document.sample.iter().filter(|s| !s.excluded).collect();
-        if judgment.grade.is_some() && active.iter().any(|s| s.source.trim().is_empty()) {
-            return Err(CoreError::invalid(
-                "Identifique a fonte de todos os elementos utilizados.",
-            ));
-        }
-        if judgment.grade.is_some_and(|grade| grade >= FoundationGrade::Two)
-            && active.iter().any(|s| {
-                let keys = document.variables.iter().map(|v| &v.key);
-                lacks_analyzed_value(document, keys, &s.values, &s.text_values)
-            })
-        {
-            return Err(CoreError::invalid(
-                "Item 3 Grau II/III exige todas as variáveis analisadas identificadas nos dados de mercado.",
-            ));
-        }
-        if judgment.grade == Some(FoundationGrade::Three) {
-            validate_grade_iii_market_evidence(document, &active, judgment)?;
-        }
+/// Item 3 (identificação dos dados de mercado) read from the active elements of the revision.
+pub(crate) fn validate_market_data_item(
+    judgment: &ItemJudgment,
+    document: &Document,
+) -> Result<()> {
+    let active: Vec<_> = document.sample.iter().filter(|s| !s.excluded).collect();
+    if judgment.grade.is_some() && active.iter().any(|s| s.source.trim().is_empty()) {
+        return Err(CoreError::invalid("Identifique a fonte de todos os elementos utilizados."));
+    }
+    if judgment.grade.is_some_and(|grade| grade >= FoundationGrade::Two)
+        && active.iter().any(|s| {
+            let keys = document.variables.iter().map(|v| &v.key);
+            lacks_analyzed_value(document, keys, &s.values, &s.text_values)
+        })
+    {
+        return Err(CoreError::invalid(
+            "Item 3 Grau II/III exige todas as variáveis analisadas identificadas nos dados de mercado.",
+        ));
+    }
+    if judgment.grade == Some(FoundationGrade::Three) {
+        validate_grade_iii_market_evidence(document, &active, judgment)?;
     }
     Ok(())
 }
 
 /// Item 1 (caracterização do avaliando): the software records evidence and refuses what the
-/// declaration cannot sustain; it never assigns the grade.
-fn validate_characterization_item(
+/// declaration cannot sustain; it never assigns the grade. `used` are the variables the method
+/// used: the regressors of the model or the characteristics of the applied factors.
+pub(crate) fn validate_characterization_item(
     grade: Option<FoundationGrade>,
     document: &Document,
     subject: &crate::domain::Subject,
+    used: &[&String],
 ) -> Result<()> {
     if grade.is_some() && subject.dossier.is_none() {
         return Err(CoreError::invalid(
@@ -295,7 +357,7 @@ fn validate_characterization_item(
     let keys: Vec<_> = if grade == Some(FoundationGrade::Three) {
         document.variables.iter().map(|v| &v.key).collect()
     } else {
-        document.independent_variables.iter().collect()
+        used.to_vec()
     };
     if dossier.characterization.physical_description.trim().is_empty()
         || lacks_analyzed_value(document, keys, &subject.values, &subject.text_values)
@@ -376,7 +438,8 @@ fn validate_diagnostic_reviews(
                 "Procedimento ou conclusão do diagnóstico inválido ou duplicado.",
             ));
         }
-        validate_statement(&review.statement, document, input.subject_id, profile)?;
+        let items_table = &profile["rules"]["foundation"]["table1"];
+        validate_statement(&review.statement, document, input.subject_id, profile, items_table)?;
         if review.conclusion == "not_applicable" && review.procedure != "manual" {
             return Err(CoreError::invalid(
                 "Não aplicabilidade exige decisão manual fundamentada, sem declarar teste executado.",
@@ -404,20 +467,23 @@ fn validate_diagnostic_reviews(
     Ok(())
 }
 
-fn validate_precision_and_estimand(
+/// NBR 14653-2 9.2.3: a precision without grade is justified, and one above the last limit of
+/// Table 5 also asks for the market diagnosis of the subject.
+pub(crate) fn validate_precision(
     input: &ReviewInput,
     document: &Document,
-    projection: &Value,
+    state: &Value,
     profile: &Value,
+    items_table: &Value,
 ) -> Result<()> {
-    if projection["precision_state"] != "classified" {
+    if state != "classified" {
         let statement = input.precision_justification.as_ref().ok_or_else(|| {
             CoreError::invalid(
                 "Precisão sem grau exige justificativa sobre a indisponibilidade ou diagnóstico de mercado.",
             )
         })?;
-        validate_statement(statement, document, input.subject_id, profile)?;
-        if projection["precision_state"] == "not_classifiable"
+        validate_statement(statement, document, input.subject_id, profile, items_table)?;
+        if state == "not_classifiable"
             && !document
                 .market_diagnosis
                 .as_ref()
@@ -428,6 +494,10 @@ fn validate_precision_and_estimand(
             ));
         }
     }
+    Ok(())
+}
+
+fn validate_estimand(input: &ReviewInput, document: &Document) -> Result<()> {
     if document.dependent_transformation != "identity" {
         let estimand = input.transformed_estimand.as_ref().ok_or_else(|| {
             CoreError::invalid(
@@ -440,30 +510,33 @@ fn validate_precision_and_estimand(
     Ok(())
 }
 
-fn validate_additional_requirements(
+pub(crate) fn validate_additional_requirements(
     input: &ReviewInput,
     document: &Document,
     profile: &Value,
+    tables: &FoundationTables<'_>,
 ) -> Result<()> {
     let mut additional = BTreeSet::new();
     for item in &input.additional_requirements {
         if !additional.insert(&item.key) {
             return Err(CoreError::invalid("Requisito adicional duplicado."));
         }
-        validate_statement(&item.statement, document, input.subject_id, profile)?;
+        validate_statement(&item.statement, document, input.subject_id, profile, tables.items)?;
     }
     if input.final_grade == Some(FoundationGrade::Three) {
-        let required = profile["rules"]["foundation"]["table2"]["grades"]["III"]
-            ["additionalRequirements"]["items"]
-            .as_array()
-            .ok_or_else(|| CoreError::invalid("Perfil não declara requisitos adicionais de Grau III."))?;
+        let rule = &tables.framing["grades"]["III"]["additionalRequirements"];
+        let required = rule["items"].as_array().ok_or_else(|| {
+            CoreError::invalid("Perfil não declara requisitos adicionais de Grau III.")
+        })?;
         if required
             .iter()
             .any(|r| r.as_str().is_none_or(|r| !additional.iter().any(|key| key.as_str() == r)))
         {
-            return Err(CoreError::invalid(
-                "Grau III exige cumprir e referenciar 9.2.1.1 integralmente.",
-            ));
+            let clause = rule["referenceId"].as_str().unwrap_or_default();
+            return Err(CoreError::invalid(format!(
+                "Grau III exige cumprir e referenciar {} integralmente.",
+                clause.strip_prefix("NBR2-").unwrap_or(clause)
+            )));
         }
     }
     Ok(())
@@ -505,7 +578,77 @@ fn review_outcome(
     .map(Some)
 }
 
-/// Validates and builds the canonical, sealed JSON document for an immutable framing review.
+/// Refuses a final grade above what the judged items sustain under the tables of the method.
+pub(crate) fn require_sustained_grade(
+    final_grade: Option<FoundationGrade>,
+    derived: &Value,
+    tables: &FoundationTables<'_>,
+) -> Result<()> {
+    if final_grade.is_some_and(|grade| {
+        Some(grade) > derived["candidate_grade"].as_str().and_then(FoundationGrade::from_code)
+    }) {
+        return Err(CoreError::invalid(format!(
+            "Grau final excede o enquadramento sustentado pelas {}.",
+            tables.pair_name
+        )));
+    }
+    Ok(())
+}
+
+/// Copies every field of the act into its sealed body, then who recorded it, when and over which
+/// revision, and the sample the appraiser examined.
+pub(crate) fn seal_review(
+    mut body: Value,
+    input: &ReviewInput,
+    document: &Document,
+    (professional_name, professional_registration): (String, String),
+    revision: i32,
+    recorded_at: &str,
+) -> Result<(Value, String)> {
+    let active: Vec<_> = document.sample.iter().filter(|s| !s.excluded).collect();
+    body["activeElementIds"] = json!(active.iter().map(|s| &s.id).collect::<Vec<_>>());
+    let item3_grade_iii = input
+        .item_judgments
+        .iter()
+        .any(|j| j.item_id == "3" && j.grade == Some(FoundationGrade::Three));
+    if item3_grade_iii {
+        body["marketDataEvidence"] = json!(
+            active
+                .iter()
+                .map(|s| json!({
+                    "elementId": s.id,
+                    "address": s.address,
+                    "observedLocally": s.observed_locally,
+                    "photoEvidenceIds": s.photo_evidence_ids,
+                }))
+                .collect::<Vec<_>>()
+        );
+    }
+    body["professionalName"] = json!(professional_name);
+    body["professionalRegistration"] = json!(professional_registration);
+    body["actorId"] = json!("local");
+    body["recordedAt"] = json!(recorded_at);
+    body["revision"] = json!(revision);
+    body["credentialStatus"] = json!("declared");
+
+    let hash = crate::sealed_read::seal(&body)
+        .map_err(|_| CoreError::invalid("Julgamento não canonicalizável."))?;
+    Ok((body, hash))
+}
+
+/// The act as sent, field by field, over the evidence the builder derived.
+pub(crate) fn with_input(mut body: Value, input: &ReviewInput) -> Result<Value> {
+    for (key, value) in serde_json::to_value(input)?
+        .as_object()
+        .ok_or_else(|| CoreError::invalid("Julgamento inválido."))?
+    {
+        body[key] = value.clone();
+    }
+    Ok(body)
+}
+
+/// Validates and builds the canonical, sealed JSON document for an immutable framing review of a
+/// regression execution.
 pub fn build_review_document(
     input: &ReviewInput,
     document: &Document,
@@ -516,7 +659,7 @@ pub fn build_review_document(
     local_profile: &LocalProfile,
 ) -> Result<(Value, String)> {
     justification(&input.justification)?;
-    let (professional_name, professional_registration) = resolve_professional_identity(
+    let professional = resolve_professional_identity(
         &input.professional_name,
         &input.professional_registration,
         &local_profile.evaluator_name,
@@ -549,7 +692,10 @@ pub fn build_review_document(
         .ok_or_else(|| CoreError::invalid("Sem itens de fundamentação."))?
         .clone();
 
-    apply_item_judgments(input, document, subject, profile, &mut items)?;
+    let tables = FoundationTables::regression(profile);
+    apply_item_judgments(input, document, profile, &tables, &mut items, |judgment| {
+        validate_item_requirements(judgment, document, subject)
+    })?;
 
     if input.final_grade.is_some() && profile["classification"] != "official" {
         return Err(CoreError::invalid(
@@ -572,41 +718,30 @@ pub fn build_review_document(
     if !micronumerosity.is_null() {
         derived["micronumerosity"] = micronumerosity.clone();
     }
-    if input.final_grade.is_some_and(|grade| {
-        Some(grade) > derived["candidate_grade"].as_str().and_then(FoundationGrade::from_code)
-    }) {
-        return Err(CoreError::invalid(
-            "Grau final excede o enquadramento sustentado pelas Tabelas 1/2.",
-        ));
-    }
-
+    require_sustained_grade(input.final_grade, &derived, &tables)?;
     require_item_justifications(input.final_grade, &items)?;
     validate_diagnostic_reviews(input, document, result_wire, profile)?;
     let regime = review_outcome(input, result_wire, profile)?;
     let positive = regime.as_ref().is_none_or(review_regime::Outcome::positive);
     if positive {
-        validate_precision_and_estimand(input, document, projection, profile)?;
+        validate_precision(input, document, &projection["precision_state"], profile, tables.items)?;
+        validate_estimand(input, document)?;
     }
-    validate_additional_requirements(input, document, profile)?;
+    validate_additional_requirements(input, document, profile, &tables)?;
 
     derived["final_grade"] = if positive { json!(input.final_grade) } else { Value::Null };
     derived["is_final"] = json!(positive);
     derived["precision"] = framing_entry["precision"].clone();
     derived["pending_additional_requirements"] = Value::Null;
 
-    let mut body = json!({
+    let body = json!({
         "framing": derived,
         "projection": projection,
         "profile": framing::reference(profile),
         "diagnosticEvidence": result_wire["diagnostics"],
         "robustComparison": result_wire["compliance"]["robust_comparison"],
     });
-    for (key, value) in serde_json::to_value(input)?
-        .as_object()
-        .ok_or_else(|| CoreError::invalid("Julgamento inválido."))?
-    {
-        body[key] = value.clone();
-    }
+    let mut body = with_input(body, input)?;
     if let Some(regime) = &regime {
         // The sealed act names the frozen identities it answered, derived when omitted.
         if let Some(reviews) = body["diagnosticReviews"].as_array_mut() {
@@ -620,35 +755,7 @@ pub fn build_review_document(
         body["reviewRequirements"] = requirements.clone();
         body["reviewOutcome"] = regime.to_json();
     }
-    let active: Vec<_> = document.sample.iter().filter(|s| !s.excluded).collect();
-    body["activeElementIds"] = json!(active.iter().map(|s| &s.id).collect::<Vec<_>>());
-    let item3_grade_iii = input
-        .item_judgments
-        .iter()
-        .any(|j| j.item_id == "3" && j.grade == Some(FoundationGrade::Three));
-    if item3_grade_iii {
-        body["marketDataEvidence"] = json!(
-            active
-                .iter()
-                .map(|s| json!({
-                    "elementId": s.id,
-                    "address": s.address,
-                    "observedLocally": s.observed_locally,
-                    "photoEvidenceIds": s.photo_evidence_ids,
-                }))
-                .collect::<Vec<_>>()
-        );
-    }
-    body["professionalName"] = json!(professional_name);
-    body["professionalRegistration"] = json!(professional_registration);
-    body["actorId"] = json!("local");
-    body["recordedAt"] = json!(recorded_at);
-    body["revision"] = json!(revision);
-    body["credentialStatus"] = json!("declared");
-
-    let hash = crate::sealed_read::seal(&body)
-        .map_err(|_| CoreError::invalid("Julgamento não canonicalizável."))?;
-    Ok((body, hash))
+    seal_review(body, input, document, professional, revision, recorded_at)
 }
 
 /// Verifies the exact execution/subject/profile binding of a framing review that already passed
@@ -725,7 +832,8 @@ mod tests {
     }
 
     fn check(grade: FoundationGrade, document: &Document) -> Result<()> {
-        validate_characterization_item(Some(grade), document, &document.subjects[0])
+        let used: Vec<_> = document.independent_variables.iter().collect();
+        validate_characterization_item(Some(grade), document, &document.subjects[0], &used)
     }
 
     fn message(result: Result<()>) -> String {

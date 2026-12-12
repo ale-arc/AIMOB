@@ -6,7 +6,7 @@
 //! Readiness lists what is missing, and the adoption domain answers with the central market
 //! value of a qualified IC80, or with the reasons the interval stays evidence.
 use crate::{
-    CoreError, Result, factor_documentary_framing, factor_value_conversion,
+    CoreError, Result, factor_documentary_framing, factor_framing, factor_value_conversion,
     models::{Artifact, ExecutionMethod, FrozenCalculation},
     ports::{AppraisalStore, BlobStore},
     reports::{DOCX_EXTENSION, DOCX_MEDIA_TYPE},
@@ -236,6 +236,7 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
     /// What the memory still lacks to become a concluded report (#47): current revision,
     /// qualified family, foundation item by item, precision, central adoption and the
     /// responsibility of a decision sealed by the local profile over this execution and subject.
+    /// The foundation is the grade of the professional judgment of items 1 and 3 (#59).
     /// Independent review is no longer required; it returns only with second-person review.
     pub fn factor_document_readiness(&self, id: Uuid) -> Result<Value> {
         let document = self.sealed_factor_document(id)?;
@@ -246,13 +247,12 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
             decision.execution_id == document.execution_id
                 && decision.subject_id == document.subject_id
         });
+        let reviews = self.bound_framing_reviews(&frozen, document.subject_id)?;
+        let foundation = factor_framing::pending_reason(decision.as_ref(), &reviews);
         let current_head = current.revision == frozen.execution.revision
             && evidence.scope["currentHead"]["documentHash"] == current.document_hash;
         let eligibility = evidence.eligibility;
         let reasons = reasons(&evidence)?.join(" ");
-        let reason = |key: &str, fallback: &str| -> String {
-            evidence.mean_interval[key]["reason"].as_str().unwrap_or(fallback).to_owned()
-        };
         let checks = vec![
             check("document_production", "Produção DOCX", true, ""),
             check(
@@ -271,14 +271,16 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
             check(
                 "foundation",
                 "Fundamentação item a item",
-                evidence.mean_interval["foundation"]["actualGrade"].is_string(),
-                &reason("foundation", "Enquadramento documental de fatores pendente."),
+                foundation.is_none(),
+                foundation.as_deref().unwrap_or_default(),
             ),
             check(
                 "precision",
                 "Precisão própria qualificada",
                 eligibility["precision"] == true,
-                &reason("precision", "IC80 sem precisão qualificada."),
+                evidence.mean_interval["precision"]["reason"]
+                    .as_str()
+                    .unwrap_or("IC80 sem precisão qualificada."),
             ),
             check(
                 "point_adoption",

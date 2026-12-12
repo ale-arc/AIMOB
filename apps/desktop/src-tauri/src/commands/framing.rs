@@ -18,7 +18,8 @@ pub mod ops {
         state.run_blocking(move |service| service.list_framing_reviews(id)).await
     }
 
-    /// Records an immutable professional framing judgment bound to a frozen regression execution.
+    /// Records an immutable professional framing judgment bound to a frozen regression
+    /// execution or factor IC80.
     pub async fn record_framing_review(
         state: &DesktopState,
         appraisal_id: &str,

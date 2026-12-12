@@ -216,7 +216,9 @@ const MODAL_ASSEMBLIES: [(u32, ModalBuilder); 3] =
     [(6, assembly_v6), (5, assembly_v5), (4, assembly_v4)];
 
 /// Montagem 8 (atual): a 7 com a conclusão do tratamento por fatores (#47) ao fim da memória de
-/// cálculo e a cobertura condicional entre as limitações. Fora de fatores, igual à 7.
+/// cálculo e a cobertura condicional entre as limitações. Fora de fatores, igual à 7. O julgamento
+/// profissional dos itens 1 e 3 (#59) só aparece quando a decisão o traz, o que nenhuma decisão de
+/// fatores anterior a ele podia: os laudos v8 já gerados continuam com o mesmo conteúdo.
 fn assembly_v8(
     verified: &VerifiedDecision,
     report_id: Uuid,
