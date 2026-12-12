@@ -1,6 +1,6 @@
 # ADR 0028: o ciclo de vida do perfil de assurance
 
-- Status: Accepted; persistência em PostgreSQL por organização (item 5) suspensa pela [ADR 0042](0042-arquitetura-offline-tauri-sqlite.md)
+- Status: Accepted; persistência em PostgreSQL, papéis e escopo por organização suspensos pela [ADR 0042](0042-arquitetura-offline-tauri-sqlite.md)
 - Data: 2026-08-29
 - Escopo: AIMOB Urbano, ciclo de vida e linhagem do perfil de assurance (`AssuranceProfile`, ADR 0004)
 
