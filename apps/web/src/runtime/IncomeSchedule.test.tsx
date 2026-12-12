@@ -32,10 +32,12 @@ it('mostra instantes, expoentes e consolidação do núcleo sem habilitar adoç�
   render(<IncomeScheduleProjectionView projection={projection} />);
   const flows = screen.getByRole('table', { name: 'Fluxos por instante' });
   const rows = within(flows).getAllByRole('row');
-  expect(rows).toHaveLength(projection.periods.length + 1);
+  expect(rows).toHaveLength(projection.years.length + 2);
   expect(within(rows[1]!).getByRole('rowheader')).toHaveTextContent('Inicial');
   expect(rows[1]).toHaveTextContent('-1.500,005');
-  expect(rows[3]).toHaveTextContent('2027-01-21');
+  expect(rows[2]).toHaveTextContent('Ano 1: meses 1 a 2 (parcial)Total do ano6.400,26.400,20');
+  fireEvent.click(within(flows).getByRole('button', { name: 'Ano 1: meses 1 a 2 (parcial)' }));
+  expect(within(flows).getByRole('row', { name: /^2 / })).toHaveTextContent('2027-01-21');
   expect(screen.getByRole('table', { name: 'Consolidação anual para consulta' })).toHaveTextContent(
     '(parcial)',
   );
