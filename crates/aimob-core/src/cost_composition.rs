@@ -7,35 +7,14 @@
 //! caso citadas pelas declarações. O motor confere fontes, escopo e cobertura e compõe a
 //! reprodução, sem terreno e sem habilitar adoção.
 
-use crate::{CoreError, Result, domain::Document};
+use crate::{CoreError, Result, case_binding::Front, domain::Document};
 /// Tipos do contrato, reexportados para os adapters de transporte.
 pub use aimob_engine::financial::cost::{Composition, Reproduction};
-use std::collections::BTreeSet;
 
 /// Confere e compõe a reprodução declarada no documento.
 pub fn reproduce(document: &Document, composition: &Composition) -> Result<Reproduction> {
-    if composition.base_date != document.base_date {
-        return Err(CoreError::invalid(
-            "A data-base da composição do custo deve ser a data-base do caso.",
-        ));
-    }
-    check_evidence(document, composition.evidence_ids())?;
+    Front::Cost.bind_to_case(document, &composition.base_date, composition.evidence_ids())?;
     composition.reproduce().map_err(|error| CoreError::invalid(error.to_string()))
-}
-
-/// Recusa a declaração do custo que cita evidência de fora do caso.
-pub(crate) fn check_evidence<'a>(
-    document: &Document,
-    mut ids: impl Iterator<Item = &'a String>,
-) -> Result<()> {
-    let evidence: BTreeSet<String> =
-        document.evidence.iter().map(|item| item.id.to_string()).collect();
-    if ids.any(|id| !evidence.contains(id)) {
-        return Err(CoreError::invalid(
-            "Uma declaração do custo cita evidência que não está neste caso.",
-        ));
-    }
-    Ok(())
 }
 
 /// Valida a composição do documento, quando houver, antes de gravar a revisão.

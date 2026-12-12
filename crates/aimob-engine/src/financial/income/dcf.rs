@@ -16,11 +16,12 @@
 //! adoção e natureza econômica são da R5); o envelope de execução do servidor também saiu.
 use super::capitalization::{CapitalizedValue, DeclaredRate, capitalized};
 use super::dcf_numeric::{self as numeric, Discounter, Fraction, Interval, Kind, MonthlyGrowth};
-use super::schedule::{self, Amount, PeriodKind, Precision, Projection, Schedule};
+use super::schedule::{self, PeriodKind, Precision, Projection, Schedule};
 use super::{
     CapitalizationRate, DiscountRate, MonetaryBasis, RatePeriod, Result, SourceEvidence,
     SourceState, invalid, text,
 };
+use crate::financial::amount::Amount;
 use crate::financial::decimal::{self, Contract};
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};

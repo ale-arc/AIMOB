@@ -26,7 +26,7 @@ pub fn contract() -> Contract {
     }
 }
 
-fn invalid(message: &str) -> EngineError {
+pub(super) fn invalid(message: &str) -> EngineError {
     EngineError::Domain(message.into())
 }
 
