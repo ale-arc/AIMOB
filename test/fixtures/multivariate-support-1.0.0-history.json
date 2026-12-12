@@ -1,0 +1,1271 @@
+{
+  "supports": [
+    {
+      "contract": {
+        "contract_hash": "efe78e83507c988dda395a9342c4a7bbf9f335f003befbd633628753284dd1c5",
+        "contract_id": "multivariate-support",
+        "contract_version": "1.0.0",
+        "limits": {
+          "maximumHullDimensions": 3,
+          "maximumHullPoints": 400,
+          "maximumHullPoints3d": 150,
+          "maximumNeighborDimensions": 5,
+          "neighborCount": 5
+        },
+        "normalization": {
+          "method": "stratum_mean_and_sample_standard_deviation",
+          "space": "transformed_regressors",
+          "standardDeviationDenominator": "n_minus_1",
+          "stratum": "exact_tuple_of_subject_qualitative_states"
+        }
+      },
+      "coverage": {
+        "combination": {
+          "count": 0,
+          "element_ids": [],
+          "required": {
+            "c": 1.0,
+            "d": 1.0
+          },
+          "status": "not_observed",
+          "variables": [
+            "d",
+            "c"
+          ]
+        },
+        "element_count": 15,
+        "note": "Contagem positiva é combinação observada; zero é não observada. Não há corte de raridade nem produto cartesiano de categorias.",
+        "observed_combinations": [
+          {
+            "count": 5,
+            "element_ids": [
+              "e01",
+              "e02",
+              "e03",
+              "e04",
+              "e05"
+            ],
+            "states": {
+              "c": 1.0,
+              "d": 0.0
+            }
+          },
+          {
+            "count": 5,
+            "element_ids": [
+              "e06",
+              "e07",
+              "e08",
+              "e09",
+              "e10"
+            ],
+            "states": {
+              "c": 2.0,
+              "d": 0.0
+            }
+          },
+          {
+            "count": 5,
+            "element_ids": [
+              "e11",
+              "e12",
+              "e13",
+              "e14",
+              "e15"
+            ],
+            "states": {
+              "c": 2.0,
+              "d": 1.0
+            }
+          }
+        ],
+        "population": "active_sample",
+        "status": "computed",
+        "variables": [
+          {
+            "origin": {
+              "kind": "declared",
+              "representation": "dichotomous"
+            },
+            "semantics_status": "declared",
+            "states": [
+              {
+                "count": 10,
+                "declared": true,
+                "element_ids": [
+                  "e01",
+                  "e02",
+                  "e03",
+                  "e04",
+                  "e05",
+                  "e06",
+                  "e07",
+                  "e08",
+                  "e09",
+                  "e10"
+                ],
+                "meaning": "Sem vaga",
+                "value": 0.0
+              },
+              {
+                "count": 5,
+                "declared": true,
+                "element_ids": [
+                  "e11",
+                  "e12",
+                  "e13",
+                  "e14",
+                  "e15"
+                ],
+                "meaning": "Com vaga",
+                "value": 1.0
+              }
+            ],
+            "subject_state": {
+              "count": 5,
+              "meaning": "Com vaga",
+              "status": "observed",
+              "value": 1.0
+            },
+            "undeclared_sample_values": [],
+            "variable": "d"
+          },
+          {
+            "origin": {
+              "kind": "declared",
+              "representation": "allocated_code"
+            },
+            "semantics_status": "declared",
+            "states": [
+              {
+                "count": 5,
+                "declared": true,
+                "element_ids": [
+                  "e01",
+                  "e02",
+                  "e03",
+                  "e04",
+                  "e05"
+                ],
+                "meaning": "Padrão baixo",
+                "value": 1.0
+              },
+              {
+                "count": 10,
+                "declared": true,
+                "element_ids": [
+                  "e06",
+                  "e07",
+                  "e08",
+                  "e09",
+                  "e10",
+                  "e11",
+                  "e12",
+                  "e13",
+                  "e14",
+                  "e15"
+                ],
+                "meaning": "Padrão alto",
+                "value": 2.0
+              }
+            ],
+            "subject_state": {
+              "count": 5,
+              "meaning": "Padrão baixo",
+              "status": "observed",
+              "value": 1.0
+            },
+            "undeclared_sample_values": [],
+            "variable": "c"
+          }
+        ]
+      },
+      "engine_version": "0.1.0",
+      "hull": {
+        "dimensions": [
+          "x",
+          "z"
+        ],
+        "element_count": 0,
+        "omitted_dimensions": [
+          {
+            "reason": "Estado discreto: define o estrato e não participa de distância contínua.",
+            "variable": "d"
+          },
+          {
+            "reason": "Estado discreto: define o estrato e não participa de distância contínua.",
+            "variable": "c"
+          }
+        ],
+        "population": "stratum",
+        "reason": "Estrato vazio: a combinação qualitativa do avaliando não foi observada na amostra.",
+        "reason_code": "empty_stratum",
+        "status": "unavailable"
+      },
+      "leverage": {
+        "above_reference": true,
+        "comparison": "greater_than",
+        "distinct_from": "Não é a diagonal da matriz hat de um elemento do treino: um ponto novo pode ter h0 maior que 1, publicado sem truncamento.",
+        "exceeds_one": false,
+        "formula": "h0 = x0' (X'X)^-1 x0, com intercepto e regressoras transformadas",
+        "label": "referência prática de alavancagem",
+        "mean_leverage": 0.33333333,
+        "multiplier": 2.0,
+        "observation_count": 15,
+        "parameter_count": 5,
+        "policy": {
+          "application": "Transposição informativa da convenção amostral para a alavancagem h0 de um ponto novo. Não é teste validado de risco do avaliando, requisito da NBR 14653-2 nem critério de extrapolação.",
+          "classification": "reference",
+          "extends": "statistical-policy",
+          "label": "Extensão da política estatística para o suporte do avaliando — referência prática, não normativa",
+          "policy_hash": "ef7f64424d3e46f18e63ad7c0c182c1d9570330a02cd0f8d872ea46adc437ec5",
+          "policy_id": "support-screening-policy",
+          "policy_version": "1.0.0",
+          "provenance": "HOAGLIN, D. C.; WELSCH, R. E. The Hat Matrix in Regression and ANOVA. The American Statistician, v. 32, n. 1, p. 17-22, 1978. Convenção amostral 2p/n para as diagonais da matriz hat, também documentada em statsmodels.graphics.regressionplots.influence_plot.",
+          "source_id": "hoaglin-welsch-1978"
+        },
+        "quantity": "new_point_leverage",
+        "rank": 5,
+        "ratio_to_mean": 2.92256723,
+        "reading": "Acima da referência prática de alavancagem.",
+        "reference": 0.66666667,
+        "reference_formula": "multiplicador × p / n",
+        "status": "computed",
+        "value": 0.97418908
+      },
+      "neighbors": {
+        "dimensions": [
+          "x",
+          "z"
+        ],
+        "element_count": 0,
+        "omitted_dimensions": [
+          {
+            "reason": "Estado discreto: define o estrato e não participa de distância contínua.",
+            "variable": "d"
+          },
+          {
+            "reason": "Estado discreto: define o estrato e não participa de distância contínua.",
+            "variable": "c"
+          }
+        ],
+        "population": "stratum",
+        "reason": "Estrato vazio: a combinação qualitativa do avaliando não foi observada na amostra.",
+        "reason_code": "empty_stratum",
+        "status": "unavailable"
+      },
+      "policy": {
+        "application": "Transposição informativa da convenção amostral para a alavancagem h0 de um ponto novo. Não é teste validado de risco do avaliando, requisito da NBR 14653-2 nem critério de extrapolação.",
+        "classification": "reference",
+        "extends": "statistical-policy",
+        "label": "Extensão da política estatística para o suporte do avaliando — referência prática, não normativa",
+        "policy_hash": "ef7f64424d3e46f18e63ad7c0c182c1d9570330a02cd0f8d872ea46adc437ec5",
+        "policy_id": "support-screening-policy",
+        "policy_version": "1.0.0",
+        "provenance": "HOAGLIN, D. C.; WELSCH, R. E. The Hat Matrix in Regression and ANOVA. The American Statistician, v. 32, n. 1, p. 17-22, 1978. Convenção amostral 2p/n para as diagonais da matriz hat, também documentada em statsmodels.graphics.regressionplots.influence_plot.",
+        "source_id": "hoaglin-welsch-1978"
+      },
+      "ranges": {
+        "element_count": 15,
+        "note": "Faixas individuais da amostra ativa congelada; o enquadramento normativo de extrapolação permanece no seu bloco próprio.",
+        "population": "active_sample",
+        "status": "computed",
+        "variables": [
+          {
+            "inside": true,
+            "original": {
+              "maximum": 145.58066871,
+              "minimum": 50.0,
+              "subject": 80.0
+            },
+            "role": "metric",
+            "transformation": "identity",
+            "transformed": {
+              "maximum": 145.58066871,
+              "minimum": 50.0,
+              "subject": 80.0
+            },
+            "unavailable_reason": null,
+            "variable": "x"
+          },
+          {
+            "inside": true,
+            "original": {
+              "maximum": 4.0,
+              "minimum": 2.0522784,
+              "subject": 3.2
+            },
+            "role": "metric",
+            "transformation": "identity",
+            "transformed": {
+              "maximum": 4.0,
+              "minimum": 2.0522784,
+              "subject": 3.2
+            },
+            "unavailable_reason": null,
+            "variable": "z"
+          },
+          {
+            "inside": true,
+            "original": {
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "subject": 1.0
+            },
+            "role": "qualitative",
+            "transformation": "identity",
+            "transformed": {
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "subject": 1.0
+            },
+            "unavailable_reason": null,
+            "variable": "d"
+          },
+          {
+            "inside": true,
+            "original": {
+              "maximum": 2.0,
+              "minimum": 1.0,
+              "subject": 1.0
+            },
+            "role": "qualitative",
+            "transformation": "identity",
+            "transformed": {
+              "maximum": 2.0,
+              "minimum": 1.0,
+              "subject": 1.0
+            },
+            "unavailable_reason": null,
+            "variable": "c"
+          }
+        ]
+      },
+      "scope": "Evidência complementar de suporte: orienta exame profissional e nova coleta. Não exclui dados, não altera modelo, valor adotado, grau nem o enquadramento normativo de extrapolação.",
+      "standardization": {
+        "dimensions": [
+          "x",
+          "z"
+        ],
+        "element_count": 0,
+        "omitted_dimensions": [
+          {
+            "reason": "Estado discreto: define o estrato e não participa de distância contínua.",
+            "variable": "d"
+          },
+          {
+            "reason": "Estado discreto: define o estrato e não participa de distância contínua.",
+            "variable": "c"
+          }
+        ],
+        "population": "stratum",
+        "reason": "Estrato vazio: a combinação qualitativa do avaliando não foi observada na amostra.",
+        "reason_code": "empty_stratum",
+        "status": "unavailable"
+      },
+      "stratum": {
+        "element_count": 0,
+        "element_ids": [],
+        "kind": "exact_qualitative_tuple",
+        "states": {
+          "c": 1.0,
+          "d": 1.0
+        },
+        "variables": [
+          "d",
+          "c"
+        ]
+      },
+      "subject_property_id": "s0",
+      "support_hash": "adbd4b46a96d4ecd3dbe1d9da51a9355d0efb7167441fd06e297afb72ae8643f"
+    },
+    {
+      "contract": {
+        "contract_hash": "efe78e83507c988dda395a9342c4a7bbf9f335f003befbd633628753284dd1c5",
+        "contract_id": "multivariate-support",
+        "contract_version": "1.0.0",
+        "limits": {
+          "maximumHullDimensions": 3,
+          "maximumHullPoints": 400,
+          "maximumHullPoints3d": 150,
+          "maximumNeighborDimensions": 5,
+          "neighborCount": 5
+        },
+        "normalization": {
+          "method": "stratum_mean_and_sample_standard_deviation",
+          "space": "transformed_regressors",
+          "standardDeviationDenominator": "n_minus_1",
+          "stratum": "exact_tuple_of_subject_qualitative_states"
+        }
+      },
+      "coverage": {
+        "combination": {
+          "count": 5,
+          "element_ids": [
+            "e11",
+            "e12",
+            "e13",
+            "e14",
+            "e15"
+          ],
+          "required": {
+            "c": 2.0,
+            "d": 1.0
+          },
+          "status": "observed",
+          "variables": [
+            "d",
+            "c"
+          ]
+        },
+        "element_count": 15,
+        "note": "Contagem positiva é combinação observada; zero é não observada. Não há corte de raridade nem produto cartesiano de categorias.",
+        "observed_combinations": [
+          {
+            "count": 5,
+            "element_ids": [
+              "e01",
+              "e02",
+              "e03",
+              "e04",
+              "e05"
+            ],
+            "states": {
+              "c": 1.0,
+              "d": 0.0
+            }
+          },
+          {
+            "count": 5,
+            "element_ids": [
+              "e06",
+              "e07",
+              "e08",
+              "e09",
+              "e10"
+            ],
+            "states": {
+              "c": 2.0,
+              "d": 0.0
+            }
+          },
+          {
+            "count": 5,
+            "element_ids": [
+              "e11",
+              "e12",
+              "e13",
+              "e14",
+              "e15"
+            ],
+            "states": {
+              "c": 2.0,
+              "d": 1.0
+            }
+          }
+        ],
+        "population": "active_sample",
+        "status": "computed",
+        "variables": [
+          {
+            "origin": {
+              "kind": "declared",
+              "representation": "dichotomous"
+            },
+            "semantics_status": "declared",
+            "states": [
+              {
+                "count": 10,
+                "declared": true,
+                "element_ids": [
+                  "e01",
+                  "e02",
+                  "e03",
+                  "e04",
+                  "e05",
+                  "e06",
+                  "e07",
+                  "e08",
+                  "e09",
+                  "e10"
+                ],
+                "meaning": "Sem vaga",
+                "value": 0.0
+              },
+              {
+                "count": 5,
+                "declared": true,
+                "element_ids": [
+                  "e11",
+                  "e12",
+                  "e13",
+                  "e14",
+                  "e15"
+                ],
+                "meaning": "Com vaga",
+                "value": 1.0
+              }
+            ],
+            "subject_state": {
+              "count": 5,
+              "meaning": "Com vaga",
+              "status": "observed",
+              "value": 1.0
+            },
+            "undeclared_sample_values": [],
+            "variable": "d"
+          },
+          {
+            "origin": {
+              "kind": "declared",
+              "representation": "allocated_code"
+            },
+            "semantics_status": "declared",
+            "states": [
+              {
+                "count": 5,
+                "declared": true,
+                "element_ids": [
+                  "e01",
+                  "e02",
+                  "e03",
+                  "e04",
+                  "e05"
+                ],
+                "meaning": "Padrão baixo",
+                "value": 1.0
+              },
+              {
+                "count": 10,
+                "declared": true,
+                "element_ids": [
+                  "e06",
+                  "e07",
+                  "e08",
+                  "e09",
+                  "e10",
+                  "e11",
+                  "e12",
+                  "e13",
+                  "e14",
+                  "e15"
+                ],
+                "meaning": "Padrão alto",
+                "value": 2.0
+              }
+            ],
+            "subject_state": {
+              "count": 10,
+              "meaning": "Padrão alto",
+              "status": "observed",
+              "value": 2.0
+            },
+            "undeclared_sample_values": [],
+            "variable": "c"
+          }
+        ]
+      },
+      "engine_version": "0.1.0",
+      "hull": {
+        "dimensions": [
+          "x",
+          "z"
+        ],
+        "distinct_point_count": 5,
+        "duplicate_count": 0,
+        "element_count": 5,
+        "margin": -1.6020746074632004,
+        "margin_unit": "Distância euclidiana em coordenadas padronizadas pelo estrato (adimensional); não é probabilidade, erro monetário, cobertura de intervalo nem distância física.",
+        "membership": "exterior",
+        "omitted_dimensions": [
+          {
+            "reason": "Estado discreto: define o estrato e não participa de distância contínua.",
+            "variable": "d"
+          },
+          {
+            "reason": "Estado discreto: define o estrato e não participa de distância contínua.",
+            "variable": "c"
+          }
+        ],
+        "partial_scope": true,
+        "plot": {
+          "facets": [
+            [
+              "e11",
+              "e12"
+            ],
+            [
+              "e11",
+              "e14"
+            ],
+            [
+              "e12",
+              "e15"
+            ],
+            [
+              "e14",
+              "e15"
+            ]
+          ],
+          "points": [
+            {
+              "coordinates": [
+                -1.40635963,
+                1.42449286
+              ],
+              "element_id": "e11"
+            },
+            {
+              "coordinates": [
+                -0.34719165,
+                0.61127822
+              ],
+              "element_id": "e12"
+            },
+            {
+              "coordinates": [
+                0.05102727,
+                -0.29961795
+              ],
+              "element_id": "e13"
+            },
+            {
+              "coordinates": [
+                0.37707179,
+                -0.87978693
+              ],
+              "element_id": "e14"
+            },
+            {
+              "coordinates": [
+                1.32545223,
+                -0.8563662
+              ],
+              "element_id": "e15"
+            }
+          ],
+          "subject": [
+            -2.74148043,
+            0.53900119
+          ]
+        },
+        "population": "stratum",
+        "reading": "Fora do envoltório conjunto admitido, ainda que dentro das faixas individuais quando assim indicado.",
+        "scope_note": "Envoltório do subconjunto numérico admitido, no estrato do avaliando; não representa todas as colunas do modelo.",
+        "status": "computed",
+        "tolerance": 1e-9
+      },
+      "leverage": {
+        "above_reference": true,
+        "comparison": "greater_than",
+        "distinct_from": "Não é a diagonal da matriz hat de um elemento do treino: um ponto novo pode ter h0 maior que 1, publicado sem truncamento.",
+        "exceeds_one": false,
+        "formula": "h0 = x0' (X'X)^-1 x0, com intercepto e regressoras transformadas",
+        "label": "referência prática de alavancagem",
+        "mean_leverage": 0.33333333,
+        "multiplier": 2.0,
+        "observation_count": 15,
+        "parameter_count": 5,
+        "policy": {
+          "application": "Transposição informativa da convenção amostral para a alavancagem h0 de um ponto novo. Não é teste validado de risco do avaliando, requisito da NBR 14653-2 nem critério de extrapolação.",
+          "classification": "reference",
+          "extends": "statistical-policy",
+          "label": "Extensão da política estatística para o suporte do avaliando — referência prática, não normativa",
+          "policy_hash": "ef7f64424d3e46f18e63ad7c0c182c1d9570330a02cd0f8d872ea46adc437ec5",
+          "policy_id": "support-screening-policy",
+          "policy_version": "1.0.0",
+          "provenance": "HOAGLIN, D. C.; WELSCH, R. E. The Hat Matrix in Regression and ANOVA. The American Statistician, v. 32, n. 1, p. 17-22, 1978. Convenção amostral 2p/n para as diagonais da matriz hat, também documentada em statsmodels.graphics.regressionplots.influence_plot.",
+          "source_id": "hoaglin-welsch-1978"
+        },
+        "quantity": "new_point_leverage",
+        "rank": 5,
+        "ratio_to_mean": 2.41396743,
+        "reading": "Acima da referência prática de alavancagem.",
+        "reference": 0.66666667,
+        "reference_formula": "multiplicador × p / n",
+        "status": "computed",
+        "value": 0.80465581
+      },
+      "neighbors": {
+        "available": 5,
+        "dimensions": [
+          "x",
+          "z"
+        ],
+        "distance": "euclidean_standardized",
+        "element_count": 5,
+        "items": [
+          {
+            "distance": 1.60207461,
+            "element_id": "e11",
+            "original": {
+              "c": 2.0,
+              "d": 1.0,
+              "x": 121.68066815,
+              "z": 3.75390225
+            },
+            "transformed": {
+              "c": 2.0,
+              "d": 1.0,
+              "x": 121.68066815,
+              "z": 3.75390225
+            }
+          },
+          {
+            "distance": 2.39537945,
+            "element_id": "e12",
+            "original": {
+              "c": 2.0,
+              "d": 1.0,
+              "x": 130.94708786,
+              "z": 3.15337386
+            },
+            "transformed": {
+              "c": 2.0,
+              "d": 1.0,
+              "x": 130.94708786,
+              "z": 3.15337386
+            }
+          },
+          {
+            "distance": 2.91571283,
+            "element_id": "e13",
+            "original": {
+              "c": 2.0,
+              "d": 1.0,
+              "x": 134.43101461,
+              "z": 2.48071135
+            },
+            "transformed": {
+              "c": 2.0,
+              "d": 1.0,
+              "x": 134.43101461,
+              "z": 2.48071135
+            }
+          },
+          {
+            "distance": 3.4261243,
+            "element_id": "e14",
+            "original": {
+              "c": 2.0,
+              "d": 1.0,
+              "x": 137.28350395,
+              "z": 2.0522784
+            },
+            "transformed": {
+              "c": 2.0,
+              "d": 1.0,
+              "x": 137.28350395,
+              "z": 2.0522784
+            }
+          },
+          {
+            "distance": 4.29965016,
+            "element_id": "e15",
+            "original": {
+              "c": 2.0,
+              "d": 1.0,
+              "x": 145.58066871,
+              "z": 2.06957373
+            },
+            "transformed": {
+              "c": 2.0,
+              "d": 1.0,
+              "x": 145.58066871,
+              "z": 2.06957373
+            }
+          }
+        ],
+        "note": "Vizinhos para exame profissional; não são comparáveis automaticamente aptos à adoção.",
+        "omitted_dimensions": [
+          {
+            "reason": "Estado discreto: define o estrato e não participa de distância contínua.",
+            "variable": "d"
+          },
+          {
+            "reason": "Estado discreto: define o estrato e não participa de distância contínua.",
+            "variable": "c"
+          }
+        ],
+        "population": "stratum",
+        "requested": 5,
+        "status": "computed",
+        "unit": "Distância euclidiana em coordenadas padronizadas pelo estrato (adimensional); não é probabilidade, erro monetário, cobertura de intervalo nem distância física."
+      },
+      "policy": {
+        "application": "Transposição informativa da convenção amostral para a alavancagem h0 de um ponto novo. Não é teste validado de risco do avaliando, requisito da NBR 14653-2 nem critério de extrapolação.",
+        "classification": "reference",
+        "extends": "statistical-policy",
+        "label": "Extensão da política estatística para o suporte do avaliando — referência prática, não normativa",
+        "policy_hash": "ef7f64424d3e46f18e63ad7c0c182c1d9570330a02cd0f8d872ea46adc437ec5",
+        "policy_id": "support-screening-policy",
+        "policy_version": "1.0.0",
+        "provenance": "HOAGLIN, D. C.; WELSCH, R. E. The Hat Matrix in Regression and ANOVA. The American Statistician, v. 32, n. 1, p. 17-22, 1978. Convenção amostral 2p/n para as diagonais da matriz hat, também documentada em statsmodels.graphics.regressionplots.influence_plot.",
+        "source_id": "hoaglin-welsch-1978"
+      },
+      "ranges": {
+        "element_count": 15,
+        "note": "Faixas individuais da amostra ativa congelada; o enquadramento normativo de extrapolação permanece no seu bloco próprio.",
+        "population": "active_sample",
+        "status": "computed",
+        "variables": [
+          {
+            "inside": true,
+            "original": {
+              "maximum": 145.58066871,
+              "minimum": 50.0,
+              "subject": 110.0
+            },
+            "role": "metric",
+            "transformation": "identity",
+            "transformed": {
+              "maximum": 145.58066871,
+              "minimum": 50.0,
+              "subject": 110.0
+            },
+            "unavailable_reason": null,
+            "variable": "x"
+          },
+          {
+            "inside": true,
+            "original": {
+              "maximum": 4.0,
+              "minimum": 2.0522784,
+              "subject": 3.1
+            },
+            "role": "metric",
+            "transformation": "identity",
+            "transformed": {
+              "maximum": 4.0,
+              "minimum": 2.0522784,
+              "subject": 3.1
+            },
+            "unavailable_reason": null,
+            "variable": "z"
+          },
+          {
+            "inside": true,
+            "original": {
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "subject": 1.0
+            },
+            "role": "qualitative",
+            "transformation": "identity",
+            "transformed": {
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "subject": 1.0
+            },
+            "unavailable_reason": null,
+            "variable": "d"
+          },
+          {
+            "inside": true,
+            "original": {
+              "maximum": 2.0,
+              "minimum": 1.0,
+              "subject": 2.0
+            },
+            "role": "qualitative",
+            "transformation": "identity",
+            "transformed": {
+              "maximum": 2.0,
+              "minimum": 1.0,
+              "subject": 2.0
+            },
+            "unavailable_reason": null,
+            "variable": "c"
+          }
+        ]
+      },
+      "scope": "Evidência complementar de suporte: orienta exame profissional e nova coleta. Não exclui dados, não altera modelo, valor adotado, grau nem o enquadramento normativo de extrapolação.",
+      "standardization": {
+        "dimensions": [
+          "x",
+          "z"
+        ],
+        "element_count": 5,
+        "method": "stratum_mean_and_sample_standard_deviation",
+        "omitted_dimensions": [
+          {
+            "reason": "Estado discreto: define o estrato e não participa de distância contínua.",
+            "variable": "d"
+          },
+          {
+            "reason": "Estado discreto: define o estrato e não participa de distância contínua.",
+            "variable": "c"
+          }
+        ],
+        "parameters": [
+          {
+            "mean": 133.98458865,
+            "standard_deviation": 8.74877251,
+            "transformation": "identity",
+            "variable": "x"
+          },
+          {
+            "mean": 2.70196792,
+            "standard_deviation": 0.73846234,
+            "transformation": "identity",
+            "variable": "z"
+          }
+        ],
+        "population": "stratum",
+        "status": "computed",
+        "subject": {
+          "x": -2.74148043,
+          "z": 0.53900119
+        }
+      },
+      "stratum": {
+        "element_count": 5,
+        "element_ids": [
+          "e11",
+          "e12",
+          "e13",
+          "e14",
+          "e15"
+        ],
+        "kind": "exact_qualitative_tuple",
+        "states": {
+          "c": 2.0,
+          "d": 1.0
+        },
+        "variables": [
+          "d",
+          "c"
+        ]
+      },
+      "subject_property_id": "s1",
+      "support_hash": "05b4d48b253b0d544f13686878448fe5ae9ced1335614d475638c94de5082801"
+    },
+    {
+      "contract": {
+        "contract_hash": "efe78e83507c988dda395a9342c4a7bbf9f335f003befbd633628753284dd1c5",
+        "contract_id": "multivariate-support",
+        "contract_version": "1.0.0",
+        "limits": {
+          "maximumHullDimensions": 3,
+          "maximumHullPoints": 400,
+          "maximumHullPoints3d": 150,
+          "maximumNeighborDimensions": 5,
+          "neighborCount": 5
+        },
+        "normalization": {
+          "method": "stratum_mean_and_sample_standard_deviation",
+          "space": "transformed_regressors",
+          "standardDeviationDenominator": "n_minus_1",
+          "stratum": "exact_tuple_of_subject_qualitative_states"
+        }
+      },
+      "coverage": {
+        "combination": null,
+        "observed_combinations": [],
+        "reason": "O modelo não possui regressora qualitativa declarada: a população é a amostra ativa congelada.",
+        "reason_code": "no_qualitative_regressor",
+        "status": "not_applicable",
+        "variables": []
+      },
+      "engine_version": "0.1.0",
+      "hull": {
+        "dimensions": [
+          "a",
+          "b"
+        ],
+        "distinct_point_count": 7,
+        "duplicate_count": 0,
+        "element_count": 7,
+        "margin": -1.0111356616165779,
+        "margin_unit": "Distância euclidiana em coordenadas padronizadas pelo estrato (adimensional); não é probabilidade, erro monetário, cobertura de intervalo nem distância física.",
+        "membership": "exterior",
+        "omitted_dimensions": [],
+        "partial_scope": false,
+        "plot": {
+          "facets": [
+            [
+              "e01",
+              "e02"
+            ],
+            [
+              "e01",
+              "e03"
+            ],
+            [
+              "e02",
+              "e03"
+            ]
+          ],
+          "points": [
+            {
+              "coordinates": [
+                -0.85137079,
+                -0.74120532
+              ],
+              "element_id": "e01"
+            },
+            {
+              "coordinates": [
+                1.98653183,
+                -0.74120532
+              ],
+              "element_id": "e02"
+            },
+            {
+              "coordinates": [
+                -0.85137079,
+                2.14125983
+              ],
+              "element_id": "e03"
+            },
+            {
+              "coordinates": [
+                -0.14189513,
+                -0.02058904
+              ],
+              "element_id": "e04"
+            },
+            {
+              "coordinates": [
+                -0.28379026,
+                -0.30883555
+              ],
+              "element_id": "e05"
+            },
+            {
+              "coordinates": [
+                -0.42568539,
+                0.12353422
+              ],
+              "element_id": "e06"
+            },
+            {
+              "coordinates": [
+                0.56758052,
+                -0.45295881
+              ],
+              "element_id": "e07"
+            }
+          ],
+          "subject": [
+            1.27705618,
+            1.42064354
+          ]
+        },
+        "population": "stratum",
+        "reading": "Fora do envoltório conjunto admitido, ainda que dentro das faixas individuais quando assim indicado.",
+        "scope_note": "Envoltório de todas as regressoras do modelo, na amostra ativa.",
+        "status": "computed",
+        "tolerance": 1e-9
+      },
+      "leverage": {
+        "above_reference": true,
+        "comparison": "greater_than",
+        "distinct_from": "Não é a diagonal da matriz hat de um elemento do treino: um ponto novo pode ter h0 maior que 1, publicado sem truncamento.",
+        "exceeds_one": true,
+        "formula": "h0 = x0' (X'X)^-1 x0, com intercepto e regressoras transformadas",
+        "label": "referência prática de alavancagem",
+        "mean_leverage": 0.42857143,
+        "multiplier": 2.0,
+        "observation_count": 7,
+        "parameter_count": 3,
+        "policy": {
+          "application": "Transposição informativa da convenção amostral para a alavancagem h0 de um ponto novo. Não é teste validado de risco do avaliando, requisito da NBR 14653-2 nem critério de extrapolação.",
+          "classification": "reference",
+          "extends": "statistical-policy",
+          "label": "Extensão da política estatística para o suporte do avaliando — referência prática, não normativa",
+          "policy_hash": "ef7f64424d3e46f18e63ad7c0c182c1d9570330a02cd0f8d872ea46adc437ec5",
+          "policy_id": "support-screening-policy",
+          "policy_version": "1.0.0",
+          "provenance": "HOAGLIN, D. C.; WELSCH, R. E. The Hat Matrix in Regression and ANOVA. The American Statistician, v. 32, n. 1, p. 17-22, 1978. Convenção amostral 2p/n para as diagonais da matriz hat, também documentada em statsmodels.graphics.regressionplots.influence_plot.",
+          "source_id": "hoaglin-welsch-1978"
+        },
+        "quantity": "new_point_leverage",
+        "rank": 3,
+        "ratio_to_mean": 3.06042008,
+        "reading": "Acima da referência prática de alavancagem.",
+        "reference": 0.85714286,
+        "reference_formula": "multiplicador × p / n",
+        "status": "computed",
+        "value": 1.31160861
+      },
+      "neighbors": {
+        "available": 5,
+        "dimensions": [
+          "a",
+          "b"
+        ],
+        "distance": "euclidean_standardized",
+        "element_count": 7,
+        "items": [
+          {
+            "distance": 2.00343242,
+            "element_id": "e07",
+            "original": {
+              "a": 1.0,
+              "b": 0.2
+            },
+            "transformed": {
+              "a": 1.0,
+              "b": 0.2
+            }
+          },
+          {
+            "distance": 2.02251679,
+            "element_id": "e04",
+            "original": {
+              "a": 0.5,
+              "b": 0.5
+            },
+            "transformed": {
+              "a": 0.5,
+              "b": 0.5
+            }
+          },
+          {
+            "distance": 2.14051897,
+            "element_id": "e06",
+            "original": {
+              "a": 0.3,
+              "b": 0.6
+            },
+            "transformed": {
+              "a": 0.3,
+              "b": 0.6
+            }
+          },
+          {
+            "distance": 2.24710685,
+            "element_id": "e03",
+            "original": {
+              "a": 0.0,
+              "b": 2.0
+            },
+            "transformed": {
+              "a": 0.0,
+              "b": 2.0
+            }
+          },
+          {
+            "distance": 2.27529036,
+            "element_id": "e02",
+            "original": {
+              "a": 2.0,
+              "b": 0.0
+            },
+            "transformed": {
+              "a": 2.0,
+              "b": 0.0
+            }
+          }
+        ],
+        "note": "Vizinhos para exame profissional; não são comparáveis automaticamente aptos à adoção.",
+        "omitted_dimensions": [],
+        "population": "stratum",
+        "requested": 5,
+        "status": "computed",
+        "unit": "Distância euclidiana em coordenadas padronizadas pelo estrato (adimensional); não é probabilidade, erro monetário, cobertura de intervalo nem distância física."
+      },
+      "policy": {
+        "application": "Transposição informativa da convenção amostral para a alavancagem h0 de um ponto novo. Não é teste validado de risco do avaliando, requisito da NBR 14653-2 nem critério de extrapolação.",
+        "classification": "reference",
+        "extends": "statistical-policy",
+        "label": "Extensão da política estatística para o suporte do avaliando — referência prática, não normativa",
+        "policy_hash": "ef7f64424d3e46f18e63ad7c0c182c1d9570330a02cd0f8d872ea46adc437ec5",
+        "policy_id": "support-screening-policy",
+        "policy_version": "1.0.0",
+        "provenance": "HOAGLIN, D. C.; WELSCH, R. E. The Hat Matrix in Regression and ANOVA. The American Statistician, v. 32, n. 1, p. 17-22, 1978. Convenção amostral 2p/n para as diagonais da matriz hat, também documentada em statsmodels.graphics.regressionplots.influence_plot.",
+        "source_id": "hoaglin-welsch-1978"
+      },
+      "ranges": {
+        "element_count": 7,
+        "note": "Faixas individuais da amostra ativa congelada; o enquadramento normativo de extrapolação permanece no seu bloco próprio.",
+        "population": "active_sample",
+        "status": "computed",
+        "variables": [
+          {
+            "inside": true,
+            "original": {
+              "maximum": 2.0,
+              "minimum": 0.0,
+              "subject": 1.5
+            },
+            "role": "metric",
+            "transformation": "identity",
+            "transformed": {
+              "maximum": 2.0,
+              "minimum": 0.0,
+              "subject": 1.5
+            },
+            "unavailable_reason": null,
+            "variable": "a"
+          },
+          {
+            "inside": true,
+            "original": {
+              "maximum": 2.0,
+              "minimum": 0.0,
+              "subject": 1.5
+            },
+            "role": "metric",
+            "transformation": "identity",
+            "transformed": {
+              "maximum": 2.0,
+              "minimum": 0.0,
+              "subject": 1.5
+            },
+            "unavailable_reason": null,
+            "variable": "b"
+          }
+        ]
+      },
+      "scope": "Evidência complementar de suporte: orienta exame profissional e nova coleta. Não exclui dados, não altera modelo, valor adotado, grau nem o enquadramento normativo de extrapolação.",
+      "standardization": {
+        "dimensions": [
+          "a",
+          "b"
+        ],
+        "element_count": 7,
+        "method": "stratum_mean_and_sample_standard_deviation",
+        "omitted_dimensions": [],
+        "parameters": [
+          {
+            "mean": 0.6,
+            "standard_deviation": 0.70474582,
+            "transformation": "identity",
+            "variable": "a"
+          },
+          {
+            "mean": 0.51428571,
+            "standard_deviation": 0.69385054,
+            "transformation": "identity",
+            "variable": "b"
+          }
+        ],
+        "population": "stratum",
+        "status": "computed",
+        "subject": {
+          "a": 1.27705618,
+          "b": 1.42064354
+        }
+      },
+      "stratum": {
+        "element_count": 7,
+        "element_ids": [
+          "e01",
+          "e02",
+          "e03",
+          "e04",
+          "e05",
+          "e06",
+          "e07"
+        ],
+        "kind": "active_sample",
+        "states": {},
+        "variables": []
+      },
+      "subject_property_id": "s0",
+      "support_hash": "41942f7f184d24c669d9095f55102dd20d3c73c659e2a9636f6fdcc457f7e936"
+    }
+  ]
+}

@@ -20,7 +20,13 @@ const UNPUBLISHED = 'valor não publicado pelo motor';
 
 const short = (hash: string) => `${hash.slice(0, 12)}…`;
 
-const membershipLabel = { interior: 'Interior', boundary: 'Fronteira', exterior: 'Exterior' } as const;
+const membershipLabel = {
+  interior: 'Interior',
+  boundary: 'Fronteira',
+  exterior: 'Exterior',
+  inside: 'Dentro (fronteira incluída)',
+  outside: 'Fora',
+} as const;
 const coverageStatus = {
   observed: 'Observada',
   not_observed: 'Não observada',
@@ -354,12 +360,12 @@ function SupportView({
           <p>
             Pertença em {(hull.dimensions ?? []).map(label).join(', ')}:{' '}
             <strong>{membershipLabel[hull.membership]}</strong> · margem conjunta{' '}
-            <strong>{formatSignificantOrReason(hull.margin, UNPUBLISHED)}</strong> · tolerância de fronteira{' '}
+            <strong>{formatSignificantOrReason(hull.margin, hull.margin_reason ?? UNPUBLISHED)}</strong> · tolerância de fronteira{' '}
             {formatSignificantOrReason(hull.tolerance, UNPUBLISHED)}
           </p>
           <p>{hull.reading}</p>
           <p className="runtime-notice">
-            {hull.scope_note} {hull.margin_unit}
+            {hull.scope_note} {hull.margin != null && hull.margin_unit}
           </p>
           {hull.plot && <HullChart plot={hull.plot} dimensions={hull.dimensions ?? []} label={label} />}
         </>

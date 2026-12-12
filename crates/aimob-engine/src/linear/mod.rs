@@ -20,6 +20,6 @@ pub mod transforms;
 pub(crate) mod complement;
 pub(crate) mod descriptive;
 // Suporte multivariado do avaliando ao domínio do modelo (#676).
-pub(crate) mod support;
+pub mod support;
 
 pub use models::{ModelSearchRequest, ModelSearchResult, RegressionRequest, RegressionResult};

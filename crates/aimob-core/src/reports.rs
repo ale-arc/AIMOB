@@ -128,9 +128,9 @@ pub fn format_decimal(value: &str) -> String {
 /// trazia o estimando nem os requisitos de revisão da inferência; a 5 não trazia as anotações
 /// profissionais do suporte; a 6 não trazia a versão do AIMOB que gerou o laudo nem a do motor da
 /// execução; a 7 não trazia a conclusão do tratamento por fatores (#47); a 8 não trazia a
-/// pendência da retransformação (#37). Todas continuam reconstruíveis para verificar os laudos
-/// gerados antes da 9.
-pub const ASSEMBLY_VERSION: u32 = 9;
+/// pendência da retransformação (#37); a 9 não trazia a pertença ao envoltório sem margem (#38).
+/// Todas continuam reconstruíveis para verificar os laudos gerados antes da 10.
+pub const ASSEMBLY_VERSION: u32 = 10;
 
 fn sealed(assembly: &Value) -> Result<String> {
     canonical_hash(assembly).map_err(|_| CoreError::invalid("Montagem documental inválida."))
@@ -180,7 +180,7 @@ pub fn prepare(
     let profiles = report_requirements::effective_profiles(&verified.frozen)?;
     let list = report_requirements::derive(&profiles, modality)?;
     let assembly =
-        assembly_v9(verified, report_id, prepared_at, modality, &profiles, &list, APP_VERSION)?;
+        assembly_v10(verified, report_id, prepared_at, modality, &profiles, &list, APP_VERSION)?;
     let hash = sealed(&assembly)?;
     let readiness = report_requirements::assess(&profiles, modality, list, verified, &assembly);
     Ok(PreparedReport { assembly, hash, readiness, app_version: APP_VERSION })
@@ -208,15 +208,33 @@ type VersionedBuilder = fn(
 ) -> Result<Value>;
 
 /// Montagens com a versão do AIMOB, da atual para a mais antiga.
-const VERSIONED_ASSEMBLIES: [(u32, VersionedBuilder); 3] =
-    [(ASSEMBLY_VERSION, assembly_v9), (8, assembly_v8), (7, assembly_v7)];
+const VERSIONED_ASSEMBLIES: [(u32, VersionedBuilder); 4] =
+    [(ASSEMBLY_VERSION, assembly_v10), (9, assembly_v9), (8, assembly_v8), (7, assembly_v7)];
 
 /// Montagens congeladas com modalidade, da mais nova para a mais antiga, como a verificação as
 /// tenta depois das que selam a versão do AIMOB.
 const MODAL_ASSEMBLIES: [(u32, ModalBuilder); 3] =
     [(6, assembly_v6), (5, assembly_v5), (4, assembly_v4)];
 
-/// Montagem 9 (atual): a 8 com a pendência da retransformação sob heterocedasticidade (ADR 0024)
+/// Montagem 10 (atual): a 9 em que a memória do suporte pode trazer a pertença ao envoltório por
+/// programação linear, com a margem nula e o motivo (`multivariate_support/1.1.0`). A memória é
+/// transcrita da execução congelada: sobre uma execução 1.0.0, difere da 9 só pelo número.
+fn assembly_v10(
+    verified: &VerifiedDecision,
+    report_id: Uuid,
+    prepared_at: &str,
+    modality: ReportModality,
+    profiles: &report_requirements::EffectiveProfiles,
+    list: &[report_requirements::Derived],
+    app_version: &str,
+) -> Result<Value> {
+    let mut assembly =
+        assembly_v9(verified, report_id, prepared_at, modality, profiles, list, app_version)?;
+    assembly["assembly_version"] = json!(10);
+    Ok(assembly)
+}
+
+/// Montagem 9, congelada: a 8 com a pendência da retransformação sob heterocedasticidade (ADR 0024)
 /// entre as limitações, quando a execução a publica (`y-retransformation/1.1.0`). A memória do
 /// estimando transcreve o smearing de Duan pelas linhas da execução, como os outros estimadores.
 fn assembly_v9(
