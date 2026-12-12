@@ -1,4 +1,5 @@
-//! Sample import commands: CSV preview/confirmation, `.xls` workbook reading and memorized mappings.
+//! Sample import commands: CSV preview/confirmation, XLSX and `.xls` workbook reading and
+//! memorized mappings.
 
 use super::{parse_uuid, validate_revision};
 use crate::{
@@ -67,7 +68,8 @@ pub mod ops {
             .await
     }
 
-    /// Reads every sheet of a binary `.xls` (BIFF8) for the import, without saving anything.
+    /// Reads every sheet of an XLSX or binary `.xls` (BIFF8) workbook for the import, without
+    /// saving anything.
     pub async fn read_workbook(state: &DesktopState, bytes: Vec<u8>) -> DesktopResult<Workbook> {
         state.run_blocking(move |_| workbook::read_workbook(&bytes)).await
     }
