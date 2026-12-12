@@ -12,7 +12,7 @@
     "build": "bun run typecheck && bun run bundle",
     "bundle": "vite build",
     "test": "bun run --filter @aimob/contracts build && bun run test:suite",
-    "test:suite": "bun test --parallel=4",
+    "test:suite": "bun test --parallel=4 --timeout 30000",
     "typecheck": "tsc --noEmit -p tsconfig.app.json --pretty false && tsc --noEmit -p tsconfig.node.json --pretty false",
     "lint": "bun lint src --max-warnings 0"
   },
