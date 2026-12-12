@@ -174,6 +174,20 @@ fn external_factors_without_exclusions_conclude_point_and_interval_and_sign_the_
     assert_eq!(satisfied(&readiness, "foundation"), json!(false));
     assert_eq!(readiness["decisionId"], json!(decision.id));
 
+    // The memory names the sealed decision and the professional who answers for it (#61).
+    assert_eq!(
+        memory.assembly["documentaryFacts"]["responsibility"],
+        json!({"status": "decision_recorded", "decisionId": decision.id,
+            "decisionHash": decision.hash, "professionalName": "Avaliadora DEMO",
+            "professionalRegistration": "CREA-DEMO 123", "credentialStatus": "declared"})
+    );
+    let (_, bytes) = service.read_factor_document_docx(memory.id).unwrap();
+    let text = String::from_utf8_lossy(&bytes);
+    assert!(text.contains(&format!("Responsabilidade / decisionId: {}", decision.id)));
+    assert!(text.contains("Responsabilidade / professionalName: Avaliadora DEMO"));
+    assert!(text.contains("não constitui laudo profissional concluído"));
+    assert!(!text.contains("Adoção pontual e intervalar bloqueadas"));
+
     // The case report carries the conclusion, item-by-item framing and the precision by I.
     let xml = report_text(&service, case.id, decision.id);
     assert!(xml.contains("Conclusão do tratamento por fatores"), "conclusão no laudo");
@@ -183,6 +197,50 @@ fn external_factors_without_exclusions_conclude_point_and_interval_and_sign_the_
     assert!(xml.contains("Enquadramento item a item"));
     assert!(xml.contains("Quantidade de dados efetivamente utilizados"));
     assert!(xml.contains("Avaliadora DEMO"));
+}
+
+/// The profile transcribed is the one the decision sealed, not the current local profile, and a
+/// memory produced before the decision keeps the pending responsibility it was sealed with.
+#[test]
+fn the_memory_transcribes_the_profile_that_sealed_the_latest_decision() {
+    let (_dir, service, case, _) = library_case_with(dispersed);
+    profile(&service);
+    let execution = service.run_factor_mean_interval(case.id, case.revision, selected()).unwrap();
+    let subject = case.document.subjects[0].id;
+    let memory = |key: &str| {
+        service
+            .generate_factor_document(Command {
+                execution_id: execution.id,
+                subject_id: subject,
+                idempotency_key: key.into(),
+            })
+            .unwrap()
+    };
+    let before = memory("before");
+    let center = wire_of(&service, execution.id)["meanInterval"]["center"]["value"].clone();
+    let c = engine_decimal(center.as_f64().unwrap()).unwrap().to_string();
+    service.record_decision(case.id, decide(execution.id, subject, &c)).unwrap();
+    let latest = service
+        .record_decision(
+            case.id,
+            DecisionInput {
+                professional_name: "Segundo Avaliador DEMO".into(),
+                professional_registration: "CREA-DEMO 456".into(),
+                ..decide(execution.id, subject, &c)
+            },
+        )
+        .unwrap();
+
+    let after = memory("after");
+    let responsibility = &after.assembly["documentaryFacts"]["responsibility"];
+    assert_eq!(responsibility["decisionId"], json!(latest.id));
+    assert_eq!(responsibility["professionalName"], "Segundo Avaliador DEMO");
+    assert_eq!(responsibility["professionalRegistration"], "CREA-DEMO 456");
+    let readiness = service.factor_document_readiness(after.id).unwrap();
+    assert_eq!(readiness["decisionId"], responsibility["decisionId"]);
+
+    assert_eq!(memory("before"), before);
+    assert_eq!(before.assembly["documentaryFacts"]["responsibility"]["status"], "pending");
 }
 
 struct Chauvenet {

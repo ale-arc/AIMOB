@@ -1,6 +1,6 @@
 # ADR 0045: memória de tratamento por fatores na edição offline
 
-- Status: Accepted; item 3 substituído pela [ADR 0051](0051-conclusao-profissional-na-vertical-de-fatores.md)
+- Status: Accepted; item 3 substituído pela [ADR 0051](0051-conclusao-profissional-na-vertical-de-fatores.md), que também registra a responsabilidade transcrita pela montagem `factor-evidence:1.1.0` (item 1)
 - Data: 2026-12-10
 - Issue: [#707](https://github.com/ale-arc/aimob-privado/issues/707)
 

@@ -60,7 +60,11 @@ fn the_memory_is_produced_once_per_key_and_reread_from_its_seals() {
         Command { execution_id: execution.id, subject_id: subject, idempotency_key: "m-1".into() };
     let produced = service.generate_factor_document(command.clone()).unwrap();
     assert_eq!(produced.assembly["state"], "evidence_draft");
-    assert_eq!(produced.assembly["assemblyVersion"], "factor-evidence:1.0.0");
+    assert_eq!(produced.assembly["assemblyVersion"], "factor-evidence:1.1.0");
+    // No decision recorded: nobody answers for the conclusion yet.
+    let responsibility = &produced.assembly["documentaryFacts"]["responsibility"];
+    assert_eq!(responsibility["status"], "pending");
+    assert_eq!(responsibility.get("decisionId"), None);
     assert_eq!(
         produced.assembly["framing"],
         service.factor_documentary_framing(execution.id).unwrap()
@@ -187,9 +191,14 @@ fn the_renderer_is_deterministic_and_refuses_a_tampered_assembly() {
         .unwrap();
     let assembly = produced.assembly;
     assert_eq!(render(&assembly).unwrap(), render(&assembly).unwrap());
-    let tampers: [(&str, Tamper); 9] = [
+    let tampers: [(&str, Tamper); 10] = [
         ("concluded", |a| a["state"] = json!("approved")),
         ("responsibility", |a| a["documentaryFacts"]["responsibility"]["status"] = json!("signed")),
+        ("decision without its seal", |a| {
+            a["documentaryFacts"]["responsibility"] = json!({"status": "decision_recorded",
+                "decisionId": Uuid::nil(), "professionalName": "Outra pessoa",
+                "professionalRegistration": "CREA-DEMO 999", "credentialStatus": "declared"})
+        }),
         ("calculation", |a| a["calculation"]["meanInterval"]["count"] = json!(99)),
         ("revision", |a| a["revision"] = json!(a["revision"].as_i64().unwrap() + 1)),
         ("acts", |a| {
@@ -206,6 +215,28 @@ fn the_renderer_is_deterministic_and_refuses_a_tampered_assembly() {
         tamper(&mut forged);
         assert!(render(&forged).is_err(), "{label} was accepted");
     }
+}
+
+/// A memory stored by the 1.0.0 assembly keeps rendering the bytes it was sealed with. The fixture
+/// was written by the code that published 1.0.0 and is never regenerated.
+#[test]
+fn a_memory_of_the_first_assembly_still_renders_its_sealed_bytes() {
+    use aimob_engine::report::factor_document::render;
+    let stored: Value =
+        serde_json::from_str(include_str!("fixtures/factor-evidence-1.0.0.json")).unwrap();
+    let mut assembly = stored["assembly"].clone();
+    assert_eq!(assembly["assemblyVersion"], "factor-evidence:1.0.0");
+    let bytes = render(&assembly).unwrap();
+    assert_eq!(stored["documentSha256"], aimob_core::blobs::sha256_hex(&bytes));
+
+    // A recorded decision only exists from 1.1.0 on.
+    assembly["documentaryFacts"]["responsibility"] = json!({"status": "decision_recorded",
+        "decisionId": Uuid::nil(), "decisionHash": "0".repeat(64),
+        "professionalName": "Avaliadora DEMO", "professionalRegistration": "CREA-DEMO 123",
+        "credentialStatus": "declared"});
+    assert!(render(&assembly).is_err());
+    assembly["assemblyVersion"] = json!("factor-evidence:1.1.0");
+    assert!(render(&assembly).is_ok());
 }
 
 /// The memory transcribes exactly the sealed F4 act and receipt the IC80 scope cites.
