@@ -17,8 +17,8 @@ const rules = [
   { lanes: [], test: path => /^(docs|\.claude|\.agents|\.superpowers|\.github)\//.test(path) || ['AIMOB.code-workspace', 'skills-lock.json'].includes(path) },
   // Os dois runtimes recalculam os hashes da árvore de assurance.
   { lanes: BOTH, test: path => path.startsWith('assurance/') },
-  // O auxiliar de subprocesso serve aos testes de scripts/agents e scripts/release (trilha JS) e à
-  // campanha de referência (trilha Rust).
+  // O auxiliar de subprocesso serve aos testes de scripts/agents, scripts/release e scripts/e2e
+  // (trilha JS) e à campanha de referência (trilha Rust).
   { lanes: BOTH, test: path => path.startsWith('scripts/testing/') },
   {
     lanes: [RUST],
@@ -45,6 +45,12 @@ export function scopeOf(paths) {
     for (const lane of lanesFor(path)) if (!reasons.has(lane)) reasons.set(lane, path);
   }
   return reasons;
+}
+
+// Primeiro arquivo que pede o smoke e2e no gate local, ou `undefined`. Fica fora de `scopeOf` de
+// propósito: a CI usa aquele escopo e não roda e2e.
+export function smokeTrigger(paths) {
+  return paths.find(path => /^apps\/(desktop|web)\//.test(path) && !path.endsWith('.md'));
 }
 
 // Escopo da CI: o do gate local, salvo que mudar um workflow roda as duas trilhas, já que é a única
