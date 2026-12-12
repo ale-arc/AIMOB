@@ -68,7 +68,7 @@ const responseSchema: Record<keyof AimobClient, keyof typeof clientSchemas | nul
   // Sem canal de atualização, não há versão anunciada que instalar.
   installUpdate: null,
 
-  // A leitura de `.xls` é do núcleo desktop.
+  // A leitura de planilhas Excel é do núcleo desktop.
   readWorkbook: null,
 
   // Cálculo, leitura derivada e adoção: sem motor, recusam com `unavailable` (ADR 0048, item 3).
