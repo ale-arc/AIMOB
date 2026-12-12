@@ -52,6 +52,8 @@ O perfil dev compila as dependências com `opt-level = 2` e o `aimob-engine` com
 
 A suíte do `apps/web` roda com `bun test --parallel=4`: quatro processos, cada arquivo num ambiente global novo, de modo que o estado do Happy DOM de um arquivo não chega a outro. Antes era `--parallel=1`, com o mesmo isolamento em um processo só. Com quatro, a suíte cai de 9–11s para 4–5s; oito não acrescenta nada, e no gate a trilha Rust disputa a CPU ao mesmo tempo. A troca foi conferida em cinco rodadas seguidas e três em ordem aleatória (`--randomize`), sem falha.
 
+O `--timeout 30000` dessa suíte existe pela disputa de CPU com a trilha Rust e com gates de outras worktrees. Uma tela leva décimos de segundo com a máquina livre; com a CPU saturada, 34 testes de 17 arquivos passaram dos 5 s padrão do Bun e o mais lento levou 20 s. O limite fica na linha de comando porque um `setDefaultTimeout` no preload, sem `--parallel`, só vale para o primeiro arquivo. Para rodar várias telas à mão numa máquina ocupada, repita a opção. Nos demais pacotes e em `scripts/`, vale o padrão de 5 s, e um teste que sobe subprocesso declara o próprio limite com `subprocessTest`.
+
 Em `scripts/agents/controls.test.mjs`, os testes do gate rodam com `test.concurrent`: cada um sobe uma dezena de processos `bun` numa pasta temporária própria e passa quase todo o tempo esperando por eles. As pastas são apagadas no `afterAll`, porque um `afterEach` apagaria as de testes que ainda estão rodando. Um teste novo do gate usa `runGate`, que é assíncrono; o `spawnSync` bloquearia os testes simultâneos.
 
 ### Cache de compilação Rust
