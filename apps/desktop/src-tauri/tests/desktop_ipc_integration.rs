@@ -992,6 +992,9 @@ async fn full_offline_journey_through_backup_and_clean_directory_restore() {
     wire.command("create_appraisal", json!({ "document": document }), "appraisal");
     let created = ops::create_appraisal(&state, document).await.expect("create appraisal");
     let appraisal_id = created.id.to_string();
+    // `FramingPanel.test.tsx` opens the recorded execution inside the recorded appraisal.
+    wire.link("appraisal", created.id);
+    wire.link("subject", subject_id);
     wire.record_probed("appraisal", &created);
     wire.command("get_appraisal", json!({ "appraisalId": appraisal_id }), "appraisal");
     // Listed before the inspection exists: the inspection's correlated fields are pinned only in
@@ -1851,7 +1854,7 @@ async fn full_offline_journey_through_backup_and_clean_directory_restore() {
     assert_eq!(verified(&restored_decisions[0]).id, decision.id);
     assert_eq!(verified(&restored_decisions[0]).hash, decision.hash);
     wire.command("list_decisions", json!({ "appraisalId": appraisal_id }), "decisions");
-    wire.record_probed("decisions", &restored_decisions);
+    // The response is the smaller list of `journey::factors`: `decision` already records this one.
     let divergent = "Integridade de decisão profissional divergente do selo registrado.";
     wire.add_variants("decisions", &vec![divergent_item::<Decision>(decision.id, divergent)]);
 

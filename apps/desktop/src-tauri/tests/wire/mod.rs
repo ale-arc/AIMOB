@@ -17,17 +17,20 @@
 
 pub mod coverage;
 pub mod minimal;
+pub mod normalize;
 pub mod probe;
 pub mod shape;
 
 use coverage::Coverage;
+use normalize::{Identities, collect_protocol_hashes};
 use serde::{Serialize, de::DeserializeOwned};
 use serde_json::{Map, Value, json};
 use std::{
-    collections::{BTreeMap, BTreeSet, HashMap, HashSet},
+    collections::{BTreeMap, BTreeSet, HashSet},
     fs,
     path::{Path, PathBuf},
 };
+use uuid::Uuid;
 
 const FIXTURE_RELATIVE_PATH: &str = "protocols/ipc/0.1.0/wire-fixtures.json";
 
@@ -74,7 +77,7 @@ pub struct WireFixtures {
     probed: BTreeMap<&'static str, ProbedType>,
     /// `key.path` of every pin some sample matched; a pin nothing matches is stale.
     used_pins: BTreeSet<String>,
-    temp_roots: Vec<String>,
+    identities: Identities,
 }
 
 impl WireFixtures {
@@ -94,8 +97,14 @@ impl WireFixtures {
             variants: BTreeMap::new(),
             probed: BTreeMap::new(),
             used_pins: BTreeSet::new(),
-            temp_roots,
+            identities: Identities::new(temp_roots),
         }
+    }
+
+    /// Keeps `id` recognizable across the keys of the file, for a test that combines the fixtures
+    /// of two of them. Every other id is numbered by key.
+    pub fn link(&mut self, name: &str, id: Uuid) {
+        self.identities.link(name, &id.to_string());
     }
 
     /// The arguments `name` receives from the client and the `clientSchemas` key of its response.
@@ -192,10 +201,48 @@ impl WireFixtures {
             .collect()
     }
 
+    /// The file's content, with the stand-ins of each key numbered on their own. The variants
+    /// continue the numbering of the response they vary.
+    fn normalized(&self) -> Value {
+        let mut responses = Map::new();
+        let mut variants = Map::new();
+        let keys: BTreeSet<_> = self.responses.keys().chain(self.variants.keys()).collect();
+        for key in keys {
+            let mut normalizer = self.identities.for_key(key);
+            if let Some(response) = self.responses.get(key) {
+                responses.insert((*key).into(), normalizer.normalize(response.clone()));
+            }
+            let values: Vec<Value> = self
+                .variants
+                .get(key)
+                .into_iter()
+                .flatten()
+                .map(|value| normalizer.normalize(value.clone()))
+                .collect();
+            if !values.is_empty() {
+                variants.insert((*key).into(), Value::Array(values));
+            }
+        }
+        let mut commands = Map::new();
+        for (name, (args, key)) in &self.commands {
+            let args = self.identities.for_key(&format!("commands.{name}")).normalize(args.clone());
+            commands.insert((*name).into(), json!({ "args": args, "response": key }));
+        }
+        let exceptions: Map<String, Value> =
+            EXCEPTIONS.iter().map(|(name, reason)| ((*name).into(), json!(reason))).collect();
+        json!({
+            "protocol": "aimob-ipc-0.1.0",
+            "commands": commands,
+            "exceptions": exceptions,
+            "responses": responses,
+            "variants": variants,
+        })
+    }
+
     /// Compares the normalized fixtures with the committed files, or rewrites them on request.
     pub fn verify_or_update(mut self) {
         // Before reducing: a record left with only scalars would read as a protocol reference.
-        let constants = self.protocol_hashes();
+        self.identities.keep_hashes(self.protocol_hashes());
         self.minimize();
         let coverage = self.coverage();
         let nothing = shape::Shown::new();
@@ -225,36 +272,7 @@ impl WireFixtures {
             );
         }
         coverage::refuse_lost(&coverage, &read_committed(coverage::RELATIVE_PATH));
-        let mut normalizer =
-            Normalizer { temp_roots: self.temp_roots, constants, ..Normalizer::default() };
-        let mut responses = Map::new();
-        for (key, value) in self.responses {
-            responses.insert(key.into(), normalizer.normalize(value));
-        }
-        let mut variants = Map::new();
-        for (key, values) in self.variants {
-            let values: Vec<Value> =
-                values.into_iter().map(|value| normalizer.normalize(value)).collect();
-            if !values.is_empty() {
-                variants.insert(key.into(), Value::Array(values));
-            }
-        }
-        let mut commands = Map::new();
-        for (name, (args, key)) in self.commands {
-            commands.insert(
-                name.into(),
-                json!({ "args": normalizer.normalize(args), "response": key }),
-            );
-        }
-        let exceptions: Map<String, Value> =
-            EXCEPTIONS.iter().map(|(name, reason)| ((*name).into(), json!(reason))).collect();
-        let root = json!({
-            "protocol": "aimob-ipc-0.1.0",
-            "commands": commands,
-            "exceptions": exceptions,
-            "responses": responses,
-            "variants": variants,
-        });
+        let root = self.normalized();
         let rendered =
             format!("{}\n", serde_json::to_string_pretty(&root).expect("render fixtures"));
 
@@ -296,199 +314,61 @@ fn repository_path(relative: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..").join(relative)
 }
 
-/// Hashes of versioned protocol references: a flat object with a version and a hash, such as
-/// `{ version, sha256 }` or `{ criterionId, criterionVersion, criterionHash }`. They seal a
-/// protocol constant (contract, criterion, profile) the client compares literally; they are not
-/// run identity, so they stay as they are wherever they appear.
-fn collect_protocol_hashes(value: &Value, constants: &mut HashSet<String>) {
-    match value {
-        Value::Object(fields) => {
-            let flat = fields.values().all(|field| !field.is_object() && !field.is_array());
-            let versioned = fields.keys().any(|key| key == "version" || key.ends_with("Version"));
-            if flat && versioned {
-                constants.extend(
-                    fields
-                        .iter()
-                        .filter(|(key, _)| *key == "sha256" || key.ends_with("Hash"))
-                        .filter_map(|(_, field)| field.as_str())
-                        .filter(|text| is_sha256(text))
-                        .map(str::to_owned),
-                );
-            }
-            fields.values().for_each(|field| collect_protocol_hashes(field, constants));
-        }
-        Value::Array(items) => {
-            items.iter().for_each(|item| collect_protocol_hashes(item, constants))
-        }
-        _ => {}
-    }
-}
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-#[derive(Default)]
-struct Normalizer {
-    temp_roots: Vec<String>,
-    constants: HashSet<String>,
-    uuids: HashMap<String, String>,
-    hashes: HashMap<String, String>,
-    timestamps: HashMap<String, String>,
-}
+    const APPRAISAL: Uuid = Uuid::from_u128(0xa1);
+    const EXECUTION: Uuid = Uuid::from_u128(0xe1);
 
-impl Normalizer {
-    fn normalize(&mut self, value: Value) -> Value {
-        match value {
-            Value::String(text) => Value::String(self.normalize_text(text)),
-            Value::Array(items) => {
-                Value::Array(items.into_iter().map(|item| self.normalize(item)).collect())
-            }
-            Value::Object(fields) => Value::Object(
-                fields
-                    .into_iter()
-                    .map(|(key, mut value)| {
-                        if key == "files" {
-                            sort_by_extension(&mut value);
-                        }
-                        let mut value = self.normalize(value);
-                        if key == "files" {
-                            sort_by_stand_in_path(&mut value);
-                        }
-                        // Generated DOCX and ZIP sizes vary by a few bytes between runs.
-                        if key == "sizeBytes" && value.is_u64() {
-                            value = Value::from(1);
-                        }
-                        // The diagnostic package names the host platform the test runs on.
-                        if (key == "os" || key == "arch") && value.is_string() {
-                            value = Value::from(format!("<{key}>"));
-                        }
-                        (key, value)
-                    })
-                    .collect(),
-            ),
-            other => other,
-        }
-    }
-
-    fn normalize_text(&mut self, text: String) -> String {
-        if is_uuid(&text) {
-            let next = self.uuids.len() + 1;
-            return self
-                .uuids
-                .entry(text)
-                .or_insert_with(|| format!("00000000-0000-4000-8000-{next:012x}"))
-                .clone();
-        }
-        if is_sha256(&text) {
-            return self.hash_stand_in(text);
-        }
-        if is_timestamp(&text) {
-            let next = self.timestamps.len();
-            return self
-                .timestamps
-                .entry(text)
-                .or_insert_with(|| format!("2026-01-01T{:02}:{:02}:00+00:00", next / 60, next % 60))
-                .clone();
-        }
-        let temp_relative = self.temp_roots.iter().find_map(|root| {
-            text.strip_prefix(root.as_str())
-                .map(|rest| rest.trim_start_matches(['\\', '/']).replace('\\', "/"))
-        });
-        let text = match temp_relative {
-            Some(name) => normalize_generated_name(format!("{TEMP_ROOT}/{name}")),
-            None => text,
-        };
-        let text = mask_report_stem(&text);
-        if text.len() > 64 { self.replace_embedded_hashes(&text) } else { text }
-    }
-
-    fn hash_stand_in(&mut self, hash: String) -> String {
-        if self.constants.contains(&hash) {
-            return hash;
-        }
-        let next = self.hashes.len() + 1;
-        self.hashes.entry(hash).or_insert_with(|| format!("{next:064x}")).clone()
-    }
-
-    /// Content addresses inside paths (`blobs/sha256/<hash>.docx`) get the same stand-in as the
-    /// bare hash, so a path and the descriptor it belongs to stay consistent.
-    fn replace_embedded_hashes(&mut self, text: &str) -> String {
-        let chars: Vec<char> = text.chars().collect();
-        let mut output = String::with_capacity(text.len());
-        let mut index = 0;
-        while index < chars.len() {
-            let run = chars[index..].iter().take_while(|c| c.is_ascii_hexdigit()).count();
-            if run == 64 {
-                output.push_str(&self.hash_stand_in(chars[index..index + 64].iter().collect()));
-            } else {
-                output.extend(&chars[index..index + run.max(1)]);
-            }
-            index += run.max(1);
-        }
-        output
-    }
-}
-
-/// The backup manifest lists files ordered by their real content address, which changes with
-/// every generated DOCX; after normalization the order is restored over the stand-ins.
-fn sort_by_stand_in_path(files: &mut Value) {
-    if let Value::Array(entries) = files {
-        entries.sort_by(|a, b| a["path"].as_str().cmp(&b["path"].as_str()));
-    }
-}
-
-/// Before normalization, numbers the manifest's files by kind of file rather than by their real
-/// content address: with two generated blobs (DOCX and derived PDF) the address order changes
-/// between runs and would swap their stand-ins.
-fn sort_by_extension(files: &mut Value) {
-    if let Value::Array(entries) = files {
-        entries.sort_by_key(|entry| {
-            entry["path"]
-                .as_str()
-                .and_then(|path| path.rsplit_once('.'))
-                .map(|(_, ext)| ext.to_string())
-        });
-    }
-}
-
-/// Staged report files are named after the first eight hex digits of the report's id
-/// (`aimob-laudo-1a2b3c4d.docx`), which changes every run.
-fn mask_report_stem(text: &str) -> String {
-    const STEM: &str = "aimob-laudo-";
-    let Some(start) = text.find(STEM).map(|index| index + STEM.len()) else {
-        return text.to_owned();
-    };
-    let id = text[start..].chars().take_while(char::is_ascii_hexdigit).count();
-    if id == 8 { format!("{}<id>{}", &text[..start], &text[start + 8..]) } else { text.to_owned() }
-}
-
-/// Generated file names carry a timestamp and a random suffix; keep only their stable stem.
-fn normalize_generated_name(path: String) -> String {
-    match path.find("aimob-pre-restore-") {
-        Some(index) => format!("{}aimob-pre-restore-<stamp>.zip", &path[..index]),
-        None => path,
-    }
-}
-
-fn is_uuid(text: &str) -> bool {
-    text.len() == 36
-        && text.char_indices().all(|(index, c)| match index {
-            8 | 13 | 18 | 23 => c == '-',
-            _ => c.is_ascii_hexdigit(),
+    fn record(id: Uuid, hash: char, created_at: &str) -> Value {
+        json!({
+            "id": id, "appraisalId": APPRAISAL, "executionId": EXECUTION,
+            "hash": hash.to_string().repeat(64), "createdAt": created_at
         })
-}
+    }
 
-fn is_sha256(text: &str) -> bool {
-    text.len() == 64 && text.chars().all(|c| c.is_ascii_hexdigit())
-}
+    /// `appraisal` and `get_appraisal` come first in the file, before everything they could shift.
+    fn fixtures(appraisals: &[Value], args: Value) -> Value {
+        let mut wire = WireFixtures::new(&[]);
+        wire.link("appraisal", APPRAISAL);
+        wire.command("get_appraisal", args, "appraisal");
+        wire.command("list_decisions", record(EXECUTION, 'd', "2026-12-12T10:00:00Z"), "decisions");
+        wire.record("appraisal", &appraisals);
+        wire.record("decisions", &[record(Uuid::from_u128(0xd1), 'd', "2026-12-12T11:00:00Z")]);
+        wire.variants
+            .insert("decisions", vec![record(Uuid::from_u128(0xd2), 'e', "2026-12-12T12:00:00Z")]);
+        wire.normalized()
+    }
 
-/// RFC 3339 date-time with zone (`2026-12-10T21:53:58.123+00:00` or `…Z`).
-fn is_timestamp(text: &str) -> bool {
-    let bytes = text.as_bytes();
-    let digits_at = |positions: &[usize]| positions.iter().all(|&i| bytes[i].is_ascii_digit());
-    text.len() >= 20
-        && digits_at(&[0, 1, 2, 3, 5, 6, 8, 9, 11, 12, 14, 15, 17, 18])
-        && bytes[4] == b'-'
-        && bytes[7] == b'-'
-        && bytes[10] == b'T'
-        && bytes[13] == b':'
-        && bytes[16] == b':'
-        && (text.ends_with('Z') || bytes[text.len() - 6] == b'+' || bytes[text.len() - 6] == b'-')
+    #[test]
+    fn a_value_added_to_one_key_leaves_the_stand_ins_of_the_others() {
+        let first = record(APPRAISAL, 'a', "2026-12-12T08:00:00Z");
+        let added = record(Uuid::from_u128(0xa2), 'b', "2026-12-12T09:00:00Z");
+        let before = fixtures(std::slice::from_ref(&first), json!({ "appraisalId": APPRAISAL }));
+        let after = fixtures(&[added.clone(), first], added);
+
+        assert_ne!(after["responses"]["appraisal"], before["responses"]["appraisal"]);
+        assert_ne!(after["commands"]["get_appraisal"], before["commands"]["get_appraisal"]);
+        assert_eq!(after["responses"]["decisions"], before["responses"]["decisions"]);
+        assert_eq!(after["variants"], before["variants"]);
+        assert_eq!(after["commands"]["list_decisions"], before["commands"]["list_decisions"]);
+    }
+
+    #[test]
+    fn only_a_linked_id_has_the_same_stand_in_in_two_keys() {
+        let appraisal = record(APPRAISAL, 'a', "2026-12-12T08:00:00Z");
+        let root = fixtures(&[appraisal], json!({ "appraisalId": APPRAISAL }));
+        let appraisal = &root["responses"]["appraisal"][0];
+        let decision = &root["responses"]["decisions"][0];
+        let variant = &root["variants"]["decisions"][0];
+
+        assert_eq!(appraisal["id"], appraisal["appraisalId"]);
+        assert_eq!(decision["appraisalId"], appraisal["id"]);
+        assert_eq!(root["commands"]["get_appraisal"]["args"]["appraisalId"], appraisal["id"]);
+        assert_ne!(decision["executionId"], appraisal["executionId"]);
+        assert_eq!(variant["executionId"], decision["executionId"]);
+        assert_ne!(variant["id"], decision["id"]);
+        assert_ne!(decision["hash"], appraisal["hash"]);
+    }
 }
