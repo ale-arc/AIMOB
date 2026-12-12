@@ -1,6 +1,6 @@
 ---
 name: decidir
-description: Destrava uma issue do AIMOB parada em `needs-owner` ou `ready-for-human` e a entrega `ready-for-agent`, com um brief que qualquer modelo executa. Confronta a issue com o código, as ADRs, o glossário e as issues ligadas, lista as opções com prós e contras, recomenda uma pelo que for melhor para o produto, pergunta a escolha do dono, conduz o que só ele pode fazer (passo a passo ou perguntas) e, no fim, comenta o brief na issue e troca os rótulos. Use quando pedirem para analisar, opinar, recomendar, "decidir" ou destravar uma issue `needs-owner`, `ready-for-human` ou de título "Decidir:", ou quando perguntarem "qual opção você escolheria" numa issue bloqueada, mesmo sem citar o rótulo.
+description: Conduz a decisão do dono sobre uma issue do AIMOB parada e a entrega pronta para agente, com brief. Use quando pedirem para decidir, recomendar uma opção ou destravar uma issue `needs-owner`, `ready-for-human` ou de título "Decidir:", mesmo sem citar o rótulo.
 argument-hint: "<issue>"
 ---
 
@@ -20,10 +20,8 @@ segredo: da norma, cite só o número e o item.
 
 ## Passos
 
-1. **Ler a issue.** Corpo, rótulos e comentários pelo `gh api`, com os
-   comandos de `docs/agents/issue-tracker.md` (`gh issue view` sai vazio
-   neste ambiente). Os comentários costumam dizer por que ela parou, e o
-   dono corrige neles o critério de aceite. Separe:
+1. **Ler a issue.** Corpo, rótulos, responsável e comentários, com os
+   comandos de `docs/agents/issue-tracker.md`. Separe:
    - cada pergunta a decidir (uma issue pode trazer várias em "O que
      decidir"; numere-as e trate cada uma);
    - o que já está decidido na issue ou num comentário do dono, que não se
@@ -121,12 +119,12 @@ segredo: da norma, cite só o número e o item.
      migração, teste, doc e ADR são do agente.
    - Se a ação não cabe agora (depende de terceiro, de prazo, de
      pagamento), proponha separar: o que não depende dela segue para o
-     agente; o que depende vira uma issue filha em `needs-owner`, com o
-     passo a passo pendente no corpo. Crie a filha só com o sim do dono,
+     agente, com a integração desligada por padrão; o que depende vira uma
+     issue filha em `needs-owner`, com o passo a passo pendente no corpo. Crie a filha só com o sim do dono,
      depois de buscar se já existe uma, e ligue-a como sub-issue da mãe
      pelos comandos de `docs/agents/issue-tracker.md`. Quando nada da issue
-     anda sem a ação, ou o dono não quer separar, a issue fica em
-     `needs-owner` (passo 8) e o brief leva o passo pendente.
+     anda sem a ação, ou o dono não quer separar, a issue continua parada
+     (a exceção do passo 8) e o brief leva o passo pendente.
 
 7. **Registrar o brief na issue.** Com a escolha e os passos do dono feitos,
    ou com o que ficou pendente separado no passo 6, publique sem pedir
@@ -141,7 +139,9 @@ segredo: da norma, cite só o número e o item.
    - autossuficiente: o contexto e a decisão cabem no comentário; nada de
      "como discutido" ou "a opção B" sem dizer o que é B;
    - concreto: arquivo com linha, símbolo, o caso vizinho a copiar, o teste
-     que já existe e onde fica, o comando que roda os testes;
+     que já existe e onde fica, o comando que roda os testes. O brief da
+     skill `triage` evita caminho e linha porque envelhecem; este os traz e
+     cita o commit da `origin/main` que você leu, para o agente conferir;
    - fechado: o que fica de fora diz por quê, para ninguém reabrir; os
      cuidados trazem as armadilhas que a análise achou;
    - verificável: o "Pronto quando" é comportamento observável e o teste
@@ -163,17 +163,23 @@ segredo: da norma, cite só o número e o item.
      as filhas, e você oferece ao dono criá-las. Com o sim, crie cada filha
      `ready-for-agent`, com o trecho do brief e o "Pronto quando" dela,
      ligue-as como sub-issues e registre a ordem com `blocked_by`
-     (`docs/agents/issue-tracker.md`); a mãe fica com `wayfinder:map`. Sem o
-     sim, a mãe mantém o `needs-owner` até a quebra, porque issue grande não
-     vai à fila de agente inteira.
+     (`docs/agents/issue-tracker.md`); a mãe fica aberta, sem rótulo de
+     fila, até a última filha fechar. Sem o sim, a mãe mantém o
+     `needs-owner` até a quebra, porque issue grande não vai à fila de
+     agente inteira.
 
-   Exceção: quando ficou ação do dono ou espera externa pendente e nada da
-   issue anda sem ela, o `needs-owner` fica, e o `ready-for-human` sai mesmo
-   assim; o brief diz o que falta na seção "Pendente com o dono", e quem
-   rodar a skill de novo parte dali.
+   Exceção: quando ficou ação do dono ou espera externa pendente, sem
+   separação em filha (passo 6), o `needs-owner` fica sozinho: tire o
+   `ready-for-human` e também o `ready-for-agent`, se houver. O brief diz o
+   que falta na seção "Pendente com o dono", e quem rodar a skill de novo
+   parte dali.
 
    Com várias decisões, só troque os rótulos quando todas tiverem resposta;
    publique as decididas e liste as que faltam.
+
+   Se a issue tem responsável e a parada deixou PR em rascunho ou branch
+   aberta, mantenha-o e cite o trabalho no brief; sem nenhum dos dois, tire
+   o responsável, para a issue voltar à fila.
 
 9. **Relatar** em poucas linhas: a decisão, o que o dono fez, o link do
    comentário, os rótulos antes e depois e, se sobrou, o que segue pendente
@@ -216,6 +222,7 @@ texto da issue>
 
 Este comentário vale sobre o corpo da issue onde os dois divergem.
 
+**Base lida:** `origin/main` em <commit>
 **Contexto:** <o problema em duas ou três frases, para quem não leu a issue>
 **Decidido:** <a opção escolhida, com o ajuste do dono, dita por extenso>
 **Por quê:** <motivo decisivo>
