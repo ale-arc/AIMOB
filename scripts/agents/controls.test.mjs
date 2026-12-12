@@ -98,9 +98,12 @@ for (const [failing, expected] of [['version:check', ['version:check']], ['numbe
     assert.deepEqual(trace(root), expected);
   });
 }
-// Repositório com origin/main no commit inicial e as mudanças dadas por cima, sem commit.
-function scopedFixture(changes) {
-  const root = fixture();
+// Repositório com origin/main no commit inicial e as mudanças dadas por cima, sem commit. O rastro dos
+// passos não muda a árvore, como o build e os testes reais, que só escrevem em pastas ignoradas. Sem
+// isso o gate nunca registraria a aprovação, e o rastro entraria no escopo refeito após uma espera.
+function scopedFixture(changes, failingGate = '') {
+  const root = fixture(failingGate);
+  writeFileSync(join(root, '.gitignore'), 'trace.txt\n');
   git(root, ['init', '-q']);
   git(root, ['add', '-A']);
   git(root, ['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'base']);
@@ -134,21 +137,11 @@ for (const [title, changes, args, expected, e2eLine] of [
     assert.match(/^ {2}E2E: (.*)$/m.exec(result.stdout)?.[1], e2eLine);
   });
 }
-// Repositório em que o rastro dos passos não muda a árvore, como o build e os testes reais, que só
-// escrevem em pastas ignoradas. Sem isso o gate nunca registraria a aprovação. A mudança é só de
-// documentação, para cada gate rodar só as conferências fixas: a lógica do registro é a mesma com as
-// trilhas, e os testes simultâneos não disputam CPU com gates inteiros.
+// A mudança é só de documentação, para cada gate rodar só as conferências fixas: a lógica do registro
+// é a mesma com as trilhas, e os testes simultâneos não disputam CPU com gates inteiros.
 const change = 'docs/mudanca.md';
 function stampedFixture(failingGate = '') {
-  const root = fixture(failingGate);
-  writeFileSync(join(root, '.gitignore'), 'trace.txt\n');
-  git(root, ['init', '-q']);
-  git(root, ['add', '-A']);
-  git(root, ['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'base']);
-  git(root, ['update-ref', 'refs/remotes/origin/main', 'HEAD']);
-  mkdirSync(join(root, 'docs'));
-  writeFileSync(join(root, change), 'não commitada\n');
-  return root;
+  return scopedFixture([change], failingGate);
 }
 subprocessTest.concurrent('a mesma árvore aprovada não roda o gate de novo; mudar um arquivo ou --fresh roda', async () => {
   const root = stampedFixture();
@@ -245,7 +238,8 @@ subprocessTest.concurrent('com a vaga ocupada, o segundo gate diz por quem esper
   });
   assert.equal(second.status, 0, second.stderr);
   assert.deepEqual(stepsWhileWaiting, always);
-  assert.deepEqual(trace(root), [...always, ...rustLane]);
+  // As conferências fixas se repetem depois da espera, como o resto do que se leu da árvore.
+  assert.deepEqual(trace(root), [...always, ...always, ...rustLane]);
   assert.match(second.stdout, /Esperando vaga há \d+s \(limite de 1 por vez nesta máquina\)/);
   assert.match(second.stdout, /\(PID \d+\), desde \d{2}\/\d{2}\/\d{4}, \d{2}:\d{2}:\d{2}/);
   assert.match(second.stdout, /s deles esperando vaga/);
@@ -261,7 +255,24 @@ subprocessTest.concurrent('a vaga de um gate morto é retomada, mesmo com um pas
   const result = await second;
   first.release();
   assert.equal(result.status, 0, result.stderr);
-  assert.deepEqual(trace(root), [...always, ...rustLane]);
+  assert.deepEqual(trace(root), [...always, ...always, ...rustLane]);
+});
+subprocessTest.concurrent('um arquivo mudado durante a espera entra no escopo do gate', async () => {
+  const root = scopedFixture(rustChange);
+  const slots = slotsOf(root);
+  const first = await holdingGate(slots);
+  const second = await runGate(root, [], {
+    slots,
+    onStdout: text => {
+      if (!text.includes(`- ${first.root}`)) return;
+      write(root, 'apps/web/src/novo.ts', 'mudança\n');
+      first.release();
+    },
+  });
+  assert.equal(second.status, 0, second.stderr);
+  assert.deepEqual(only(trace(root), jsLane), jsLane);
+  assert.deepEqual(only(trace(root), rustLane), rustLane);
+  assert.equal((await first.finished).status, 0);
 });
 subprocessTest.concurrent('o registro de um dono que já saiu não ocupa vaga, nem com o PID reaproveitado por outro processo', async () => {
   const root = scopedFixture(rustChange);

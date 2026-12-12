@@ -45,7 +45,7 @@ function occupy(path) {
 
 // Quem ocupa a vaga, para a mensagem de espera. É só informação: quem decide é a trava. Entre a
 // tomada da vaga e a gravação deste arquivo, ele falta ou ainda descreve o dono anterior.
-function describe(ownerPath) {
+function describeOwner(ownerPath) {
   try {
     const { root, pid, since } = JSON.parse(readFileSync(ownerPath, 'utf8'));
     return `${root} (PID ${pid}), desde ${new Date(since).toLocaleString('pt-BR')}`;
@@ -54,19 +54,27 @@ function describe(ownerPath) {
   }
 }
 
-// Ocupa a primeira vaga livre e devolve `null`, ou devolve a descrição de quem ocupa cada uma.
+function recordOwner(ownerPath, root) {
+  try {
+    writeFileSync(ownerPath, `${JSON.stringify({ root, pid: process.pid, since: new Date().toISOString() })}\n`);
+  } catch {
+    // A vaga já está ocupada; só a mensagem de quem esperar por ela fica sem o nome.
+  }
+}
+
+// Tenta ocupar a primeira vaga livre. Sem nenhuma, `owners` descreve quem ocupa cada uma.
 function tryTake(directory, limit, root) {
   const owners = [];
   for (let slot = 1; slot <= limit; slot++) {
     const ownerPath = join(directory, `vaga-${slot}.json`);
     held = occupy(join(directory, `vaga-${slot}.sqlite`));
     if (held) {
-      writeFileSync(ownerPath, `${JSON.stringify({ root, pid: process.pid, since: new Date().toISOString() })}\n`);
-      return null;
+      recordOwner(ownerPath, root);
+      return { taken: true, owners };
     }
-    owners.push(describe(ownerPath));
+    owners.push(describeOwner(ownerPath));
   }
-  return owners;
+  return { taken: false, owners };
 }
 
 // Espera uma vaga e a ocupa até o fim do processo. Devolve quantos milissegundos esperou, zero se
@@ -79,8 +87,8 @@ export async function waitForSlot(root, limit = gateLimit()) {
     const directory = slotsDirectory();
     mkdirSync(directory, { recursive: true });
     for (;;) {
-      const owners = tryTake(directory, limit, root);
-      if (!owners) return shown ? Date.now() - started : 0;
+      const { taken, owners } = tryTake(directory, limit, root);
+      if (taken) return shown ? Date.now() - started : 0;
       const text = owners.map(owner => `  - ${owner}`).join('\n');
       if (text !== shown || Date.now() - shownAt >= REMINDER_MS) {
         console.log(`\nEsperando vaga há ${Math.round((Date.now() - started) / 1000)}s (limite de ${limit} por vez nesta máquina). Em andamento:\n${text}`);
