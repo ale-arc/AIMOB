@@ -67,6 +67,11 @@ RFC 8785 (`5000.0` vira `5000`, `1e-09` vira `1e-9`), como decidiu a
 a entrada do manifesto e as referências de quem aponta para ele — os testes dos
 dois runtimes recusam qualquer divergência.
 
+O motor aceita toda versão do contrato de fatores que o manifesto registra. Uma
+versão nova entra também em `PUBLISHED_CONTRACTS`
+(`crates/aimob-engine/tests/factors_contract.rs`), que guarda o hash de cada uma
+à parte do manifesto.
+
 Os testes também conferem a cadeia: toda `ref` para `contracts/`, `golden/`,
 `invariants/` ou `policies/` e todo `policyRef` apontam para uma entrada com o
 hash certo, todo `extends` nomeia uma política registrada, e `supersedes` e

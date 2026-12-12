@@ -1,5 +1,5 @@
 //! Sealed statistical policy. Values and comparison operators govern the calculation.
-use crate::assurance::assurance_hash;
+use crate::assurance::{assurance_hash, registered_hash};
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 
@@ -96,15 +96,12 @@ impl Policy {
         }
         match document["classification"].as_str() {
             Some("reference") => {
-                let manifest: Value =
-                    serde_json::from_str(include_str!("../../../../assurance/manifest.json"))
-                        .map_err(|e| e.to_string())?;
                 let key = format!(
                     "{}@{}",
                     document["policyId"].as_str().ok_or("Política sem identidade.")?,
                     document["policyVersion"].as_str().ok_or("Política sem versão.")?
                 );
-                if manifest["entries"][&key]["documentHash"].as_str() != Some(&hash) {
+                if registered_hash(&key) != Some(hash.as_str()) {
                     return Err("Política de referência não autorizada pelo manifesto.".into());
                 }
             }
