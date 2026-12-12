@@ -136,11 +136,14 @@ pub(crate) fn listed_record<T>(id: Uuid, read: Result<T>) -> Result<SealedListIt
     )
 }
 
-/// Leitura da base de um registro selado (a decisão do laudo, o cálculo da memória). O registro só
-/// foi gravado sobre uma base válida, então a base que hoje é recusada como inválida diverge dele.
-pub(crate) fn sealed_basis<T>(read: Result<T>) -> Result<T> {
+/// Leitura da base de um registro já gravado (a decisão do laudo, o cálculo da memória, a revisão da
+/// execução). O registro só foi gravado sobre uma base que existia e era válida, então a que hoje
+/// falta ou é recusada como inválida diverge dele; `divergent` diz qual é a base.
+pub(crate) fn sealed_basis<T>(divergent: &str, read: Result<T>) -> Result<T> {
     read.map_err(|error| match error {
-        CoreError::Invalid(reason) => CoreError::Integrity(reason),
+        CoreError::Invalid(reason) | CoreError::NotFound(reason) => {
+            CoreError::Integrity(format!("{divergent} {reason}"))
+        }
         other => other,
     })
 }
@@ -224,7 +227,8 @@ impl RawExecution {
     /// snapshot não são lidos aqui; quem precisa deles lê o cálculo congelado.
     pub fn verify(self) -> Result<Execution> {
         if self.0.status == ExecutionStatus::Completed {
-            self.0.method_result()?;
+            let divergent = "O resultado selado não corresponde ao método da execução.";
+            sealed_basis(divergent, self.0.method_result())?;
         }
         Ok(self.0)
     }

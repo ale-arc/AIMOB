@@ -541,6 +541,43 @@ fn listing_shows_the_executions_of_a_tampered_revision_as_incidents() {
     assert_eq!(incidents, [(case.source, "Integridade da revisão 1 divergente do selo.")]);
 }
 
+/// O selo cobre só o resultado. O método ou a revisão trocados na linha também são divergência da
+/// execução: ela vira incidente, e a regressão recusada a nomeia (#132).
+#[test]
+fn a_tampered_execution_row_is_an_incident_and_is_named() {
+    let case = case(ExecutionMethod::Regression);
+    let tampered = tamper_to(&case, "method", "'model-search'");
+    let listed = case.service.list_executions(case.appraisal.id).expect("a lista sobrevive");
+    let (verified, incidents) = split(&listed, |execution| execution.id);
+    assert_eq!(verified, [case.source]);
+    let [(id, reason)] = incidents[..] else { panic!("um incidente: {incidents:?}") };
+    assert_eq!(id, tampered);
+    assert!(reason.starts_with("O resultado selado não corresponde ao método da execução."));
+    let refused = case
+        .service
+        .run_method(case.appraisal.id, ExecutionMethod::Regression, 1)
+        .expect_err("a regressão é recusada");
+    assert!(refused.to_string().contains(&tampered.to_string()), "{refused}");
+}
+
+#[test]
+fn an_execution_of_a_missing_revision_is_an_incident() {
+    let case = revised_case();
+    let conn = case.service.store().connection().expect("conexão");
+    // A exclusão de fora do aplicativo não respeita as chaves estrangeiras.
+    conn.execute_batch(
+        "PRAGMA foreign_keys = OFF; DELETE FROM appraisal_revisions WHERE revision = 1;",
+    )
+    .expect("exclui a revisão 1");
+    drop(conn);
+    let listed = case.service.list_executions(case.appraisal.id).expect("a lista sobrevive");
+    let (verified, incidents) = split(&listed, |execution| execution.id);
+    assert!(verified.is_empty());
+    let reason = "A revisão da execução não confere com o registro. \
+                  Revisão da avaliação não encontrada.";
+    assert_eq!(incidents, [(case.source, reason)]);
+}
+
 /// O que deriva uma regra do conjunto de execuções recusa se uma diverge, e diz qual (#132).
 #[test]
 fn a_regression_refused_by_a_tampered_execution_names_it() {
@@ -1248,7 +1285,12 @@ fn listing_shows_a_tampered_factor_memory_as_an_incident_and_keeps_the_others() 
         ("artifact", UNREADABLE[1], artifact),
         ("artifact", other_digest.as_str(), binding),
         // Execução que falhou não tem cálculo congelado: a memória não pode ter saído dela.
-        ("execution_id", failed, "Selecione resultado concluído desta avaliação."),
+        (
+            "execution_id",
+            failed,
+            "A execução da memória não confere com o registro. \
+             Selecione resultado concluído desta avaliação.",
+        ),
     ] {
         let case = memory_case();
         let mut other = case.command.clone();

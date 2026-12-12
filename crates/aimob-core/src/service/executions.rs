@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::model_search::SearchObserver;
-use crate::sealed_read::{RawExecution, naming_execution, seal};
+use crate::sealed_read::{RawExecution, naming_execution, seal, sealed_basis};
 use std::ops::ControlFlow;
 
 /// Explicit factor starts over the canonical preparation; each one is still sealed as `factors`.
@@ -308,11 +308,7 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
             if execution.method == ExecutionMethod::ModelSearch
                 && execution.status == ExecutionStatus::Completed
             {
-                let frozen = naming_execution(
-                    execution.id,
-                    execution.method,
-                    self.frozen_calculation(execution.id),
-                )?;
+                let frozen = self.named_frozen_calculation(&execution)?;
                 searched.push(frozen.snapshot["document"].clone());
             }
         }
@@ -358,7 +354,10 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
         let document = match documents.entry(execution.revision) {
             Entry::Occupied(entry) => entry.into_mut(),
             Entry::Vacant(entry) => {
-                entry.insert(self.load_sealed_document(execution.appraisal_id, execution.revision)?)
+                let revision =
+                    self.load_sealed_document(execution.appraisal_id, execution.revision);
+                let divergent = "A revisão da execução não confere com o registro.";
+                entry.insert(sealed_basis(divergent, revision)?)
             }
         };
         Ok(variables::annotate(execution, document))
@@ -368,6 +367,14 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
     /// result checked against their seals. The only way the service reaches a stored payload.
     pub fn frozen_calculation(&self, execution_id: Uuid) -> Result<FrozenCalculation> {
         self.store.get_execution_with_payload(execution_id)?.verify()
+    }
+
+    /// The frozen calculation of one execution of a set: a refusal names the divergent one.
+    pub(super) fn named_frozen_calculation(
+        &self,
+        execution: &Execution,
+    ) -> Result<FrozenCalculation> {
+        naming_execution(execution.id, execution.method, self.frozen_calculation(execution.id))
     }
 
     /// Read-only documentary plan of a sealed IC80 execution; never stored, never adoptable.

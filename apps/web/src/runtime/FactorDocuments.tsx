@@ -8,7 +8,7 @@ import type {
 } from '@aimob/contracts';
 import { integrityIncidents, verifiedRecords, type AimobClient } from './api';
 import { formatOrReason } from './numeric-format';
-import { IntegrityIncidentNote } from './workbench/shared/IntegrityIncidentNote';
+import { IntegrityIncidentNotes } from './workbench/shared/IntegrityIncidentNote';
 
 const reasonOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
@@ -72,14 +72,7 @@ export function FactorDocuments({
         </ul>
       )}
       {/* O incidente não diz de que execução é: aparece em todas as do caso. */}
-      {integrityIncidents(documents.data ?? []).map(incident => (
-        <IntegrityIncidentNote
-          key={incident.id}
-          record="Memória"
-          identity={incident.id.slice(0, 8)}
-          reason={incident.reason}
-        />
-      ))}
+      <IntegrityIncidentNotes record="Memória" incidents={integrityIncidents(documents.data ?? [])} />
       <button disabled={adoption.isPending} onClick={() => adoption.mutate()}>
         Consultar domínio de adoção central
       </button>

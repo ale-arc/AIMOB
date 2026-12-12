@@ -40,7 +40,9 @@ fn label(value: &Value) -> &str {
             "Endereços completos e fontes dos dados de mercado"
         }
         "adopted_central_tendency" => "Adoção da estimativa de tendência central",
-        other => crate::linear::framing::item_label(other),
+        other => {
+            crate::factors::foundation::requirement_label(crate::linear::framing::item_label(other))
+        }
     }
 }
 fn statement(body: &mut String, value: &Value) {
@@ -198,6 +200,51 @@ pub fn render(body: &mut String, payload: &Value) {
         paragraph(body, reason);
     }
     statement(body, &document["precisionJustification"]);
+    if document["method"] != "factors" {
+        inference_evidence(body, document);
+    }
+    if let Some(items) = document["additionalRequirements"].as_array() {
+        for item in items {
+            paragraph(body, label(&item["key"]));
+            statement(body, item);
+        }
+    }
+    if document["transformedEstimand"].is_object() {
+        paragraph(
+            body,
+            &format!(
+                "Estimando: {}. Limitações: {}",
+                text(&document["transformedEstimand"]["estimand"]),
+                text(&document["transformedEstimand"]["limitations"])
+            ),
+        );
+    }
+    paragraph(
+        body,
+        &format!(
+            "Profissional: {} / registro declarado {}. Autoria autenticada {} em {}",
+            text(&document["professionalName"]),
+            text(&document["professionalRegistration"]),
+            text(&document["actorId"]),
+            text(&document["recordedAt"])
+        ),
+    );
+    for (label, value) in [
+        ("Julgamento", &review["id"]),
+        ("SHA-256 do julgamento", &review["hash"]),
+        ("Resultado", &document["resultHash"]),
+        ("Snapshot", &document["snapshotHash"]),
+    ] {
+        paragraph(body, &format!("{label}: {}", text(value)));
+    }
+    paragraph(
+        body,
+        "O julgamento registrado não constitui homologação, validação de credencial em conselho ou claim normativo.",
+    );
+}
+/// Extrapolation, diagnostics and the robust comparison a regression review answers; the factor
+/// treatment has none of them.
+fn inference_evidence(body: &mut String, document: &Value) {
     paragraph(
         body,
         &format!(
@@ -303,42 +350,4 @@ pub fn render(body: &mut String, payload: &Value) {
     if let Some(reason) = document["robustComparison"]["model_reason"].as_str() {
         paragraph(body, reason);
     }
-    if let Some(items) = document["additionalRequirements"].as_array() {
-        for item in items {
-            paragraph(body, label(&item["key"]));
-            statement(body, item);
-        }
-    }
-    if document["transformedEstimand"].is_object() {
-        paragraph(
-            body,
-            &format!(
-                "Estimando: {}. Limitações: {}",
-                text(&document["transformedEstimand"]["estimand"]),
-                text(&document["transformedEstimand"]["limitations"])
-            ),
-        );
-    }
-    paragraph(
-        body,
-        &format!(
-            "Profissional: {} / registro declarado {}. Autoria autenticada {} em {}",
-            text(&document["professionalName"]),
-            text(&document["professionalRegistration"]),
-            text(&document["actorId"]),
-            text(&document["recordedAt"])
-        ),
-    );
-    for (label, value) in [
-        ("Julgamento", &review["id"]),
-        ("SHA-256 do julgamento", &review["hash"]),
-        ("Resultado", &document["resultHash"]),
-        ("Snapshot", &document["snapshotHash"]),
-    ] {
-        paragraph(body, &format!("{label}: {}", text(value)));
-    }
-    paragraph(
-        body,
-        "O julgamento registrado não constitui homologação, validação de credencial em conselho ou claim normativo.",
-    );
 }

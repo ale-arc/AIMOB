@@ -7,6 +7,7 @@ use crate::{
     diagnostics::{self, DiagnosticExportSummary, DiagnosticInput},
     domain::{Document, justification},
     dossier::{self, EvidenceReference},
+    factor_framing,
     factor_sources::{self, CreateSource, NewVersion, SourceListItem, SourceRecord, Withdrawal},
     framing,
     import_mappings::{self, MappingProfile},

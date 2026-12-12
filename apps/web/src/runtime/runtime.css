@@ -78,7 +78,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 @media(max-width:640px){.runtime-variable-summary{gap:8px;padding:10px 8px}.runtime-variable-name strong{white-space:normal}.runtime-link{padding:6px 4px}.runtime-custom-fields,.runtime-dependent-custom{grid-template-columns:1fr}.runtime-variable-details{padding-left:14px}.runtime-dependent-options button{flex:1;min-width:0}}
 @media(prefers-reduced-motion:reduce){.runtime-switch input,.runtime-switch input::after{transition:none}}
 
-.runtime-highlight td {
+/* Para o `th scope="row"` que deve parecer uma célula comum. Sem a classe, o cabeçalho de linha tem o fundo e a cor de `th`. */
+.runtime-row-header{font-weight:inherit;color:inherit;background:none}
+.runtime-highlight td,
+.runtime-highlight th {
   font-weight: 600;
   background: rgba(194, 65, 12, 0.08);
 }

@@ -30,7 +30,7 @@ pub fn contract() -> Contract {
 }
 
 /// The profile the protocol names, resolved and verified against the official manifest.
-fn profile() -> Result<(Value, Value), EngineError> {
+pub(super) fn profile() -> Result<(Value, Value), EngineError> {
     let declared = protocol()["profile"].clone();
     let version = declared["profileVersion"].as_str().unwrap_or_default();
     let profile = normative::resolve(None, version).map_err(EngineError::Domain)?;

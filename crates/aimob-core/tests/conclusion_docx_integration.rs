@@ -524,7 +524,20 @@ fn framing_review_records_with_local_profile_fallback_and_rejects_mismatches() {
             evidence_ids: vec![],
         },
     });
+    // A divergent review of the same case does not stop the copy of a sound one (#132).
+    let tampered_sibling = Uuid::new_v4();
+    let tamper = |sql: &str, parameters: &[String]| {
+        let conn = service.store().connection().expect("conn");
+        conn.execute(sql, rusqlite::params_from_iter(parameters)).expect("tamper")
+    };
+    tamper(
+        "INSERT INTO framing_reviews (id, appraisal_id, execution_id, subject_id, document, document_hash, created_at)
+         SELECT ?1, appraisal_id, execution_id, subject_id, json_set(document, '$.adulterado', 1), document_hash, created_at
+         FROM framing_reviews WHERE id = ?2",
+        &[tampered_sibling.to_string(), review.id.to_string()],
+    );
     let copied = service.record_framing_review(updated.id, copied).expect("record copy");
+    tamper("DELETE FROM framing_reviews WHERE id = ?1", &[tampered_sibling.to_string()]);
     assert_eq!(copied.document["sourceReviewId"], json!(review.id));
     let item2 = &copied.document["framing"]["items"][1];
     assert_eq!(item2["candidate_grade"], "III");
@@ -1344,13 +1357,31 @@ fn end_to_end_appraisal_to_verified_docx_report_and_tamper_detection() {
     }
     let on_unbound = SealedCopy { decision: unbound_decision, ..on_tampered };
     on_unbound.insert(&service, by_unbound_decision, &report.assembly_hash, None);
+    // A row written outside the application may ignore the foreign keys.
+    let by_missing_decision = Uuid::new_v4();
+    let foreign_keys = |state: &str| {
+        let conn = service.store().connection().expect("conn");
+        conn.execute_batch(&format!("PRAGMA foreign_keys = {state}")).expect("pragma");
+    };
+    foreign_keys("OFF");
+    let on_missing = SealedCopy { decision: Uuid::new_v4(), ..on_unbound };
+    on_missing.insert(&service, by_missing_decision, &report.assembly_hash, None);
+    foreign_keys("ON");
 
     let listed = service.list_reports(updated.id).expect("a lista sobrevive");
     assert_eq!(verified_ids(&listed), sound);
     for (id, reason) in [
         (by_seal, "Integridade da montagem do laudo divergente do selo registrado."),
         (by_decision, "Integridade de decisão profissional divergente do selo registrado."),
-        (by_unbound_decision, "Decisão não corresponde à execução e ao avaliando registrados."),
+        (
+            by_unbound_decision,
+            "A decisão do laudo não confere com o registro. \
+             Decisão não corresponde à execução e ao avaliando registrados.",
+        ),
+        (
+            by_missing_decision,
+            "A decisão do laudo não confere com o registro. Decisão profissional não encontrada.",
+        ),
         (unreadable, "Laudo pronto sem artefato DOCX legível no registro."),
     ] {
         let incident = json!({"kind": "integrityIncident", "id": id, "reason": reason});

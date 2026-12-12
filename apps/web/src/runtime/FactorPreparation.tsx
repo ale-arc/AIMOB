@@ -199,7 +199,7 @@ export function FactorPreparationEditor({
               const assignment = assignmentFor(element.id);
               return (
                 <tr key={element.id}>
-                  <td>{element.id}</td>
+                  <th scope="row" className="runtime-row-header">{element.id}</th>
                   <td>
                     {element.dataNature
                       ? natureLabel[element.dataNature]

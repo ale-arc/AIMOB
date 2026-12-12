@@ -14,6 +14,7 @@ use crate::{
     report_content::{paragraph, shown, table},
     report_text::fixed,
 };
+use aimob_engine::factors::foundation::requirement_label;
 use serde_json::Value;
 
 /// A decisão sustenta-se num IC80 de fatores (contrato próprio, não o tratamento legado).
@@ -74,6 +75,65 @@ fn item_label(key: &str) -> &str {
         "adjustment_interval" => "Intervalo admissível de ajuste para o conjunto de fatores",
         other => other,
     }
+}
+
+/// Enquadramento pelo julgamento profissional que a decisão selou: os quatro itens com grau e
+/// fundamento, os requisitos do grau III declarados e o grau final (#59).
+fn judged_framing(review: &Value) -> Vec<Value> {
+    let text = |value: &Value| value.as_str().unwrap_or_default().to_owned();
+    let framing = &review["framing"];
+    let mut rows: Vec<Vec<String>> = framing["items"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|item| {
+            let professional = item["evaluation"] == "professional";
+            vec![
+                format!(
+                    "{}. {}",
+                    text(&item["id"]),
+                    item_label(item["key"].as_str().unwrap_or_default())
+                ),
+                match (professional, item["candidate_grade"].is_string()) {
+                    (true, true) => "avaliado pelo profissional",
+                    (false, true) => state_label("computed_limited"),
+                    (_, false) => "não atendido",
+                }
+                .to_owned(),
+                item["candidate_grade"].as_str().unwrap_or("—").to_owned(),
+                item["professional_evidence"]["justification"]
+                    .as_str()
+                    .unwrap_or("Calculado da execução congelada.")
+                    .to_owned(),
+            ]
+        })
+        .collect();
+    rows.extend(review["additionalRequirements"].as_array().into_iter().flatten().map(
+        |requirement| {
+            vec![
+                format!(
+                    "Grau III: {}",
+                    requirement_label(requirement["key"].as_str().unwrap_or_default())
+                ),
+                "declarado pelo profissional".to_owned(),
+                "—".to_owned(),
+                text(&requirement["justification"]),
+            ]
+        },
+    ));
+    let points = framing["points"].as_u64().unwrap_or_default();
+    vec![
+        paragraph(
+            "Enquadramento item a item (NBR 14653-2:2011, Tabelas 3 e 4), pelo julgamento profissional selado na decisão:",
+        ),
+        table(vec!["Item".into(), "Situação".into(), "Grau".into(), "Fundamento".into()], rows),
+        paragraph(match framing["final_grade"].as_str() {
+            Some(grade) => {
+                format!("Fundamentação: Grau {grade}, com {points} pontos na Tabela 3.")
+            }
+            None => format!("Fundamentação: sem grau, com {points} pontos na Tabela 3."),
+        }),
+    ]
 }
 
 /// Blocos da conclusão de fatores ao fim da memória de cálculo (10.1 k).
@@ -145,6 +205,11 @@ pub fn blocks(verified: &VerifiedDecision) -> Result<Vec<Value>> {
         shown(&view.point_estimate),
         view.unit
     )));
+    let review = &verified.decision.document["framingReview"]["document"];
+    if review.is_object() {
+        blocks.extend(judged_framing(review));
+        return Ok(blocks);
+    }
     let framing = factor_documentary_framing::project(&verified.frozen)?;
     let mut rows: Vec<Vec<String>> = framing["table3"]["items"]
         .as_array()

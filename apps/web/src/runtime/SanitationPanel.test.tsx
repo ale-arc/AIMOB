@@ -188,11 +188,12 @@ describe('SanitationPanel', () => {
     panel();
     const table = screen.getByRole('table', { name: 'Exame por elemento' });
     const row = within(table).getByRole('row', { name: /A-20/ });
+    expect(within(row).getByRole('rowheader', { name: 'A-20' })).toBeTruthy();
     expect(within(row).getByText(/Sugerido: -2,6/)).toBeTruthy();
     expect(within(table).getByRole('row', { name: /A-50/ }).textContent).toContain('Cook acima de 0,8');
     expect(row.textContent).toContain('20 %');
     const coherence = screen.getByRole('columnheader', { name: 'VIF' }).closest('table')!;
-    expect(within(coherence).getByRole('row', { name: /area/ }).textContent).toContain('1,25');
+    expect(within(coherence).getByRole('rowheader', { name: 'area' }).closest('tr')!.textContent).toContain('1,25');
     expect(screen.queryByText(/posição/i)).toBeNull();
   });
 

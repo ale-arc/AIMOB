@@ -126,7 +126,7 @@ export function ModelBehaviorPanel({
               const reading = point.elasticities[key];
               return (
                 <tr key={key}>
-                  <td>{label(key)}</td>
+                  <th scope="row" className="runtime-row-header">{label(key)}</th>
                   <td>{decimal(point.values[key])}</td>
                   <td>{reading?.value == null ? 'Indisponível' : decimal(reading.value)}</td>
                   <td>
@@ -233,7 +233,7 @@ function CurveView({ curve }: { curve: ResponseCurve }) {
           <tbody>
             {curve.points.map((point, index) => (
               <tr key={index} className={point.is_subject ? 'runtime-highlight' : undefined}>
-                <td>{decimal(point.value)}</td>
+                <th scope="row" className="runtime-row-header">{decimal(point.value)}</th>
                 <td>{formatMoney(point.estimate)}</td>
                 <td>{point.confidence_interval ? formatMoney(point.confidence_interval.low) : 'Indisponível'}</td>
                 <td>{point.confidence_interval ? formatMoney(point.confidence_interval.high) : 'Indisponível'}</td>

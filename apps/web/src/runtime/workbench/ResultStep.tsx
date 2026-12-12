@@ -23,7 +23,7 @@ import { applyDecisions } from '../sanitation';
 import { SupportPanel } from '../SupportPanel';
 import type { IntegrityIncident } from '../api';
 import { ConversionList } from './shared/ConversionList';
-import { IntegrityIncidentNote } from './shared/IntegrityIncidentNote';
+import { IntegrityIncidentNotes } from './shared/IntegrityIncidentNote';
 import { methodLabel, statusLabel } from './shared/labels';
 import { RegressionResult } from './shared/RegressionResult';
 import type { StepProps } from './shared/step-props';
@@ -81,14 +81,7 @@ export function ResultStep({
             </option>
           ))}
       </select>
-      {incidents.map(incident => (
-        <IntegrityIncidentNote
-          key={incident.id}
-          record="Execução"
-          identity={incident.id.slice(0, 8)}
-          reason={incident.reason}
-        />
-      ))}
+      <IntegrityIncidentNotes record="Execução" incidents={incidents} />
       {run && (
         <p>
           {statusLabel[run.status] ?? run.status} · entrada {run.inputHash.slice(0, 12)}

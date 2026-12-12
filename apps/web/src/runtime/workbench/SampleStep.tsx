@@ -99,7 +99,7 @@ export function SampleStep({
           <tbody>
             {document.sample.map((row, index) => (
               <tr key={row.id} className={row.excluded ? 'excluded' : ''}>
-                <td>{row.id}</td>
+                <th scope="row" className="runtime-row-header">{row.id}</th>
                 {sampleColumns.map(v => (
                   <td key={v.key}>
                     <RecordInput

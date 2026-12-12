@@ -39,7 +39,7 @@ function DispersionTable({
         <tbody>
           {rows.map(({ label, dispersion }) => (
             <tr key={label}>
-              <td>{label}</td>
+              <th scope="row" className="runtime-row-header">{label}</th>
               <td>{dispersion.elementIds.join(', ') || 'Nenhum comparável'}</td>
               <td>{dispersion.count}</td>
               <td>{formatNumeric(dispersion.mean)}</td>
@@ -125,7 +125,7 @@ export function FactorHomogenizationEvidence({ result }: { result: FactorHomogen
             <tbody>
               {homogenization.elements.map(element => (
                 <tr key={element.elementId}>
-                  <td>{element.elementId}</td>
+                  <th scope="row" className="runtime-row-header">{element.elementId}</th>
                   <td>{formatNumeric(element.observedValue)}</td>
                   <td>
                     {formatNumeric(element.offer.value)}

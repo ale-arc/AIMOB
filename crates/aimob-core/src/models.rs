@@ -268,7 +268,8 @@ pub struct FrozenCalculation {
     pub recognized: RecognizedResult,
 }
 
-/// Immutable professional framing judgment anchored to an exact regression execution and subject.
+/// Immutable professional framing judgment anchored to an exact execution (regression or factor
+/// IC80) and subject.
 /// Read from the store only through the sealed read (`crate::sealed_read::RawFramingReview`).
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

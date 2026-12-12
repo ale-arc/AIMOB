@@ -64,8 +64,10 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
 
     /// Confere o selo e devolve o laudo com a versão da montagem e a modalidade que conferiram.
     fn verify_report_integrity(&self, mut report: Report) -> Result<Report> {
-        let verified =
-            sealed_basis(self.load_verified_decision(report.appraisal_id, report.decision_id))?;
+        let verified = sealed_basis(
+            "A decisão do laudo não confere com o registro.",
+            self.load_verified_decision(report.appraisal_id, report.decision_id),
+        )?;
         if report.execution_id != verified.frozen.execution.id {
             return Err(CoreError::integrity(
                 "Laudo não corresponde à execução congelada da decisão.",

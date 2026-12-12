@@ -7,7 +7,7 @@ import {
 } from '../../api';
 import { reportModalityLabel } from '../../report-modality';
 import { reportStatusLabel } from '../shared/labels';
-import { IntegrityIncidentNote } from '../shared/IntegrityIncidentNote';
+import { IntegrityIncidentNotes } from '../shared/IntegrityIncidentNote';
 import type { Act } from '../shared/step-props';
 import { ReportPdfs } from './ReportPdfs';
 
@@ -59,14 +59,7 @@ export function ReportVersions({
           {report.artifact && <ReportPdfs client={client} report={report} act={act} />}
         </div>
       ))}
-      {integrityIncidents(reports ?? []).map(incident => (
-        <IntegrityIncidentNote
-          key={incident.id}
-          record="Laudo"
-          identity={incident.id.slice(0, 8)}
-          reason={incident.reason}
-        />
-      ))}
+      <IntegrityIncidentNotes record="Laudo" incidents={integrityIncidents(reports ?? [])} />
       {reports?.length === 0 && (
         <p>Nenhum laudo gerado para esta avaliação.</p>
       )}

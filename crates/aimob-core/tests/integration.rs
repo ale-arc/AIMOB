@@ -16,6 +16,7 @@ mod factor_case;
 mod factor_conclusion_integration;
 mod factor_documentary_framing_integration;
 mod factor_documents_integration;
+mod factor_framing_integration;
 mod factor_homogenization_integration;
 mod factor_mean_interval_integration;
 mod factor_sample_judgments_integration;

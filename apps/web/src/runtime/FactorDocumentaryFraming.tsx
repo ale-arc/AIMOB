@@ -6,25 +6,18 @@ import type {
   RuntimeExecution,
 } from '@aimob/contracts';
 import type { AimobClient } from '../client/types';
-import { frozenSourceMismatch } from './factor-frozen-source';
+import {
+  factorItemLabels,
+  factorPlanQuery,
+  factorRequirementLabels,
+  type FactorPlanItem,
+} from './factor-plan';
 
-const itemLabels: Record<Framing['table3']['items'][number]['key'], string> = {
-  characterization: 'Caracterização do avaliando',
-  effective_data_count: 'Quantidade efetiva de dados',
-  market_data_identification: 'Identificação dos dados de mercado',
-  adjustment_interval: 'Intervalo de ajuste do conjunto',
-};
-const stateLabels: Record<Framing['table3']['items'][number]['state'], string> = {
+const stateLabels: Record<FactorPlanItem['state'], string> = {
   pending: 'Pendente',
   computed_limited: 'Componente limitado calculado',
   not_enquadrado: 'Não enquadrado',
   unavailable: 'Indisponível',
-};
-const requirementLabels: Record<string, string> = {
-  full_report_modality: 'Modalidade de laudo completo',
-  complete_address_and_source_identification: 'Endereço e identificação completa das fontes',
-  adopted_value_equals_central_tendency_point_estimate:
-    'Adoção própria elegível coincidente com a média candidata',
 };
 
 /** Consulta explícita do plano documental da execução IC80 selada; nada é gravado. */
@@ -38,18 +31,7 @@ export function FactorDocumentaryFramingRead({
   result: FactorMeanIntervalResult;
 }) {
   const [requested, setRequested] = useState(false);
-  const plan = useQuery({
-    queryKey: ['factor-documentary-framing', execution.id, execution.resultHash],
-    enabled: requested,
-    retry: false,
-    queryFn: async () => {
-      const framing = await client.factorDocumentaryFraming(execution.id);
-      if (frozenSourceMismatch(framing.source, execution, result)) {
-        throw new Error('Plano documental diverge da execução congelada escolhida.');
-      }
-      return framing;
-    },
-  });
+  const plan = useQuery({ ...factorPlanQuery(client, execution, result), enabled: requested });
   return (
     <>
       <button
@@ -64,7 +46,10 @@ export function FactorDocumentaryFramingRead({
   );
 }
 
-/** Plano documental das Tabelas 3 e 4: itens profissionais pendentes e teto só hipotético. */
+/**
+ * Plano documental das Tabelas 3 e 4: itens profissionais pendentes e teto só hipotético. O grau
+ * dos itens 1 e 3 é registrado na etapa Laudo (`FactorFramingPanel`), sem mudar este plano.
+ */
 export function FactorDocumentaryFraming({ framing }: { framing: Framing }) {
   const { source, table3, table4, hypothetical } = framing;
   return (
@@ -92,7 +77,7 @@ export function FactorDocumentaryFraming({ framing }: { framing: Framing }) {
             {table3.items.map(item => (
               <tr key={item.id}>
                 <th scope="row">
-                  {item.id} · {itemLabels[item.key]}
+                  {item.id} · {factorItemLabels[item.key]}
                 </th>
                 <td>
                   {item.evaluation === 'professional'
@@ -111,10 +96,11 @@ export function FactorDocumentaryFraming({ framing }: { framing: Framing }) {
       </div>
       <h4>Tabela 4: fundamentação efetiva pendente</h4>
       <p>Total e grau de fundamentação efetivos ausentes. {table4.reason}</p>
+      <p>Registre a avaliação dos itens 1 e 3 e o grau final na etapa Laudo.</p>
       <ul>
         {table4.gradeIIIRequirements.map(requirement => (
           <li key={requirement.key}>
-            {requirementLabels[requirement.key] ?? requirement.key}: pendente.
+            {factorRequirementLabels[requirement.key] ?? requirement.key}: pendente.
           </li>
         ))}
       </ul>

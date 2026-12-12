@@ -20,6 +20,7 @@ pub mod dossier;
 pub mod error;
 pub mod factor_documentary_framing;
 pub mod factor_documents;
+pub mod factor_framing;
 pub mod factor_homogenization;
 pub mod factor_mean_interval;
 pub mod factor_preparation;

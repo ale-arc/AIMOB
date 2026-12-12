@@ -1,5 +1,5 @@
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
-import type { RuntimeExecution } from '@aimob/contracts';
+import { isFactorMeanInterval, type RuntimeExecution } from '@aimob/contracts';
 import {
   integrityIncidents,
   object,
@@ -12,12 +12,13 @@ import {
 } from '../api';
 import type { useAdoption } from '../adoption';
 import { AdoptionPanel } from '../AdoptionPanel';
+import { FactorFramingPanel } from '../FactorFramingPanel';
 import { ReportModalityPanel } from '../ReportModality';
 import { targetStep } from '../report-modality';
-import { FramingReviewSection } from './report/FramingReviewSection';
+import { FramingReviewChoice, FramingReviewSection } from './report/FramingReviewSection';
 import { RecordedDecisions } from './report/RecordedDecisions';
 import { ReportVersions } from './report/ReportVersions';
-import { IntegrityIncidentNote } from './shared/IntegrityIncidentNote';
+import { IntegrityIncidentNotes } from './shared/IntegrityIncidentNote';
 import { methodLabel } from './shared/labels';
 import type { StepProps } from './shared/step-props';
 import type { valueResults as projectValueResults } from './conclusion';
@@ -96,6 +97,15 @@ export function ReportStep({
   const gradeIII = selectedBound?.requiresPointEstimate ?? false;
   // Por que o núcleo recusaria a decisão com a escolha atual de julgamento.
   const blocked = selectedBound ? selectedBound.refusal : pair?.withoutReviewRefusal;
+
+  const reviewEditable =
+    canEdit && !dirty && !pending && run?.revision === appraisal.revision;
+
+  async function recordReview(input: unknown) {
+    const review = await client.recordFramingReview(appraisal.id, object(input));
+    setFramingReviewId(review.id);
+    await Promise.all([framingReviews.refetch(), refetchConclusion()]);
+  }
 
   async function adopt() {
     await act(async () => {
@@ -183,25 +193,38 @@ export function ReportStep({
             document={document}
             subjectId={subjectId}
             selection={selection}
-            editable={canEdit && !dirty && !pending && run.revision === appraisal.revision}
+            editable={reviewEditable}
             reviews={reviews}
             matchingReviews={matchingReviews}
             error={framingReviews.error}
-            onRecord={async input => {
-              const review = await client.recordFramingReview(appraisal.id, object(input));
-              setFramingReviewId(review.id);
-              await Promise.all([framingReviews.refetch(), refetchConclusion()]);
-            }}
+            onRecord={recordReview}
           />
         )}
-        {integrityIncidents(framingReviews.data ?? []).map(incident => (
-          <IntegrityIncidentNote
-            key={incident.id}
-            record="Enquadramento"
-            identity={incident.id.slice(0, 8)}
-            reason={incident.reason}
-          />
-        ))}
+        {run?.method === 'factors' &&
+          run.result &&
+          isFactorMeanInterval(run.result) &&
+          run.result.subject_property_id === subjectId && (
+            <>
+              <FactorFramingPanel
+                key={`${run.id}/${subjectId}`}
+                client={client}
+                execution={run}
+                result={run.result}
+                professional={professional}
+                registration={registration}
+                editable={reviewEditable}
+                evidenceFiles={document.evidence ?? []}
+                onRecord={recordReview}
+              />
+              <FramingReviewChoice
+                selection={selection}
+                reviews={reviews}
+                matchingReviews={matchingReviews}
+                error={framingReviews.error}
+              />
+            </>
+          )}
+        <IntegrityIncidentNotes record="Enquadramento" incidents={integrityIncidents(framingReviews.data ?? [])} />
         {run && pair?.refusal && <p className="runtime-notice">{pair.refusal}</p>}
         {adoptable && blocked && <p className="runtime-notice">{blocked}</p>}
         {adoptable && (

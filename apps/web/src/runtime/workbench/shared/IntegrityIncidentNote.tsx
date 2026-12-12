@@ -1,3 +1,5 @@
+import type { IntegrityIncident } from '../../api';
+
 const of = {
   Revisão: 'da revisão',
   Execução: 'da execução',
@@ -33,4 +35,22 @@ export function IntegrityIncidentNote({
       <small>{reason}</small>
     </div>
   );
+}
+
+/** Os incidentes de uma lista cujo registro se identifica só pelo `id`. */
+export function IntegrityIncidentNotes({
+  record,
+  incidents,
+}: {
+  record: keyof typeof of;
+  incidents: readonly IntegrityIncident[];
+}) {
+  return incidents.map(incident => (
+    <IntegrityIncidentNote
+      key={incident.id}
+      record={record}
+      identity={incident.id.slice(0, 8)}
+      reason={incident.reason}
+    />
+  ));
 }
