@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { runSync, subprocessTest } from '../testing/subprocess.mjs';
-import { duplicateNumbers } from './numbering.mjs';
+import { duplicateNumbers, unnumberedAdrs } from './numbering.mjs';
 
 const sourceRoot = resolve(import.meta.dir, '../..');
 const fixtures = [];
@@ -30,10 +30,6 @@ function fixture(files) {
   return root;
 }
 
-test('o repositório não tem número repetido', () => {
-  assert.deepEqual(duplicateNumbers(sourceRoot), []);
-});
-
 test('números distintos passam, e os manifestos não contam como perfil', () => {
   assert.deepEqual(duplicateNumbers(fixture(unique)), []);
 });
@@ -42,6 +38,11 @@ test('dois ADRs com o mesmo número e nomes diferentes são acusados', () => {
   assert.deepEqual(duplicateNumbers(fixture({ ...unique, 'docs/adr/0050-conclusao.md': '' })), [
     { id: 'ADR 0050', files: ['docs/adr/0050-conclusao.md', 'docs/adr/0050-pdf.md'] },
   ]);
+});
+
+test('um ADR sem número legível no nome é acusado', () => {
+  assert.deepEqual(unnumberedAdrs(fixture(unique)), []);
+  assert.deepEqual(unnumberedAdrs(fixture({ ...unique, 'docs/adr/0050_conclusao.md': '' })), ['docs/adr/0050_conclusao.md']);
 });
 
 test('dois perfis com a mesma norma e versão são acusados pelo conteúdo, não pelo nome', () => {
@@ -56,4 +57,5 @@ subprocessTest('o comando sai com erro e nomeia os arquivos', () => {
   const failed = check(fixture({ ...unique, 'docs/adr/0050-conclusao.md': '' }));
   assert.equal(failed.status, 1);
   assert.match(failed.stderr, /ADR 0050 repetido: docs\/adr\/0050-conclusao\.md, docs\/adr\/0050-pdf\.md/);
+  assert.equal(check(fixture({ ...unique, 'docs/adr/50-conclusao.md': '' })).status, 1);
 });

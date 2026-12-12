@@ -11,11 +11,17 @@ const PROFILES = 'normative/profiles';
 
 const filesIn = (root, folder, extension) => readdirSync(join(root, folder)).filter(name => name.endsWith(extension)).sort();
 
+const ADR_NUMBER = /^\d{4}(?=-)/;
+
 function adrNumbers(root) {
   return filesIn(root, ADRS, '.md')
-    .map(name => ({ id: name.match(/^\d{4}(?=-)/)?.[0], file: `${ADRS}/${name}` }))
-    .filter(({ id }) => id)
-    .map(({ id, file }) => ({ id: `ADR ${id}`, file }));
+    .filter(name => ADR_NUMBER.test(name))
+    .map(name => ({ id: `ADR ${name.match(ADR_NUMBER)[0]}`, file: `${ADRS}/${name}` }));
+}
+
+/** ADRs cujo nome não começa por `NNNN-`: sem número legível, uma repetição passaria despercebida. */
+export function unnumberedAdrs(root) {
+  return filesIn(root, ADRS, '.md').filter(name => !ADR_NUMBER.test(name)).map(name => `${ADRS}/${name}`);
 }
 
 // Manifestos e esquemas moram na mesma pasta e não têm `profileVersion` na raiz.
@@ -36,14 +42,17 @@ export function duplicateNumbers(root) {
 }
 
 function main() {
-  const duplicates = duplicateNumbers(process.cwd());
-  if (duplicates.length === 0) {
-    console.log('Numeração: nenhum ADR ou perfil normativo repetido.');
-    return 0;
-  }
+  const root = process.cwd();
+  const duplicates = duplicateNumbers(root);
+  const unnumbered = unnumberedAdrs(root);
   for (const { id, files } of duplicates) console.error(`${id} repetido: ${files.join(', ')}`);
-  console.error('Renumere o que ainda não está na origin/main para o próximo número livre, no nome e no conteúdo, e atualize as citações.');
-  return 1;
+  for (const file of unnumbered) console.error(`${file}: o nome de um ADR começa por quatro dígitos e hífen, como 0053-titulo.md.`);
+  if (duplicates.length) {
+    console.error('Renumere o que ainda não está na origin/main para o próximo número livre, no nome, no conteúdo e nas citações. Para um perfil, siga normative/profiles/README.md.');
+  }
+  if (duplicates.length || unnumbered.length) return 1;
+  console.log('Numeração: nenhum ADR ou perfil normativo repetido.');
+  return 0;
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) process.exit(main());

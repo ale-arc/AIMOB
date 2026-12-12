@@ -32,7 +32,8 @@ Ele cobre testes, tipagem (TypeScript e `cargo check`), lint e build, e só exec
 - Um assunto por PR, com testes que cubram o comportamento novo ou corrigido.
 - Mensagens de commit no formato `tipo(escopo): descrição`, como no histórico (`feat`, `fix`, `perf`, `refactor`, `docs`, `test`, `chore`).
 - Para fechar uma issue automaticamente, escreva `Closes #N` em inglês na descrição.
-- Três numerações colidem entre PRs paralelos: migrações em `crates/aimob-core/src/sqlite/migrations.rs`, ADRs em `docs/adr/` e perfis em `normative/`. Confira contra `origin/main` antes de abrir o PR.
+- Revise o diff contra os [padrões de código](CODING_STANDARDS.md) e a issue, e registre o resultado na seção "Revisão" do PR.
+- Migrações, ADRs e perfis normativos usam o próximo número livre e colidem entre PRs paralelos. O gate acusa ADR e perfil repetidos; a migração (`crates/aimob-core/src/sqlite/migrations.rs`) se confere à mão contra `origin/main`.
 
 ## Licença das contribuições
 

@@ -39,5 +39,5 @@ O workflow `.github/workflows/ci.yml` roda as trilhas JS e Rust do gate em todo 
 
 - `typecheck` tem dois passes: o do TypeScript e o `cargo check`. Rodar `tsc` à mão cobre só parte. Use `bun run typecheck`.
 - Alterar `ASSEMBLY_VERSION` (`crates/aimob-core/src/reports.rs`) muda `protocols/ipc/0.1.0/wire-fixtures.json`. Rode `cargo test -p aimob-desktop`.
-- Migrações (`MIGRATIONS`, em `crates/aimob-core/src/sqlite/migrations.rs`), ADRs (`docs/adr/`) e perfis em `normative/` usam o "próximo número livre" e colidem entre PRs paralelos. O `numbering:check` acusa ADR e perfil repetidos; ao trazer a `origin/main`, renumere o seu.
+- Migrações (`MIGRATIONS`, em `crates/aimob-core/src/sqlite/migrations.rs`), ADRs (`docs/adr/`) e perfis em `normative/` usam o "próximo número livre" e colidem entre PRs paralelos. O `numbering:check` acusa ADR e perfil repetidos; a migração se confere à mão contra `origin/main` antes de abrir o PR.
 - O fechamento automático de issue só funciona em inglês: escreva `Closes #N`, não "Fecha #N".

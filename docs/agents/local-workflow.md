@@ -74,7 +74,7 @@ O ganho medido é de cerca de 25% num build frio. Clippy mais compilação dos t
 
 ## Revisão antes do PR
 
-Quem implementa não revisa o próprio contexto. Com a mudança commitada e antes de abrir o PR, rode a skill `code-review` contra `origin/main`: ela dispara um subagente para os padrões ([CODING_STANDARDS.md](../../CODING_STANDARDS.md)) e outro para a issue. A revisão termina quando cada achado dos dois eixos foi corrigido ou tem uma resposta escrita. Registre na seção "Revisão" do PR quantos achados houve por eixo e o destino de cada um; "nenhum achado" também se registra. Depois de corrigir, rode o gate de novo.
+A revisão roda em subagentes, com o contexto limpo. Com a mudança commitada e antes de abrir o PR, rode a skill `code-review` contra `origin/main`: ela dispara um subagente para os padrões ([CODING_STANDARDS.md](../../CODING_STANDARDS.md)) e outro para a issue. A revisão termina quando cada achado dos dois eixos foi corrigido ou tem uma resposta escrita. Registre na seção "Revisão" do PR quantos achados houve por eixo e o destino de cada um; "nenhum achado" também se registra. Depois de corrigir, rode o gate de novo.
 
 Na `main`, o GitHub só aceita merge de branch atualizada. Se outro PR entrou antes, traga a `origin/main` por merge e espere a CI; repita a revisão só se o merge pediu resolução de conflito em código.
 
