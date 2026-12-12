@@ -161,7 +161,7 @@ describe('motivo da revisão sugerido', () => {
     expect(reason()).toHaveValue('Alterou: caso.');
     fireEvent.change(reason(), { target: { value: 'Título conforme a matrícula.' } });
     await waitFor(() =>
-      expect(first.store.list(base.id)[0]?.revisionReason).toBe('Título conforme a matrícula.'),
+      expect(first.store.list(base.id)[0]?.revisionReason.written).toBe('Título conforme a matrícula.'),
     );
     second.unmount();
 
@@ -178,12 +178,51 @@ describe('motivo da revisão sugerido', () => {
     expect(screen.getByLabelText(label)).toHaveValue('');
     editConfidence('0.9');
     expect(screen.getByLabelText(label)).toHaveValue('');
-    await waitFor(() => expect(first.store.list(base.id)[0]?.restoring).toBe(true));
+    await waitFor(() => expect(first.store.list(base.id)[0]?.revisionReason.restoring).toBe(true));
     first.unmount();
 
     mount({ store: first.store, instanceId: 'janela-b' });
     await resume();
     expect(screen.getByLabelText(label)).toHaveValue('');
+  });
+
+  it('desfeita a edição, o campo esvaziado volta a receber sugestão e o texto escrito fica', () => {
+    mount();
+    editTitle('Casa Lago Sul revista');
+    fireEvent.change(reason(), { target: { value: '' } });
+    editTitle('Casa Lago Sul');
+    editTitle('Casa Lago Sul revista');
+    expect(reason()).toHaveValue('Alterou: caso.');
+
+    fireEvent.change(reason(), { target: { value: 'Título conforme a matrícula.' } });
+    editTitle('Casa Lago Sul');
+    expect(reason()).toHaveValue('Título conforme a matrícula.');
+  });
+
+  it('refazer a restauração guarda a justificativa; desfazê-la volta ao motivo comum', async () => {
+    mount();
+    const label = 'Justificativa profissional da restauração';
+    await restore(1);
+    fireEvent.change(screen.getByLabelText(label), { target: { value: 'Lançamento por engano.' } });
+    await restore(1);
+    expect(screen.getByLabelText(label)).toHaveValue('Lançamento por engano.');
+
+    fireEvent.change(screen.getByLabelText(label), { target: { value: '' } });
+    editTitle('Casa Lago Sul');
+    expect(reason()).toHaveValue('');
+    editTitle('Casa Lago Sul revista');
+    expect(reason()).toHaveValue('Alterou: caso.');
+  });
+
+  it('a escolha em busca parcial acompanha a sugestão das seções alteradas', () => {
+    const { result } = renderHook(() => useDocumentDraft(base));
+    act(() => {
+      result.current.change({ confidenceLevel: 0.9 });
+      result.current.choosePartialSearch('Escolha em busca parcial.');
+    });
+    expect(result.current.reason).toBe('Alterou: modelos. Escolha em busca parcial.');
+    act(() => result.current.change({ title: 'Outro título' }));
+    expect(result.current.reason).toBe('Alterou: caso, modelos. Escolha em busca parcial.');
   });
 
   it('a escolha em busca parcial entra no motivo sem apagar o que o avaliador escreveu', () => {

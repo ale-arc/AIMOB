@@ -30,7 +30,6 @@ import { WorkbenchHeading } from './workbench/WorkbenchHeading';
 import { conclusionPair, valueResults } from './workbench/conclusion';
 import type { StepProps } from './workbench/shared/step-props';
 import { useAsyncAction } from './workbench/useAsyncAction';
-import { unwrittenReason } from './workbench/revision-reason';
 import { useDocumentDraft } from './workbench/useDocumentDraft';
 import { usePendingChangesBridge } from './workbench/usePendingChangesBridge';
 import { useReportSelection } from './workbench/useReportSelection';
@@ -61,7 +60,7 @@ export function Workbench({
   const [ownSession] = useState(newEditSessionId);
   const instanceId = givenInstanceId ?? ownSession;
   const draft = useDocumentDraft(appraisal);
-  const { document, setDocument, reason, reasonDraft, setReasonDraft } = draft;
+  const { document, setDocument, reason, reasonDraft } = draft;
   const { selectionPending, setSelectionPending, dirty } = draft;
   const scenarioReferences = useScenarioReferences(appraisal.document);
   const [tab, setTab] = useState<JourneyStep>('Caso');
@@ -133,13 +132,7 @@ export function Workbench({
     store: recoveryStore,
     appraisal,
     instanceId,
-    content: {
-      document,
-      revisionReason: reasonDraft.written,
-      restoring: reasonDraft.restoring,
-      decisionReason,
-      panels: panels.drafts,
-    },
+    content: { document, revisionReason: reasonDraft, decisionReason, panels: panels.drafts },
     active: localWork,
     ...(recoveryDebounceMs === undefined ? {} : { debounceMs: recoveryDebounceMs }),
   });
@@ -157,7 +150,7 @@ export function Workbench({
     window.document.getElementById(focusRequest.target)?.focus();
   }, [focusRequest]);
 
-  async function resume(draft: RecoveryDraft) {
+  async function resume(offer: RecoveryDraft) {
     await act(async () => {
       // Reconsulta a base antes de retomar: se ela avançou, a pessoa compara de novo.
       const fresh = await client.getAppraisal(appraisal.id);
@@ -167,9 +160,8 @@ export function Workbench({
           `A avaliação avançou para a revisão ${fresh.revision}. Confira a comparação antes de retomar.`,
         );
       }
-      const content = recovery.take(draft);
-      setDocument(content.document);
-      setReasonDraft({ written: content.revisionReason, restoring: content.restoring });
+      const content = recovery.take(offer);
+      draft.resume(content);
       setDecisionReason(content.decisionReason);
       panels.replace(content.panels);
       setTab('Caso');
@@ -185,10 +177,8 @@ export function Workbench({
   /** Descarte explícito: sai a recuperação desta sessão e a edição volta à revisão confirmada. */
   function discardLocalWork() {
     recovery.discard();
-    setDocument(appraisal.document);
-    setReasonDraft(unwrittenReason);
+    draft.reset();
     setDecisionReason('');
-    setSelectionPending(false);
     adoption.restore();
     panels.replace({});
   }

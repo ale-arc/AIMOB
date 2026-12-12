@@ -84,11 +84,7 @@ export type Journey = {
   editedSteps: JourneyStep[];
 };
 
-/**
- * Seções do documento por etapa: a base da comparação de rascunhos, do indicador de edição e do
- * motivo sugerido. Toda seção pertence a uma etapa; `UnassignedSection` confere isso no tipo.
- */
-export const documentSections = {
+const sectionsByStep = {
   Caso: ['title', 'purpose', 'objective', 'baseDate'],
   Variáveis: [
     'dependent',
@@ -128,22 +124,26 @@ export const documentSections = {
   readonly (keyof RuntimeDocument)[]
 >;
 
-type DocumentStep = keyof typeof documentSections;
+type DocumentStep = keyof typeof sectionsByStep;
 type UnassignedSection = Exclude<
   keyof RuntimeDocument,
-  (typeof documentSections)[DocumentStep][number]
+  (typeof sectionsByStep)[DocumentStep][number]
 >;
+
+/**
+ * Seções do documento por etapa: a base da comparação de rascunhos, do indicador de edição e do
+ * motivo sugerido. Uma seção do contrato sem etapa deixa de compilar aqui.
+ */
+export const documentSections: [UnassignedSection] extends [never]
+  ? Record<DocumentStep, readonly (keyof RuntimeDocument)[]>
+  : never = sectionsByStep;
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 /** Etapas cujas seções diferem entre dois documentos, na ordem da jornada. */
 export function changedSteps(from: RuntimeDocument, to: RuntimeDocument): JourneyStep[] {
-  // Uma seção nova no contrato sem etapa deixa de compilar aqui, em vez de mudar sem ser notada.
-  const sections: [UnassignedSection] extends [never]
-    ? Record<DocumentStep, readonly (keyof RuntimeDocument)[]>
-    : never = documentSections;
-  return (Object.keys(sections) as DocumentStep[]).filter(step =>
-    sections[step].some(key => !same(from[key], to[key])),
+  return (Object.keys(documentSections) as DocumentStep[]).filter(step =>
+    documentSections[step].some(key => !same(from[key], to[key])),
   );
 }
 
