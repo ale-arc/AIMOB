@@ -14,6 +14,7 @@ it('transcreve F-A com oferta separada de parcelas e M, no mesmo conjunto, sem a
   expect(screen.queryByRole('alert')).toBeNull();
   const memory = screen.getByRole('table', { name: 'Memória por comparável (BRL/m2)' });
   const row = within(memory).getByRole('row', { name: /FA-A.*100/ });
+  expect(within(row).getByRole('rowheader', { name: 'FA-A' })).toBeVisible();
   expect(within(row).getByRole('cell', { name: '100' })).toBeVisible();
   expect(within(row).getByRole('cell', { name: '90' })).toBeVisible();
   expect(within(row).getByRole('cell', { name: '1,1' })).toBeVisible();
@@ -24,6 +25,7 @@ it('transcreve F-A com oferta separada de parcelas e M, no mesmo conjunto, sem a
     name: 'Efeito no mesmo conjunto e na mesma base',
   });
   const homogenized = within(comparison).getByRole('row', { name: /Oferta e fatores/ });
+  expect(within(homogenized).getByRole('rowheader', { name: 'Oferta e fatores' })).toBeVisible();
   expect(homogenized).toHaveTextContent('111');
   expect(homogenized).toHaveTextContent('189');
   expect(screen.getByText(/Precisão e adoção permanecem indisponíveis/)).toBeVisible();

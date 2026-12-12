@@ -213,7 +213,7 @@ export function DecisionSummary({
   const reading = basis.data ? readAgainstBasis(toPtBrInput(value), basis.data) : null;
   return (
     <tr>
-      <td>{String(object(document.subject).designation ?? subjectId)}</td>
+      <th scope="row" className="runtime-row-header">{String(object(document.subject).designation ?? subjectId)}</th>
       <td>
         {formatMoney(value)} {unit}
       </td>

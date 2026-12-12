@@ -3,6 +3,9 @@ import { join, relative } from 'node:path';
 import { expect, it } from '#test';
 
 /**
+ * Source scans for what the workbench renders: no raw JSON, one formatter per kind of number, and
+ * scoped table headers.
+ *
  * The workbench never renders raw JSON: published fields go through labelled tables
  * (`PublishedFields` for the open parts). This scan keeps `runtime-json` and a rendered
  * `JSON.stringify` from coming back. `JSON.stringify` as a React key or in logic stays allowed.

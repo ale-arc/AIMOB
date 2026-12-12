@@ -37,7 +37,7 @@ export function ColumnMappingEditor({document,table,draft,disabled,confirmed,onC
     {draft.source==='profile'&&<button disabled={disabled} onClick={onForget}>Esquecer mapeamento memorizado</button>}
     <div className="runtime-table-wrap"><table><thead><tr><th scope="col">Coluna</th><th scope="col">Primeiros valores</th><th scope="col">Destino</th><th scope="col">Unidade declarada</th></tr></thead><tbody>
       {table.headers.map((header,index)=>{const entry=draft.columns[header];const unit=defaultUnit(document,entry?.target??'');return <tr key={header}>
-        <td>{header}{entry?.hint&&<p><small>{entry.hint}</small></p>}</td>
+        <th scope="row" className="runtime-row-header">{header}{entry?.hint&&<p><small>{entry.hint}</small></p>}</th>
         <td>{table.rows.slice(0,PREVIEW_ROWS).map(row=>row[index]).filter(Boolean).join(' · ')}</td>
         <td><label>Destino da coluna {header}<select disabled={disabled} value={entry?.target??''} onChange={event=>update(header,{target:event.target.value})}>
           <option value="">Destino pendente</option>{options.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}

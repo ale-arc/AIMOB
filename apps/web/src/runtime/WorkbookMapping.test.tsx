@@ -23,7 +23,7 @@ it('coluna sem unidade a declarar diz por quê, em vez de "—"', () => {
       onForget={() => {}}
     />,
   );
-  const row = (header: string) => screen.getByRole('cell', { name: header }).closest('tr')!;
+  const row = (header: string) => screen.getByRole('rowheader', { name: header }).closest('tr')!;
   expect(row('Código')).toHaveTextContent('Sem unidade: o destino não é numérico.');
   expect(row('Bairro')).toHaveTextContent('Sem unidade: destino pendente.');
   expect(screen.getByRole('table')).not.toHaveTextContent('—');
