@@ -143,6 +143,25 @@ it('labels and displays the original-scale criterion when it ordered the frozen 
   expect(screen.getByRole('button', { name: 'Selecionar candidato' })).toBeDisabled();
 });
 
+it('mostra na célula do candidato o motivo publicado para o AICc ausente na escala original', () => {
+  const reason = 'Jacobiano indefinido: a amostra tem Y negativo.';
+  const first = historical().candidates[0]!;
+  render(
+    <ModelSearchPanel
+      result={historical({
+        ranking_metric: 'aicc_original_scale',
+        unavailable_reasons: { 'candidates.aicc_original_scale': reason },
+        candidates: [{ ...first, aicc_original_scale: null }],
+      })}
+      revision={2}
+      executionId="unavailable-search"
+      editable={false}
+      onSelect={() => {}}
+    />,
+  );
+  expect(screen.getByRole('cell', { name: `Indisponível: ${reason}` })).toBeInTheDocument();
+});
+
 it('mostra a mesa completa com sinal na escala original e projeção do avaliando por candidato', () => {
   const first = historical().candidates[0]!;
   const sha256 = 'a'.repeat(64);

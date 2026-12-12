@@ -4,10 +4,8 @@ import type {
   RetransformationDescription,
   RuntimeRetransformation,
 } from '@aimob/contracts';
-import { formatNumeric } from './numeric-format';
+import { formatMoney } from './numeric-format';
 import { useState } from 'react';
-
-const money = (value: number) => formatNumeric(value, 2);
 
 type EditorProps = {
   value: RuntimeRetransformation | undefined;
@@ -104,7 +102,7 @@ function LognormalRegion({ evidence }: { evidence: LognormalIntervalEvidence }) 
       <h4>Região candidata da média lognormal (80% nominal, ao menos 80% de cobertura)</h4>
       {evidence.bounds ? (
         <p>
-          [{money(evidence.bounds.low)}; {money(evidence.bounds.high)}]
+          [{formatMoney(evidence.bounds.low)}; {formatMoney(evidence.bounds.high)}]
         </p>
       ) : (
         <p>{evidence.unavailable_reason}</p>
