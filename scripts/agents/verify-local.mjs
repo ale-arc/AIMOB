@@ -1,7 +1,7 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { constants, setPriority } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { changedFiles, JS, RUST, scopeOf } from './gate-scope.mjs';
+import { changedFiles, JS, RUST, scopeOf, smokeTrigger } from './gate-scope.mjs';
 import { approvedSteps, recordApproval, workingTree } from './gate-stamp.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
@@ -29,17 +29,24 @@ const lanes = [
   { id: JS, name: 'JS', prepare: ['contracts:build'], steps: ['js:lint', 'js:typecheck', 'js:test', 'js:bundle'] },
   { id: RUST, name: 'Rust', prepare: [], steps: ['rust:fmt', 'rust:clippy', 'rust:test', 'rust:reference'] },
 ];
-// Passos lentos que o gate padrão dispensa, na ordem em que rodam depois das trilhas. O build de
-// release só pega erros do próprio perfil; o teste de fumaça já compila o app de release.
-const extras = { '--release': 'rust:build', '--e2e': 'test:e2e' };
-// `--full` ignora o diff e roda as duas trilhas. `--fresh` roda mesmo que a árvore já tenha sido
+// Rodam depois das trilhas. O build de release só pega erros do próprio perfil e só entra com
+// `--release`. O smoke e2e entra quando o diff toca o aplicativo; `--e2e` põe no lugar dele o
+// roteiro completo, que contém o smoke, e `--no-e2e` pula os dois.
+const RELEASE = 'rust:build';
+const SMOKE = 'test:e2e:smoke';
+const JOURNEY = 'test:e2e';
+// `--full` ignora o diff e roda o gate completo. `--fresh` roda mesmo que a árvore já tenha sido
 // aprovada (ver gate-stamp.mjs).
-const flags = ['--full', '--fresh', ...Object.keys(extras)];
+const flags = ['--full', '--fresh', '--release', '--e2e', '--no-e2e'];
 
 const args = process.argv.slice(2);
 const unknown = args.filter(arg => !flags.includes(arg));
 if (unknown.length) {
   console.error(`Opção desconhecida: ${unknown.join(' ')}. Use ${flags.join(', ')}.`);
+  process.exit(1);
+}
+if (args.includes('--e2e') && args.includes('--no-e2e')) {
+  console.error('--e2e e --no-e2e se contradizem; use só um deles.');
   process.exit(1);
 }
 
@@ -80,6 +87,17 @@ function fail(result) {
   process.exit(result.status > 0 ? result.status : 1);
 }
 
+// O passo e2e a rodar, se houver, os passos que a aprovação dele cobre e o texto da saída. Sem
+// diff (`changed` nulo), o gate é completo e inclui o smoke.
+function chooseE2e(changed) {
+  if (args.includes('--no-e2e')) return { text: 'pulado (--no-e2e)' };
+  if (args.includes('--e2e')) return { step: JOURNEY, covers: [JOURNEY, SMOKE], text: 'roda o roteiro completo (--e2e)' };
+  const trigger = changed && smokeTrigger(changed);
+  if (changed && !trigger) return { text: 'dispensado' };
+  if (process.platform !== 'win32') return { text: 'dispensado (só roda no Windows)' };
+  return { step: SMOKE, covers: [SMOKE], text: trigger ? `roda o smoke (por ${trigger})` : 'roda o smoke' };
+}
+
 const started = Date.now();
 const cargo = spawnSync('cargo', ['--version'], { cwd: root, encoding: 'utf8' });
 console.log(`Ferramentas: Bun ${process.versions.bun ?? 'indisponível'}; ${cargo.stdout?.trim() || 'Cargo indisponível'}`);
@@ -95,8 +113,10 @@ else {
   for (const lane of lanes) console.log(`  ${lane.name}: ${reasons.has(lane.id) ? `roda (por ${reasons.get(lane.id)})` : 'dispensada'}`);
   if (!selected.length) console.log('  Nenhuma trilha: as mudanças não tocam código nem dados lidos por testes. Use --full para forçar.');
 }
+const e2e = chooseE2e(changed);
+console.log(`  E2E: ${e2e.text}`);
 
-const extraSteps = Object.entries(extras).filter(([flag]) => args.includes(flag)).map(([, step]) => step);
+const extraSteps = [...(args.includes('--release') ? [RELEASE] : []), ...(e2e.step ? [e2e.step] : [])];
 const plannedSteps = [...always, ...selected.flatMap(lane => [...lane.prepare, ...lane.steps]), ...extraSteps];
 // A mesma árvore com os mesmos passos já aprovados: o caso do pre-push logo depois de um gate manual.
 const tree = workingTree(root);
@@ -120,5 +140,6 @@ const extraFailure = await sequence(extraSteps);
 if (extraFailure) fail(extraFailure);
 
 // Só registra se a árvore não mudou durante o gate: uma edição no meio não foi toda verificada.
-if (tree && workingTree(root) === tree) recordApproval(root, tree, plannedSteps);
+// O roteiro completo cobre o smoke, e o pre-push da mesma árvore não o repete.
+if (tree && workingTree(root) === tree) recordApproval(root, tree, [...plannedSteps, ...(e2e.covers ?? [])]);
 console.log(`\nGate local aprovado em ${seconds(started)}.`);

@@ -15,11 +15,13 @@ bun run skills:check
 
 Antes da publicação de uma mudança de código, executar o gate local completo. O agregador cobre os quatro scripts exigidos por [AGENTS.md](../../AGENTS.md) pelos scripts por linguagem que os compõem: roda o `version:check` e o `numbering:check` (número de ADR ou de perfil normativo repetido) e então a trilha JS e a trilha Rust em paralelo, como descreve a [validação local do README](../../README.md#validação-local). Cada trilha só roda se o diff contra `origin/main` tocar algo que ela verifica; `--full` roda as duas de qualquer forma.
 
+Depois das trilhas vem o smoke e2e, se o diff tocar `apps/desktop` ou `apps/web` (Markdown não conta). `--e2e` força o roteiro completo no lugar dele, e `--no-e2e` pula os dois; a linha `E2E:` da saída diz o que foi decidido. Um gate aprovado com `--no-e2e` não aprova o smoke: o `pre-push` ainda o roda, e só `git push --no-verify` o dispensa ali. Sem diff para ler, ou com `--full`, o gate é completo e inclui o smoke. Veja [Teste de fumaça](#teste-de-fumaça-do-aplicativo-empacotado).
+
 As regras de escopo ficam em [`gate-scope.mjs`](../../scripts/agents/gate-scope.mjs), e a primeira que casa decide. Um caminho sem regra roda as duas trilhas. Antes de acrescentar uma pasta à lista que não roda trilha, confira se algum teste a lê. Uma pasta nova lida por testes de uma linguagem só vai para a regra dessa trilha, com um caso em `gate-scope.test.mjs`. Cada trilha para no primeiro passo que falha e mostra só a saída dele; o gate propaga o código de saída da primeira trilha que falhou. Os comandos individuais permanecem disponíveis para diagnóstico.
 
-O gate padrão não roda o `rust:check`, que o `rust:clippy --all-targets` já cobre, nem o build de release (`rust:build`), que só pega erros do próprio perfil e custa mais de um minuto mesmo incremental. Use `bun run verify:local --release` antes de gerar uma versão ou quando a mudança mexer em perfil, `cfg` ou configuração de build. O `--e2e` já compila o app de release.
+O gate padrão não roda o `rust:check`, que o `rust:clippy --all-targets` já cobre, nem o build de release (`rust:build`), que só pega erros do próprio perfil e custa mais de um minuto mesmo incremental. Use `bun run verify:local --release` antes de gerar uma versão ou quando a mudança mexer em perfil, `cfg` ou configuração de build. O e2e compila o app de release, mas com a feature `e2e`.
 
-Um gate aprovado registra a árvore que verificou e os passos que passaram ([`gate-stamp.mjs`](../../scripts/agents/gate-stamp.mjs)). A árvore é a da pasta de trabalho, com as mudanças não commitadas e os arquivos novos fora do `.gitignore`. Se a próxima chamada encontra a mesma árvore e só pede passos já aprovados, termina em menos de um segundo, sem rodar nada. É o caso do `pre-push` logo depois de um `verify:local` manual, que antes repetia o gate inteiro (47s numa medição). Qualquer arquivo mudado, um passo extra ainda não aprovado (`--release`, `--e2e`) ou `--fresh` roda o gate de novo. O registro mora no diretório Git da worktree, fora do repositório. Ele não vê o que fica fora da árvore, como `node_modules` e o toolchain instalado: depois de um `bun install` ou de trocar o toolchain sem mudar arquivo versionado, use `--fresh`.
+Um gate aprovado registra a árvore que verificou e os passos que passaram ([`gate-stamp.mjs`](../../scripts/agents/gate-stamp.mjs)). A árvore é a da pasta de trabalho, com as mudanças não commitadas e os arquivos novos fora do `.gitignore`. Se a próxima chamada encontra a mesma árvore e só pede passos já aprovados, termina em menos de um segundo, sem rodar nada. É o caso do `pre-push` logo depois de um `verify:local` manual, que antes repetia o gate inteiro (47s numa medição). Qualquer arquivo mudado, um passo ainda não aprovado (`--release`, `--e2e`, ou o smoke pulado antes com `--no-e2e`) ou `--fresh` roda o gate de novo. O registro mora no diretório Git da worktree, fora do repositório. Ele não vê o que fica fora da árvore, como `node_modules` e o toolchain instalado: depois de um `bun install` ou de trocar o toolchain sem mudar arquivo versionado, use `--fresh`.
 
 O comando é obrigatório no fluxo de publicação, e o hook `pre-push` que o executa é padrão. O hook barra o push; a CI do GitHub Actions repete as trilhas JS e Rust depois, em cada PR e na `main`.
 
@@ -86,17 +88,31 @@ Na `main`, o GitHub só aceita merge de branch atualizada. Se outro PR entrou an
 
 ## Teste de fumaça do aplicativo empacotado
 
-`bun run test:e2e` exercita o que as outras camadas não alcançam: o executável real, a WebView2, o bundle de `vite build`, a CSP de `tauri.conf.json` e o diretório de dados. Pré-requisitos (`tauri-driver` e `msedgedriver` casado com a WebView2) no [README](../../README.md#teste-de-fumaça-do-aplicativo-empacotado).
+`bun run test:e2e` exercita o que as outras camadas não alcançam: o executável real, a WebView2, o bundle de `vite build`, a CSP de `tauri.conf.json` e o diretório de dados. O pré-requisito é o `tauri-driver`, descrito no [README](../../README.md#teste-de-fumaça-do-aplicativo-empacotado).
 
 ```sh
 bun run test:e2e              # compila e roda
 bun run test:e2e --no-build   # reaproveita o executável já compilado
-bun run verify:local --e2e    # gate completo seguido do teste de fumaça
+bun run test:e2e:smoke        # compila e roda só o começo do roteiro
+bun run verify:local --e2e    # gate do diff seguido do roteiro completo
+bun run verify:local --no-e2e # gate sem o smoke que o diff pediria
 ```
 
-Não entra no `verify:local` padrão: o build de release leva minutos na primeira vez (cerca de um minuto depois, incremental). O roteiro em si roda em segundos.
+O `verify:local`, e com ele o `pre-push`, roda só o smoke, e só quando o diff toca `apps/desktop` ou `apps/web`: abre o aplicativo vazio, grava o perfil, cria uma avaliação, recarrega a interface, abre a avaliação e confere que a WebView não registrou erro. A CI não roda e2e. Quase todo o tempo é do build de release em `target/e2e`; o smoke em si leva 3s. Medido numa máquina de 20 núcleos, o acréscimo ao gate foi de 12s sem nada a recompilar, 31s recompilando só o crate do aplicativo e 133s recompilando também o núcleo. Na primeira vez numa worktree, o build levou 200s.
 
-Como funciona:
+### Obtenção do `msedgedriver`
+
+A versão do `msedgedriver` tem de ser a da WebView2 instalada. O script ([`edge-driver.mjs`](../../scripts/e2e/edge-driver.mjs)) lê essa versão no registro do Windows e usa, nesta ordem:
+
+1. o executável indicado em `AIMOB_MSEDGEDRIVER`, sem conferir a versão;
+2. `~/.aimob-e2e/<versão>/msedgedriver.exe`, se já existir;
+3. o pacote dessa versão baixado de `msedgedriver.microsoft.com`, que passa a ocupar o caminho acima.
+
+O pacote só entra no cache depois de duas conferências. O MD5 tem de ser o que a Microsoft publica nos cabeçalhos do download, o que acusa transferência corrompida. O executável tem de ter assinatura Authenticode válida da Microsoft, o que prova a origem; não há SHA-256 publicado. Se a rede, o hash ou a assinatura falhar, o script diz qual foi e não deixa nada no cache. Quando a WebView2 se atualiza, o gate seguinte baixa a versão nova ao lado da antiga, que pode ser apagada à mão.
+
+Variáveis opcionais do teste de fumaça: `AIMOB_MSEDGEDRIVER` (caminho de um `msedgedriver.exe` a usar no lugar do cache) e `AIMOB_TAURI_DRIVER` (caminho do `tauri-driver`, padrão `~/.cargo/bin`).
+
+### Como funciona
 
 - O build usa a feature Cargo `e2e` e o diretório de destino `target/e2e`, separado do build distribuível. Sem a feature, os ganchos de `apps/desktop/src-tauri/src/e2e.rs` não entram no executável.
 - No build `e2e`, o aplicativo exige `AIMOB_E2E_DATA_DIR` (diretório de dados) e `AIMOB_E2E_DIALOG_DIR` (resposta dos diálogos nativos de salvar e abrir, que o WebDriver não alcança). O script cria ambos num diretório temporário, mais o perfil da WebView2 (`WEBVIEW2_USER_DATA_FOLDER`), e apaga tudo na aprovação. Na reprovação, mantém e informa o caminho.
@@ -108,8 +124,6 @@ Como funciona:
 ## Suítes de conformidade das portas
 
 Um adaptador novo de `AppraisalStore`, `BlobStore` ou `AimobClient` só entra se passar a suíte da sua porta (#809). Onde mora cada uma e como invocá-la está no [README](../../README.md#costuras-explícitas-para-retorno-online--multi-empresa). Uma garantia nova da porta vai para a suíte, não para um teste do adaptador. O teste do adaptador fica com o que só ele tem, como os triggers do SQLite ou os temporários do disco local.
-
-Variáveis opcionais: `AIMOB_MSEDGEDRIVER` (caminho do `msedgedriver.exe`, se não estiver no `PATH`) e `AIMOB_TAURI_DRIVER` (caminho do `tauri-driver`, padrão `~/.cargo/bin`).
 
 ## Integridade das skills
 

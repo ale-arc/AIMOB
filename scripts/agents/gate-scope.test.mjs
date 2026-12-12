@@ -1,6 +1,6 @@
 import { test } from 'bun:test';
 import assert from 'node:assert/strict';
-import { ciScopeOf, JS, lanesFor, RUST, scopeOf } from './gate-scope.mjs';
+import { ciScopeOf, JS, lanesFor, RUST, scopeOf, smokeTrigger } from './gate-scope.mjs';
 
 const BOTH = [JS, RUST];
 
@@ -45,6 +45,20 @@ test('o escopo registra, para cada trilha, o primeiro arquivo que a pediu', () =
   const reasons = scopeOf(['README.md', 'apps/web/src/a.ts', 'crates/aimob-core/src/b.rs', 'apps/web/src/c.ts']);
   assert.deepEqual([...reasons], [[JS, 'apps/web/src/a.ts'], [RUST, 'crates/aimob-core/src/b.rs']]);
   assert.equal(scopeOf(['docs/x.md']).size, 0);
+});
+
+test('só mudança em apps/desktop ou apps/web pede o smoke e2e', () => {
+  assert.equal(smokeTrigger(['README.md', 'apps/web/src/a.ts', 'apps/desktop/package.json']), 'apps/web/src/a.ts');
+  assert.equal(smokeTrigger(['apps/desktop/src-tauri/src/lib.rs']), 'apps/desktop/src-tauri/src/lib.rs');
+  for (const path of ['crates/aimob-core/src/lib.rs', 'packages/contracts/src/index.ts', 'scripts/e2e/smoke.mjs', 'docs/apps/web/x.txt', 'apps/web/README.md']) {
+    assert.equal(smokeTrigger([path]), undefined, path);
+  }
+});
+
+test('o smoke e2e não entra no escopo da CI', () => {
+  for (const paths of [['apps/web/src/a.ts', 'apps/desktop/src-tauri/src/lib.rs'], ['.github/workflows/ci.yml'], null]) {
+    assert.deepEqual([...ciScopeOf(paths).keys()].sort(), BOTH, String(paths));
+  }
 });
 
 test('a CI segue o escopo local, mas um workflow mudado ou um diff desconhecido rodam as duas trilhas', () => {
