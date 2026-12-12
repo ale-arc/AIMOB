@@ -6,15 +6,17 @@
 
 - `commands`: um registro por comando de `tauri::generate_handler!` (`invoke_handler()` em `apps/desktop/src-tauri/src/lib.rs`), com `args` (o objeto que o cliente passa a `invoke`) e `response` (a chave de `clientSchemas`, em `apps/web/src/client/types.ts`, que decodifica a resposta).
 - `responses`: uma resposta real de cada chave, gravada na jornada offline (`apps/desktop/src-tauri/tests/desktop_ipc_integration.rs` e `tests/journey/factors.rs`).
-- `variants`: outras formas válidas da mesma chave. Saem de amostras reais (execução de busca, de fatores, vistoria `not_performed`, campo de entrada `text`) e de uma sonda (`tests/wire/probe.rs`) que, por tipo Rust, gera uma variante com cada campo anulável em `null` e põe cada variante de enum no arquivo ao menos uma vez.
+- `variants`: outras formas válidas da mesma chave. Saem de amostras reais (execução de busca, de fatores, vistoria `not_performed`, campo de entrada `text`) e de uma sonda (`tests/wire/probe.rs`) que, por tipo Rust, gera uma variante com cada campo anulável em `null` e põe cada variante de enum no arquivo ao menos uma vez. Cada variante guarda só o que acrescenta (veja [Amostras mínimas](#amostras-mínimas)).
 - `exceptions`: comandos registrados sem fixture, cada um com o motivo por escrito. Hoje vazia.
+
+`wire-coverage.json` lista, por chave e campo, as variantes de enum e os `null` que as fixtures mostram. Ele sai da mesma regeneração, com um campo por linha, e separa os braços de uma união (`.data<kind=cub>.rows[].unitCost.state`). Ficam de fora as chaves gravadas sem sonda (`wire.record`, para tipos que o Rust só serializa) e o interior de JSON bruto: ali só o diff de `responses` mostra uma perda.
 
 ## Quem reprova o quê
 
 - `cargo test -p aimob-desktop --test integration ipc_wire_contract`
   - Comando registrado no handler sem fixture nem exceção reprova; fixture de comando que não existe mais também.
   - Os `args` de cada comando passam pelo handler real no runtime de teste do Tauri: argumento que o comando não lê, ou que lê com outro nome, reprova.
-- `cargo test -p aimob-desktop --test integration full_offline_journey` grava as respostas e as variantes e compara com o arquivo versionado. Mudar um DTO ou o conteúdo calculado reprova até regenerar. Também reprova se uma variante de enum declarada pelo serde não aparece em nenhuma fixture.
+- `cargo test -p aimob-desktop --test integration full_offline_journey` grava as respostas e as variantes e compara com o arquivo versionado. Mudar um DTO ou o conteúdo calculado reprova até regenerar. Também reprova se uma variante de enum declarada pelo serde não aparece em nenhuma fixture, ou se uma variante listada em `wire-coverage.json` deixou de aparecer. Neste caso reprova até ao regenerar: se a variante saiu do contrato de propósito, apague-a da lista à mão e regenere.
 - `apps/web/src/client/wire-fixtures.test.ts` (em `bun run test`) decodifica `args` com `ipcCommands` (`apps/web/src/client/ipc-commands.ts`, a tabela de onde o `TauriClient` tira comandos e respostas) e `responses`/`variants` com `clientSchemas`, sempre com `onExcessProperty: 'error'`. Campo que o núcleo envia e o cliente não declara reprova, e campo obrigatório ausente também.
 
 ## Regenerar
@@ -25,9 +27,15 @@ Regenere quando mudar um DTO serializado, um comando ou seus parâmetros, ou alg
 $env:AIMOB_UPDATE_WIRE_FIXTURES = '1'; cargo test -p aimob-desktop --test integration full_offline_journey; Remove-Item Env:AIMOB_UPDATE_WIRE_FIXTURES
 ```
 
-Depois, confira o diff, rode `cargo test -p aimob-desktop --test integration ipc_wire_contract` e `bun test apps/web/src/client/wire-fixtures.test.ts`. Regenerar duas vezes seguidas não produz diff. Quando o teste Rust reprova, a saída atual fica em `%TEMP%\aimob-wire-fixtures.actual.json`.
+Depois, confira o diff, rode `cargo test -p aimob-desktop --test integration ipc_wire_contract` e `bun test apps/web/src/client/wire-fixtures.test.ts`. Regenerar duas vezes seguidas não produz diff. Quando o teste Rust reprova, a saída atual fica em `%TEMP%\aimob-wire-fixtures.actual.json` e `%TEMP%\aimob-wire-coverage.actual.json`; se o motivo é uma variante perdida, a mensagem a nomeia e nada é gravado.
 
 Um comando novo entra em três lugares: `generate_handler!`, `ipcCommands` e um `wire.command(...)` na jornada. Se não houver como exercitá-lo na jornada, ele vai para `EXCEPTIONS` em `tests/wire/mod.rs`, com o motivo.
+
+## Amostras mínimas
+
+A sonda parte da amostra inteira, e cada variante dela nasceria com uma cópia do caso. Antes de gravar, `tests/wire/minimal.rs` compara o que cada variante mostra com a resposta e as variantes anteriores: descarta a que não mostra nada novo e, nas outras, omite, anula ou esvazia o que já apareceu, enquanto o tipo Rust aceitar. "O que mostra" (`tests/wire/shape.rs`) é o tipo de cada valor, a variante de cada enum e os campos de cada objeto, sempre ao lado das variantes de enum dos objetos que o contêm. JSON bruto (`serde_json::Value`, como o `result` de uma execução) não tem forma no Rust: fica inteiro, uma vez por conteúdo.
+
+Por isso uma amostra nova em `add_variants` pode levar o documento completo: só entra no arquivo o que ela traz de novo. As variantes servem para decodificar; um teste que precise de um caso com conteúdo usa `responses`, que fica como o núcleo a enviou. A exceção é `landDecisions`: a resposta da jornada é uma lista vazia, e a tela do evolutivo lê a primeira variante.
 
 ## Sonda e pinos
 
