@@ -64,7 +64,9 @@ pub(crate) fn publish(request: &RegressionRequest, value: f64) -> f64 {
 impl Estimation {
     /// Y on the original scale for a transformed mean, under the declared estimator.
     pub(crate) fn project_y(&self, request: &RegressionRequest, mean: f64) -> Result<f64, String> {
-        if request.retransformation_contract.is_some() {
+        if let Some(smearing) = self.smearing(request) {
+            smearing.point(mean)
+        } else if request.retransformation_contract.is_some() {
             super::retransformation::point(
                 mean,
                 self.mse,
@@ -76,6 +78,19 @@ impl Estimation {
         } else {
             Ok(invert_transform(&[mean], &request.dependent_transformation)?[0])
         }
+    }
+
+    /// The smearing of this fit, when it is the declared estimator of Y.
+    pub(crate) fn smearing<'a>(
+        &'a self,
+        request: &'a RegressionRequest,
+    ) -> Option<super::retransformation::Smearing<'a>> {
+        (request.retransformation_method == "smearing").then(|| super::retransformation::Smearing {
+            residuals: &self.residuals_trans,
+            element_ids: request.element_ids.as_ref(),
+            scale: &request.dependent_transformation,
+            branch: self.inverse_branch,
+        })
     }
 }
 
@@ -128,7 +143,11 @@ pub(crate) fn estimate(request: &RegressionRequest) -> Result<Estimation, String
 
     let dep_trans = apply_transform(&dep_orig, &request.dependent_transformation)?;
     let inverse_branch = if request.retransformation_contract.is_some() {
-        super::retransformation::branch(&dep_orig, &request.dependent_transformation)?
+        super::retransformation::branch_for(
+            &request.retransformation_method,
+            &dep_orig,
+            &request.dependent_transformation,
+        )?
     } else {
         None
     };
@@ -285,7 +304,11 @@ pub fn validate_contracts(request: &RegressionRequest) -> Result<(), String> {
             .iter()
             .filter_map(|row| row.get(&request.dependent_variable).copied())
             .collect();
-        super::retransformation::branch(&y, &request.dependent_transformation)?;
+        super::retransformation::branch_for(
+            &request.retransformation_method,
+            &y,
+            &request.dependent_transformation,
+        )?;
     }
     super::lognormal_interval::validate(request)?;
     super::review_requirements::validate(
@@ -330,7 +353,14 @@ pub fn fit_linear_regression(request: &RegressionRequest) -> Result<RegressionRe
     // Inverted fitted values and residuals on original scale
     let fitted_orig: Vec<f64> = fitted_trans
         .iter()
-        .map(|value| estimation.project_y(request, *value))
+        .enumerate()
+        .map(|(row, value)| {
+            estimation.project_y(request, *value).map_err(|reason| {
+                let element = super::sanitation::element_ids(request.element_ids.as_ref(), nobs)
+                    .swap_remove(row);
+                format!("Valor ajustado do elemento {element}: {reason}")
+            })
+        })
         .collect::<Result<_, _>>()?;
     let mut residuals_orig = vec![0.0; nobs];
     for row in 0..nobs {
@@ -677,25 +707,41 @@ pub fn fit_linear_regression(request: &RegressionRequest) -> Result<RegressionRe
     let profile_document = super::framing::profile(request)?;
 
     let support = super::support::Analyzer::new(request, &estimation);
-    let retransformation_details = if request.retransformation_contract.is_some() {
-        let mut reasons = Vec::new();
-        for (key, label) in
-            [("normality", "Normalidade"), ("homoscedasticity", "Variância constante")]
-        {
-            if diagnostics[key]["execution_status"] != "completed"
-                || diagnostics[key]["status"] != "met"
-            {
-                reasons.push(format!("{label}: diagnóstico inconclusivo ou requer análise; a hipótese declarada precisa de revisão profissional."));
-            }
-        }
-        serde_json::to_value(super::retransformation::describe(
-            &request.retransformation_method,
+    let complementary = request.diagnostics_contract.as_ref().and(effective_policy.as_ref());
+    let white = complementary.map(|verified| {
+        super::diagnostics::white(
+            exog_cols,
+            &names,
+            residuals_trans,
+            has_residual_variance,
+            verified,
             &request.dependent_transformation,
-            request.retransformation_assumptions.as_ref(),
-            mse,
-            reasons,
-            estimation.inverse_branch,
-        ))
+        )
+    });
+    let retransformation_details = if let Some(reference) = &request.retransformation_contract {
+        let method = request.retransformation_method.as_str();
+        let pending = super::retransformation::pending(
+            reference,
+            method,
+            super::retransformation::Heteroscedasticity {
+                breusch_pagan: diagnostics["homoscedasticity"]["status"] == "warning",
+                white: white
+                    .as_ref()
+                    .is_some_and(|test| test["conditional_hypothesis_result"] == "rejected"),
+            },
+        );
+        let reasons =
+            super::retransformation::unmet_assumptions(method, &diagnostics, pending.as_ref());
+        serde_json::to_value(super::retransformation::describe(super::retransformation::Facts {
+            contract: reference,
+            method,
+            scale: &request.dependent_transformation,
+            assumptions: request.retransformation_assumptions.as_ref(),
+            variance: mse,
+            diagnostic_reasons: reasons,
+            inverse_branch: estimation.inverse_branch,
+            pending,
+        }))
         .map_err(|reason| reason.to_string())?
     } else {
         serde_json::json!({"method":"inverse_function","estimand":"Inversa da estimativa da média condicional na escala transformada.",
@@ -726,7 +772,8 @@ pub fn fit_linear_regression(request: &RegressionRequest) -> Result<RegressionRe
         .projections
         .iter()
         .map(|subject| {
-            let mut result = project(&subject.values, subject.subject_property_id.as_deref())?;
+            let mut result = project(&subject.values, subject.subject_property_id.as_deref())
+                .map_err(|reason| format!("Avaliando {}: {reason}", subject.designation))?;
             result["subject_property_id"] = serde_json::json!(subject.subject_property_id);
             result["designation"] = serde_json::json!(subject.designation);
             Ok(result)
@@ -767,8 +814,7 @@ pub fn fit_linear_regression(request: &RegressionRequest) -> Result<RegressionRe
         robust["referenceEstimator"] = serde_json::json!(policy.robust_reference());
     }
 
-    let complementary = request.diagnostics_contract.as_ref().and(effective_policy.as_ref());
-    if let Some(verified) = complementary {
+    if let Some((verified, white)) = complementary.zip(white) {
         let homoscedasticity = diagnostics.get_mut("homoscedasticity").expect("BP diagnostic");
         super::diagnostics::label_koenker(
             homoscedasticity,
@@ -780,14 +826,7 @@ pub fn fit_linear_regression(request: &RegressionRequest) -> Result<RegressionRe
             },
             verified,
         );
-        homoscedasticity["details"]["tests"]["white"] = super::diagnostics::white(
-            exog_cols,
-            &names,
-            residuals_trans,
-            has_residual_variance,
-            verified,
-            &request.dependent_transformation,
-        );
+        homoscedasticity["details"]["tests"]["white"] = white;
     }
     diagnostics.insert(
         "autocorrelation".into(),

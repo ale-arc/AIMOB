@@ -91,7 +91,7 @@ fn report_text(service: &Service, case: Uuid, decision: Uuid) -> String {
             aimob_core::report_requirements::ReportModality::Simplified,
         )
         .expect("laudo");
-    assert_eq!(report.seal.unwrap().assembly_version, 8);
+    assert_eq!(report.seal.unwrap().assembly_version, 9);
     let (_, bytes) = service.read_report_docx(report.id).unwrap();
     String::from_utf8_lossy(&bytes).into_owned()
 }

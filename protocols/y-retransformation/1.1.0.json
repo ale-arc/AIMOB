@@ -1,0 +1,39 @@
+{
+  "version": "1.1.0",
+  "requiredNumericalContract": "linear-numerics/1.0.0",
+  "inverse_function": {
+    "point": "g^-1(mu_hat), where mu_hat estimates E[g(Y)|X]",
+    "estimand": "Inverse transformed conditional mean; not universally E[Y|X], median or mode.",
+    "confidenceInterval": "Monotone branch inverse of Student t interval for mu; targets g^-1(mu), not original-scale mean in general.",
+    "predictionInterval": "Monotone branch inverse of Student t interval for an individual g(Y); constant variance, normal errors and model specification assumptions apply."
+  },
+  "lognormal_mean": {
+    "scales": ["log", "log10"],
+    "point": "exp(a*mu_hat + a^2*s^2/2), a=1 for log, a=ln(10) for log10",
+    "variance": "s^2=SSE/(n-p) in transformed units",
+    "assumptions": "Conditional normal errors with zero mean and variance constant across X; explicit justifications required, diagnostics cannot prove these assumptions.",
+    "estimand": "Plug-in conditional arithmetic mean under declared lognormal model; not finite-sample unbiased.",
+    "confidenceInterval": "Unavailable: uncertainty in variance is not qualified by an interval for mu alone.",
+    "predictionInterval": "Uncorrected monotone inverse of transformed individual prediction interval; never multiply its endpoints by the mean correction factor."
+  },
+  "smearing": {
+    "source": "Duan, N. (1983). Smearing Estimate: A Nonparametric Retransformation Method. JASA 78(383), 605-610.",
+    "scales": ["log", "log10", "inverse", "square", "sqrt", "inverse_square", "inverse_sqrt"],
+    "point": "(1/n) * sum_i g^-1(mu_hat + e_i), e_i = residuals of the fit in transformed units, all n of them",
+    "assumptions": "Error distribution constant across X, declared as constant variance with an explicit justification; normality is neither required nor accepted as a declaration.",
+    "estimand": "Conditional arithmetic mean of Y by Duan smearing; consistent, not finite-sample unbiased.",
+    "domain": "Every mu_hat + e_i must lie inside the admissible inverse branch of the sample; for the inverse scale that is the side of zero of the sample, which must have a single sign. One point outside refuses the estimate, naming the element and the reason; no residual is ever dropped.",
+    "confidenceInterval": "Unavailable: uncertainty of the residual distribution is not qualified by an interval for mu alone.",
+    "predictionInterval": "Uncorrected monotone inverse of transformed individual prediction interval; never multiply its endpoints by the smearing factor."
+  },
+  "pending": {
+    "key": "run.retransformation",
+    "status": "manual",
+    "methods": ["lognormal_mean", "smearing"],
+    "rule": "Published when Breusch-Pagan or White rejects constant variance at the diagnostic alpha of the policy; professional judgement is required (ADR 0024), no correction is applied."
+  },
+  "domain": "Every point and complete interval must lie inside one admissible inverse branch; modern negative sqrt predictions are refused.",
+  "unimplemented": ["lognormal_mode", "unbiased_lognormal_mean", "heteroscedastic_mean_correction"],
+  "history": "Executions that reference 1.0.0 keep its semantics, outputs and hashes, without the pending entry.",
+  "legacy": "Absent reference preserves historical inverse_function semantics, outputs and hashes."
+}

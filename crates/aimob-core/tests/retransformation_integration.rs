@@ -98,3 +98,35 @@ fn a_lognormal_declaration_outside_a_log_scale_is_refused_before_persistence() {
     let error = service.create_appraisal(document).unwrap_err().to_string();
     assert!(error.contains("log"), "{error}");
 }
+
+#[test]
+fn a_declared_smearing_estimates_the_mean_without_normality_or_a_qualified_ci() {
+    let (_dir, service) = new_service();
+    let simple = run(&service, document("sqrt"));
+    let mut wire = document("sqrt");
+    wire["retransformation"] = json!({"method": "smearing", "assumptions": {
+        "constantVarianceJustification": "Dispersão dos resíduos em raiz sem tendência com o ajustado."}});
+    let result = run(&service, wire);
+    assert_eq!(result["retransformation_method"], "smearing");
+    assert_eq!(result["retransformation_contract"]["version"], "1.1.0");
+    assert!(result.get("lognormal_interval_contract").is_none());
+    let (projection, inverse) = (&result["projections"][0], &simple["projections"][0]);
+    // Em raiz, E[(μ̂ + e)²] = μ̂² + SSE/n.
+    let residuals = result["transformed_residuals"].as_array().unwrap();
+    let sse: f64 = residuals.iter().map(|e| e.as_f64().unwrap().powi(2)).sum();
+    let expected = inverse["point_estimate"].as_f64().unwrap() + sse / residuals.len() as f64;
+    let mean = projection["point_estimate"].as_f64().unwrap();
+    assert!((mean - expected).abs() < 1e-5, "{mean} vs {expected}");
+    assert!(projection["confidence_interval"].is_null());
+    assert_eq!(projection["prediction_interval"], inverse["prediction_interval"]);
+}
+
+#[test]
+fn a_smearing_without_its_constant_variance_is_refused_before_persistence() {
+    let (_dir, service) = new_service();
+    let mut wire = document("log");
+    wire["retransformation"] = json!({"method": "smearing"});
+    let document: Document = serde_json::from_value(wire).unwrap();
+    let error = service.create_appraisal(document).unwrap_err().to_string();
+    assert!(error.contains("variância constante"), "{error}");
+}

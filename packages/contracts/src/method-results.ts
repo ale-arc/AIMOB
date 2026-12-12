@@ -174,6 +174,10 @@ export const regressionMethodResultSchema=openStruct(regressionFields).check(
     }
     if(result.retransformation_contract&&!result.numerical_contract)return 'Contrato de retransformação exige o contrato numérico compartilhado.';
     const projections=[...(result.projections??[]),...(result.projection?[result.projection]:[])];
+    if(result.retransformation_method==='smearing'){
+      if(result.retransformation_contract?.version!=='1.1.0')return 'Smearing de Duan exige o contrato de retransformação 1.1.0.';
+      if(projections.some(projection=>projection.confidence_interval!=null))return 'Smearing de Duan publicado com IC clássico, que ele não qualifica.';
+    }
     if(result.lognormal_interval_contract){
       if(result.retransformation_method!=='lognormal_mean'||!['log','log10'].includes(result.dependent_transformation)||!result.retransformation_contract||!result.inference_contract)return 'Família do IC lognormal exige contratos e escala próprios.';
       for(const projection of projections){

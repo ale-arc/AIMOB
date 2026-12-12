@@ -1,0 +1,65 @@
+{
+  "provenance": "Gravado pelo motor do commit 7c123537, anterior a y-retransformation/1.1.0. Não regenerar: uma diferença é mudança de semântica de execução já selada.",
+  "executions": {
+    "direct:inverse_function": {
+      "inputHash": "06d045dc6d0f8cb508908eb48b20e92bc12259b97c4622d3b15c8fde64e476ab",
+      "outputHash": "ed92f291fbfeb587a48aa1c17d8b9603e86661aad62032440b7a3ddd6d2a0fd4"
+    },
+    "inverse-negative:inverse_function": {
+      "inputHash": "cf8bed7f0a26c2ebf08f6aaf7a8530843e9b6d757325d91a5cd9c88e675b7893",
+      "outputHash": "dc41bb64a5d7855f5a9737612abd8c0d05b7f6ad0d81803b0f2580ad762ea7e0"
+    },
+    "inverse-positive:inverse_function": {
+      "inputHash": "8b814ceae5cbef415005a615fc25dbf0e2a4f0b8186f37deb9328dd0b3434857",
+      "outputHash": "0deded9b96686211f06bdae2fdfa2b844315a8bb0b5d2881ceb183d2c05b60d8"
+    },
+    "inverse-root:inverse_function": {
+      "inputHash": "da7be21aed11db523eca20125e01fbf1707c3ae573e19d4b072ee521f4a85b5f",
+      "outputHash": "2769163c0676cbb4f96481712416839aa351f2cb90e7fa1b9e2376c1cc2f4fd1"
+    },
+    "inverse-square-negative:inverse_function": {
+      "inputHash": "a0d0ce9557f267c4dcd5cab70b92a84ac161e7ac9fe34d6b7df285a64ec8d14c",
+      "outputHash": "8b2d0e8064c607f96ed44e4c06a656b426c42caaada383c932a3e2e9bcbe5786"
+    },
+    "inverse-square-positive:inverse_function": {
+      "inputHash": "2d6a1caa4c2cc22f19e2fd41653d1f6cae8d7c2dd222c051e4b9e52f6741e45b",
+      "outputHash": "3882c661e8fa4c9defa14685078bcbd16efa88db1333d34d064891cd878fe0f6"
+    },
+    "log-heteroscedastic:inverse_function": {
+      "inputHash": "10e2f9788cf09811daafa798cde7c6e9522a200408eb7a3698465f4f9fbebb06",
+      "outputHash": "fd41dd6736e4ead54890a6471c7de6067269aedde459d3da2b52a32855a6b529"
+    },
+    "log-heteroscedastic:lognormal_mean": {
+      "inputHash": "4ebd104b4dbe5d861347b8416ce6a03872867d90883c88497a8c0474ab16a6b2",
+      "outputHash": "b8aba3ac98cb72342fdbcf3c64f0043bb87d6d2b59a83662e4bacc94d6fac56a"
+    },
+    "log10:inverse_function": {
+      "inputHash": "14aab5abc1ce11a9ce9e8a0da3a4800a177ca7be01969386f4b1ec25067f1c35",
+      "outputHash": "2cf8bd776b00829adda8730f0a958e526c7183c3870f30743c5961496014c3bf"
+    },
+    "log10:lognormal_mean": {
+      "inputHash": "c8b4ddfc8f5f43e215b34447c004c2bfba923ec09c6a6a89d8787108e83ed4ca",
+      "outputHash": "5c624cedc44b632509d834210976d64a2ab428dab418a0ac9d735d8df6697094"
+    },
+    "log:inverse_function": {
+      "inputHash": "963d1744660ed873f9aee6d3207dd16858940aa8b71dddfb78cea6e4a9b532c4",
+      "outputHash": "3ab4c3123452a2da6a1000de4f8c58df6f9e7355f908d211ac26c26f84abdf66"
+    },
+    "log:lognormal_mean": {
+      "inputHash": "ff1e86b484ac3d197bafeeb694827ba94e1ca1ca879da0e1315ca0ac3de0769d",
+      "outputHash": "cc4d0134dfa9e2ce1908853ede70477e13f93e44547b5832baba6afa46b945ff"
+    },
+    "root:inverse_function": {
+      "inputHash": "e47909417dd9a5a1f34497905475db88de0f0ba917a96aca3c88a97f3aefe80e",
+      "outputHash": "cd13b4e1c5b24343aeaf6906e0e6f5946035144111c077c7ff3e13eccb637122"
+    },
+    "square-negative:inverse_function": {
+      "inputHash": "346c13130070ff9f1f3044f0ea6479810ee7b4cc037e8ad889a7667ab5319099",
+      "outputHash": "3e27a9bd2522770f58f6b4032460050ce409b74bb2064c4233b02673cfb6ece5"
+    },
+    "square-positive:inverse_function": {
+      "inputHash": "a4cc544427c89c44cbf137cfc52da22c568baa2517bb8161a0f30df93bf98089",
+      "outputHash": "2f4c4f76ea80a44da68a942ea060b3d015601bbe529f97b259aa32760fc1f805"
+    }
+  }
+}

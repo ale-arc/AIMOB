@@ -28,11 +28,18 @@ struct Case {
     result: Value,
 }
 
-fn document(subject_id: Uuid) -> Document {
+fn lognormal() -> Value {
+    json!({"method": "lognormal_mean", "assumptions": {
+        "normalErrorJustification": "Resíduos em log examinados no gráfico de probabilidade normal.",
+        "constantVarianceJustification": "Resíduos em log sem tendência contra os valores ajustados."}})
+}
+
+/// `factor` é o fator multiplicativo do erro de cada elemento, pela posição na amostra.
+fn document(subject_id: Uuid, retransformation: Value, factor: fn(usize) -> f64) -> Document {
     let sample: Vec<_> = (0..12)
         .map(|i| {
             let area = 60.0 + (i as f64) * 5.0;
-            let factor = if i % 2 == 0 { 1.02 } else { 0.98 };
+            let factor = factor(i);
             json!({
                 "id": format!("E-{}", i + 1), "values": {"area": area,
                     "unit_price": 3000.0 * (0.012 * area).exp() * factor},
@@ -49,15 +56,17 @@ fn document(subject_id: Uuid) -> Document {
         "subjects": [{"id": subject_id, "designation": "Apartamento 302", "values": {"area": 87.5}}],
         "sample": sample, "independentVariables": ["area"], "transformations": {"area": "identity"},
         "dependentTransformation": "log", "confidenceLevel": 0.8, "factors": null,
-        "retransformation": {"method": "lognormal_mean", "assumptions": {
-            "normalErrorJustification": "Resíduos em log examinados no gráfico de probabilidade normal.",
-            "constantVarianceJustification": "Resíduos em log sem tendência contra os valores ajustados."}},
+        "retransformation": retransformation,
         "marketDiagnosis": {"text": "Mercado residencial com liquidez regular.", "subjectIds": [subject_id]}
     }))
     .expect("document fixture")
 }
 
 fn case() -> Case {
+    case_with(lognormal(), |i| if i % 2 == 0 { 1.02 } else { 0.98 })
+}
+
+fn case_with(retransformation: Value, factor: fn(usize) -> f64) -> Case {
     let dir = tempdir().expect("tempdir");
     let store = SqliteStore::open_in_memory().expect("sqlite");
     let blobs = LocalFsBlobStore::new(dir.path().join("blobs")).expect("blobs");
@@ -71,7 +80,8 @@ fn case() -> Case {
         })
         .expect("local profile");
     let subject_id = Uuid::new_v4();
-    let created = service.create_appraisal(document(subject_id)).expect("create");
+    let created =
+        service.create_appraisal(document(subject_id, retransformation, factor)).expect("create");
     let evidence = service
         .attach_evidence(
             created.id,
@@ -299,23 +309,11 @@ fn an_accepted_act_opens_adoption_and_the_region_stays_complementary() {
     // The full report (assembly 5) carries the estimand memory and the act's answer to the
     // frozen requirements in the calculation memory (10.1 k). Generation may still be refused
     // by other report requirements of this minimal case; the content is checked on the assembly.
-    let verified = aimob_core::decisions::verify_decision_against_frozen(
-        sealed.clone(),
-        case.appraisal.id,
-        case.service.frozen_calculation(case.execution.id).unwrap(),
-    )
-    .expect("decisão verificada");
-    let prepared = aimob_core::reports::prepare(
-        &verified,
-        Uuid::new_v4(),
-        "2026-12-10T00:00:00Z",
-        aimob_core::report_requirements::ReportModality::Full,
-    )
-    .expect("montagem");
-    assert_eq!(prepared.assembly["assembly_version"], 8);
-    let xml = prepared.assembly.to_string();
+    let assembly = assembly(&case, &sealed);
+    assert_eq!(assembly["assembly_version"], 9);
+    let xml = assembly.to_string();
     for expected in [
-        "Memória do estimando (contrato de retransformação 1.0.0",
+        "Memória do estimando (contrato de retransformação 1.1.0",
         "Média lognormal plug-in",
         "IC da média condicional lognormal",
         "Requisitos de revisão da inferência (urban-inference-review 1.0.0",
@@ -325,6 +323,64 @@ fn an_accepted_act_opens_adoption_and_the_region_stays_complementary() {
     ] {
         assert!(xml.contains(expected), "laudo sem: {expected}");
     }
+}
+
+fn assembly(case: &Case, decision: &aimob_core::Decision) -> Value {
+    let verified = aimob_core::decisions::verify_decision_against_frozen(
+        decision.clone(),
+        case.appraisal.id,
+        case.service.frozen_calculation(case.execution.id).unwrap(),
+    )
+    .expect("decisão verificada");
+    aimob_core::reports::prepare(
+        &verified,
+        Uuid::new_v4(),
+        "2026-12-10T00:00:00Z",
+        aimob_core::report_requirements::ReportModality::Full,
+    )
+    .expect("montagem")
+    .assembly
+}
+
+/// ADR 0024: a pendência do smearing sob heterocedasticidade chega ao laudo, e a adoção só abre
+/// com o ato profissional que examina a variância constante.
+#[test]
+fn a_smearing_under_heteroscedasticity_takes_its_pending_to_the_report() {
+    let smearing = json!({"method": "smearing", "assumptions": {
+        "constantVarianceJustification": "Resíduos em log sem tendência contra os valores ajustados."}});
+    // A amplitude do erro cresce com a área: Breusch-Pagan e White rejeitam a variância constante.
+    let case = case_with(smearing, |i| {
+        let amplitude = 0.002 * (1 + i / 2) as f64;
+        if i % 2 == 0 { amplitude.exp() } else { (-amplitude).exp() }
+    });
+    let pending = &case.result["retransformation_details"]["pending"];
+    assert_eq!(pending["key"], "run.retransformation", "{}", case.result["diagnostics"]);
+    let mut unexamined = review(&case, "accepted", "graphical");
+    unexamined.diagnostic_reviews.retain(|review| review.key != "homoscedasticity");
+    let unexamined = case
+        .service
+        .record_framing_review(case.appraisal.id, unexamined)
+        .expect("ato sem a homocedasticidade é gravado como pendente");
+    let message = invalid(
+        case.service.record_decision(case.appraisal.id, decision(&case, Some(&unexamined))),
+    );
+    assert!(message.contains("pendente"), "{message}");
+    let accepted = case
+        .service
+        .record_framing_review(case.appraisal.id, review(&case, "accepted", "graphical"))
+        .expect("ato aceito");
+    let sealed = case
+        .service
+        .record_decision(case.appraisal.id, decision(&case, Some(&accepted)))
+        .expect("decisão");
+    let assembly = assembly(&case, &sealed);
+    let reason = pending["reason"].as_str().unwrap();
+    assert!(assembly["limitations"].as_str().unwrap().contains(reason));
+    let content = assembly["full_report"].to_string();
+    for expected in ["Smearing de Duan", "Pressuposto de variância constante", reason] {
+        assert!(content.contains(expected), "laudo sem: {expected}");
+    }
+    assert!(!content.contains("Pressuposto de normalidade"));
 }
 
 /// Estado de conclusão: a projeção oferece um julgamento se e somente se `record_decision`

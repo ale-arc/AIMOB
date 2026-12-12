@@ -126,7 +126,8 @@ pub fn project(
         "transformations": transformations,
         "confidence_level": request.confidence_level,
         "numerical_contract": super::least_squares::numerical_contract(),
-        "retransformation_contract": super::retransformation::contract(),
+        // The table contract names y-retransformation/1.0.0; another one needs a new version of it.
+        "retransformation_contract": super::retransformation::historical_contract(),
         "retransformation_method": "inverse_function",
     }))
     .map_err(|error| error.to_string());

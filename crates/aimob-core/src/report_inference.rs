@@ -138,6 +138,19 @@ fn review_blocks(framing_review: &Value) -> Vec<Value> {
     blocks
 }
 
+/// Pendência da retransformação que a execução congelou (ADR 0024), para as limitações do laudo.
+pub fn pending_limitations(verified: &VerifiedDecision) -> Vec<String> {
+    if verified.frozen.execution.method != ExecutionMethod::Regression {
+        return Vec::new();
+    }
+    let wire = verified.frozen.recognized.clone().into_wire();
+    wire["retransformation_details"]["pending"]["reason"]
+        .as_str()
+        .map(str::to_owned)
+        .into_iter()
+        .collect()
+}
+
 /// Blocos acrescidos à memória de cálculo (10.1 k) na montagem 3; vazio fora da regressão.
 pub fn blocks(verified: &VerifiedDecision) -> Vec<Value> {
     if verified.frozen.execution.method != ExecutionMethod::Regression {
