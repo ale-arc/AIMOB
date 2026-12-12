@@ -72,12 +72,16 @@ it('restaura o documento completo pelo histórico, inclusive a ausência dos cam
 
   fireEvent.click(screen.getByRole('button', { name: 'Histórico' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Preparar restauração como nova revisão' }));
+  // Restaurar é decisão material: o campo pede a justificativa e não sugere texto.
+  const justification = screen.getByLabelText('Justificativa profissional da restauração');
+  expect(justification).toHaveValue('');
+  fireEvent.change(justification, { target: { value: 'Dossiê recente lançado por engano.' } });
   fireEvent.click(screen.getByRole('button', { name: 'Confirmar alterações' }));
 
   await waitFor(() => expect(written).toBeDefined());
   expect(written).toEqual({
     expectedRevision: 2,
-    justification: 'Atualização dos dados da avaliação.',
+    justification: 'Dossiê recente lançado por engano.',
     document: legacy,
   });
 });

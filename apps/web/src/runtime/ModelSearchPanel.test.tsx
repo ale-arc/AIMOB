@@ -327,7 +327,7 @@ it('records partial-search justification even when the chosen configuration equa
         justification: 'Modelo atual escolhido dentro do subconjunto examinado.',
       },
     },
-    justification: `Escolha em busca parcial ${runId}: 100/124 combinações examinadas. Modelo atual escolhido dentro do subconjunto examinado.`,
+    justification: `Alterou: modelos. Escolha em busca parcial ${runId}: 100/124 combinações examinadas. Modelo atual escolhido dentro do subconjunto examinado.`,
   });
   await screen.findByText('AVALIAÇÃO · REVISÃO 2');
   expect(screen.getByRole('button', { name: 'Confirmar alterações' })).toBeDisabled();

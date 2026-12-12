@@ -9,19 +9,25 @@
  * rascunho é avaliação + sessão de edição; o prefixo versionado da chave isola o contrato.
  */
 import type { RuntimeDocument } from '@aimob/contracts';
+import { unwrittenReason, type ReasonDraft } from './workbench/revision-reason';
 
-export const RECOVERY_CONTRACT_VERSION = 1;
+export const RECOVERY_CONTRACT_VERSION = 2;
+/** Contrato da v0.1.0: lido até os rascunhos dela vencerem, nunca gravado. */
+const PUBLISHED_V1 = 1;
 /** Pausa sem novas edições antes de gravar a recuperação. */
 export const RECOVERY_DEBOUNCE_MS = 1000;
 /** Prazo de guarda local desde a última alteração; não se aplica a registros confirmados. */
 export const RECOVERY_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 
-const PREFIX = `aimob.recovery.v${RECOVERY_CONTRACT_VERSION}:`;
+const prefixOf = (version: number, appraisalId: string) => `aimob.recovery.v${version}:${appraisalId}:`;
+const prefixesOf = (appraisalId: string) =>
+  [RECOVERY_CONTRACT_VERSION, PUBLISHED_V1].map(version => prefixOf(version, appraisalId));
 
-/** Conteúdo em edição: somente dados do documento e textos de justificativa. */
+/** Conteúdo em edição: somente dados do documento, motivo da revisão e justificativas. */
 export type RecoveryContent = {
   document: RuntimeDocument;
-  revisionReason: string;
+  /** Motivo em redação; a sugestão não é gravada, porque se refaz sobre a base da retomada. */
+  revisionReason: ReasonDraft;
   decisionReason: string;
   /** Rascunhos dos painéis, por chave da referência imutável do ato (ver panel-drafts.ts). */
   panels: Readonly<Record<string, unknown>>;
@@ -57,7 +63,8 @@ export type RecoveryStore = {
   isRecoveryKey(key: string | null, appraisalId: string): boolean;
 };
 
-const keyOf = (appraisalId: string, instanceId: string) => `${PREFIX}${appraisalId}:${instanceId}`;
+const keyOf = (appraisalId: string, instanceId: string) =>
+  `${prefixOf(RECOVERY_CONTRACT_VERSION, appraisalId)}${instanceId}`;
 
 /** Monta o rascunho copiando só os campos do contrato; nada de sessão, credencial ou URL. */
 export function recoveryDraft(
@@ -79,12 +86,33 @@ export function recoveryDraft(
   };
 }
 
+/** Texto que a v0.1.0 gravava quando o avaliador não escrevia motivo. */
+const V1_DEFAULT_REASON = 'Atualização dos dados da avaliação.';
+
+/** Motivo do contrato 1, que era um texto só: o padrão e o vazio dão lugar à sugestão. */
+function reasonFromV1(value: unknown): ReasonDraft {
+  return typeof value === 'string' && value.trim() && value !== V1_DEFAULT_REASON
+    ? { ...unwrittenReason, written: value }
+    : unwrittenReason;
+}
+
+function reasonFrom(value: unknown): ReasonDraft {
+  if (!value || typeof value !== 'object') return unwrittenReason;
+  const { written, searchNote, restoring } = value as Partial<Record<keyof ReasonDraft, unknown>>;
+  return {
+    written: typeof written === 'string' ? written : null,
+    searchNote: typeof searchNote === 'string' ? searchNote : '',
+    restoring: restoring === true,
+  };
+}
+
 function parse(raw: string | null): RecoveryDraft | null {
   if (!raw) return null;
   try {
-    const value = JSON.parse(raw) as Partial<RecoveryDraft>;
+    const value = JSON.parse(raw) as Partial<Record<keyof RecoveryDraft, unknown>>;
+    const published = value.contractVersion === PUBLISHED_V1;
     if (
-      value.contractVersion !== RECOVERY_CONTRACT_VERSION ||
+      (!published && value.contractVersion !== RECOVERY_CONTRACT_VERSION) ||
       typeof value.appraisalId !== 'string' ||
       typeof value.instanceId !== 'string' ||
       typeof value.baseRevision !== 'number' ||
@@ -97,9 +125,13 @@ function parse(raw: string | null): RecoveryDraft | null {
     }
     return {
       ...(value as RecoveryDraft),
-      revisionReason: typeof value.revisionReason === 'string' ? value.revisionReason : '',
+      contractVersion: RECOVERY_CONTRACT_VERSION,
+      revisionReason: (published ? reasonFromV1 : reasonFrom)(value.revisionReason),
       decisionReason: typeof value.decisionReason === 'string' ? value.decisionReason : '',
-      panels: value.panels && typeof value.panels === 'object' && !Array.isArray(value.panels) ? value.panels : {},
+      panels:
+        value.panels && typeof value.panels === 'object' && !Array.isArray(value.panels)
+          ? (value.panels as RecoveryContent['panels'])
+          : {},
     };
   } catch {
     return null;
@@ -123,11 +155,11 @@ function isQuota(error: unknown) {
  */
 export function webRecoveryStore(storage: () => Storage | null = defaultStorage): RecoveryStore {
   const keysOf = (target: Storage, appraisalId: string) => {
-    const prefix = `${PREFIX}${appraisalId}:`;
+    const prefixes = prefixesOf(appraisalId);
     const keys: string[] = [];
     for (let index = 0; index < target.length; index += 1) {
       const key = target.key(index);
-      if (key?.startsWith(prefix)) keys.push(key);
+      if (key && prefixes.some(prefix => key.startsWith(prefix))) keys.push(key);
     }
     return keys;
   };
@@ -163,7 +195,8 @@ export function webRecoveryStore(storage: () => Storage | null = defaultStorage)
     },
     remove(appraisalId, instanceId) {
       try {
-        storage()?.removeItem(keyOf(appraisalId, instanceId));
+        const target = storage();
+        for (const prefix of prefixesOf(appraisalId)) target?.removeItem(`${prefix}${instanceId}`);
       } catch {
         // Armazenamento recusado: não há o que remover.
       }
@@ -178,7 +211,7 @@ export function webRecoveryStore(storage: () => Storage | null = defaultStorage)
       }
     },
     isRecoveryKey(key, appraisalId) {
-      return key === null || key.startsWith(`${PREFIX}${appraisalId}:`);
+      return key === null || prefixesOf(appraisalId).some(prefix => key.startsWith(prefix));
     },
   };
 }

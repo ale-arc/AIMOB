@@ -6,6 +6,7 @@ import {
   webRecoveryStore,
   type RecoveryDraft,
 } from './recovery';
+import { unwrittenReason } from './workbench/revision-reason';
 
 const appraisalId = 'c66b1bb0-e69c-40c1-974f-af4c116ae59d';
 const now = new Date('2026-12-10T12:00:00Z');
@@ -13,7 +14,7 @@ const now = new Date('2026-12-10T12:00:00Z');
 function draft(instanceId: string, at = now): RecoveryDraft {
   return recoveryDraft(
     { appraisalId, instanceId, baseRevision: 2, baseHash: 'hash-2' },
-    { document: newDocument(true), revisionReason: 'Ajuste.', decisionReason: 'Fundamento.', panels: {} },
+    { document: newDocument(true), revisionReason: { ...unwrittenReason, written: 'Ajuste.' }, decisionReason: 'Fundamento.', panels: {} },
     at,
   );
 }
@@ -79,12 +80,37 @@ describe('recuperação local', () => {
 
   it('descarta rascunho ilegível ou de contrato incompatível', () => {
     const store = webRecoveryStore();
-    window.localStorage.setItem(`aimob.recovery.v1:${appraisalId}:x`, '{quebrado');
+    window.localStorage.setItem(`aimob.recovery.v2:${appraisalId}:x`, '{quebrado');
     window.localStorage.setItem(
-      `aimob.recovery.v1:${appraisalId}:y`,
+      `aimob.recovery.v2:${appraisalId}:y`,
       JSON.stringify({ ...draft('y'), contractVersion: 99 }),
     );
     expect(store.list(appraisalId, now)).toEqual([]);
+    expect(window.localStorage.length).toBe(0);
+  });
+
+  it('lê o rascunho da v0.1.0 e troca só o texto padrão pela sugestão', () => {
+    const store = webRecoveryStore();
+    const published = (instanceId: string, revisionReason: string) =>
+      window.localStorage.setItem(
+        `aimob.recovery.v1:${appraisalId}:${instanceId}`,
+        JSON.stringify({ ...draft(instanceId), contractVersion: 1, revisionReason }),
+      );
+    published('padrao', 'Atualização dos dados da avaliação.');
+    published('vazio', '');
+    published('escrito', 'Área conferida na matrícula.');
+
+    const read = Object.fromEntries(
+      store.list(appraisalId, now).map(item => [item.instanceId, item.revisionReason]),
+    );
+    expect(read).toEqual({
+      padrao: unwrittenReason,
+      vazio: unwrittenReason,
+      escrito: { ...unwrittenReason, written: 'Área conferida na matrícula.' },
+    });
+    store.remove(appraisalId, 'escrito');
+    expect(store.list(appraisalId, now)).toHaveLength(2);
+    store.removeAppraisal(appraisalId);
     expect(window.localStorage.length).toBe(0);
   });
 

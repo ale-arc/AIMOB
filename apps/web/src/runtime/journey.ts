@@ -84,11 +84,7 @@ export type Journey = {
   editedSteps: JourneyStep[];
 };
 
-/** Seções do documento por etapa: a base da comparação de rascunhos e do indicador de edição. */
-export const documentSections: Record<
-  Exclude<JourneyStep, 'Laudo' | 'Histórico'>,
-  readonly (keyof RuntimeDocument)[]
-> = {
+const sectionsByStep = {
   Caso: ['title', 'purpose', 'objective', 'baseDate'],
   Variáveis: [
     'dependent',
@@ -109,15 +105,44 @@ export const documentSections: Record<
     'factors',
     'factorPreparation',
     'modelSearch',
+    'searchSelection',
+    'methodJustification',
+    'inferenceScope',
+    'retransformation',
+    'incomeSchedule',
+    'incomeCapitalization',
+    'incomeDcf',
+    'involutive',
+    'incomeScenarios',
+    'costComposition',
+    'costDepreciation',
+    'costEvolutive',
   ],
-  Resultado: ['modelCoherence'],
-};
+  Resultado: ['modelCoherence', 'supportNotes'],
+} as const satisfies Record<
+  Exclude<JourneyStep, 'Laudo' | 'Histórico'>,
+  readonly (keyof RuntimeDocument)[]
+>;
+
+type DocumentStep = keyof typeof sectionsByStep;
+type UnassignedSection = Exclude<
+  keyof RuntimeDocument,
+  (typeof sectionsByStep)[DocumentStep][number]
+>;
+
+/**
+ * Seções do documento por etapa: a base da comparação de rascunhos, do indicador de edição e do
+ * motivo sugerido. Uma seção do contrato sem etapa deixa de compilar aqui.
+ */
+export const documentSections: [UnassignedSection] extends [never]
+  ? Record<DocumentStep, readonly (keyof RuntimeDocument)[]>
+  : never = sectionsByStep;
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 /** Etapas cujas seções diferem entre dois documentos, na ordem da jornada. */
 export function changedSteps(from: RuntimeDocument, to: RuntimeDocument): JourneyStep[] {
-  return (Object.keys(documentSections) as (keyof typeof documentSections)[]).filter(step =>
+  return (Object.keys(documentSections) as DocumentStep[]).filter(step =>
     documentSections[step].some(key => !same(from[key], to[key])),
   );
 }

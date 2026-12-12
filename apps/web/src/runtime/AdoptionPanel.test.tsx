@@ -7,6 +7,7 @@ import { useAdoption } from './adoption';
 import { AdoptionPanel } from './AdoptionPanel';
 import { newDocument } from './document';
 import { recoveryDraft, webRecoveryStore } from './recovery';
+import { unwrittenReason } from './workbench/revision-reason';
 import { Workbench } from './Workbench';
 
 const APPRAISAL = 'c66b1bb0-e69c-40c1-974f-af4c116ae59d';
@@ -269,7 +270,7 @@ it('retomar devolve o valor e a insuficiência ao mesmo par execução e avalian
       { appraisalId: APPRAISAL, instanceId: 'sessao-anterior', baseRevision: 1, baseHash: 'hash' },
       {
         document,
-        revisionReason: '',
+        revisionReason: unwrittenReason,
         decisionReason: 'Fundamento em redação.',
         panels: {
           adoption: { key: `${EXECUTION}/${FIRST}`, text: '8.000', insufficiency: 'Sem paradigma.' },

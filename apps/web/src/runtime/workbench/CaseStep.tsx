@@ -1,14 +1,17 @@
 import type { StepProps } from './shared/step-props';
 
-/** Etapa Caso: escopo da avaliação e justificativa da revisão em edição. */
+/** Etapa Caso: escopo da avaliação e motivo da revisão em edição. */
 export function CaseStep({
   document,
   canEdit,
   change,
   reason,
+  restoring,
   onReasonChange,
 }: Pick<StepProps, 'document' | 'canEdit' | 'change'> & {
   reason: string;
+  /** A edição restaura uma revisão anterior, ato que exige justificativa profissional. */
+  restoring: boolean;
   onReasonChange: (reason: string) => void;
 }) {
   return (
@@ -29,7 +32,7 @@ export function CaseStep({
         ))}
       </div>
       <label>
-        Justificativa da revisão
+        {restoring ? 'Justificativa profissional da restauração' : 'Motivo da revisão'}
         <textarea
           disabled={!canEdit}
           value={reason}
