@@ -275,7 +275,8 @@ export function IncomeScheduleProjectionView({ projection }: { projection: Incom
       </p>
       <p>
         Valores autoritativos exatos; as duas casas são apresentação, com meio centavo arredondado
-        para longe do zero. Divisões seguirão a política {projection.precision.divisionPolicy}.
+        para longe do zero. O total do ano em duas casas arredonda a soma exata e pode diferir em
+        centavos da soma dos meses já arredondados. Divisões seguirão a política {projection.precision.divisionPolicy}.
       </p>
       {projection.pendingPremises.length > 0 && (
         <p>Premissas pendentes: {projection.pendingPremises.join(', ')}.</p>

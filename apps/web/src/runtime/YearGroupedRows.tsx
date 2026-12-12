@@ -1,19 +1,19 @@
 import { type ReactNode, useState } from 'react';
-import type { YearSpan } from './income-years';
+import { monthsOf, type YearSpan } from './income-years';
 
-type Period = { month: number };
-type Cells<Item> = (item: Item) => ReactNode;
+type Instant = { month: number };
+type RenderCells<Item> = (item: Item) => ReactNode;
 
-function YearRows<Year extends YearSpan, Line extends Period>({
+function YearRows<Year extends YearSpan, Period extends Instant>({
   year,
   periods,
   yearCells,
   periodCells,
 }: {
   year: Year;
-  periods: readonly Line[];
-  yearCells: Cells<Year>;
-  periodCells: Cells<Line>;
+  periods: readonly Period[];
+  yearCells: RenderCells<Year>;
+  periodCells: RenderCells<Period>;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -33,16 +33,14 @@ function YearRows<Year extends YearSpan, Line extends Period>({
         {yearCells(year)}
       </tr>
       {open &&
-        periods
-          .filter(({ month }) => month >= year.firstMonth && month <= year.lastMonth)
-          .map(period => (
-            <tr key={period.month}>
-              <th scope="row" className="runtime-row-header">
-                {period.month}
-              </th>
-              {periodCells(period)}
-            </tr>
-          ))}
+        monthsOf(year, periods).map(period => (
+          <tr key={period.month}>
+            <th scope="row" className="runtime-row-header">
+              {period.month}
+            </th>
+            {periodCells(period)}
+          </tr>
+        ))}
     </>
   );
 }
@@ -53,16 +51,16 @@ function YearRows<Year extends YearSpan, Line extends Period>({
  * zero não pertence a ano nenhum e fica em linha própria, sempre visível. `yearCells` e
  * `periodCells` devolvem os `td` que seguem o cabeçalho da linha.
  */
-export function YearGroupedRows<Year extends YearSpan, Line extends Period>({
+export function YearGroupedRows<Year extends YearSpan, Period extends Instant>({
   years,
   periods,
   yearCells,
   periodCells,
 }: {
   years: readonly Year[];
-  periods: readonly Line[];
-  yearCells: Cells<Year>;
-  periodCells: Cells<Line>;
+  periods: readonly Period[];
+  yearCells: RenderCells<Year>;
+  periodCells: RenderCells<Period>;
 }) {
   const initial = periods.find(({ month }) => month === 0);
   return (

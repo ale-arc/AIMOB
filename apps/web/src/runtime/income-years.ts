@@ -24,6 +24,14 @@ export function yearSpans(horizonMonths: number): YearSpan[] {
   });
 }
 
+/** Meses de um ano, entre os períodos publicados; o período zero não entra em nenhum. */
+export function monthsOf<Period extends { month: number }>(
+  { firstMonth, lastMonth }: YearSpan,
+  periods: readonly Period[],
+): Period[] {
+  return periods.filter(({ month }) => month >= firstMonth && month <= lastMonth);
+}
+
 /** Soma exata de valores já apresentados em duas casas, devolvida também com duas casas. */
 export function sumDisplayed(values: readonly string[]): string {
   const [whole = '0', fraction = ''] = sumDecimals(values).split('.');

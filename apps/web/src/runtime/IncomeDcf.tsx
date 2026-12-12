@@ -19,7 +19,7 @@ import {
   withRegime,
 } from './income-dcf';
 import { formatExact, periodLabels, regimeLabels } from './income-schedule';
-import { sumDisplayed, yearSpans } from './income-years';
+import { monthsOf, sumDisplayed, yearSpans } from './income-years';
 import { YearGroupedRows } from './YearGroupedRows';
 
 type Sale = Extract<IncomeResidual, { kind: 'sale' }>;
@@ -365,9 +365,7 @@ function ResidualSummary({ residual }: { residual: IncomeDcfValuation['residual'
  */
 const discountedYears = ({ horizonMonths, periods }: IncomeDcfValuation) =>
   yearSpans(horizonMonths).map(span => {
-    const lines = periods.filter(
-      ({ month }) => month >= span.firstMonth && month <= span.lastMonth,
-    );
+    const lines = monthsOf(span, periods);
     return {
       ...span,
       cashFlow: sumDisplayed(lines.map(line => line.cashFlow.display2)),

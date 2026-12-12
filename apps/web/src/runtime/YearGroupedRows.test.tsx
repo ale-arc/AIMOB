@@ -7,7 +7,7 @@ import { sumDecimals } from './decimal';
 import { IncomeDcfView } from './IncomeDcf';
 import { IncomeScheduleProjectionView } from './IncomeSchedule';
 import { formatExact } from './income-schedule';
-import { sumDisplayed, yearSpans } from './income-years';
+import { monthsOf, sumDisplayed, yearSpans } from './income-years';
 
 const projection = Schema.decodeUnknownSync(incomeScheduleProjectionSchema)(
   fixtures.responses.incomeSchedule,
@@ -121,11 +121,23 @@ it('o último ano incompleto diz que é parcial e mostra só os seus meses', () 
   ]);
 });
 
+it('com meio centavo, o DCF soma as linhas apresentadas e as duas tabelas avisam da diferença', () => {
+  const long = longValuation(12);
+  const cashFlow = { exact: '0.005', display2: '0.01' };
+  render(
+    <IncomeDcfView
+      valuation={{ ...long, periods: long.periods.map(period => ({ ...period, cashFlow })) }}
+    />,
+  );
+  expect(cellTexts(bodyRows('Fluxos descontados')[1]!)[1]).toBe('0,12');
+  expect(screen.getByText(/pode diferir em centavos da consolidação anual/)).toBeVisible();
+  render(<IncomeScheduleProjectionView projection={projection} />);
+  expect(screen.getByText(/pode diferir em centavos da soma dos meses/)).toBeVisible();
+});
+
 it('o total publicado pelo núcleo no cronograma é a soma exata dos meses', () => {
   for (const year of projection.years) {
-    const months = projection.periods.filter(
-      ({ month }) => month >= year.firstMonth && month <= year.lastMonth,
-    );
+    const months = monthsOf(year, projection.periods);
     expect(sumDecimals(months.map(period => period.amount.exact))).toBe(year.total.exact);
   }
   render(<IncomeScheduleProjectionView projection={projection} />);
