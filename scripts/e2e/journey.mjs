@@ -5,6 +5,7 @@
 // respondido pelo gancho do build `e2e`). As etapas técnicas do caso (importação, regressão,
 // enquadramento, decisão e laudo) passam pela mesma ponte IPC da WebView que a interface usa,
 // com os mesmos argumentos: o que se testa aqui é o executável, não cada formulário.
+// Uma segunda abertura, sobre os mesmos dados, confere a varredura de arquivos órfãos.
 
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
@@ -291,15 +292,15 @@ export async function runJourney(session, { fixturesDir, dialogDir, log = consol
 
   step(log, 'Nenhum erro no console da WebView');
   await assertNoWebViewErrors(session, 'depois da restauração');
-  return { title, citedBlobs: [evidence.artifact.path, report.artifact.path] };
+  return { title, citedPaths: [evidence.artifact.path, report.artifact.path] };
 }
 
 /** Reabertura sobre os dados da jornada, com um arquivo órfão gravado enquanto o aplicativo estava fechado. */
-export async function runReopening(session, { dataDir, title, citedBlobs, log = console.log }) {
+export async function runReopening(session, { dataDir, title, citedPaths, log = console.log }) {
   step(log, 'Aplicativo reabre com a avaliação na lista');
   await session.element(caseButton(title), 60_000);
 
   step(log, 'A varredura da abertura remove o arquivo órfão e mantém os citados pelo banco');
-  await assertOpeningSweep(dataDir, citedBlobs);
+  await assertOpeningSweep(dataDir, citedPaths);
   await assertNoWebViewErrors(session, 'depois da reabertura');
 }

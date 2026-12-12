@@ -5,8 +5,8 @@ import { existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { waitFor } from './webdriver.mjs';
 
-// O nome tem a forma de um blob, senão a varredura o ignora. A varredura segue a
-// ordem dos nomes: quando este, o último, sai, os blobs citados já foram julgados.
+// O nome tem a forma de um blob, senão a varredura o ignora. A varredura segue a ordem
+// de nomes de `LocalFsBlobStore::list`: quando este, o último, sai, os citados já foram julgados.
 const ORPHAN_PATH = `sha256/${'f'.repeat(64)}.png`;
 
 const blobFile = (dataDir, path) => join(dataDir, 'blobs', path);
@@ -20,5 +20,5 @@ export function plantOrphan(dataDir) {
 export async function assertOpeningSweep(dataDir, citedPaths) {
   await waitFor('a varredura da abertura remover o arquivo órfão', () => !existsSync(blobFile(dataDir, ORPHAN_PATH)));
   const missing = citedPaths.filter(path => !existsSync(blobFile(dataDir, path)));
-  if (missing.length) throw new Error(`A varredura da abertura removeu blobs citados pelo banco: ${missing.join(', ')}`);
+  if (missing.length) throw new Error(`Blobs citados pelo banco ausentes depois da varredura da abertura: ${missing.join(', ')}`);
 }
