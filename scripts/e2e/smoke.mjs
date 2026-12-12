@@ -12,7 +12,8 @@ import { createServer } from 'node:net';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { runJourney } from './journey.mjs';
+import { runJourney, runReopening } from './journey.mjs';
+import { plantOrphan } from './opening-sweep.mjs';
 import { startSession, waitFor } from './webdriver.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
@@ -114,7 +115,11 @@ async function main() {
     driver = running.driver;
     session = await startSession(running.base, application);
     await session.setScriptTimeout(120_000);
-    await runJourney(session, { fixturesDir, dialogDir: sandbox.dialogs });
+    const journey = await runJourney(session, { fixturesDir, dialogDir: sandbox.dialogs });
+    await session.close();
+    plantOrphan(sandbox.data);
+    session = await startSession(running.base, application);
+    await runReopening(session, { dataDir: sandbox.data, ...journey });
     passed = true;
   } finally {
     await session?.close().catch(() => undefined);
