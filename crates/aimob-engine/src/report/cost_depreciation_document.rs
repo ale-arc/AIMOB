@@ -10,6 +10,7 @@ use super::sealed_analysis::{Reportable, identities, list, open, pt_br};
 use crate::{
     EngineError,
     financial::{
+        amount::Amount,
         cost::{
             Composition,
             depreciation::{
@@ -17,7 +18,6 @@ use crate::{
                 TreatmentReedition, framing::Topic,
             },
         },
-        income::schedule::Amount,
     },
 };
 use serde::{Deserialize, Serialize};

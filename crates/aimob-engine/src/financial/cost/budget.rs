@@ -5,8 +5,8 @@ use super::{
     ComponentReproduction, Context, Declaration, ItemRole, PricedItem, Result, SourceData, Stage,
     invalid, nonnegative, text, total,
 };
+use crate::financial::amount::Amount;
 use crate::financial::decimal;
-use crate::financial::income::schedule::Amount;
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;

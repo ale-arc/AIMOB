@@ -10,8 +10,9 @@ use super::{
     ComponentReproduction, Context, Declaration, ItemRole, Price, PricedItem, PublicationState,
     Result, SourceData, Stage, invalid, nonnegative, text,
 };
+use crate::financial::amount::Amount;
 use crate::financial::decimal;
-use crate::financial::income::{ratio, schedule::Amount, schedule::DIVISION_POLICY};
+use crate::financial::ratio::{self, DIVISION_POLICY};
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;

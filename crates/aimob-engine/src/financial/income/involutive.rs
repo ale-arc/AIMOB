@@ -26,11 +26,12 @@ use super::dcf::{
 use super::dcf_numeric::{
     self as numeric, Discounter, Fraction, Interval, Kind, MonthlyGrowth, Published, Sign,
 };
-use super::schedule::{self, Amount, PeriodKind};
+use super::schedule::{self, PeriodKind};
 use super::{
     CapitalizationRate, DiscountRate, MonetaryBasis, Result, SourceEvidence, SourceState, invalid,
     text,
 };
+use crate::financial::amount::Amount;
 use crate::financial::decimal::{self, Contract};
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};

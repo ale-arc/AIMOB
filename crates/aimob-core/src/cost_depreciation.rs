@@ -7,7 +7,7 @@
 //! sem habilitar adoção.
 
 use crate::{
-    CoreError, Result, cost_composition, domain::Document, models::AppraisalRevision,
+    CoreError, Result, case_binding::Front, domain::Document, models::AppraisalRevision,
     sealed_analysis::SealedAnalysis,
 };
 /// Tipos do contrato, reexportados para os adapters de transporte.
@@ -21,7 +21,7 @@ pub fn reedit(document: &Document, depreciation: &Depreciation) -> Result<Reedit
             "A depreciação deduz a reprodução do caso; declare a composição do custo.",
         )
     })?;
-    cost_composition::check_evidence(document, depreciation.evidence_ids())?;
+    Front::Cost.check_evidence(document, depreciation.evidence_ids())?;
     depreciation.reedit(composition).map_err(|error| CoreError::invalid(error.to_string()))
 }
 
