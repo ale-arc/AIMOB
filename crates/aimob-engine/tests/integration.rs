@@ -45,6 +45,8 @@ mod regression_contract;
 mod regression_framing;
 mod report_generation_contract;
 mod retransformation_contract;
+mod retransformation_history;
+mod retransformation_smearing;
 mod robust_joint_contract;
 mod sha256_hex;
 mod transform_catalog_contract;

@@ -100,7 +100,7 @@ fn declared_method_changes_point_and_identity_without_changing_individual_predic
 fn unsupported_or_unqualified_methods_refuse_before_execution() {
     let corpus = corpus();
     let case = &corpus["cases"][1];
-    for method in ["smearing", "lognormal_mode", "heteroscedastic_mean_correction"] {
+    for method in ["lognormal_mode", "heteroscedastic_mean_correction"] {
         assert!(Command::decode(Method::Regression, input(case, method)).is_err());
     }
     let mut missing = input(case, "lognormal_mean");
