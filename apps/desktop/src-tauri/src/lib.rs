@@ -6,6 +6,7 @@ pub mod diagnostics;
 pub mod e2e;
 pub mod error;
 pub mod files;
+pub mod periodic_backup;
 pub mod searches;
 pub mod state;
 pub mod updates;
@@ -50,11 +51,14 @@ pub fn build_app() -> tauri::Builder<tauri::Wry> {
         .invoke_handler(invoke_handler())
 }
 
-/// Asks for the opening's orphan sweep once the window's page has finished loading, so the
-/// window shows before any disk work starts; reloads of the page do not repeat it (#72, #110).
+/// Asks for the opening's orphan sweep and periodic backup once the window's page has finished
+/// loading, so the window shows before any disk work starts; reloads of the page do not repeat
+/// them (#29, #72, #110). Both run in the background.
 pub fn on_window_page_load(state: &DesktopState, event: PageLoadEvent) {
     if matches!(event, PageLoadEvent::Finished) {
         state.sweep_orphans_after_opening();
+        let state = state.clone();
+        tauri::async_runtime::spawn(async move { periodic_backup::run_at_opening(&state).await });
     }
 }
 
@@ -134,6 +138,9 @@ pub fn invoke_handler<R: tauri::Runtime>()
         commands::backup::export_backup,
         commands::backup::inspect_backup,
         commands::backup::restore_backup,
+        commands::periodic_backup::get_periodic_backup,
+        commands::periodic_backup::save_periodic_backup_preferences,
+        commands::periodic_backup::pick_periodic_backup_folder,
         commands::diagnostics::export_diagnostic,
         commands::updates::check_for_update,
         commands::updates::install_update,

@@ -43,6 +43,7 @@ pub mod model_behavior;
 pub mod model_search;
 pub mod models;
 pub mod paradigm;
+pub mod periodic_backup;
 pub mod ports;
 pub mod pt_br_decimal;
 pub mod report_content;

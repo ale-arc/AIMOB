@@ -612,6 +612,10 @@
       "args": {},
       "response": "localProfile"
     },
+    "get_periodic_backup": {
+      "args": {},
+      "response": "periodicBackup"
+    },
     "get_update_preferences": {
       "args": {},
       "response": "updatePreferences"
@@ -743,6 +747,12 @@
         "reportPdfId": "b0f44d90-0000-4000-8000-000000000001"
       },
       "response": "openedFile"
+    },
+    "pick_periodic_backup_folder": {
+      "args": {
+        "folderPath": "<tmp>/backups-periodicos"
+      },
+      "response": "pickedFolder"
     },
     "preview_cost_source_import": {
       "args": {
@@ -1095,6 +1105,17 @@
         }
       },
       "response": "localProfile"
+    },
+    "save_periodic_backup_preferences": {
+      "args": {
+        "preferences": {
+          "enabled": true,
+          "folder": "<tmp>/backups-periodicos",
+          "interval": "daily",
+          "keep": 7
+        }
+      },
+      "response": "periodicBackup"
     },
     "save_update_preferences": {
       "args": {
@@ -22156,6 +22177,19 @@
       "sha256": "366b3f4f00000000000000000000000000000000000000000000000000000001",
       "sizeBytes": 1
     },
+    "periodicBackup": {
+      "defaultFolder": "<tmp>/app-data/backups",
+      "lastBackupAt": "2026-01-01T00:00:00+00:00",
+      "preferences": {
+        "enabled": true,
+        "folder": "<tmp>/backups-periodicos",
+        "interval": "daily",
+        "keep": 7
+      },
+      "settled": false,
+      "warning": "O backup periódico não foi gravado."
+    },
+    "pickedFolder": "<tmp>/backups-periodicos",
     "report": {
       "appraisalId": "981c4af8-0000-4000-8000-000000000001",
       "artifact": {
@@ -79006,6 +79040,32 @@
           "value": "320000"
         }
       ]
+    ],
+    "periodicBackup": [
+      {
+        "defaultFolder": "<tmp>/app-data/backups",
+        "lastBackupAt": null,
+        "preferences": {
+          "enabled": true,
+          "folder": null,
+          "interval": "daily",
+          "keep": 7
+        },
+        "settled": false,
+        "warning": null
+      },
+      {
+        "defaultFolder": "<tmp>/app-data/backups",
+        "lastBackupAt": null,
+        "preferences": {
+          "enabled": true,
+          "folder": "<tmp>/backups-periodicos",
+          "interval": "weekly",
+          "keep": 7
+        },
+        "settled": false,
+        "warning": null
+      }
     ],
     "report": [
       {

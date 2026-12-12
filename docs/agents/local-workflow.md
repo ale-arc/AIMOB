@@ -98,7 +98,7 @@ bun run verify:local --e2e    # gate do diff seguido do roteiro completo
 bun run verify:local --no-e2e # gate sem o smoke que o diff pediria
 ```
 
-O `verify:local`, e com ele o `pre-push`, roda só o smoke, e só quando o diff toca `apps/desktop` ou `apps/web`: abre o aplicativo vazio, grava o perfil, cria uma avaliação, recarrega a interface, abre a avaliação e confere que a WebView não registrou erro. A CI não roda e2e. Quase todo o tempo é do build de release em `target/e2e`; o smoke em si leva 3s. Medido numa máquina de 20 núcleos, o acréscimo ao gate foi de 12s sem nada a recompilar, 31s recompilando só o crate do aplicativo e 133s recompilando também o núcleo. Na primeira vez numa worktree, o build levou 200s.
+O `verify:local`, e com ele o `pre-push`, roda só o smoke, e só quando o diff toca `apps/desktop` ou `apps/web`: abre o aplicativo vazio, grava o perfil, confere o backup periódico da abertura, cria uma avaliação, recarrega a interface, abre a avaliação e confere que a WebView não registrou erro. A CI não roda e2e. Quase todo o tempo é do build de release em `target/e2e`; o smoke em si leva 3s. Medido numa máquina de 20 núcleos, o acréscimo ao gate foi de 12s sem nada a recompilar, 31s recompilando só o crate do aplicativo e 133s recompilando também o núcleo. Na primeira vez numa worktree, o build levou 200s.
 
 ### Obtenção do `msedgedriver`
 
@@ -119,7 +119,7 @@ Variáveis opcionais do teste de fumaça: `AIMOB_MSEDGEDRIVER` (caminho de um `m
 - Um script de inicialização do build `e2e` registra erros de console, exceções, rejeições e violações de CSP; o roteiro reprova se houver algum.
 - O roteiro (`scripts/e2e/journey.mjs`) dirige pela interface o perfil, a lista, a exclusão, o backup e a restauração. As etapas técnicas do caso (importação da amostra de `scripts/e2e/fixtures`, regressão, enquadramento, decisão e laudo) passam pela ponte IPC da própria WebView, com os argumentos que a interface usa.
 - Depois da restauração, o roteiro roda o contrato de comportamento do `AimobClient` (`apps/web/src/client/contract/cases.ts`) contra o `TauriClient` real, com um invocador que passa pela ponte IPC (`scripts/e2e/client-contract.mjs`). São os mesmos casos que `bun run test` roda contra o `MemoryAimobClient`. Um caso que reprova só aqui indica que o fake diverge do núcleo: corrija o fake, não o caso.
-- No fim, o script fecha o aplicativo, grava um arquivo órfão em `data/blobs/sha256/` e reabre (`scripts/e2e/opening-sweep.mjs`). A varredura pedida pelo `on_page_load` precisa remover o órfão e manter a fotografia e o laudo, que o banco cita. É o único teste dessa ligação: o runtime simulado do Tauri não emite o evento.
+- No fim, o script fecha o aplicativo, grava um arquivo órfão em `data/blobs/sha256/` e reabre (`scripts/e2e/opening-sweep.mjs`). A varredura pedida pelo `on_page_load` precisa remover o órfão e manter a fotografia e o laudo, que o banco cita. O smoke confere o backup periódico que o mesmo evento pede, e a reabertura confere que ele não se repete dentro do intervalo. São os únicos testes dessa ligação: o runtime simulado do Tauri não emite o evento.
 
 ## Suítes de conformidade das portas
 

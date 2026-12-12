@@ -710,6 +710,12 @@
   "landDecisions": {
     "[].foundationGrade": ["null"]
   },
+  "periodicBackup": {
+    ".lastBackupAt": ["null"],
+    ".preferences.folder": ["null"],
+    ".preferences.interval": ["daily","weekly"],
+    ".warning": ["null"]
+  },
   "report": {
     ".artifact": ["null"],
     ".error": ["null"],

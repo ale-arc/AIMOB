@@ -24,6 +24,7 @@ pub mod factor_judgments;
 pub mod factor_sources;
 pub mod framing;
 pub mod income_scenarios;
+pub mod periodic_backup;
 pub mod profile;
 pub mod report_pdfs;
 pub mod reports;
@@ -47,6 +48,7 @@ pub mod ops {
     pub use super::factor_sources::ops::*;
     pub use super::framing::ops::*;
     pub use super::income_scenarios::ops::*;
+    pub use super::periodic_backup::ops::*;
     pub use super::profile::ops::*;
     pub use super::report_pdfs::ops::*;
     pub use super::reports::ops::*;
@@ -164,4 +166,28 @@ async fn pick_open_path<R: Runtime>(
         DesktopError::invalid(format!("Caminho selecionado não é um arquivo local válido: {err}"))
     })?;
     Ok(Some(source))
+}
+
+/// Opens the native folder picker and waits for the chosen local folder; `None` when cancelled.
+async fn pick_folder<R: Runtime>(
+    app: &AppHandle<R>,
+    title: &str,
+) -> DesktopResult<Option<PathBuf>> {
+    if let Some(injected) = crate::e2e::folder()? {
+        return Ok(Some(injected));
+    }
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    app.dialog().file().set_title(title).pick_folder(move |picked| {
+        let _ = tx.send(picked);
+    });
+    let picked = rx
+        .await
+        .map_err(|_| DesktopError::internal("Falha ao aguardar a janela nativa de seleção."))?;
+    picked
+        .map(|folder| {
+            folder.into_path().map_err(|err| {
+                DesktopError::invalid(format!("A pasta selecionada não é local: {err}"))
+            })
+        })
+        .transpose()
 }

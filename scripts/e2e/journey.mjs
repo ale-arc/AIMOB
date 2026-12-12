@@ -8,7 +8,7 @@
 // Uma segunda abertura, sobre os mesmos dados, confere a varredura de arquivos órfãos.
 
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { runClientContract } from './client-contract.mjs';
 import { assertOpeningSweep } from './opening-sweep.mjs';
@@ -27,6 +27,11 @@ const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 
 function assert(condition, message) {
   if (!condition) throw new Error(`Falha no roteiro: ${message}`);
+}
+
+/** Backups periódicos gravados na pasta padrão, dentro do diretório de dados isolado. */
+function periodicBackups(dataDir) {
+  return readdirSync(join(dataDir, 'backups')).filter(name => name.startsWith('aimob-periodic-'));
 }
 
 /** Chama um comando Tauri pela ponte IPC da própria WebView e devolve o resultado ou o erro. */
@@ -239,8 +244,13 @@ async function assertListedAfterReload(session, title, log) {
  * Smoke do gate local: a interface empacotada abre, grava e relê pelo núcleo, sem erro na WebView.
  * O restante do caminho feliz fica com `runJourney`.
  */
-export async function runSmoke(session, { fixturesDir, log = console.log }) {
+export async function runSmoke(session, { fixturesDir, dataDir, log = console.log }) {
   await openWithProfile(session, log);
+
+  step(log, 'A abertura grava o backup periódico e a bancada mostra a data');
+  await session.text(`//p[starts-with(normalize-space(),'Último backup periódico:')]`, 60_000);
+  const periodic = periodicBackups(dataDir);
+  assert(periodic.length === 1, `a abertura deixou ${periodic.length} backups periódicos`);
 
   step(log, 'Cria a avaliação');
   const created = await createCase(ipc(session), fixturesDir);
@@ -333,5 +343,12 @@ export async function runReopening(session, { dataDir, title, citedPaths, log = 
 
   step(log, 'A varredura da abertura remove o arquivo órfão e mantém os citados pelo banco');
   await assertOpeningSweep(dataDir, citedPaths);
+
+  step(log, 'Dentro do intervalo, a reabertura não grava outro backup periódico');
+  await waitFor('a conferência do backup periódico terminar', async () =>
+    (await ipc(session)('get_periodic_backup')).settled,
+  );
+  const periodic = periodicBackups(dataDir);
+  assert(periodic.length === 1, `a reabertura deixou ${periodic.length} backups periódicos`);
   await assertNoWebViewErrors(session, 'depois da reabertura');
 }

@@ -10,6 +10,7 @@ mod journey {
 mod desktop_ipc_integration;
 mod diagnostics_integration;
 mod ipc_wire_contract;
+mod periodic_backup_integration;
 mod stack_reserve;
 mod updates_integration;
 mod wire;

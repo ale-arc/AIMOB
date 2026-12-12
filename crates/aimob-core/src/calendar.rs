@@ -8,7 +8,7 @@
 //! - civil date: `AAAA-MM-DD`; a year outside `0..=9999` carries its sign and at least 4 digits.
 
 use std::fmt;
-use time::{Month, OffsetDateTime, UtcOffset};
+use time::{Date, Month, OffsetDateTime, Time, UtcOffset};
 
 /// Years a civil date accepted before #788 (the range of chrono 0.4's `NaiveDate`).
 const MIN_YEAR: i32 = -262_143;
@@ -24,7 +24,7 @@ pub fn now_file_stamp() -> String {
     file_stamp(OffsetDateTime::now_utc())
 }
 
-fn rfc3339(instant: OffsetDateTime) -> String {
+pub(crate) fn rfc3339(instant: OffsetDateTime) -> String {
     let instant = instant.to_offset(UtcOffset::UTC);
     let (hour, minute, second, nano) = instant.to_hms_nano();
     let date = CivilDate::from_instant(instant);
@@ -37,7 +37,7 @@ fn rfc3339(instant: OffsetDateTime) -> String {
     format!("{date}T{hour:02}:{minute:02}:{second:02}{fraction}+00:00")
 }
 
-fn file_stamp(instant: OffsetDateTime) -> String {
+pub(crate) fn file_stamp(instant: OffsetDateTime) -> String {
     let instant = instant.to_offset(UtcOffset::UTC);
     let date = CivilDate::from_instant(instant);
     let (hour, minute, second) = instant.to_hms();
@@ -47,6 +47,21 @@ fn file_stamp(instant: OffsetDateTime) -> String {
         u8::from(date.month),
         date.day
     )
+}
+
+/// The instant of a stamp written by [`file_stamp`]; `None` for any other text, even close to it.
+pub(crate) fn parse_file_stamp(text: &str) -> Option<OffsetDateTime> {
+    let (date, time) = text.split_once('-')?;
+    let all_digits = |part: &str| part.bytes().all(|byte| byte.is_ascii_digit());
+    if date.len() != 8 || time.len() != 6 || !all_digits(date) || !all_digits(time) {
+        return None;
+    }
+    let two_digits = |part: &str| part.parse::<u8>().ok();
+    let month = Month::try_from(two_digits(&date[4..6])?).ok()?;
+    let date = Date::from_calendar_date(date[..4].parse().ok()?, month, two_digits(&date[6..])?);
+    let time =
+        Time::from_hms(two_digits(&time[..2])?, two_digits(&time[2..4])?, two_digits(&time[4..])?);
+    Some(date.ok()?.with_time(time.ok()?).assume_utc())
 }
 
 /// A day of the proleptic Gregorian calendar.
@@ -181,6 +196,26 @@ mod tests {
         assert_eq!(file_stamp(instant(SECONDS, 999_999_999)), "20261210-134507");
         assert_eq!(file_stamp(instant(0, 0)), "19700101-000000");
         assert_eq!(now_file_stamp().len(), "AAAAMMDD-HHMMSS".len());
+    }
+
+    #[test]
+    fn file_stamp_reads_back_only_in_its_own_shape() {
+        assert_eq!(parse_file_stamp("20261210-134507"), Some(instant(SECONDS, 0)));
+        for text in [
+            "",
+            "20261210",
+            "20261210134507",
+            "20261210-1345",
+            "20261210-134507 ",
+            "20261310-134507",
+            "20260230-134507",
+            "20261210-244507",
+            "+2026121-134507",
+            "20261210-13450７",
+            "20261210-134507-1",
+        ] {
+            assert_eq!(parse_file_stamp(text), None, "{text:?}");
+        }
     }
 
     #[test]

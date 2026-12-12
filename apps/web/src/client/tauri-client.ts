@@ -73,6 +73,8 @@ import {
   type ReportRecord,
   type RestoreBackupResult,
   type UpdateCheck,
+  type PeriodicBackupPreferences,
+  type PeriodicBackupStatus,
   type UpdatePreferences,
   type SealedListItem,
   type SearchProgress,
@@ -628,6 +630,20 @@ export class TauriClient implements AimobClient {
 
   restoreBackup(sourcePath: string): Promise<RestoreBackupResult> {
     return this.call('restore_backup', { sourcePath });
+  }
+
+  getPeriodicBackup(): Promise<PeriodicBackupStatus> {
+    return this.call('get_periodic_backup');
+  }
+
+  savePeriodicBackupPreferences(
+    preferences: PeriodicBackupPreferences,
+  ): Promise<PeriodicBackupStatus> {
+    return this.call('save_periodic_backup_preferences', { preferences });
+  }
+
+  pickPeriodicBackupFolder(folderPath?: string | null): Promise<string | null> {
+    return this.call('pick_periodic_backup_folder', { folderPath: folderPath ?? null });
   }
 
   exportDiagnostic(destinationPath?: string | null): Promise<ExportDiagnosticResult> {

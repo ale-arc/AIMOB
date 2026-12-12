@@ -76,7 +76,7 @@ async fn with_coherence_verdict(
 const PNG_BYTES: &[u8] = b"\x89PNG\r\n\x1a\nmock-photo-evidence";
 const PROFILE_HASH: &str = "9b5744046b6b39af46805c43a4ee0f9b696eee9d3eca56f6b74f9c9ad5d9c151";
 
-fn sample_document(subject_id: Uuid) -> Document {
+pub(crate) fn sample_document(subject_id: Uuid) -> Document {
     let sample: Vec<_> = (0..12)
         .map(|i| {
             let area = 60.0 + (i as f64) * 5.0;
@@ -984,6 +984,37 @@ async fn full_offline_journey_through_backup_and_clean_directory_restore() {
                 .join("aimob-pre-update-99.0.0-20261201-120000.zip")
                 .to_string_lossy()
                 .into_owned(),
+        },
+    );
+
+    wire.command("get_periodic_backup", json!({}), "periodicBackup");
+    let periodic = ops::get_periodic_backup(&state).await.expect("periodic backup status");
+    let periodic_folder = source_dir.path().join("backups-periodicos");
+    wire.command(
+        "pick_periodic_backup_folder",
+        json!({ "folderPath": periodic_folder }),
+        "pickedFolder",
+    );
+    wire.record_probed("pickedFolder", &Some(periodic_folder.clone()));
+    let periodic_preferences = aimob_desktop::periodic_backup::PeriodicBackupPreferences {
+        folder: Some(periodic_folder),
+        ..periodic.preferences
+    };
+    wire.command(
+        "save_periodic_backup_preferences",
+        json!({ "preferences": periodic_preferences }),
+        "periodicBackup",
+    );
+    let periodic = ops::save_periodic_backup_preferences(&state, periodic_preferences)
+        .await
+        .expect("save periodic backup preference");
+    // The backup of the opening lives in `periodic_backup_integration.rs`; here only its shape.
+    wire.record_probed(
+        "periodicBackup",
+        &aimob_desktop::periodic_backup::PeriodicBackupStatus {
+            last_backup_at: Some("2026-12-01T12:00:00+00:00".into()),
+            warning: Some("O backup periódico não foi gravado.".into()),
+            ..periodic
         },
     );
 

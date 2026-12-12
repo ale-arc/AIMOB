@@ -73,6 +73,8 @@ import {
   type SealedListItem,
   type SearchProgress,
   type UpdateCheck,
+  type PeriodicBackupPreferences,
+  type PeriodicBackupStatus,
   type UpdatePreferences,
   type UploadEvidenceInput,
 } from './types';
@@ -152,6 +154,12 @@ export class MemoryAimobClient implements AimobClient {
   private readonly written = new Map<string, number>();
   private readonly overrides: Partial<AimobClient>;
   private updatePreferences: UpdatePreferences = { checkOnStartup: true };
+  private periodicBackupPreferences: PeriodicBackupPreferences = {
+    enabled: true,
+    interval: 'daily',
+    folder: null,
+    keep: 7,
+  };
   private seq = 1;
 
   constructor(options: MemoryClientOptions = {}) {
@@ -1379,6 +1387,37 @@ export class MemoryAimobClient implements AimobClient {
       safetyBackupPath: 'C:/AppData/backups/aimob-pre-restore.zip',
       manifest: this.buildMemoryManifest(),
     };
+  }
+
+  /** Só guarda a preferência: a bancada em memória não grava backup nem avisa de falha. */
+  async getPeriodicBackup(): Promise<PeriodicBackupStatus> {
+    if (this.overrides.getPeriodicBackup) {
+      return this.overrides.getPeriodicBackup();
+    }
+    return {
+      preferences: { ...this.periodicBackupPreferences },
+      defaultFolder: 'C:/AppData/backups',
+      lastBackupAt: null,
+      settled: true,
+      warning: null,
+    };
+  }
+
+  async savePeriodicBackupPreferences(
+    preferences: PeriodicBackupPreferences,
+  ): Promise<PeriodicBackupStatus> {
+    if (this.overrides.savePeriodicBackupPreferences) {
+      return this.overrides.savePeriodicBackupPreferences(preferences);
+    }
+    this.periodicBackupPreferences = { ...preferences };
+    return this.getPeriodicBackup();
+  }
+
+  async pickPeriodicBackupFolder(folderPath?: string | null): Promise<string | null> {
+    if (this.overrides.pickPeriodicBackupFolder) {
+      return this.overrides.pickPeriodicBackupFolder(folderPath);
+    }
+    return folderPath ?? 'C:/Backups';
   }
 
   async exportDiagnostic(destinationPath?: string | null): Promise<ExportDiagnosticResult> {

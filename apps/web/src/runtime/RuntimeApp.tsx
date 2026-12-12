@@ -16,9 +16,15 @@ import {
   type LocalProfileInput,
 } from './api';
 import { ConfirmDialog } from './ConfirmDialog';
-import { describeBackupContents, describeDeletionImpact, formatBackupDate } from './confirmations';
+import {
+  describeBackupContents,
+  describeDeletionImpact,
+  describeLastBackup,
+  formatBackupDate,
+} from './confirmations';
 import { newDocument } from './document';
 import { terrenoReferenciaDocument } from './examples';
+import { PeriodicBackupDialog } from './PeriodicBackupDialog';
 import { Workbench } from './Workbench';
 import { webRecoveryStore, type RecoveryStore } from './recovery';
 import { TransitionDialog, type PendingChanges } from './TransitionDialog';
@@ -28,6 +34,8 @@ import './runtime.css';
 
 const defaultClient = createTauriClient();
 const defaultRecoveryStore = webRecoveryStore();
+/** Intervalo da releitura enquanto o backup da abertura não termina. */
+const OPENING_BACKUP_POLL_MS = 1_000;
 
 export function RuntimeApp({
   client = defaultClient,
@@ -83,6 +91,7 @@ function Workspace({ client, recoveryStore }: { client: AimobClient; recoverySto
   const [busy, setBusy] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
+  const [periodicBackupOpen, setPeriodicBackupOpen] = useState(false);
   const [announcedUpdate, setAnnouncedUpdate] = useState<AnnouncedUpdate | null>(null);
   useStartupUpdateCheck(client, setAnnouncedUpdate);
   const [profileDraft, setProfileDraft] = useState<LocalProfileInput>(emptyProfileDraft);
@@ -102,6 +111,12 @@ function Workspace({ client, recoveryStore }: { client: AimobClient; recoverySto
   const cases = useQuery({
     queryKey: ['appraisals'],
     queryFn: () => client.listAppraisals(),
+  });
+  const periodicBackup = useQuery({
+    queryKey: ['periodic-backup'],
+    queryFn: () => client.getPeriodicBackup(),
+    refetchInterval: ({ state }) =>
+      state.data?.settled === false ? OPENING_BACKUP_POLL_MS : false,
   });
 
   function openProfileModal() {
@@ -293,6 +308,13 @@ function Workspace({ client, recoveryStore }: { client: AimobClient; recoverySto
           >
             Restaurar backup
           </button>
+          <button
+            type="button"
+            disabled={!periodicBackup.data}
+            onClick={() => setPeriodicBackupOpen(true)}
+          >
+            Backup periódico
+          </button>
           <button type="button" disabled={busy} onClick={() => void handleExportDiagnostic()}>
             Exportar diagnóstico
           </button>
@@ -339,6 +361,11 @@ function Workspace({ client, recoveryStore }: { client: AimobClient; recoverySto
               Excluir avaliação
             </button>
           </div>
+          <p className="runtime-backup-status">
+            {periodicBackup.data
+              ? describeLastBackup(periodicBackup.data)
+              : periodicBackup.error && 'Não foi possível ler a situação do backup periódico.'}
+          </p>
           <h2>Avaliações</h2>
           {cases.data?.map(item =>
             item.kind === 'integrityIncident' ? (
@@ -380,6 +407,11 @@ function Workspace({ client, recoveryStore }: { client: AimobClient; recoverySto
           {(error || profile.error || cases.error) && (
             <p role="alert" className="runtime-error">
               {error || profile.error?.message || cases.error?.message}
+            </p>
+          )}
+          {periodicBackup.data?.warning && (
+            <p role="alert" className="runtime-error">
+              {periodicBackup.data.warning}
             </p>
           )}
           {notice && (
@@ -459,6 +491,17 @@ function Workspace({ client, recoveryStore }: { client: AimobClient; recoverySto
               onUpdateAnnounced={update => {
                 setAboutOpen(false);
                 setAnnouncedUpdate(update);
+              }}
+            />
+          )}
+          {periodicBackupOpen && periodicBackup.data && (
+            <PeriodicBackupDialog
+              client={client}
+              status={periodicBackup.data}
+              onClose={() => setPeriodicBackupOpen(false)}
+              onSaved={status => {
+                queryClient.setQueryData(['periodic-backup'], status);
+                setPeriodicBackupOpen(false);
               }}
             />
           )}

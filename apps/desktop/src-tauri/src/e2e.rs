@@ -30,6 +30,12 @@ pub fn open_path(extensions: &[&str]) -> DesktopResult<Option<PathBuf>> {
     enabled::open_path(extensions)
 }
 
+/// Pasta que o diálogo de pasta devolveria: o próprio diretório dos diálogos; `None` fora do build
+/// de teste.
+pub fn folder() -> DesktopResult<Option<PathBuf>> {
+    enabled::folder()
+}
+
 /// Plugin que instala a captura de erros da WebView; `None` fora do build de teste.
 pub fn plugin<R: Runtime>() -> Option<TauriPlugin<R>> {
     enabled::plugin()
@@ -53,6 +59,10 @@ mod enabled {
     pub fn open_path(extensions: &[&str]) -> DesktopResult<Option<PathBuf>> {
         super::unique_file_with_extension(&super::required_dir(DIALOG_DIR_ENV)?, extensions)
             .map(Some)
+    }
+
+    pub fn folder() -> DesktopResult<Option<PathBuf>> {
+        super::required_dir(DIALOG_DIR_ENV).map(Some)
     }
 
     pub fn plugin<R: Runtime>() -> Option<TauriPlugin<R>> {
@@ -79,6 +89,10 @@ mod enabled {
     }
 
     pub fn open_path(_extensions: &[&str]) -> DesktopResult<Option<PathBuf>> {
+        Ok(None)
+    }
+
+    pub fn folder() -> DesktopResult<Option<PathBuf>> {
         Ok(None)
     }
 
@@ -139,6 +153,7 @@ mod tests {
         assert!(data_dir().expect("sem gancho").is_none());
         assert!(save_path("laudo.docx").expect("sem gancho").is_none());
         assert!(open_path(&["zip"]).expect("sem gancho").is_none());
+        assert!(folder().expect("sem gancho").is_none());
     }
 
     #[test]

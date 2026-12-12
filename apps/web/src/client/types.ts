@@ -555,6 +555,34 @@ export const updatePreferencesSchema = Schema.Struct({
 
 export type UpdatePreferences = typeof updatePreferencesSchema.Type;
 
+export const periodicBackupIntervalSchema = Schema.Literals(['daily', 'weekly']);
+
+export type PeriodicBackupInterval = typeof periodicBackupIntervalSchema.Type;
+
+/** Preferência do backup periódico desta máquina; `folder` nulo é a pasta padrão do aplicativo. */
+export const periodicBackupPreferencesSchema = Schema.Struct({
+  enabled: Schema.Boolean,
+  interval: periodicBackupIntervalSchema,
+  folder: Schema.NullOr(Schema.String),
+  keep: Schema.Int,
+});
+
+export type PeriodicBackupPreferences = typeof periodicBackupPreferencesSchema.Type;
+
+/**
+ * Situação do backup periódico. `settled` falso: a conferência desta abertura ainda corre, e um
+ * backup novo ou uma falha ainda pode aparecer. `warning` é o aviso do núcleo, pronto para a tela.
+ */
+export const periodicBackupStatusSchema = Schema.Struct({
+  preferences: periodicBackupPreferencesSchema,
+  defaultFolder: Schema.String,
+  lastBackupAt: Schema.NullOr(Schema.String),
+  settled: Schema.Boolean,
+  warning: Schema.NullOr(Schema.String),
+});
+
+export type PeriodicBackupStatus = typeof periodicBackupStatusSchema.Type;
+
 export const exportDiagnosticResultSchema = Schema.Struct({
   exported: Schema.Boolean,
   path: Schema.NullOr(Schema.String),
@@ -638,6 +666,8 @@ export const clientSchemas = {
   exportBackupResult: exportBackupResultSchema,
   inspectBackupResult: inspectBackupResultSchema,
   restoreBackupResult: restoreBackupResultSchema,
+  periodicBackup: periodicBackupStatusSchema,
+  pickedFolder: Schema.NullOr(Schema.String),
   exportDiagnosticResult: exportDiagnosticResultSchema,
   appInfo: appInfoSchema,
   updateCheck: updateCheckSchema,
@@ -880,6 +910,14 @@ export interface AimobClient {
   inspectBackup(sourcePath?: string | null): Promise<InspectBackupResult>;
   /** Restores a package already previewed via `inspectBackup` and confirmed by the user. */
   restoreBackup(sourcePath: string): Promise<RestoreBackupResult>;
+  /** Preferência, último backup periódico e aviso desta máquina; o backup em si é da abertura. */
+  getPeriodicBackup(): Promise<PeriodicBackupStatus>;
+  /** Grava a preferência desta máquina; vale a partir da próxima abertura. */
+  savePeriodicBackupPreferences(
+    preferences: PeriodicBackupPreferences,
+  ): Promise<PeriodicBackupStatus>;
+  /** Abre a escolha de pasta (sem caminho informado); nulo quando a pessoa cancela. Nada é gravado. */
+  pickPeriodicBackupFolder(folderPath?: string | null): Promise<string | null>;
   /** Saves logs, versions and record counts (no database, no files) where the user chooses. */
   exportDiagnostic(destinationPath?: string | null): Promise<ExportDiagnosticResult>;
 

@@ -49,13 +49,16 @@ No aplicativo desktop (`identifier`: `br.com.aimob.desktop`), os dados ficam arm
 
 - `aimob.db` (e sidecars `-wal`/`-shm`): banco SQLite em modo WAL com perfil local do avaliador, avaliações, revisões imutáveis, execuções, enquadramentos, decisões e laudos;
 - `blobs\sha256\`: anexos de evidência (PDF/PNG/JPEG) e laudos DOCX gerados, endereçados por hash SHA-256;
-- `backups\`: cópias automáticas de segurança (`aimob-pre-restore-*.zip`) criadas antes de aplicar qualquer restauração;
+- `backups\`: cópias automáticas de segurança criadas antes de aplicar uma restauração (`aimob-pre-restore-*.zip`) ou uma atualização (`aimob-pre-update-*.zip`) e, por padrão, os backups periódicos (`aimob-periodic-*.zip`);
+- `periodic-backup-preferences.json`: preferência do backup periódico desta máquina;
 - `preview-cache\`: arquivos materializados e verificados por SHA-256 para abertura no aplicativo padrão do sistema.
 
 Os comandos **Exportar backup** e **Restaurar backup** produzem e verificam pacotes `.zip` contendo:
 1. Snapshot consistente do SQLite gerado via `VACUUM INTO` (`aimob.db`), evitando cópia inconsistente com o WAL ativo;
 2. Todos os arquivos referenciados em `blobs/sha256/`;
 3. `manifest.json` (formato v1) com versão, timestamp, contagens e hashes SHA-256 de cada arquivo. Na restauração, o manifesto e todos os hashes SHA-256, integridade SQLite (`PRAGMA integrity_check` / `foreign_key_check`) e referências de blobs são verificados integralmente antes da criação do backup de segurança e substituição atômica dos dados.
+
+O **backup periódico** usa a mesma exportação. Ao abrir, o aplicativo grava um pacote novo em segundo plano se o último for mais antigo que o intervalo, confere o pacote e só então apaga os periódicos mais antigos. Por padrão ele vem ligado, com intervalo diário e os 7 mais recentes mantidos em `backups\`; o botão **Backup periódico** muda isso, inclusive a pasta, que pode ficar em outro disco.
 
 ## Costuras explícitas para retorno online / multi-empresa
 
