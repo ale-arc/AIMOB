@@ -1,5 +1,7 @@
 # Evidência: significado dos métodos e resultados tipados
 
+> **Documento histórico em parte.** A [ADR 0042](../adr/0042-arquitetura-offline-tauri-sqlite.md) suspendeu a arquitetura cliente-servidor em que esta verificação rodou. Deixaram de valer `aimob-runtime`, o worker, a leitura por HTTP e as provas em Docker e PostgreSQL. O reconhecimento tipado dos resultados continua no produto, entre `aimob-engine` e `aimob-core`.
+
 Verificação local em 2026-10-03, branch `agents/deepen-method-results`, baseada em `1d61f978ffd97a598dc00643c70456e0b8b2b31f`. Recorte aprovado: regressão, busca de modelos e fatores, do motor Rust à interface Effect, sem mudança dos algoritmos científicos. Aplica o ownership das ADRs 0005 e 0040.
 
 ## Interface e responsabilidades

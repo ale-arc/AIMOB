@@ -1,6 +1,6 @@
 # ADR 0037: gates locais e prontidão da migração Rust
 
-- Status: Accepted
+- Status: Accepted; estratégia de migração incremental substituída pela [ADR 0040](0040-reconstrucao-rust-supabase.md); topologia qualificada suspensa pela [ADR 0042](0042-arquitetura-offline-tauri-sqlite.md)
 - Data: 2026-08-30
 - Escopo: verificação local, qualificação técnica, evidências, segurança, desempenho e handoff para promoção das ondas que substituem NestJS/Python por Rust
 

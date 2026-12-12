@@ -1,5 +1,7 @@
 # Homologação do rascunho versionado
 
+> **Documento histórico.** Descreve a arquitetura cliente-servidor suspensa pela [ADR 0042](../adr/0042-arquitetura-offline-tauri-sqlite.md). A API, o PostgreSQL, o Compose, o `test:postgres`, o benchmark e o smoke citados não existem na `main`.
+
 Esta página descreve como verificar o trabalho editável do método comparativo antes do cálculo. Ela não substitui a conferência estatística ou normativa por profissional habilitado.
 
 ## Estados e garantias

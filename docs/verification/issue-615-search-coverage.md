@@ -1,5 +1,7 @@
 # Cobertura e truncamento da busca — #615
 
+> **Documento histórico em parte.** A [ADR 0042](../adr/0042-arquitetura-offline-tauri-sqlite.md) suspendeu a arquitetura cliente-servidor em que esta verificação rodou. Deixaram de valer a API, o worker, o isolamento por organização e a prova `search-coverage-smoke.mjs` em Docker. A cobertura e o aviso de truncamento da busca continuam no produto.
+
 Data: 2026-10-03. Base: `c7b5afcac2396b5c9faeaafa7608fae7e70f464f`.
 
 O motor já publicava orçamento, combinações possíveis/examinadas/aceitas, descartes e truncamento. A interface ativa agora transcreve esses campos e mostra aviso inequívoco de busca parcial. A ordenação aplica-se ao conjunto aceito e examinado, sem promessa de melhor modelo global ou aprovação normativa.

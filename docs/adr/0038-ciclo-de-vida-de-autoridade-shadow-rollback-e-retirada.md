@@ -1,6 +1,6 @@
 # ADR 0038: ciclo de vida de autoridade, shadow, rollback e retirada na migração Rust
 
-- Status: Accepted
+- Status: Accepted; estratégia de migração incremental substituída pela [ADR 0040](0040-reconstrucao-rust-supabase.md); topologia operada suspensa pela [ADR 0042](0042-arquitetura-offline-tauri-sqlite.md)
 - Data: 2026-08-30
 - Escopo: migração incremental de NestJS/Bun e Python para Rust, autoridade operacional, shadow, cutover, suspensão, rollback, janela de segurança e retirada
 

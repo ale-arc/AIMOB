@@ -1,5 +1,7 @@
 # Importação consciente da amostra — #614
 
+> **Documento histórico em parte.** A [ADR 0042](../adr/0042-arquitetura-offline-tauri-sqlite.md) suspendeu a arquitetura cliente-servidor em que esta verificação rodou. Deixaram de valer as rotas HTTP, a autenticação, a RLS e a prova `sample-import-smoke.mjs` em Docker. A importação com prévia e confirmação continua no produto, sobre `aimob-core` e SQLite.
+
 Data: 2026-10-03. Base: `04eaf9d1a71fdab067b4563dc17355322010160a`.
 
 O fluxo ativo prepara a importação no Rust antes de modificar a avaliação. A interface apresenta a amostra proposta, dados por linha, IDs novos/alterados, remoções da revisão, estados e justificativas locais e importados. CSV e XLSX usam a mesma preparação; o navegador somente converte as células XLSX em CSV, preservando fontes, datas e resultados de fórmulas já presentes no arquivo.

@@ -1,6 +1,6 @@
 # ADR 0027: a persistência dos portões de governança
 
-- Status: Accepted
+- Status: Accepted; suspensa pela [ADR 0042](0042-arquitetura-offline-tauri-sqlite.md)
 - Data: 2026-08-28
 - Escopo: AIMOB Urbano, os portões de governança (aprovação institucional, release operacional e claim de conformidade, ADR 0001)
 

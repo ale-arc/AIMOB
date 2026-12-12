@@ -1,6 +1,6 @@
 # ADR 0034: topologia de execução e isolamento dos executáveis Rust
 
-- Status: Accepted
+- Status: Accepted; suspensa pela [ADR 0042](0042-arquitetura-offline-tauri-sqlite.md)
 - Data: 2026-08-30
 - Escopo: composição do servidor Rust, API, worker, migrações, PostgreSQL, concorrência, observabilidade, encerramento e recuperação
 
