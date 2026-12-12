@@ -1,0 +1,21 @@
+{
+  "id": "urban-cost-evolutive",
+  "version": "1.0.0",
+  "classification": "evolutive_value_candidate",
+  "source": "The reedition cost CB of urban-cost-depreciation@1.0.0 over the improvements declared in the same sealed case revision, or over an own composition and depreciation declared by the scenario; never the reproduction R, never an aggregate with land, never a free CB scalar. The land value VT comes from an identified land source: an adopted comparative decision of an AIMOB case, frozen with its identities, or a documented external report.",
+  "formula": "VI=(VT+CB)*FC exactly once, no intermediate rounding. VT and CB nonnegative, FC strictly positive. A pending input keeps VI unavailable; neither 0 nor FC=1 is ever imputed.",
+  "target": "Property identification, evaluated right, area in square metres, condition and purpose of the evaluated property, each declared, not applicable or pending.",
+  "land": {
+    "internal": "Frozen facts of an adopted decision: case, decision and seal, execution and seals, subject, value in BRL total, base date, foundation grade and responsible professional. Only the comparative method over a dependent variable declared as total in BRL; no conversion from a unit value, no candidate, running, failed or cancelled execution. The core checks the facts against the sealed decision.",
+    "external": "Report with title, method, author and credential, base date, area, total value, foundation grade, limitations and case evidence. Without evidence it stays not documented. The involutive method requires the demonstrated impossibility of the comparative one.",
+    "compatibility": "Exactly six dimensions (property_identity, right, area, condition, purpose, economic_nature), each compatible, mismatch or pending with its reason. A mismatch makes VI unavailable; a pending one refuses the scenario. Equality of text or number is never inferred as compatibility.",
+    "dateUpdate": "A base date different from the case requires a declared procedure (index or research, period, formula, limits) and its updated value; without it VI is unavailable. The same base date takes no update. The engine never updates a value by itself."
+  },
+  "commercialFactor": "Nature inferred, justified or arbitrated is explicit. Inferred requires an identified study (market, data, method, limits, author) with the same base date and result; the others take no study. FC below, equal to or above 1 is allowed.",
+  "scenarios": "1 to 100 named and justified scenarios. The first one is the reference: changed premises (land, reproduction, depreciation, commercial_factor) and the exact difference are read against it. No average, probability or interval.",
+  "arithmetic": "financial-terminating-decimal@1.0.0 unchanged: exact sums and products, overflow and non-representable results refused. Authoritative amounts are kept apart from the money2 presentation; baseRoundingAdjustment=money2(VT+CB)-money2(VT)-money2(CB), never changing the authoritative base or VI.",
+  "foundation": "NBR 14653-2 tables 10/11 judged on their own: 1 land value, 2 reedition cost, 3 commercial factor. III: >=8 points, land and reedition III, FC >=II, complete report declared; II: >=5, land and reedition >=II; I: >=3, all >=I. No averaging nor automatic inheritance of a grade; a proposed level above what its source supports (grade of the land report, candidate grade of tables 6/7, III/II/I for inferred/justified/arbitrated FC) has no points. Pending, not met and not applicable are distinct. not_enquadrado_candidate requires a declared non-framing review. Proposed grades are not qualified grades. The 15 percent rule is not enabled.",
+  "adoption": "The value is the one calculated for the chosen scenario, with justification and responsible professional; no free value is accepted. Contract and sources are not qualified, so adoption is always refused.",
+  "outOfScope": "automatic_integration_of_sources, automatic_ross_heidecke, grading_of_the_cost_by_comparison, two_points_for_participation_below_15_percent, adoption_different_from_the_calculation, probabilistic_intervals",
+  "history": "Each change is a new sealed case revision; earlier revisions, decisions and executions are not recomputed."
+}

@@ -31,14 +31,14 @@ use uuid::Uuid;
 const PNG_BYTES: &[u8] = b"\x89PNG\r\n\x1a\nmock-photo-evidence";
 const PROFILE_HASH: &str = "9b5744046b6b39af46805c43a4ee0f9b696eee9d3eca56f6b74f9c9ad5d9c151";
 
-fn new_service() -> (tempfile::TempDir, AppraisalService<SqliteStore, LocalFsBlobStore>) {
+pub fn new_service() -> (tempfile::TempDir, AppraisalService<SqliteStore, LocalFsBlobStore>) {
     let dir = tempdir().expect("tempdir");
     let store = SqliteStore::open_in_memory().expect("in memory sqlite");
     let blobs = LocalFsBlobStore::new(dir.path().join("blobs")).expect("blobs");
     (dir, AppraisalService::new(store, blobs))
 }
 
-fn grade_iii_document(subject_id: Uuid) -> Document {
+pub fn grade_iii_document(subject_id: Uuid) -> Document {
     let sample: Vec<_> = (0..12)
         .map(|i| {
             let area = 60.0 + (i as f64) * 5.0;
@@ -112,7 +112,7 @@ fn grade_iii_document(subject_id: Uuid) -> Document {
     .expect("valid Grade III document fixture")
 }
 
-fn attach_photo_and_update(
+pub fn attach_photo_and_update(
     service: &AppraisalService<SqliteStore, LocalFsBlobStore>,
     appraisal_id: Uuid,
     subject_id: Uuid,
@@ -195,7 +195,7 @@ fn valid_diagnostics(evidence_id: Uuid) -> Vec<DiagnosticReview> {
     .collect()
 }
 
-fn valid_grade_iii_framing_input(
+pub fn valid_grade_iii_framing_input(
     execution: &aimob_core::Execution,
     subject_id: Uuid,
     evidence_id: Uuid,

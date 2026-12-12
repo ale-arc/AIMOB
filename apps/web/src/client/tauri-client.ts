@@ -18,6 +18,8 @@ import type {
   CostImportRequest,
   CostReproduction,
   CostReedition,
+  EvolutiveAdoptedDecision,
+  EvolutiveReport,
   FactorAdoptionDomain,
   FactorAdoptionIntent,
   FactorDocument,
@@ -223,6 +225,38 @@ export class TauriClient implements AimobClient {
 
   costReedition(appraisalId: string, revision: number): Promise<CostReedition> {
     return this.call('cost_reedition', { appraisalId, revision });
+  }
+
+  exportCostReeditionDocx(
+    appraisalId: string,
+    revision: number,
+    destinationPath?: string | null,
+  ): Promise<ExportReportResult> {
+    return this.call('export_cost_reedition_docx', {
+      appraisalId,
+      revision,
+      destinationPath: destinationPath ?? null,
+    });
+  }
+
+  costEvolutive(appraisalId: string, revision: number): Promise<EvolutiveReport> {
+    return this.call('cost_evolutive', { appraisalId, revision });
+  }
+
+  exportCostEvolutiveDocx(
+    appraisalId: string,
+    revision: number,
+    destinationPath?: string | null,
+  ): Promise<ExportReportResult> {
+    return this.call('export_cost_evolutive_docx', {
+      appraisalId,
+      revision,
+      destinationPath: destinationPath ?? null,
+    });
+  }
+
+  listLandDecisions(): Promise<EvolutiveAdoptedDecision[]> {
+    return this.call('list_land_decisions');
   }
 
   previewCostSourceImport(request: CostImportRequest): Promise<CostImportPreview> {

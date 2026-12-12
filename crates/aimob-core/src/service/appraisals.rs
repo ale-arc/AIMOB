@@ -32,6 +32,9 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
                 "Registre anotações de suporte sobre uma regressão do caso já criado.",
             ));
         }
+        crate::cost_evolutive::validate_new(None, &document, |appraisal, decision| {
+            self.load_verified_decision(appraisal, decision)
+        })?;
         dossier::stamp_timestamps(&mut document, None);
         let (wire, hash) = sealed_read::seal_document(&document)?;
         let now = crate::calendar::now_rfc3339();
@@ -91,6 +94,11 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
         crate::search_selection::validate_new(id, &previous.document, document, |execution| {
             self.frozen_calculation(execution)
         })?;
+        crate::cost_evolutive::validate_new(
+            Some(&previous.document),
+            document,
+            |appraisal, decision| self.load_verified_decision(appraisal, decision),
+        )?;
         dossier::stamp_timestamps(document, Some(&previous.document));
         sealed_read::seal_document(document)
     }

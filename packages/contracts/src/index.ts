@@ -24,3 +24,4 @@ export * from './involutive.js';
 export * from './income-scenarios.js';
 export * from './cost-composition.js';
 export * from './cost-depreciation.js';
+export * from './cost-evolutive.js';

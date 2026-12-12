@@ -10,12 +10,14 @@
 //! seladas com a revisão.
 //!
 //! O resultado é só a reprodução R das benfeitorias: terreno não entra nem sai, e R não é o custo
-//! de reedição CB, que a depreciação deduz em [`depreciation`] (C2). Nenhuma fonte é qualificada
+//! de reedição CB, que a depreciação deduz em [`depreciation`] (C2) e o evolutivo soma ao terreno
+//! em [`evolutive`] (C3). Nenhuma fonte é qualificada
 //! aqui, de modo que a adoção é sempre recusada.
 mod budget;
 mod coverage;
 mod cub;
 pub mod depreciation;
+pub mod evolutive;
 
 pub use budget::{
     Budget, BudgetDetail, BudgetLine, Incidence, IncidenceRate, LineAmount, RateBase, RateRole,

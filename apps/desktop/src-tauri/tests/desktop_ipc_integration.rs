@@ -1324,15 +1324,14 @@ async fn full_offline_journey_through_backup_and_clean_directory_restore() {
         json!({ "appraisalId": appraisal_id, "revision": 3, "destinationPath": scenarios_docx }),
         "exportReportResult",
     );
+    let scenarios_bytes =
+        ops::income_scenarios_docx(&state, &appraisal_id, 3).await.expect("docx bytes");
     let exported_scenarios =
-        ops::export_income_scenarios_docx_to_path(&state, &appraisal_id, 3, &scenarios_docx)
+        ops::write_analysis_docx(&state, &scenarios_docx, scenarios_bytes.clone())
             .await
             .expect("export income scenarios");
     assert!(exported_scenarios.exported);
-    assert_eq!(
-        std::fs::read(&scenarios_docx).expect("written docx"),
-        ops::income_scenarios_docx(&state, &appraisal_id, 3).await.expect("docx bytes")
-    );
+    assert_eq!(std::fs::read(&scenarios_docx).expect("written docx"), scenarios_bytes);
     wire.command(
         "cost_reproduction",
         json!({ "appraisalId": appraisal_id, "revision": 3 }),
@@ -1832,6 +1831,15 @@ async fn full_offline_journey_through_backup_and_clean_directory_restore() {
     wire.record("unit", &deleted);
 
     journey::factors::record(&mut wire, source_dir.path()).await;
+    let costs: Vec<AppraisalRevision> = revisions
+        .iter()
+        .filter(|revision| revision.document.cost_depreciation.is_some())
+        .take(1)
+        .cloned()
+        .chain(with_budget_cost(&revisions))
+        .chain(with_analytical_depreciation(&revisions))
+        .collect();
+    journey::evolutive::record(&mut wire, source_dir.path(), &costs).await;
     wire.verify_or_update();
 }
 
