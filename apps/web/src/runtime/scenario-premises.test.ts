@@ -1,10 +1,19 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { expect, it } from '#test';
 import type { IncomeScenarioFamily } from '@aimob/contracts';
 import protocol from '../../../../protocols/urban-income-scenarios/1.0.0.json';
-import { newExpense, newIncomeCapitalization } from './income-capitalization';
+import { newExpense, newIncomeCapitalization, newRecovery } from './income-capitalization';
 import { newIncomeDcf, newResidual } from './income-dcf';
 import { newIncomeSchedule } from './income-schedule';
-import { dimensionPremises, premiseChanges, rebase } from './scenario-premises';
+import { newInvolutive, newInvolutiveResidual } from './involutive-premises';
+import {
+  dimensionPremises,
+  evidenceKeys,
+  premiseChanges,
+  rebase,
+  rebasePremises,
+} from './scenario-premises';
 
 const capitalization = () => newIncomeCapitalization('2026-11-21');
 
@@ -16,6 +25,48 @@ it('lista as premissas de cada dimensão como o contrato publicado', () => {
     }
     expect(listed as unknown).toEqual(protocol.sensitivities.dimensions[family]);
   }
+});
+
+it('conta como fonte as mesmas chaves que o motor', () => {
+  const engine = readFileSync(
+    join(import.meta.dir, '../../../../crates/aimob-engine/src/financial/income/scenarios.rs'),
+    'utf8',
+  );
+  const listed = /EVIDENCE_KEYS[^=]*= \[([^\]]*)\]/.exec(engine)?.[1]?.match(/\w+/g);
+  expect([...evidenceKeys].sort()).toEqual([...(listed ?? [])].sort());
+});
+
+it('a linha própria que coincide em identificador com a nova do base recebe outro', () => {
+  const blank = capitalization();
+  const expense = (id: string, amount: string) => ({ ...newExpense([]), id, amount });
+  const withRows = (
+    expenses: ReturnType<typeof expense>[],
+    recoveries: typeof blank.income.recoveries = [],
+  ) => ({ ...blank, income: { ...blank.income, expenses, recoveries } });
+  const recovery = { ...newRecovery([], 'despesa-2'), amount: '5' };
+  const { income } = rebasePremises(
+    withRows([expense('despesa-1', '10')]),
+    withRows([expense('despesa-1', '10'), expense('despesa-2', '500')]),
+    withRows([expense('despesa-1', '10'), expense('despesa-2', '30')], [recovery]),
+  );
+  expect(income.expenses.map(item => [item.id, item.amount])).toEqual([
+    ['despesa-1', '10'],
+    ['despesa-2', '500'],
+    ['despesa-2-2', '30'],
+  ]);
+  expect(income.recoveries.map(item => item.expenseId)).toEqual(['despesa-2-2']);
+});
+
+it('o estoque mantido é um conjunto: o que o cenário desmarcou não volta', () => {
+  const premises = (retainedProductIds: string[]) => ({
+    ...newInvolutive('2026-11-21'),
+    residual: {
+      ...newInvolutiveResidual('post_horizon_capitalization', 'real'),
+      retainedProductIds,
+    },
+  });
+  const merged = rebasePremises(premises(['p1', 'p2']), premises(['p2']), premises(['p1']));
+  expect(merged.residual.retainedProductIds).toEqual([]);
 });
 
 it('readota o que foi herdado e mantém o que o cenário varia', () => {

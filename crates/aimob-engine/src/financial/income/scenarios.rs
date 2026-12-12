@@ -512,7 +512,7 @@ fn classify(family: Family, paths: &BTreeSet<String>) -> Result<BTreeSet<Dimensi
                 .map(|(dimension, _)| *dimension)
                 .ok_or_else(|| {
                     invalid(&format!(
-                        "A sensibilidade altera {path}, que não é premissa individual de dimensão alguma da família."
+                        "Altera {path}, que não é premissa individual de dimensão alguma da família."
                     ))
                 })
         })
@@ -567,19 +567,16 @@ impl Scenarios {
         base_value: &Value,
         base: &Computed,
     ) -> Result<ScenarioResult> {
-        let label = if role == Role::Adverse { "adverso" } else { "favorável" };
-        text(&scenario.name, &format!("Dê nome ao cenário {label}."))?;
-        text(&scenario.justification, &format!("Justifique o cenário {label}."))?;
+        let label = scenario_label(role, scenario);
+        text(&scenario.name, &format!("{label}: dê nome ao cenário."))?;
+        text(&scenario.justification, &format!("{label}: justifique o cenário."))?;
         let changed = changes(base_value, &scenario.premises)?;
         if changed.is_empty() {
             return Err(invalid(&format!(
-                "O cenário {label} não altera premissa alguma do base; declare as premissas que mudam."
+                "{label}: não altera premissa alguma do base; declare as premissas que mudam."
             )));
         }
-        let computed = scenario
-            .premises
-            .compute()
-            .map_err(|error| within(&scenario_label(role, scenario), error))?;
+        let computed = scenario.premises.compute().map_err(|error| within(&label, error))?;
         Ok(ScenarioResult {
             role,
             name: scenario.name.clone(),
@@ -646,23 +643,19 @@ impl Scenarios {
             if !ids.insert(sensitivity.id.as_str()) {
                 return Err(invalid("Sensibilidades exigem identificador único."));
             }
-            text(&sensitivity.justification, "Justifique a faixa da sensibilidade.")?;
+            let label = sensitivity.label();
+            text(&sensitivity.justification, &format!("{label}: justifique a faixa."))?;
             if !supported.contains(&sensitivity.dimension) {
-                return Err(invalid("A dimensão da sensibilidade não pertence à família."));
+                return Err(invalid(&format!("{label}: a dimensão não pertence à família.")));
             }
             let changed = changes(&base_value, &sensitivity.premises)?;
-            let found = classify(self.family, &changed)
-                .map_err(|error| within(&sensitivity.label(), error))?;
+            let found = classify(self.family, &changed).map_err(|error| within(&label, error))?;
             if found.len() != 1 || !found.contains(&sensitivity.dimension) {
                 return Err(invalid(&format!(
-                    "A sensibilidade {} deve alterar só premissas da dimensão declarada, mantendo as demais.",
-                    sensitivity.id
+                    "{label}: deve alterar só premissas da dimensão declarada, mantendo as demais."
                 )));
             }
-            let result = sensitivity
-                .premises
-                .compute()
-                .map_err(|error| within(&sensitivity.label(), error))?;
+            let result = sensitivity.premises.compute().map_err(|error| within(&label, error))?;
             sensitivities.push(SensitivityResult {
                 id: sensitivity.id.clone(),
                 dimension: sensitivity.dimension,

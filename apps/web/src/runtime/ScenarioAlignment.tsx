@@ -79,7 +79,7 @@ function outdatedTopics({ current, readopted }: Outdated): string {
   const topics = premiseChanges(current, readopted).map(change => {
     if (change.evidence) return 'fontes e justificativas';
     if (change.path.includes('/monetaryBasis/') || change.path.endsWith('/regime')) {
-      return 'base monetária';
+      return 'base monetária (confira as taxas e os valores próprios)';
     }
     const premise = dimensionPremise(current.family, change);
     return premise ? dimensionLabels[premise.dimension].toLowerCase() : 'estrutura da declaração';
@@ -118,7 +118,7 @@ export function OutdatedNotice({
     <p role="status" className="runtime-error">
       A família de origem mudou e deixou desatualizado:{' '}
       {outdated.map(item => slotLabel(item.slot)).join(', ')}. Ao readotar o base, o que cada um
-      varia permanece.{' '}
+      varia permanece, salvo o que dependia de linha ou prazo retirado do base.{' '}
       <button type="button" onClick={onReadopt}>
         Readotar as premissas do base em todos
       </button>

@@ -7,8 +7,10 @@ import type {
   IncomeScenarios,
   RuntimeDocument,
 } from '@aimob/contracts';
+import { admitsRecovery } from './income-capitalization';
 import { declaredPremises } from './income-scenarios';
-import { rebase, same } from './scenario-premises';
+import { outsideHorizon } from './involutive-draft';
+import { rebasePremises, same } from './scenario-premises';
 
 /** Quem traz premissas próprias: uma alternativa ou uma sensibilidade, pelo identificador. */
 export type ScenarioSlot = 'adverse' | 'favorable' | `sensitivity:${string}`;
@@ -57,6 +59,66 @@ export function confirmedReferences(
   return new Map(base ? slotPremises(value).map(([slot]) => [slot, base]) : []);
 }
 
+type Income = Extract<
+  IncomeScenarioPremises,
+  { family: 'capitalization' }
+>['capitalization']['income'];
+type Project = Extract<IncomeScenarioPremises, { family: 'involutive' }>['involutive'];
+
+const recoverable = ({ expenses }: Income, id: string) =>
+  expenses.some(expense => expense.id === id && admitsRecovery(expense));
+const has = (rows: readonly { id: string }[], id: string) => rows.some(row => row.id === id);
+
+/**
+ * Retira das premissas readotadas o que a própria readoção deixou sem apoio: a linha do cenário
+ * que citava outra retirada pelo base, ou que ficou fora do horizonte dele. O que já estava sem
+ * apoio no cenário continua lá, para o editor e o núcleo apontarem.
+ */
+function withoutOrphans(
+  next: IncomeScenarioPremises,
+  own: IncomeScenarioPremises,
+): IncomeScenarioPremises {
+  if (next.family === 'capitalization' && own.family === 'capitalization') {
+    const [after, before] = [next.capitalization.income, own.capitalization.income];
+    const recoveries = after.recoveries.filter(
+      ({ expenseId }) => recoverable(after, expenseId) || !recoverable(before, expenseId),
+    );
+    return {
+      ...next,
+      capitalization: { ...next.capitalization, income: { ...after, recoveries } },
+    };
+  }
+  if (next.family !== 'involutive' || own.family !== 'involutive') return next;
+  const [after, before] = [next.involutive, own.involutive];
+  const supported = (holds: (value: Project) => boolean) => holds(after) || !holds(before);
+  const inTime = ({ month }: { month: number }) =>
+    supported(value => !outsideHorizon(month, value.horizonMonths));
+  const { residual } = after;
+  return {
+    ...next,
+    involutive: {
+      ...after,
+      sales: after.sales.filter(
+        sale => inTime(sale) && supported(({ project }) => has(project.products, sale.productId)),
+      ),
+      payments: after.payments.filter(
+        payment =>
+          inTime(payment) && supported(({ project }) => has(project.budgets, payment.budgetId)),
+      ),
+      acquisitionCharges: after.acquisitionCharges.filter(inTime),
+      residual:
+        residual.kind === 'post_horizon_capitalization'
+          ? {
+              ...residual,
+              retainedProductIds: residual.retainedProductIds.filter(id =>
+                supported(({ project }) => has(project.products, id)),
+              ),
+            }
+          : residual,
+    },
+  };
+}
+
 /** Cenário desatualizado: o que ele traz, o que traria ao readotar o base e a referência perdida. */
 export type Outdated = {
   slot: ScenarioSlot;
@@ -74,21 +136,26 @@ export function outdatedScenarios(
   return slotPremises(value).flatMap(([slot, current]) => {
     const reference = references.get(slot);
     if (!reference) return [];
-    const readopted = rebase(reference, base, current);
+    const readopted = withoutOrphans(rebasePremises(reference, base, current), current);
     return same(readopted, current) ? [] : [{ slot, reference, current, readopted }];
   });
 }
 
-/** Referências depois de uma edição: quem está em dia passa a acompanhar a família atual. */
+/**
+ * Referências depois de uma edição. Só quem parte do base passa à família atual: a edição campo a
+ * campo mantém a referência, senão um valor próprio igual ao do base viraria herança.
+ */
 export function nextReferences(
   value: IncomeScenarios,
   base: IncomeScenarioPremises,
   references: ScenarioReferences,
 ): ScenarioReferences {
-  const behind = new Map(
-    outdatedScenarios(value, base, references).map(item => [item.slot, item.reference]),
+  return new Map(
+    slotPremises(value).map(([slot, premises]) => [
+      slot,
+      same(premises, base) ? base : (references.get(slot) ?? base),
+    ]),
   );
-  return new Map(slotPremises(value).map(([slot]) => [slot, behind.get(slot) ?? base]));
 }
 
 export const readopt = (value: IncomeScenarios, items: readonly Outdated[]): IncomeScenarios =>
