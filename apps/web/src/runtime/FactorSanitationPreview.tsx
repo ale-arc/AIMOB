@@ -106,7 +106,7 @@ export function FactorSanitationPreviewEvidence({
             <tbody>
               {preview.rounds.map(round => (
                 <tr key={round.index}>
-                  <td>{round.index}</td>
+                  <th scope="row" className="runtime-row-header">{round.index}</th>
                   <td>{round.inputIds.join(', ') || 'nenhum'}</td>
                   <td>{round.count}</td>
                   <td>{formatNumeric(round.mean)}</td>

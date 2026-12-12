@@ -22,6 +22,11 @@ it('transcreve a trajetória simulada sem oferecer exclusão, atos ou adoção',
   const first = within(rounds).getAllByRole('row')[1]!;
   expect(first).toHaveTextContent(result.preview.rounds[0]!.candidate!.elementId);
   expect(first).toHaveTextContent('Retirada apenas simulada');
+  expect(
+    within(rounds)
+      .getAllByRole('rowheader')
+      .map(header => header.textContent),
+  ).toEqual(result.preview.rounds.map(round => String(round.index)));
   expect(screen.getByText(/não confirma exclusões ou reintroduções/)).toBeVisible();
   expect(screen.getByText(/Conjunto final apenas simulado/)).toHaveTextContent(
     result.preview.finalIds.join(', '),
