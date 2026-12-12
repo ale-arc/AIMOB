@@ -8,6 +8,7 @@ export * from './runtime-framing.js';
 export * from './runtime-support.js';
 export * from './runtime-inference-scope.js';
 export * from './runtime-diagnostics.js';
+export * from './numeric-availability.js';
 export * from './lognormal-interval.js';
 export * from './runtime-retransformation.js';
 export * from './runtime-model-search.js';

@@ -16,14 +16,21 @@ const rankingMetrics:Record<string,{label:string;order:string}|undefined>={
 const evidenceLabels:Record<string,string|undefined>={reference:'Referência',competitive:'Competitivo (ΔAICc ≤ 2)',limited:'Suporte limitado (ΔAICc ≤ 7)',weak:'Suporte fraco (ΔAICc > 7)'};
 const signLabels:Record<string,string>={positive:'positivo',negative:'negativo',zero:'nulo'};
 
+type SignReading=NonNullable<Candidate['original_scale_signs']>[string];
+const signText=(reading:SignReading)=>reading.sign
+  ?`${signLabels[reading.sign]}${reading.contrary_to_expected?' · contrário ao declarado':''}`
+  :`indeterminado: ${reading.unavailable_reason}`;
+
 /** Coeficientes, sinal na escala original e projeção do avaliando de um candidato da mesa completa. */
 function CandidateDetail({candidate}:{candidate:Candidate}) {
-  const signs=candidate.original_scale_signs;const projections=candidate.projections??[];
+  const {intercept,original_scale_signs:signs}=candidate;const projections=candidate.projections??[];
   return <details><summary>Coeficientes e projeção</summary>
     <table><thead><tr><th scope="col">Termo</th><th scope="col">Coeficiente</th><th scope="col">Sinal na escala original</th></tr></thead><tbody>
+      {intercept&&<tr><th scope="row" className="runtime-row-header">Intercepto</th><td>{formatNumeric(intercept.coefficient,4)}</td>
+        <td>não se aplica: {intercept.sign_not_applicable_reason}</td></tr>}
       {Object.entries(candidate.coefficients).map(([key,value])=>{const reading=signs?.[key];return <tr key={key}>
         <th scope="row" className="runtime-row-header">{key}</th><td>{formatNumeric(value,4)}</td>
-        <td>{reading?reading.sign?`${signLabels[reading.sign]}${reading.contrary_to_expected?' · contrário ao declarado':''}`:`indeterminado: ${reading.unavailable_reason}`:'Sinal não publicado pelo motor para este termo'}</td>
+        <td>{reading?signText(reading):'não lido: a busca é anterior ao contrato da mesa completa'}</td>
       </tr>;})}
     </tbody></table>
     {projections.length>0&&<ul aria-label="Projeção por avaliando">{projections.map((projection,index)=><li key={projection.subject_property_id??index}>

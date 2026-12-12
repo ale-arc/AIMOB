@@ -159,6 +159,27 @@ fn readiness_lists_what_is_missing_and_adoption_follows_the_current_qualified_he
 }
 
 #[test]
+fn a_blocked_domain_transcribes_why_the_engine_left_the_limits_out() {
+    let (_dir, service, case, _) = library_case_with(|document| {
+        document.sample.truncate(2);
+        document.factor_preparation.as_mut().unwrap().assignments.truncate(2);
+    });
+    let execution = service.run_factor_mean_interval(case.id, case.revision, selected()).unwrap();
+    let subject = case.document.subjects[0].id;
+    let central = intent(execution.id, subject, Objective::MarketValue, AdoptionKind::Central);
+    let domain = service.factor_adoption_domain(case.id, central).unwrap();
+    assert_eq!(
+        (&domain["state"], &domain["evaluationInterval"]),
+        (&json!("blocked"), &Value::Null)
+    );
+    for field in ["candidateInterval", "intersection"] {
+        let limits = &domain["evidence"][field];
+        assert_eq!((&limits["lower"], &limits["upper"]), (&Value::Null, &Value::Null));
+        assert!(limits["reason"].as_str().unwrap().contains("exige n3..20000"), "{limits}");
+    }
+}
+
+#[test]
 fn other_producers_and_subjects_are_refused() {
     let (_dir, service, case, _) = library_case_with(dispersed);
     let homogenization = service.run_factor_homogenization(case.id, case.revision).unwrap();

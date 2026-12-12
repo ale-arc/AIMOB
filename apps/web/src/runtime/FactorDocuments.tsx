@@ -7,7 +7,7 @@ import type {
   RuntimeExecution,
 } from '@aimob/contracts';
 import { integrityIncidents, verifiedRecords, type AimobClient } from './api';
-import { formatOrReason } from './numeric-format';
+import { formatNumeric, unavailable } from './numeric-format';
 import { IntegrityIncidentNotes } from './workbench/shared/IntegrityIncidentNote';
 
 const reasonOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
@@ -121,34 +121,60 @@ function FactorDocumentItem({ client, document }: { client: AimobClient; documen
   );
 }
 
-type Limits = { state?: unknown; lower?: unknown; upper?: unknown };
-const range = (limits: unknown) => {
-  const { state, lower, upper } = (limits ?? {}) as Limits;
-  const bound = (value: unknown) => formatOrReason(value, 'limite não publicado pelo motor', 2);
-  return state === 'computed' ? `[${bound(lower)}; ${bound(upper)}]` : 'indisponível';
-};
+type Evidence = FactorAdoptionDomain['evidence'];
+type Limits = Evidence['profileBand'];
+/** The two limits, or why the engine published neither (the contract demands the reason). */
+const range = ({ lower, upper, reason }: Limits) =>
+  lower === null || upper === null
+    ? unavailable(String(reason))
+    : `[${formatNumeric(lower, 2)}; ${formatNumeric(upper, 2)}]`;
+
+const CONFIDENCE = 'IC80 da média (I)';
+const BAND = 'Campo de arbítrio (B)';
+const ADMISSIBLE = 'I∩B, sem cobertura de 80% herdada';
+/** The intervals of the IC80 the engine left without limits, the only ones a blocked domain shows. */
+const missingLimits = (evidence: Evidence) =>
+  (
+    [
+      [CONFIDENCE, evidence.candidateInterval],
+      [BAND, evidence.profileBand],
+      [ADMISSIBLE, evidence.intersection],
+    ] as const
+  ).filter(([, limits]) => limits.state === 'unavailable');
 
 /** Central adoption of the IC80 (#47): C as the point; I, B and I∩B apart, without coverage on I∩B. */
 function AdoptionDomain({ domain }: { domain: FactorAdoptionDomain }) {
   const evaluation = domain.evaluationInterval;
+  const missing = missingLimits(domain.evidence);
   return (
     <div aria-label="Domínio de adoção central">
       {domain.eligible ? (
         <>
-          <p>Adoção central elegível: valor de mercado igual a C = {formatOrReason(domain.adoptedValue, 'valor adotado não publicado pelo motor', 2)}.</p>
+          <p>Adoção central elegível: valor de mercado igual a C = {formatNumeric(domain.adoptedValue, 2)}.</p>
           {evaluation && (
             <ul aria-label="Avaliação intervalar">
-              <li>IC80 da média (I): {range(evaluation.confidenceInterval)}</li>
-              <li>Campo de arbítrio (B): {range(evaluation.profileBand)}</li>
-              <li>I∩B, sem cobertura de 80% herdada: {range(evaluation.admissible)}</li>
+              <li>{CONFIDENCE}: {range(evaluation.confidenceInterval)}</li>
+              <li>{BAND}: {range(evaluation.profileBand)}</li>
+              <li>{ADMISSIBLE}: {range(evaluation.admissible)}</li>
             </ul>
           )}
         </>
       ) : (
-        <p>
-          Adoção central bloqueada: nenhum valor, intervalo de avaliação ou probabilidade é
-          atribuído ao IC80 da média.
-        </p>
+        <>
+          <p>
+            Adoção central bloqueada: nenhum valor, intervalo de avaliação ou probabilidade é
+            atribuído ao IC80 da média.
+          </p>
+          {missing.length > 0 && (
+            <ul aria-label="Limites ausentes">
+              {missing.map(([label, limits]) => (
+                <li key={label}>
+                  {label}: {range(limits)}
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
       )}
       <ul>
         {domain.reasons.map(reason => (

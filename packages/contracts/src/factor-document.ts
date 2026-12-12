@@ -1,4 +1,5 @@
 import {Schema} from 'effect';
+import {factorMeanIntervalCandidateSchema,factorMeanIntervalIntersectionSchema,factorMeanIntervalIntervalSchema} from './method-results.js';
 
 /** Closed object: a field outside the published memory is refused, never ignored. */
 function closed<const F extends Schema.Struct.Fields>(fields:F){
@@ -41,6 +42,11 @@ export const factorAdoptionIntentSchema=closed({
 });
 export type FactorAdoptionIntent=typeof factorAdoptionIntentSchema.Type;
 
+/** What the domain transcribes of the IC80: a missing limit always carries the engine's reason. */
+const adoptionEvidenceSchema=Schema.StructWithRest(Schema.Struct({
+  candidateInterval:factorMeanIntervalCandidateSchema,profileBand:factorMeanIntervalIntervalSchema,intersection:factorMeanIntervalIntersectionSchema,
+}),[frozen]);
+
 /** Central adoption of a qualified IC80 (#47): the point is C with no resulting interval; a
  * requested interval evaluation publishes I and B apart and the admissible I∩B, which inherits no
  * coverage. Anything else stays blocked, with no value, interval or probability. */
@@ -48,9 +54,9 @@ export const factorAdoptionDomainSchema=closed({
   version:Schema.Literal('1.1.0'),regime:Schema.Literals(['factor-central-market-value','factor-central-evidence-only']),
   state:Schema.Literals(['eligible','blocked']),eligible:Schema.Boolean,
   intent:closed({objective:Schema.Literal('market_value'),kind:Schema.Literal('central'),intervalRequested:Schema.Boolean}),
-  source:frozen,evidence:frozen,scientificQualification:frozen,eligibility:frozen,
+  source:frozen,evidence:adoptionEvidenceSchema,scientificQualification:frozen,eligibility:frozen,
   probabilityAssigned:Schema.Literal(false),
-  evaluationInterval:Schema.NullOr(closed({confidenceInterval:frozen,profileBand:frozen,admissible:Schema.Unknown,inheritsCoverage:Schema.Literal(false)})),
+  evaluationInterval:Schema.NullOr(closed({confidenceInterval:factorMeanIntervalCandidateSchema,profileBand:factorMeanIntervalIntervalSchema,admissible:factorMeanIntervalIntersectionSchema,inheritsCoverage:Schema.Literal(false)})),
   adoptedValue:Schema.NullOr(Schema.Number),
   reasons:Schema.Array(Schema.String),
 }).check(Schema.makeFilter(domain=>{
