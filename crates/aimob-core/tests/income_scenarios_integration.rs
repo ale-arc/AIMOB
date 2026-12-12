@@ -219,6 +219,39 @@ fn with_dcf_scenarios(flow: &str, adverse: &str, favorable: &str) -> Value {
     wire
 }
 
+/// Projeto de uma unidade, vendida no fim do mês 1.
+fn involutive(price: &str) -> Value {
+    json!({
+        "monetaryBasis": {"currency": "BRL", "baseDate": "2026-12-10", "regime": "real"},
+        "horizonMonths": 1,
+        "discountRate": {"value": "0.01", "period": "monthly", "regime": "real", "source": declared()},
+        "project": {
+            "declaration": "Aproveitamento hipotético de uma unidade.", "source": declared(),
+            "products": [{"id": "apto", "designation": "Apartamento", "unit": "un",
+                "totalQuantity": "1", "unitPrice": price, "source": declared()}],
+            "budgets": [{"id": "obra", "kind": "construction", "description": "Obra.",
+                "scopeKeys": ["estrutura"], "amount": "0", "source": declared()}]
+        },
+        "sales": [{"id": "v0", "month": 1, "productId": "apto", "quantity": "1", "source": declared()}],
+        "payments": [{"id": "p0", "month": 0, "budgetId": "obra", "amount": "0", "source": declared()}],
+        "residual": {"kind": "none_justified", "justification": declared()},
+        "acquisitionCharges": []
+    })
+}
+
+fn with_involutive_scenarios(base: &str, adverse: &str, favorable: &str) -> Value {
+    let mut wire = document();
+    wire["involutive"] = involutive(base);
+    wire["incomeScenarios"] = scenarios();
+    wire["incomeScenarios"]["family"] = json!("involutive");
+    for (role, price) in [("adverse", adverse), ("favorable", favorable)] {
+        wire["incomeScenarios"][role]["premises"] =
+            json!({"family": "involutive", "involutive": involutive(price)});
+    }
+    wire["incomeScenarios"]["sensitivities"] = json!([]);
+    wire
+}
+
 /// Gravar não calcula a análise, mas toda recusa de forma continua na gravação (#149).
 #[test]
 fn saving_refuses_every_malformed_declaration() {
@@ -247,6 +280,11 @@ fn saving_refuses_every_malformed_declaration() {
             sensitivity
         })
         .collect();
+    let mut dcf_without_rate = with_dcf_scenarios("101", "91", "111");
+    dcf_without_rate["incomeScenarios"]["adverse"]["premises"]["schedule"]
+        .as_object_mut()
+        .unwrap()
+        .remove("discountRate");
     let mut dcf_declared = with_scenarios();
     dcf_declared["incomeScenarios"]["family"] = json!("dcf");
     dcf_declared["incomeSchedule"] = longest_dcf("1000")["schedule"].clone();
@@ -290,7 +328,7 @@ fn saving_refuses_every_malformed_declaration() {
         (
             "sensibilidade repetida",
             set("/sensitivities", json!([rate.clone(), rate])),
-            ["identificador único", ""],
+            [sensitivity, "identificador único"],
         ),
         (
             "faixa sem justificativa",
@@ -332,6 +370,12 @@ fn saving_refuses_every_malformed_declaration() {
             dcf("/adverse/premises/schedule/discountRate/value", json!("-1")),
             [adverse, "100%"],
         ),
+        ("DCF sem taxa", dcf_without_rate, [adverse, "taxa de desconto"]),
+        (
+            "involutivo com preço negativo",
+            with_involutive_scenarios("1000", "900", "-1"),
+            [favorable, "preço unitário"],
+        ),
         (
             "DCF com fluxos fora do horizonte",
             dcf("/favorable/premises/schedule/monthlyFlows", json!(["111", "1"])),
@@ -352,16 +396,31 @@ fn saving_refuses_every_malformed_declaration() {
 
 /// A recusa que depende do valor calculado sai só na consulta e no laudo, citando o cenário.
 #[test]
-fn a_scenario_that_rounds_to_zero_is_saved_and_refused_by_the_query() {
+fn a_scenario_that_cannot_be_calculated_is_saved_and_refused_by_the_query() {
     let (_dir, service) = new_service();
-    let wire = with_dcf_scenarios("101", "0.000000001", "111");
-    let created = service.create_appraisal(parse(wire)).unwrap();
-    for error in [
-        service.income_scenarios(created.id, created.revision).unwrap_err(),
-        service.income_scenarios_docx(created.id, created.revision).unwrap_err(),
+    let mut far_apart = with_scenarios();
+    far_apart["incomeScenarios"]["adverse"]["premises"]["capitalization"] =
+        capitalization("0.0000000000000000000000001", "0.08");
+    let zero = "publicado como zero";
+    for (wire, scenario, reason) in [
+        (with_dcf_scenarios("0.000000001", "91", "111"), "Cenário base “Base”", zero),
+        (with_dcf_scenarios("101", "0.000000001", "111"), "Cenário adverso “Adverso”", zero),
+        (
+            with_involutive_scenarios("1000", "900", "0.000000001"),
+            "Cenário favorável “Favorável”",
+            zero,
+        ),
+        // Os dois valores saem; só a diferença entre eles não cabe no decimal exato.
+        (far_apart, "Cenário adverso “Adverso”", "96 bits"),
     ] {
-        let error = error.to_string();
-        assert!(error.contains("Cenário adverso “Adverso”"), "{error}");
-        assert!(error.contains("publicado como zero"), "{error}");
+        let created = service.create_appraisal(parse(wire)).unwrap();
+        for error in [
+            service.income_scenarios(created.id, created.revision).unwrap_err(),
+            service.income_scenarios_docx(created.id, created.revision).unwrap_err(),
+        ] {
+            let error = error.to_string();
+            assert!(error.contains(scenario), "{error}");
+            assert!(error.contains(reason), "{error}");
+        }
     }
 }

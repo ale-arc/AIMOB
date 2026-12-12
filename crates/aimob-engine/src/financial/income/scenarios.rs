@@ -545,10 +545,14 @@ fn within(subject: &str, error: EngineError) -> EngineError {
     }
 }
 
-/// Cenário alternativo como a recusa o nomeia: o papel e o nome declarado, quando houver.
-fn scenario_label(role: Role, scenario: &AlternativeScenario) -> String {
-    let role = if role == Role::Adverse { "adverso" } else { "favorável" };
-    match scenario.name.trim() {
+/// Cenário como a recusa o nomeia: o papel e o nome declarado, quando houver.
+fn scenario_label(role: Role, name: &str) -> String {
+    let role = match role {
+        Role::Base => "base",
+        Role::Adverse => "adverso",
+        Role::Favorable => "favorável",
+    };
+    match name.trim() {
         "" => format!("Cenário {role}"),
         name => format!("Cenário {role} “{name}”"),
     }
@@ -588,8 +592,12 @@ impl Scenarios {
     pub fn labeled_premises(&self) -> impl Iterator<Item = (String, &Premises)> {
         [(Role::Adverse, &self.adverse), (Role::Favorable, &self.favorable)]
             .into_iter()
-            .map(|(role, scenario)| (scenario_label(role, scenario), &scenario.premises))
+            .map(|(role, scenario)| (scenario_label(role, &scenario.name), &scenario.premises))
             .chain(self.sensitivities.iter().map(|s| (s.label(), &s.premises)))
+    }
+
+    fn base_label(&self) -> String {
+        scenario_label(Role::Base, &self.base.name)
     }
 
     /// Confere nome, justificativa e premissas alteradas de uma alternativa.
@@ -598,7 +606,7 @@ impl Scenarios {
         scenario: &AlternativeScenario,
         base_value: &Value,
     ) -> Result<BTreeSet<String>> {
-        let label = scenario_label(role, scenario);
+        let label = scenario_label(role, &scenario.name);
         text(&scenario.name, &format!("{label}: dê nome ao cenário."))?;
         text(&scenario.justification, &format!("{label}: justifique o cenário."))?;
         let changed = changes(base_value, &scenario.premises)?;
@@ -619,10 +627,12 @@ impl Scenarios {
         let mut changes_by_sensitivity = Vec::with_capacity(self.sensitivities.len());
         for sensitivity in &self.sensitivities {
             text(&sensitivity.id, "Identifique a sensibilidade.")?;
-            if !ids.insert(sensitivity.id.as_str()) {
-                return Err(invalid("Sensibilidades exigem identificador único."));
-            }
             let label = sensitivity.label();
+            if !ids.insert(sensitivity.id.as_str()) {
+                return Err(invalid(&format!(
+                    "{label}: sensibilidades exigem identificador único."
+                )));
+            }
             text(&sensitivity.justification, &format!("{label}: justifique a faixa."))?;
             if !dimensions(self.family).iter().any(|(d, _)| *d == sensitivity.dimension) {
                 return Err(invalid(&format!("{label}: a dimensão não pertence à família.")));
@@ -645,14 +655,16 @@ impl Scenarios {
         changed: BTreeSet<String>,
         base: &Computed,
     ) -> Result<ScenarioResult> {
-        let label = scenario_label(role, scenario);
+        let label = scenario_label(role, &scenario.name);
         let computed = scenario.premises.compute().map_err(|error| within(&label, error))?;
         Ok(ScenarioResult {
             role,
             name: scenario.name.clone(),
             justification: scenario.justification.clone(),
             changed_premises: changed.into_iter().collect(),
-            difference_from_base: Some(difference(&base.value, &computed.value)?),
+            difference_from_base: Some(
+                difference(&base.value, &computed.value).map_err(|error| within(&label, error))?,
+            ),
             value: computed.value,
             refusals: computed.refusals,
             pending_premises: computed.pending_premises,
@@ -664,7 +676,7 @@ impl Scenarios {
     /// fluxo. As recusas que dependem de um valor calculado só aparecem em [`Scenarios::analyze`].
     pub fn check(&self, base: &Premises) -> Result<()> {
         self.checked_declaration(base)?;
-        base.check()?;
+        base.check().map_err(|error| within(&self.base_label(), error))?;
         for (label, premises) in self.labeled_premises() {
             premises.check().map_err(|error| within(&label, error))?;
         }
@@ -719,7 +731,7 @@ impl Scenarios {
             favorable_changes,
             sensitivity_changes,
         } = self.checked_declaration(base)?;
-        let computed = base.compute()?;
+        let computed = base.compute().map_err(|error| within(&self.base_label(), error))?;
         let base_result = ScenarioResult {
             role: Role::Base,
             name: self.base.name.clone(),
@@ -738,16 +750,15 @@ impl Scenarios {
         let supported: Vec<Dimension> = dimensions(self.family).iter().map(|(d, _)| *d).collect();
         let mut sensitivities = Vec::with_capacity(self.sensitivities.len());
         for (sensitivity, changed) in self.sensitivities.iter().zip(sensitivity_changes) {
-            let result = sensitivity
-                .premises
-                .compute()
-                .map_err(|error| within(&sensitivity.label(), error))?;
+            let label = sensitivity.label();
+            let result = sensitivity.premises.compute().map_err(|error| within(&label, error))?;
             sensitivities.push(SensitivityResult {
                 id: sensitivity.id.clone(),
                 dimension: sensitivity.dimension,
                 justification: sensitivity.justification.clone(),
                 changed_premises: changed.into_iter().collect(),
-                difference_from_base: difference(&computed.value, &result.value)?,
+                difference_from_base: difference(&computed.value, &result.value)
+                    .map_err(|error| within(&label, error))?,
                 value: result.value,
                 refusals: result.refusals,
                 memory: result.memory,
