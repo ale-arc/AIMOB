@@ -9,7 +9,8 @@
 //! fatos, mesmo que a avaliação do terreno seja excluída.
 
 use crate::{
-    CoreError, Result, cost_composition,
+    CoreError, Result,
+    case_binding::Front,
     decisions::VerifiedDecision,
     domain::Document,
     models::{AppraisalRevision, Decision},
@@ -27,7 +28,7 @@ pub type EvolutiveReport = SealedAnalysis<Analysis>;
 
 /// Confere o evolutivo contra o caso e calcula os cenários.
 pub fn analyze(document: &Document, evolutive: &Evolutive) -> Result<Analysis> {
-    cost_composition::check_evidence(document, evolutive.evidence_ids())?;
+    Front::Cost.check_evidence(document, evolutive.evidence_ids())?;
     let improvements = match (&document.cost_composition, &document.cost_depreciation) {
         (Some(composition), Some(depreciation)) => {
             Some(CaseImprovements { composition, depreciation })

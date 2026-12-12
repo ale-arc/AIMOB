@@ -69,7 +69,7 @@ function NormalityBands({
           <tbody>
             {bands.bands.map(band => (
               <tr key={band.limit}>
-                <td>±{decimal(band.limit, band.limit % 1 === 0 ? 0 : 2)}</td>
+                <th scope="row" className="runtime-row-header">±{decimal(band.limit, band.limit % 1 === 0 ? 0 : 2)}</th>
                 <td>{band.count == null ? 'Indisponível' : `${band.count} de ${bands.total}`}</td>
                 <td>{percent(band.observed_percent) ?? 'Indisponível'}</td>
                 <td>{percent(band.theoretical_percent)}</td>
@@ -174,7 +174,7 @@ function Correlations({
           <tbody>
             {independents.map(name => (
               <tr key={name}>
-                <td>{name}</td>
+                <th scope="row" className="runtime-row-header">{name}</th>
                 <td>{cell(correlations.isolated[dependent ?? '']?.[name])}</td>
                 <td>
                   {cell(partial?.[dependent ?? '']?.[name], correlations.partial_unavailable_reason)}
@@ -216,12 +216,12 @@ function EstimateScaleFit({
           </thead>
           <tbody>
             <tr>
-              <td>Coeficiente de determinação (R²)</td>
+              <th scope="row" className="runtime-row-header">Coeficiente de determinação (R²)</th>
               <td>{decimal(result.r_squared, 4)}</td>
               <td>{estimate(fit.r_squared, 4)}</td>
             </tr>
             <tr>
-              <td>Coeficiente de correlação</td>
+              <th scope="row" className="runtime-row-header">Coeficiente de correlação</th>
               <td>{decimal(result.multiple_correlation_coefficient, 4)}</td>
               <td>
                 {fit.available && fit.correlation == null ? (
@@ -233,7 +233,7 @@ function EstimateScaleFit({
               </td>
             </tr>
             <tr>
-              <td>Desvio-padrão (n − p = {fit.degrees_of_freedom} graus de liberdade)</td>
+              <th scope="row" className="runtime-row-header">Desvio-padrão (n − p = {fit.degrees_of_freedom} graus de liberdade)</th>
               <td>{decimal(sd, 4) ?? 'Indisponível'}</td>
               <td>{estimate(fit.standard_deviation, 2)}</td>
             </tr>

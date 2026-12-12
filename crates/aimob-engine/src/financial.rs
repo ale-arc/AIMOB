@@ -3,9 +3,12 @@
 //! `cost`, `decimal` and `income` hold the exact contracts that replace these kernels stage by stage:
 //! the land-plus-depreciation `cost` kernel left with C2 (`cost::depreciation`) and `evolutive` left
 //! with C3 (`cost::evolutive`). Only the servitude compensation remains here.
+//! `amount`, `decimal` and `ratio` are shared by both fronts, which never import from each other.
+pub mod amount;
 pub mod cost;
 pub mod decimal;
 pub mod income;
+pub mod ratio;
 
 use rust_decimal::{Decimal, RoundingStrategy};
 use serde_json::{Value, json};

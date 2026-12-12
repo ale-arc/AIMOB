@@ -1,7 +1,13 @@
 //! Divisão racional inteira sob política própria (8 casas, meio para longe do zero), nunca a
 //! divisão implícita do rust_decimal. Recuperada de `aimob-privado@85cf6cf5`.
-use super::{EngineError, Result, invalid};
+use super::decimal::{Result, invalid};
+use crate::EngineError;
 use rust_decimal::Decimal;
+
+/// Política de divisão declarada nos resultados de renda e de custo. O nome começa por `income`
+/// porque nasceu na renda; ele já foi publicado e não muda.
+pub const DIVISION_POLICY: &str = "income-rational-8@1.0.0";
+
 const MAX: u128 = (1_u128 << 96) - 1;
 pub struct Quotient {
     pub value: Decimal,

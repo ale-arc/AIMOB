@@ -4,12 +4,11 @@
 //! revisões e execuções anteriores ficam como estão. O núcleo confere o que o motor não vê: a
 //! data-base do caso e as evidências do próprio caso que as fontes citam.
 
-use crate::{CoreError, Result, domain::Document};
+use crate::{CoreError, Result, case_binding::Front, domain::Document};
 /// Tipos do contrato, reexportados para os adapters de transporte.
 pub use aimob_engine::financial::income::schedule::{Projection, Schedule};
 
 use aimob_engine::financial::income::{MonetaryBasis, SourceEvidence};
-use std::collections::BTreeSet;
 
 /// Confere o que o motor não vê nas premissas de renda: a data-base do caso e as evidências do
 /// próprio caso citadas pelas fontes. Comum a todas as famílias de renda.
@@ -18,20 +17,11 @@ pub(crate) fn bind_to_case<'a>(
     basis: &MonetaryBasis,
     sources: impl IntoIterator<Item = &'a SourceEvidence>,
 ) -> Result<()> {
-    if basis.base_date != document.base_date {
-        return Err(CoreError::invalid(
-            "A data-base das premissas de renda deve ser a data-base do caso.",
-        ));
-    }
-    let evidence: BTreeSet<String> =
-        document.evidence.iter().map(|item| item.id.to_string()).collect();
-    if sources.into_iter().flat_map(|source| &source.evidence_ids).any(|id| !evidence.contains(id))
-    {
-        return Err(CoreError::invalid(
-            "A fonte de uma premissa de renda cita evidência que não está neste caso.",
-        ));
-    }
-    Ok(())
+    Front::Income.bind_to_case(
+        document,
+        &basis.base_date,
+        sources.into_iter().flat_map(|source| &source.evidence_ids),
+    )
 }
 
 /// Fontes citadas pelo cronograma: fluxos, taxa de desconto e sua fundamentação de exceção.

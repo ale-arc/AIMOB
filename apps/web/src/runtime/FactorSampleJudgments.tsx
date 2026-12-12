@@ -130,9 +130,9 @@ export function FactorSampleJudgments(props: Props) {
           <tbody>
             {(acts.data ?? []).map(act => (
               <tr key={act.id}>
-                <td>
+                <th scope="row" className="runtime-row-header">
                   {act.document.elementId} · {actionLabel[act.document.action]}
-                </td>
+                </th>
                 <td>{act.document.justification}</td>
                 <td>
                   {act.document.professionalFacts.professionalName} · {act.document.recordedAt}

@@ -8,7 +8,6 @@ pub mod capitalization;
 pub mod dcf;
 pub mod dcf_numeric;
 pub mod involutive;
-pub mod ratio;
 pub mod scenarios;
 pub mod schedule;
 

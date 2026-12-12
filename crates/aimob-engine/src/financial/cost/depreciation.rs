@@ -26,8 +26,8 @@ use super::{
     MAX_COMPONENTS, Price, PricedItem, Refusal as ReproductionRefusal, Result, invalid,
     nonnegative, text, total, unique_evidence,
 };
+use crate::financial::amount::Amount;
 use crate::financial::decimal::{self, Contract};
-use crate::financial::income::schedule::Amount;
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;

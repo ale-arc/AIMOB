@@ -28,8 +28,8 @@ pub use cub::{
     UnitCost,
 };
 
+use super::amount::Amount;
 use super::decimal::{self, Contract};
-use super::income::schedule::Amount;
 use crate::{EngineError, factors::source_contract};
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
