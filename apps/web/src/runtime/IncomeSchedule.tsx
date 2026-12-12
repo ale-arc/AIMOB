@@ -213,11 +213,11 @@ export function IncomeScheduleProjectionView({ projection }: { projection: Incom
           <caption>Fluxos por instante</caption>
           <thead>
             <tr>
-              <th>Mês</th>
-              <th>Instante</th>
-              <th>Expoente de desconto (meses)</th>
-              <th>Valor exato</th>
-              <th>Valor (2 casas)</th>
+              <th scope="col">Mês</th>
+              <th scope="col">Instante</th>
+              <th scope="col">Expoente de desconto (meses)</th>
+              <th scope="col">Valor exato</th>
+              <th scope="col">Valor (2 casas)</th>
             </tr>
           </thead>
           <tbody>
@@ -238,9 +238,9 @@ export function IncomeScheduleProjectionView({ projection }: { projection: Incom
           <caption>Consolidação anual para consulta</caption>
           <thead>
             <tr>
-              <th>Ano</th>
-              <th>Meses</th>
-              <th>Soma (2 casas)</th>
+              <th scope="col">Ano</th>
+              <th scope="col">Meses</th>
+              <th scope="col">Soma (2 casas)</th>
             </tr>
           </thead>
           <tbody>

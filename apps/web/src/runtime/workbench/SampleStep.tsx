@@ -88,12 +88,12 @@ export function SampleStep({
         <table>
           <thead>
             <tr>
-              <th>Elemento</th>
+              <th scope="col">Elemento</th>
               {sampleColumns.map(v => (
-                <th key={v.key}>{v.label}</th>
+                <th scope="col" key={v.key}>{v.label}</th>
               ))}
-              <th>Fonte e coleta</th>
-              <th>Estado</th>
+              <th scope="col">Fonte e coleta</th>
+              <th scope="col">Estado</th>
             </tr>
           </thead>
           <tbody>

@@ -79,19 +79,19 @@ export function FactorDocumentaryFraming({ framing }: { framing: Framing }) {
           <caption>Tabela 3: itens de fundamentação de fatores</caption>
           <thead>
             <tr>
-              <th>Item</th>
-              <th>Apuração</th>
-              <th>Estado</th>
-              <th>Classe candidata</th>
-              <th>Teto do item</th>
-              <th>Pontos candidatos</th>
-              <th>Motivo</th>
+              <th scope="col">Item</th>
+              <th scope="col">Apuração</th>
+              <th scope="col">Estado</th>
+              <th scope="col">Classe candidata</th>
+              <th scope="col">Teto do item</th>
+              <th scope="col">Pontos candidatos</th>
+              <th scope="col">Motivo</th>
             </tr>
           </thead>
           <tbody>
             {table3.items.map(item => (
               <tr key={item.id}>
-                <th>
+                <th scope="row">
                   {item.id} · {itemLabels[item.key]}
                 </th>
                 <td>

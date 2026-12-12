@@ -441,12 +441,12 @@ export function FactorSourceLibrary({
       <table>
         <thead>
           <tr>
-            <th>Fonte</th>
-            <th>Escopo</th>
-            <th>Versão</th>
-            <th>Situação</th>
-            <th>Pendências</th>
-            <th>Ações</th>
+            <th scope="col">Fonte</th>
+            <th scope="col">Escopo</th>
+            <th scope="col">Versão</th>
+            <th scope="col">Situação</th>
+            <th scope="col">Pendências</th>
+            <th scope="col">Ações</th>
           </tr>
         </thead>
         <tbody>

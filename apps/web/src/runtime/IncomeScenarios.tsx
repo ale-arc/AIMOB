@@ -472,11 +472,11 @@ export function IncomeScenariosView({ report }: { report: IncomeScenarioReport }
       <table aria-label="Cenários">
         <thead>
           <tr>
-            <th>Cenário</th>
-            <th>Valor</th>
-            <th>Diferença para o base</th>
-            <th>Premissas alteradas</th>
-            <th>Recusas</th>
+            <th scope="col">Cenário</th>
+            <th scope="col">Valor</th>
+            <th scope="col">Diferença para o base</th>
+            <th scope="col">Premissas alteradas</th>
+            <th scope="col">Recusas</th>
           </tr>
         </thead>
         <tbody>
@@ -497,10 +497,10 @@ export function IncomeScenariosView({ report }: { report: IncomeScenarioReport }
         <table aria-label="Sensibilidades">
           <thead>
             <tr>
-              <th>Sensibilidade</th>
-              <th>Valor</th>
-              <th>Diferença para o base</th>
-              <th>Premissas alteradas</th>
+              <th scope="col">Sensibilidade</th>
+              <th scope="col">Valor</th>
+              <th scope="col">Diferença para o base</th>
+              <th scope="col">Premissas alteradas</th>
             </tr>
           </thead>
           <tbody>
