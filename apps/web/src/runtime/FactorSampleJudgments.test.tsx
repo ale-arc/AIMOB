@@ -91,7 +91,9 @@ it('lista os atos selados e só oferece reinclusão de observação excluída', 
   setup();
   const table = await screen.findByRole('table', { name: 'Atos individuais registrados' });
   const act = outcome.acts[0]!.document;
-  expect(await within(table).findByText(`${act.elementId} · Excluído`)).toBeVisible();
+  expect(
+    await within(table).findByRole('rowheader', { name: `${act.elementId} · Excluído` }),
+  ).toBeVisible();
   expect(within(table).getByText(act.justification)).toBeVisible();
   const select = screen.getByRole('combobox', { name: 'Elemento para reinclusão' });
   const excluded = appraisal.document.sample.filter(item => item.excluded).map(item => item.id);

@@ -86,6 +86,21 @@ it('rotula o ajuste em R$ como descritivo e mostra as duas escalas', () => {
     expect(within(fit).getByText(text)).toBeVisible();
 });
 
+it('anuncia a linha das faixas, das regressoras e das grandezas', () => {
+  render(<ComplementaryDiagnostics result={result(complement(), partial)} />);
+  const rowHeaders = (name: string) =>
+    within(screen.getByRole('table', { name }))
+      .getAllByRole('rowheader')
+      .map(header => header.textContent);
+  expect(rowHeaders('Normalidade por faixas')).toEqual(['±1', '±1,64', '±1,96']);
+  expect(rowHeaders('Correlações com a variável dependente')).toEqual(['area', 'vocacao']);
+  expect(rowHeaders('Ajuste nas duas escalas')).toEqual([
+    'Coeficiente de determinação (R²)',
+    'Coeficiente de correlação',
+    'Desvio-padrão (n − p = 29 graus de liberdade)',
+  ]);
+});
+
 it('sem variância residual mostra indisponível com motivo, nunca 0 %', () => {
   const base = complement();
   const block: Complement = {
