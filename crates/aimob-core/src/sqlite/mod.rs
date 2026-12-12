@@ -318,6 +318,16 @@ impl DecisionRepo for SqliteStore {
         let rows = decisions::list_decisions(&*self.connection()?, appraisal_id)?;
         Ok(rows.into_iter().map(RawDecision::new).collect())
     }
+
+    fn list_decisions_of_category(
+        &self,
+        appraisal_id: Uuid,
+        category: &str,
+    ) -> Result<Vec<RawDecision>> {
+        let rows =
+            decisions::list_decisions_of_category(&*self.connection()?, appraisal_id, category)?;
+        Ok(rows.into_iter().map(RawDecision::new).collect())
+    }
 }
 
 impl ReportRepo for SqliteStore {
