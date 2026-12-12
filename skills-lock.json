@@ -31,6 +31,12 @@
       "skillPath": "skills/engineering/codebase-design/SKILL.md",
       "computedHash": "caea3cb8a8281ff829fd1a2b985044e77601b62f301adf43f689ccfc74c15f6f"
     },
+    "decidir": {
+      "source": "ale-arc/AIMOB",
+      "sourceType": "github",
+      "skillPath": ".claude/skills/decidir/SKILL.md",
+      "computedHash": "ef562303e2c75829be9e9f4739d0cec6c9c26fadf6cfc3b7d05cb2c9f1b7d2bc"
+    },
     "design-an-interface": {
       "source": "mattpocock/skills",
       "sourceType": "github",

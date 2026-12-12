@@ -1,0 +1,3 @@
+interface:
+  display_name: "Decidir"
+  short_description: "Destrava issue que espera decisão do dono"

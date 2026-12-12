@@ -11,7 +11,8 @@ repositório sob outras licenças.
 
 As skills de agente em .claude/skills/ vêm de https://github.com/mattpocock/skills
 (origem registrada em skills-lock.json), algumas com adaptações locais. São
-distribuídas sob a licença MIT abaixo.
+distribuídas sob a licença MIT abaixo. A exceção é .claude/skills/decidir/, que é
+do próprio AIMOB e segue a licença dele.
 
 MIT License
 

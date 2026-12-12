@@ -134,6 +134,8 @@ As skills vivem em dois lugares, um por agente, ambos derivados do registro:
 - `.agents/skills/`, ignorado pelo Git e instalado a partir do registro. É a pasta que o Codex lê.
 - `.claude/skills/`, versionado. É a pasta que o Claude Code lê. Toda skill dela precisa ter registro; uma skill avulsa reprova a verificação.
 
+A skill `decidir` é própria do AIMOB: a fonte é `.claude/skills/decidir/`, e o registro aponta para este repositório. Quem a mudar copia a pasta para `.agents/skills/decidir/` e atualiza o `computedHash`.
+
 Não existe uma terceira cópia: a antiga `agent/skills/` não era lida por nenhum agente e foi removida.
 
 - Registro sem arquivo, registro inválido ou arquivo de registro ilegível resulta em saída não zero.
