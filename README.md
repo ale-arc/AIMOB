@@ -96,7 +96,7 @@ O `bun install` instala um hook `pre-push` que roda esse mesmo comando antes de 
 
 ### Teste de fumaça do aplicativo empacotado
 
-`bun run test:e2e` compila o executável de release (sem instalador nem assinatura) e o dirige por WebDriver pelo caminho feliz: perfil, avaliação, amostra, regressão, enquadramento, decisão, laudo DOCX, backup e restauração. Roda com dados num diretório temporário, sem tocar o `%APPDATA%` do usuário, e reprova em qualquer erro do console da WebView, inclusive violação de CSP. Fica fora do `verify:local` padrão pelo tempo de build; `bun run verify:local --e2e` o acrescenta ao fim.
+`bun run test:e2e` compila o executável de release (sem instalador nem assinatura) e o dirige por WebDriver pelo caminho feliz: perfil, avaliação, amostra, regressão, enquadramento, decisão, laudo DOCX, backup, restauração e varredura de órfãos na reabertura. Roda com dados num diretório temporário, sem tocar o `%APPDATA%` do usuário, e reprova em qualquer erro do console da WebView, inclusive violação de CSP. Fica fora do `verify:local` padrão pelo tempo de build; `bun run verify:local --e2e` o acrescenta ao fim.
 
 Pré-requisitos (só Windows):
 

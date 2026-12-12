@@ -5,11 +5,13 @@
 // respondido pelo gancho do build `e2e`). As etapas técnicas do caso (importação, regressão,
 // enquadramento, decisão e laudo) passam pela mesma ponte IPC da WebView que a interface usa,
 // com os mesmos argumentos: o que se testa aqui é o executável, não cada formulário.
+// Uma segunda abertura, sobre os mesmos dados, confere a varredura de arquivos órfãos.
 
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { runClientContract } from './client-contract.mjs';
+import { assertOpeningSweep } from './opening-sweep.mjs';
 import { waitFor, xpathLiteral } from './webdriver.mjs';
 
 const PROFILE = {
@@ -121,7 +123,7 @@ async function recordInspection(call, appraisal, photoPath) {
     document,
     justification: 'Registro de vistoria e fotografia da fachada.',
   });
-  return { updated, evidenceId: evidence.id, subjectId };
+  return { updated, evidence, subjectId };
 }
 
 /** Regressão, veredito de coerência sobre ela e nova execução sobre a revisão com o veredito. */
@@ -211,7 +213,10 @@ async function recordDecision(call, appraisalId, execution, subjectId, framingRe
   });
 }
 
-/** Roda o roteiro inteiro; `log` recebe o progresso. Lança na primeira divergência. */
+/**
+ * Roda o roteiro da primeira abertura; `log` recebe o progresso. Lança na primeira divergência.
+ * Devolve o que a reabertura confere: o título do caso e os blobs que o banco cita.
+ */
 export async function runJourney(session, { fixturesDir, dialogDir, log = console.log }) {
   const call = ipc(session);
 
@@ -226,13 +231,13 @@ export async function runJourney(session, { fixturesDir, dialogDir, log = consol
   const created = await call('create_appraisal', { document });
   const imported = await importSample(call, created, readFileSync(join(fixturesDir, 'amostra.csv'), 'utf8'));
   assert(imported.document.sample.length === 12, `amostra importada com ${imported.document.sample.length} dados`);
-  const { updated, evidenceId, subjectId } = await recordInspection(call, imported, join(fixturesDir, 'fachada.png'));
+  const { updated, evidence, subjectId } = await recordInspection(call, imported, join(fixturesDir, 'fachada.png'));
 
   step(log, 'Roda a regressão');
   const execution = await runRegression(call, updated);
 
   step(log, 'Registra enquadramento e decisão');
-  const review = await recordFraming(call, created.id, execution, subjectId, evidenceId);
+  const review = await recordFraming(call, created.id, execution, subjectId, evidence.id);
   const decision = await recordDecision(call, created.id, execution, subjectId, review.id);
 
   step(log, 'Gera o laudo DOCX e confere o arquivo exportado contra o hash registrado');
@@ -287,4 +292,15 @@ export async function runJourney(session, { fixturesDir, dialogDir, log = consol
 
   step(log, 'Nenhum erro no console da WebView');
   await assertNoWebViewErrors(session, 'depois da restauração');
+  return { title, citedPaths: [evidence.artifact.path, report.artifact.path] };
+}
+
+/** Reabertura sobre os dados da jornada, com um arquivo órfão gravado enquanto o aplicativo estava fechado. */
+export async function runReopening(session, { dataDir, title, citedPaths, log = console.log }) {
+  step(log, 'Aplicativo reabre com a avaliação na lista');
+  await session.element(caseButton(title), 60_000);
+
+  step(log, 'A varredura da abertura remove o arquivo órfão e mantém os citados pelo banco');
+  await assertOpeningSweep(dataDir, citedPaths);
+  await assertNoWebViewErrors(session, 'depois da reabertura');
 }
