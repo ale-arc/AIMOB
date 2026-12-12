@@ -4,7 +4,7 @@
 //! acompanha cada registro apenas para auditoria. O navegador só desenha e formata.
 
 use super::influence::Influence;
-use super::policy::Screening;
+use super::policy::{Comparison, Screening};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -46,16 +46,26 @@ pub fn verify_wire(result: &Value) -> Result<(), String> {
         .transpose()
         .map_err(|e| e.to_string())?;
     validate(reference.as_ref())?;
-    let complete = block["families"].as_array().into_iter().flatten().all(|family| {
-        if declared.is_some() {
-            [">=", ">", "<"].map(Some).contains(&family["operator"].as_str())
-                && family["absolute"].is_boolean()
+    if declared.is_some() && !block["families"].is_array() {
+        return Err("Contrato das sugestões de saneamento sem as famílias de critério.".into());
+    }
+    for family in block["families"].as_array().into_iter().flatten() {
+        let reason = if declared.is_some() {
+            let published = Comparison::ALL.iter().any(|comparison| {
+                family["operator"] == comparison.operator()
+                    && family["absolute"] == comparison.absolute()
+            });
+            (!published).then_some("operador ausente ou fora do contrato")
         } else {
-            family.get("operator").is_none() && family.get("absolute").is_none()
+            (family.get("operator").is_some() || family.get("absolute").is_some())
+                .then_some("operador publicado sem contrato")
+        };
+        if let Some(reason) = reason {
+            return Err(format!(
+                "Sugestões de saneamento, família {}: {reason}.",
+                family["criterion"].as_str().unwrap_or("sem critério")
+            ));
         }
-    });
-    if !complete {
-        return Err("Operador das sugestões de saneamento e contrato andam juntos.".into());
     }
     Ok(())
 }

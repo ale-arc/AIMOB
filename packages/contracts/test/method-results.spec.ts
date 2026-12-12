@@ -72,6 +72,7 @@ describe('Method result seam',()=>{
     expect(()=>decode('regression',withBlock({contract:SANITATION_CONTRACT,families:[family]}))).toThrow();
     expect(()=>decode('regression',withBlock({families:[{...family,...operator}]}))).toThrow();
     expect(()=>decode('regression',withBlock({contract:SANITATION_CONTRACT,families:[{...family,...operator,operator:'~'}]}))).toThrow();
+    expect(()=>decode('regression',withBlock({contract:SANITATION_CONTRACT,families:[{...family,...operator,absolute:false}]}))).toThrow();
     expect(()=>decode('regression',withBlock({contract:{...SANITATION_CONTRACT,sha256:'b'.repeat(64)},families:[{...family,...operator}]}))).toThrow();
   });
   it('decodes the complementary diagnostics and refuses missing or unexplained fields',()=>{

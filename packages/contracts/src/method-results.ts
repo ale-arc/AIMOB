@@ -72,7 +72,9 @@ const sampleHash=Schema.String.check(Schema.isPattern(/^[0-9a-f]{64}$/));
 const currentSanitationSchema=openStruct({
   contract:Schema.Struct({version:Schema.Literal(SANITATION_CONTRACT.version),sha256:Schema.Literal(SANITATION_CONTRACT.sha256)}),
   sample_hash:sampleHash,
-  families:Schema.Array(sanitationFamily({operator:Schema.Literals(['>=','>','<']),absolute:Schema.Boolean})),
+  families:Schema.Array(sanitationFamily({operator:Schema.Literals(['>=','>','<']),absolute:Schema.Boolean}).check(
+    Schema.makeFilter(({criterion,operator,absolute})=>operator==='>'||absolute===(operator==='>=')
+      ?undefined:`Família ${criterion}: operador fora do contrato das sugestões.`))),
 });
 /** Forma anterior ao contrato: a família traz só o limiar. */
 const undeclaredOperatorSanitationSchema=openStruct({

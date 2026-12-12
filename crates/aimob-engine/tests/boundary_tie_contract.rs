@@ -123,6 +123,10 @@ fn the_contract_and_the_operator_are_recognized_only_together() {
     let mut silent = valid.clone();
     silent["sanitation_suggestions"]["families"][0].as_object_mut().unwrap().remove("operator");
     assert!(recognize(silent).is_err());
+    let mut mismatched = valid.clone();
+    mismatched["sanitation_suggestions"]["families"][0]["absolute"] = json!(false);
+    let error = recognize(mismatched).unwrap_err().to_string();
+    assert!(error.contains("studentized_residual"), "{error}");
     let mut undeclared = valid;
     undeclared["sanitation_suggestions"].as_object_mut().unwrap().remove("contract");
     assert!(recognize(undeclared).is_err());

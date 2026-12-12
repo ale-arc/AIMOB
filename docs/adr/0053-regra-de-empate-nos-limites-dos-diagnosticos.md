@@ -28,6 +28,6 @@ Dois diagnósticos decidem comparando com um limite e não tinham regra para o v
 
 ## Consequências
 
-- A forma do resultado não muda: nenhum campo novo, nenhum contrato de fio versionado. Mudam valores só no empate exato: a contagem de uma faixa, a marcação de |r| = 2 sem política e, com política de caso, as sugestões e a faixa do gráfico.
+- Na #53, a forma do resultado não muda: nenhum campo novo, nenhum contrato de fio versionado. Mudam valores só no empate exato: a contagem de uma faixa, a marcação de |r| = 2 sem política e, com política de caso, as sugestões e a faixa do gráfico.
 - O produtor do motor não sobe nesta mudança; a rastreabilidade por versão do motor é tratada na [#105](https://github.com/ale-arc/AIMOB/issues/105).
 - Os operadores estritos (`absolute_greater_than`, `greater_than`, `less_than`) continuam sem tolerância: o empate fica do lado de fora, como o operador declara.

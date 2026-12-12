@@ -102,7 +102,7 @@ Continuam não qualificados, pelos motivos registrados na política e no relató
 - equivalência geral de média, moda e mediana após retransformação;
 - qualquer leitura inferencial de autocorrelação fora do Breusch–Godfrey LM(1) em escopo serial admitido (mais de uma defasagem, ordem pelos ajustados, ordem inferida da importação);
 - valor-p do Durbin–Watson, que o motor não calcula: só a estatística descritiva é conferida;
-- guarda numérica (`numerical_stability.reciprocal_condition`), séries gráficas e sugestões de saneamento, que não são estatísticas de diagnóstico com oráculo;
+- guarda numérica (`numerical_stability.reciprocal_condition`), séries gráficas e sugestões de saneamento, que não são estatísticas de diagnóstico com oráculo; das sugestões, só `worked-outlier-tie` confere operador, limiar e elementos, no empate exato;
 - grau normativo e homologação.
 
 Os diagnósticos qualificados acima são equivalência computacional com as referências citadas. Não promovem nenhum campo `qualification` do resultado nem alteram a política de diagnósticos obrigatórios. O programa de referência não forneceu coeficientes/vetores completos do segundo ajuste nem intervalo de predição; nesses campos a referência é independente, sem alegação de equivalência do estimando desse programa. A busca não publica intercepto entre seus coeficientes e esta campanha não afirma validá-lo nessa saída.

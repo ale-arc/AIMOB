@@ -28,6 +28,8 @@ pub enum Comparison {
     LessThan,
 }
 impl Comparison {
+    pub const ALL: [Self; 4] =
+        [Self::AbsoluteAtLeast, Self::AbsoluteGreaterThan, Self::GreaterThan, Self::LessThan];
     fn parse(declared: &str) -> Option<Self> {
         Some(match declared {
             "absolute_at_least" => Self::AbsoluteAtLeast,
