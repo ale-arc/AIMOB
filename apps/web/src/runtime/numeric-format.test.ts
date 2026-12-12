@@ -9,7 +9,7 @@ it('escreve dinheiro com duas casas, do número ou do decimal canônico do núcl
 });
 
 it('não mostra como zero um valor não nulo abaixo de um centavo', () => {
-  expect(formatMoney('0.001')).not.toBe('0,00');
+  expect(formatMoney('0.001')).toBe('1E-3');
 });
 
 it('acompanha o número da unidade e troca o ausente pelo motivo', () => {

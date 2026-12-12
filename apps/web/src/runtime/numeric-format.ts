@@ -10,21 +10,27 @@ export function formatNumeric(value: number | null, digits = 8, minimumDigits = 
   );
 }
 
+/** What a cell shows in place of a missing value. */
+export const unavailable = (reason: string) => `Indisponível: ${reason}`;
+
 /** A published number, or why it is unavailable (the reason the engine published, when it did).
  * `unit` follows the number only. */
 export function formatOrReason(value: unknown, reason: string, digits = 8, unit = ''): string {
-  return typeof value === 'number' ? `${formatNumeric(value, digits)}${unit}` : `Indisponível: ${reason}`;
+  return typeof value === 'number' ? `${formatNumeric(value, digits)}${unit}` : unavailable(reason);
 }
 
-/** Significant digits: a small margin neither becomes zero nor changes side. */
-export function formatSignificantOrReason(value: unknown, reason: string, digits = 6): string {
-  return typeof value === 'number'
-    ? value.toLocaleString('pt-BR', { maximumSignificantDigits: digits })
-    : `Indisponível: ${reason}`;
+/** Six significant digits: a small margin neither becomes zero nor changes side. */
+export function formatSignificant(value: number): string {
+  return value.toLocaleString('pt-BR', { maximumSignificantDigits: 6 });
 }
 
-/** Money in pt-BR, always with two decimals; the unit stays with the caller. Accepts the core's
- * canonical decimal (with a point). */
+export function formatSignificantOrReason(value: unknown, reason: string): string {
+  return typeof value === 'number' ? formatSignificant(value) : unavailable(reason);
+}
+
+/** Money in pt-BR with two decimals; the unit stays with the caller. Accepts the core's canonical
+ * decimal (with a point). A nonzero value under one cent goes to scientific notation, as in
+ * `formatNumeric`, instead of showing zero. */
 export function formatMoney(value: number | string): string {
   return formatNumeric(Number(value), 2, 2);
 }

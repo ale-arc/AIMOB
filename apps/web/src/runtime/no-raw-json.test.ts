@@ -40,12 +40,12 @@ const NUMBER_FORMATTER = /toLocaleString\(\s*['"]pt-BR['"]\s*,\s*\{\s*maximum(?:
 const BARE_DASH = /['"]—['"]/;
 
 /**
- * A second money formatter: two fixed decimals, the `currency` style, `Intl.NumberFormat`, or a
- * local `money` that formats a number. Costs and income print the core's `display2` text through
+ * A second money formatter: two fixed decimals (by option, by `formatNumeric` or by `toFixed`), the
+ * `currency` style, `Intl.NumberFormat`, or a local `money` that formats a number. Costs and income print the core's `display2` text through
  * `formatExact`, with no rounding on screen, so a `money` over it is not a formatter.
  */
 const MONEY_FORMATTER =
-  /minimumFractionDigits:\s*2\b|style:\s*['"]currency['"]|Intl\.NumberFormat|\bmoney\s*=[^;]*(?:formatNumeric|toLocaleString|toFixed)\(/;
+  /minimumFractionDigits:\s*2\b|style:\s*['"]currency['"]|Intl\.NumberFormat|\.toFixed\(|formatNumeric\([^;\n]*,\s*2\s*,\s*2\s*\)|\bmoney\s*=[^;]*(?:formatNumeric|toLocaleString)\(/;
 
 /** A `th` opened without a literal `scope`. Put `scope` first: the scan stops at the first `>`, even in `=>`. */
 const UNSCOPED_HEADER = /<th\b(?![^>]*\sscope="(?:col|row)(?:group)?")/;
@@ -83,6 +83,9 @@ it('a varredura enxerga o formatador de moeda paralelo', () => {
   expect(caught("x.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })")).toBe(true);
   expect(caught("new Intl.NumberFormat('pt-BR')")).toBe(true);
   expect(caught('const money = (value: number) => formatNumeric(value, 2);')).toBe(true);
+  expect(caught('const brl = (value: number) => formatNumeric(value, 2, 2);')).toBe(true);
+  expect(caught('value.toFixed(2)')).toBe(true);
+  expect(caught('formatNumeric(value, 2)')).toBe(false);
   expect(caught('const money = (amount: Published) => formatExact(amount.display2);')).toBe(false);
   expect(caught('formatMoney(value)')).toBe(false);
 });

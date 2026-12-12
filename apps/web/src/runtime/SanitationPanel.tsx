@@ -8,7 +8,7 @@ import {
   type SanitationFamily,
 } from '@aimob/contracts';
 import { numericUnavailableReason } from './numeric-availability';
-import { formatNumeric, formatOrReason } from './numeric-format';
+import { formatNumeric, formatOrReason, unavailable } from './numeric-format';
 import { ElementScatter } from './ElementScatter';
 import { ExclusionDialog } from './ExclusionDialog';
 import {
@@ -29,7 +29,7 @@ function VariationCell({
   variation: RegressionObservation['variation'];
   part: 'initial' | 'residual' | 'explained';
 }) {
-  if (!variation) return <td>Indisponível: {VARIATION_UNPUBLISHED}</td>;
+  if (!variation) return <td>{unavailable(VARIATION_UNPUBLISHED)}</td>;
   return (
     <td>
       {formatNumeric(variation[part], 2)} ·{' '}
@@ -295,7 +295,7 @@ export function SanitationPanel({
                   {influence && influential.has(row.element_id)
                     ? `Cook acima de ${formatNumeric(influence.threshold, 4)}`
                     : row.cooks_distance == null
-                      ? `Indisponível: ${influenceReason(row)}`
+                      ? unavailable(influenceReason(row))
                       : 'Abaixo do limiar'}
                 </td>
               </tr>

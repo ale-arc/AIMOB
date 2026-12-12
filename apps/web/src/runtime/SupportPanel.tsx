@@ -7,7 +7,7 @@ import {
   type SupportBlockKey,
   type SupportNote,
 } from '@aimob/contracts';
-import { formatNumeric, formatOrReason, formatSignificantOrReason } from './numeric-format';
+import { formatNumeric, formatOrReason, formatSignificant, formatSignificantOrReason } from './numeric-format';
 import { justificationProblem } from './sanitation';
 import { CartesianGrid, Line, ComposedChart, Scatter, Tooltip, XAxis, YAxis } from 'recharts';
 
@@ -294,8 +294,8 @@ function SupportView({
                 <tr key={item.variable}>
                   <td>{label(item.variable)}</td>
                   <td>{item.transformation}</td>
-                  <td>{formatSignificantOrReason(item.mean, UNPUBLISHED)}</td>
-                  <td>{formatSignificantOrReason(item.standard_deviation, UNPUBLISHED)}</td>
+                  <td>{formatSignificant(item.mean)}</td>
+                  <td>{formatSignificant(item.standard_deviation)}</td>
                   <td>{formatSignificantOrReason(standardization.subject?.[item.variable], UNPUBLISHED)}</td>
                 </tr>
               ))}
@@ -332,12 +332,12 @@ function SupportView({
                     <td>
                       <ElementLink id={item.element_id} />
                     </td>
-                    <td>{formatSignificantOrReason(item.distance, UNPUBLISHED)}</td>
+                    <td>{formatSignificant(item.distance)}</td>
                     {Object.entries(item.original).map(([key, value]) => (
                       <td key={key}>{formatNumeric(value, 4)}</td>
                     ))}
                     {Object.entries(item.transformed).map(([key, value]) => (
-                      <td key={`t-${key}`}>{formatSignificantOrReason(value, UNPUBLISHED)}</td>
+                      <td key={`t-${key}`}>{formatSignificant(value)}</td>
                     ))}
                   </tr>
                 ))}
