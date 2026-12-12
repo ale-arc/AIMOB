@@ -1,24 +1,72 @@
 # Campanha inicial de referências de inferência — #613
 
-Base: `72dca0f7`. Política e corpus versão `1.0.0`. Esta campanha qualifica um recorte computacional do runtime Rust/Supabase reconstruído pela ADR 0040; não constitui homologação profissional ou aprovação normativa.
+Esta campanha qualifica um recorte computacional do motor; não constitui homologação profissional ou aprovação normativa. Começou na base `72dca0f7`, com política e corpus `1.0.0`, e as seções de cada ampliação dizem a versão da política que ela trouxe.
+
+> As seções [Falha detectada e correção](#falha-detectada-e-correção), [Validação executada em 2026-10-03](#validação-executada-em-2026-10-03), [Standards](#standards) e [Spec](#spec) são registros daquela data, feitos na arquitetura que a [ADR 0042](../adr/0042-arquitetura-offline-tauri-sqlite.md) suspendeu. A prova por API e worker que elas citam não existe mais.
 
 ## Execução
 
-Com a instalação local previamente iniciada e autenticável:
+A campanha roda inteira na máquina, sem serviço, rede ou credencial, como pede a edição offline ([ADR 0042](../adr/0042-arquitetura-offline-tauri-sqlite.md)). Ela precisa do Bun e do Rust nas versões de `package.json` e `rust-toolchain.toml`, e do Git. Todos os comandos desta seção partem da raiz do repositório.
+
+### Rodar a campanha
 
 ```powershell
+cargo build --locked --workspace --example reference-command
 bun run test:reference
 ```
 
-O comando reexecuta o compilador público de casos e `Command::decode/execute`, cria uma organização de teste e casos novos pela API, enfileira os mesmos métodos e consulta os resultados do worker real. Não apaga casos, volumes ou resultados anteriores. Não gera laudo nem decisão profissional. Credenciais são lidas de `.env.local`, sem criação automática ou inclusão na evidência; a URL deve ser local.
+O primeiro comando compila o executor. O segundo também o compilaria, mas a campanha espera no máximo três minutos pelo executor, e uma compilação do zero pode passar disso.
 
-Em worktrees, pode-se indicar o arquivo de configuração da instalação existente:
+O resultado sai numa linha, `Campanha passed: <caminho>` ou `Campanha failed: <caminho>`, com o caminho do manifesto. O código de saída é zero só quando tudo passou. Numa reprovação, o campo `error` do manifesto diz o motivo, e as verificações com `"passed": false` em `cases` e `relations` dizem o que divergiu.
+
+| Opção | Efeito |
+|---|---|
+| `--output <diretório>` | Grava `manifest.json` nesse diretório, e não em `output/reference-campaign/<UUID>/`. Um manifesto que já existe não é sobrescrito: a campanha termina com erro. |
+| `--policy <arquivo>` | Usa outra política no lugar de `test/reference/linear-policy.v1.json`. É como os testes negativos trocam oráculo e amostra. |
+
+Opção desconhecida ou sem valor encerra o comando com código 1 e a nomeia na saída de erro, antes de calcular e sem criar manifesto.
+
+### O que ela confere
+
+1. **Selos.** A amostra e os três oráculos precisam ter o SHA-256 registrado na política. Se um divergir, nada é calculado.
+2. **Casos.** O executor [`reference-command`](../../crates/aimob-core/examples/reference-command.rs) prepara e calcula cada caso pelas funções públicas do `aimob-core` e do `aimob-engine`. Cada campo é comparado com o valor esperado, dentro da tolerância da política ou por igualdade exata.
+3. **Reexecução.** O comando de cada caso concluído é decodificado e calculado de novo, e o hash do resultado precisa ser o mesmo.
+4. **Relações entre casos.** Mudar exclusões, confiança ou identificadores precisa mudar a identidade da execução; permutar as linhas do caso serial precisa preservar as estatísticas.
+
+Ela não cria avaliação, não abre o banco do aplicativo e não gera laudo. O campo `mode` do manifesto vale sempre `local-only`; ele distingue os manifestos atuais dos de 2026-10-03, que podiam incluir a prova por API.
+
+`bun run rust:reference` roda os testes da campanha, com os casos negativos. Ele faz parte de `bun run test`, do `verify:local` e da CI.
+
+### Regenerar os oráculos
+
+[`derive-oracle.py`](../../test/reference/derive-oracle.py) regrava `independent.v1.json`, `diagnostics.v1.json` e `serial.v1.json` em `test/reference/`, sem ler nenhuma saída do AIMOB. Os arquivos versionados se reproduzem byte a byte com Python 3.13 e as versões abaixo. O script recusa outra versão do SciPy ou do statsmodels; a do NumPy ele não confere.
 
 ```powershell
-bun run test:reference --env-file C:/caminho/AIMOB/.env.local
+py -3.13 -m venv .venv
+.venv/Scripts/python -m pip install numpy==2.4.2 scipy==1.17.1 statsmodels==0.14.6
+.venv/Scripts/python test/reference/derive-oracle.py
+git diff --stat -- test/reference
 ```
 
-O manifesto é escrito em `output/reference-campaign/<UUID>/manifest.json`. `--output <diretório>` fixa a localização, mas recusa sobrescrever um manifesto. `--local-only` limita a execução ao compilador/motor; seu manifesto registra esse modo e não comprova fila/API. Ausência de runtime, erro de domínio inesperado, divergência numérica, identidade ou estado diferente produzem saída não zero. O teste local da campanha integra `bun run test`; a prova integrada exige o comando próprio.
+Sem mudança no script, na amostra ou na política estatística, o `git diff` sai vazio. Uma diferença só nas últimas casas vem do ambiente numérico: descarte-a em vez de selar hash novo. O comparador em R do Breusch–Godfrey é opcional e está descrito [na sua seção](#breuschgodfrey-lm1-36).
+
+### Atualizar o hash da política
+
+Quando a mudança do oráculo é intencional, calcule o SHA-256 de cada arquivo:
+
+```powershell
+Get-FileHash test/reference/independent.v1.json, test/reference/diagnostics.v1.json, test/reference/serial.v1.json | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" }
+```
+
+Copie o valor, em minúsculas, para o campo correspondente de [`linear-policy.v1.json`](../../test/reference/linear-policy.v1.json) e rode a campanha de novo:
+
+| Arquivo | Campo da política |
+|---|---|
+| `independent.v1.json` | `independentOracleSha256` |
+| `diagnostics.v1.json` | `diagnosticOracleSha256` |
+| `serial.v1.json` | `serialOracleSha256` |
+
+A política muda no lugar, sem arquivo novo, e a árvore de assurance não confere o conteúdo dela ([ADR 0054](../adr/0054-forma-canonica-da-arvore-de-assurance.md)). Dois campos estão presos a documentos selados: `version` e `serialOracleSha256` também constam de `protocols/urban-linear-diagnostics/1.1.0.json` e do contrato vigente em `assurance/contracts/direct_comparative_linear/`. Mudar um deles pede versão nova desses documentos; só trocar a política reprova nos testes do `aimob-engine`.
 
 ## Referências e precisão
 
@@ -40,15 +88,15 @@ A densidade e a definição da covariância têm referências primárias: [Stude
 | `worked-hc` | x=1…5, y=[2,4,5,4,5]. beta=[2,2;0,6], SSE=2,4, df=3. Quatro matrizes HC0–HC3 e inferência declarada Student-t/df=3; IC clássico separado. |
 | `worked-search` | x=[1,4,9,16,25,36], y=[5,3;7,7;11;14;16,7;20,3]. Em u=sqrt(x), y=2+3u+0,3[1,-1,0,0,-1,1]; resíduos ortogonais ao intercepto/u, SSE=0,36, F=1750. Busca de quatro transformações, orçamento 100, raiz em primeiro lugar. Mantém Y identidade e AICc na mesma escala; não qualifica busca multiescala. |
 | `perfect-fit` | Estimativas finitas; F/p indisponíveis e motivos exatos, HC0–HC3 explicitamente não executados. |
-| `constant-y`, `inverse-zero`, `singular`, `duplicate-id` | Estados/erros exatos; repetição de ID recusada antes da fila; demais falhas terminais no motor/worker. |
+| `constant-y`, `inverse-zero`, `singular`, `duplicate-id` | Estados/erros exatos; repetição de ID recusada na preparação do comando; demais falhas terminais no motor. |
 | Três variantes da amostra de referência | Inclusão das duas linhas excluídas, confiança 95% e troca de IDs geram identidades diferentes. 30 registros considerados produzem estimativa distinta. |
 
 | `worked-diagnostics` | x=1…12, d=[0,1]×6, y=[5,3; 10,5; 9,8; 13,9; 13,2; 19,6; 15; 22,9; 18,6; 25,8; 27,9; 24,3]. Duas regressoras, n=12: normalidade executada, Wald robusto com q=2 e auxiliar White com square(d)=d, que precisa descartar um termo (posto 5 de 6 termos brutos). Só diagnósticos; ver abaixo. |
 | `worked-outlier-tie` | x=2…9, y=[1,3,4,3,1,0,0,0]. `WORKED-1` tem \|r\| = 2 na aritmética exata e precisa sair como resíduo discrepante e como sugestão de saneamento, sob o operador `>=` publicado (#114). |
 
-Há 18 casos (três seriais, da #36). Os testes negativos do comando perturbam a moeda além da tolerância e trocam um ID mantendo os valores; ambos devem falhar. Indisponibilidade da API também deve falhar, sem substituir a prova integrada por execução offline.
+Há 18 casos (três seriais, da #36). Os testes negativos do comando perturbam a moeda além da tolerância e trocam um ID mantendo os valores; ambos devem falhar.
 
-O manifesto identifica política/corpus, referências, arquivos de motor/contratos/perfil, adaptador, scripts, versões e hashes por configuração/caso. Na integração, o hash de entrada e o hash do documento devem ser iguais aos da compilação local. A leitura HTTP reconhece o resultado e valida seu hash selado; uma segunda leitura conserva status, hash do resultado e snapshot. A comparação diferencial de todos os campos de resultado usa a tolerância de vetores para números e igualdade exata para estrutura, textos, estados, IDs e contagens. Essa comparação é evidência de transporte e execução, separada dos valores esperados dos oráculos científicos.
+O manifesto identifica política/corpus, referências, arquivos de motor/contratos/perfil, adaptador, scripts, versões e hashes por configuração/caso.
 
 Diferenças de `libm` entre Windows e Linux podem mudar últimas casas da inferência robusta e o hash do resultado. Cada execução conserva seu próprio hash exato; não exigimos um único hash binário entre plataformas e não substituímos os hashes persistidos. No caso de 30 linhas, a maior diferença observada nos intervalos robustos foi `5,684341886080802e-14`, abaixo de `1e-7`.
 
@@ -107,7 +155,7 @@ Continuam não qualificados, pelos motivos registrados na política e no relató
 
 Os diagnósticos qualificados acima são equivalência computacional com as referências citadas. Não promovem nenhum campo `qualification` do resultado nem alteram a política de diagnósticos obrigatórios. O programa de referência não forneceu coeficientes/vetores completos do segundo ajuste nem intervalo de predição; nesses campos a referência é independente, sem alegação de equivalência do estimando desse programa. A busca não publica intercepto entre seus coeficientes e esta campanha não afirma validá-lo nessa saída.
 
-O mapa #612 deve ampliar essa matriz em cada ticket científico; repetir a campanha completa antes do aceite final. Não há gatilhos ou execução no GitHub Actions.
+O mapa #612 deve ampliar essa matriz em cada ticket científico; repetir a campanha completa antes do aceite final.
 
 ## Validação executada em 2026-10-03
 
