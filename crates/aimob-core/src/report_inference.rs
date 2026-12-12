@@ -3,7 +3,6 @@
 //! Tudo é transcrito da execução congelada e do julgamento selado na decisão; nada é
 //! recalculado. A montagem 2 não os contém e continua reconstruível sem eles.
 
-use crate::models::ExecutionMethod;
 use crate::{
     decisions::VerifiedDecision,
     report_content::{paragraph, table},
@@ -140,12 +139,9 @@ fn review_blocks(framing_review: &Value) -> Vec<Value> {
 
 /// Pendência da retransformação que a execução congelou (ADR 0024), para as limitações do laudo.
 pub fn pending_limitations(verified: &VerifiedDecision) -> Vec<String> {
-    if verified.frozen.execution.method != ExecutionMethod::Regression {
-        return Vec::new();
-    }
-    let wire = verified.frozen.recognized.clone().into_wire();
-    wire["retransformation_details"]["pending"]["reason"]
-        .as_str()
+    let details = verified.frozen.recognized.regression_retransformation_details();
+    details
+        .and_then(|details| details["pending"]["reason"].as_str())
         .map(str::to_owned)
         .into_iter()
         .collect()
@@ -153,11 +149,10 @@ pub fn pending_limitations(verified: &VerifiedDecision) -> Vec<String> {
 
 /// Blocos acrescidos à memória de cálculo (10.1 k) na montagem 3; vazio fora da regressão.
 pub fn blocks(verified: &VerifiedDecision) -> Vec<Value> {
-    if verified.frozen.execution.method != ExecutionMethod::Regression {
+    let Some(details) = verified.frozen.recognized.regression_retransformation_details() else {
         return Vec::new();
-    }
-    let wire = verified.frozen.recognized.clone().into_wire();
-    let mut blocks = estimand_blocks(&wire["retransformation_details"]);
+    };
+    let mut blocks = estimand_blocks(details);
     blocks.extend(review_blocks(&verified.decision.document["framingReview"]));
     blocks
 }

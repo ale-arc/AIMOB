@@ -257,7 +257,7 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
         } else {
             crate::methods::prepare_with_history(&appraisal.document, method, searched)?
         };
-        let input_wire = command.clone().into_wire();
+        let input_wire = command.wire().clone();
         let document_wire = serde_json::to_value(&appraisal.document)?;
         let mut snapshot = json!({
             "appraisalId": appraisal_id,

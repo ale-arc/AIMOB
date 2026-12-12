@@ -106,7 +106,7 @@ pub fn response_curve(
     if frozen.execution.method != ExecutionMethod::Regression {
         return Err(CoreError::invalid("A curva de resposta exige uma execução de regressão."));
     }
-    let request: RegressionRequest = serde_json::from_value(frozen.input.clone())?;
+    let request = RegressionRequest::deserialize(&frozen.input)?;
     let subject = request
         .projections
         .iter()
