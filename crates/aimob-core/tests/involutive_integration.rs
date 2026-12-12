@@ -5,6 +5,7 @@
 use aimob_core::{AppraisalService, LocalFsBlobStore, SqliteStore, domain::Document};
 use aimob_engine::financial::income::dcf::Refusal;
 use serde_json::{Value, json};
+use std::time::Instant;
 use tempfile::tempdir;
 use uuid::Uuid;
 
@@ -105,4 +106,92 @@ fn the_core_refuses_another_base_date_or_foreign_evidence() {
     wire["involutive"]["sales"][0]["productId"] = json!("retirado");
     let error = service.create_appraisal(parse(wire)).unwrap_err();
     assert!(error.to_string().contains("Venda v0: o produto retirado"), "{error}");
+}
+
+/// Medida da gravação com involutivo de 1200 meses a taxa anual (#149), fora da suíte porque o
+/// tempo depende da máquina:
+/// `cargo test -p aimob-core --test integration saving_the_longest_involutive -- --ignored --nocapture`.
+#[test]
+#[ignore = "medida de tempo; rode isolada"]
+fn saving_the_longest_involutive_takes_less_than_100_ms() {
+    let (_dir, service) = new_service();
+    let created = service.create_appraisal(parse(document())).unwrap();
+    let mut wire = document();
+    wire["involutive"] = involutive();
+    wire["involutive"]["horizonMonths"] = json!(1200);
+    wire["involutive"]["discountRate"]["value"] = json!("0.1");
+    wire["involutive"]["discountRate"]["period"] = json!("annual");
+    let mut revision = created.revision;
+    let times: Vec<_> = (0..5)
+        .map(|round| {
+            wire["title"] = json!(format!("Terreno para incorporação {round}"));
+            let document = parse(wire.clone());
+            let started = Instant::now();
+            revision = service
+                .update_appraisal(created.id, revision, document, "Edita o caso.")
+                .unwrap()
+                .revision;
+            started.elapsed()
+        })
+        .collect();
+    eprintln!("gravação com involutivo de 1200 meses: {times:?}");
+    assert!(times.iter().all(|time| time.as_millis() < 100), "{times:?}");
+}
+
+/// A recusa que depende do valor presente sai só na consulta; gravar não desconta (#149).
+#[test]
+fn a_line_that_rounds_to_zero_is_saved_and_refused_by_the_query() {
+    let (_dir, service) = new_service();
+    let mut wire = document();
+    wire["involutive"] = involutive();
+    wire["involutive"]["project"]["products"][0]["unitPrice"] = json!("0.000000001");
+    let created = service.create_appraisal(parse(wire)).unwrap();
+    let error = service.involutive(created.id, created.revision).unwrap_err().to_string();
+    assert!(error.contains("publicado como zero"), "{error}");
+}
+
+#[test]
+fn saving_refuses_every_malformed_premise_without_discounting() {
+    let (_dir, service) = new_service();
+    let set = |pointer: &str, value: Value| {
+        let mut wire = document();
+        wire["involutive"] = involutive();
+        *wire.pointer_mut(&format!("/involutive{pointer}")).expect(pointer) = value;
+        wire
+    };
+    let charge = involutive()["acquisitionCharges"][0].clone();
+    let blank = json!({"state": "declared", "statement": " ", "ascertainedAt": "2026-12-01"});
+    for (case, wire, reason) in [
+        ("horizonte zero", set("/horizonMonths", json!(0)), "1 a 1200 meses"),
+        ("projeto sem declaração", set("/project/declaration", json!(" ")), "aproveitamento"),
+        ("sem produto", set("/project/products", json!([])), "1 a 1000 produtos"),
+        ("estoque fracionado", set("/project/products/0/totalQuantity", json!("1.5")), "inteiro"),
+        ("orçamento sem cobertura", set("/project/budgets/0/scopeKeys", json!([])), "coberturas"),
+        ("venda fora do horizonte", set("/sales/0/month", json!(2)), "fora do horizonte"),
+        ("absorção acima do estoque", set("/sales/0/quantity", json!("2")), "excede o estoque"),
+        ("orçamento alheio", set("/payments/0/budgetId", json!("outro")), "orçamento outro"),
+        ("residual sem fonte", set("/residual/justification", blank), "fonte"),
+        (
+            "renda de estoque já vendido",
+            set(
+                "/residual",
+                json!({"kind": "post_horizon_capitalization", "retainedProductIds": ["apto"],
+                    "monthlyNetIncome": vec!["1"; 12], "incomeSource": declared(),
+                    "stabilization": declared(), "exitCapitalizationRate":
+                        {"value": "0.08", "period": "annual", "regime": "real", "source": declared()}}),
+            ),
+            "não tem estoque",
+        ),
+        (
+            "encargo repetido",
+            set("/acquisitionCharges", json!([charge.clone(), charge])),
+            "identificador único",
+        ),
+        ("encargo negativo", set("/acquisitionCharges/0/coefficient", json!("-1")), "negativo"),
+        ("taxa de −100%", set("/discountRate/value", json!("-1")), "100%"),
+        ("taxa em outro regime", set("/discountRate/regime", json!("nominal")), "real/nominal"),
+    ] {
+        let error = service.create_appraisal(parse(wire)).expect_err(case).to_string();
+        assert!(error.contains(reason), "{case}: {error}");
+    }
 }

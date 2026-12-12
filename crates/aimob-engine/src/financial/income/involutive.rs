@@ -20,8 +20,12 @@
 //! Diferenças em relação à origem: catálogo de cenários, natureza econômica, adoção e envelope de
 //! execução do servidor são da R5 (#46); vendas e desembolsos são listas com o mês, em vez de um
 //! cronograma com uma entrada por mês; as fontes citam evidências do caso, conferidas no núcleo.
-use super::dcf::{self, DcfPrecision, DiscountRateView, ExitExpense, Refusal, ResidualLine};
-use super::dcf_numeric::{self as numeric, Discounter, Fraction, Interval, Kind, Published, Sign};
+use super::dcf::{
+    self, DcfPrecision, DiscountRateView, ExitExpense, Refusal, ResidualFormation, ResidualLine,
+};
+use super::dcf_numeric::{
+    self as numeric, Discounter, Fraction, Interval, Kind, MonthlyGrowth, Published, Sign,
+};
 use super::schedule::{self, Amount, PeriodKind};
 use super::{
     CapitalizationRate, DiscountRate, MonetaryBasis, Result, SourceEvidence, SourceState, invalid,
@@ -315,6 +319,27 @@ fn retained_stock(
     Ok(())
 }
 
+/// Mês do projeto antes do desconto: o instante, o fluxo e a soma dos coeficientes de aquisição.
+struct ProjectMonth {
+    instant: String,
+    revenue: Amount,
+    payments: Amount,
+    net: Decimal,
+    coefficient: Decimal,
+}
+
+/// O que o involutivo confere antes de descontar: as premissas já lidas e conferidas.
+struct CheckedPremises {
+    declared: Decimal,
+    growth: MonthlyGrowth,
+    discount_rate: DiscountRateView,
+    /// Os meses `0..=H`, na ordem.
+    months: Vec<ProjectMonth>,
+    stock: Vec<Stock>,
+    formation: ResidualFormation,
+    residual_value: Fraction,
+}
+
 impl Residual {
     fn named_sources(&self) -> Vec<(String, &SourceEvidence)> {
         match self {
@@ -430,8 +455,14 @@ impl Involutive {
         Ok(declared)
     }
 
-    /// Confere as premissas e resolve a equação de aquisição; recusa em vez de arredondar a zero.
-    pub fn value(&self) -> Result<Valuation> {
+    /// Confere projeto, absorção, desembolsos, residual, encargos e taxa sem descontar nenhum
+    /// fluxo. As recusas que dependem de um fator ou valor presente só aparecem em
+    /// [`Involutive::value`].
+    pub fn check(&self) -> Result<()> {
+        self.checked_premises().map(|_| ())
+    }
+
+    fn checked_premises(&self) -> Result<CheckedPremises> {
         let basis = &self.monetary_basis;
         let base = basis.base_date()?;
         let horizon = self.horizon_months;
@@ -565,31 +596,64 @@ impl Involutive {
             return Err(invalid("O involutivo admite até 20000 parcelas no total."));
         }
 
-        let rate = &self.discount_rate;
-        let (declared, growth) = dcf::monthly_growth(rate, basis)?;
+        let (declared, growth) = dcf::monthly_growth(&self.discount_rate, basis)?;
+        let discount_rate = DiscountRateView::of(&self.discount_rate, declared, &growth)?;
+        let months = (0..=horizon)
+            .zip(revenue.into_iter().zip(outflow).zip(coefficients))
+            .map(|(month, ((revenue, outflow), coefficient))| {
+                Ok(ProjectMonth {
+                    instant: schedule::add_months(base, month)?,
+                    revenue: Amount::of(revenue)?,
+                    payments: Amount::of(outflow)?,
+                    net: decimal::sub(revenue, outflow)?,
+                    coefficient,
+                })
+            })
+            .collect::<Result<Vec<_>>>()?;
+        Ok(CheckedPremises {
+            declared,
+            growth,
+            discount_rate,
+            months,
+            stock,
+            formation,
+            residual_value,
+        })
+    }
+
+    /// Confere as premissas e resolve a equação de aquisição; recusa em vez de arredondar a zero.
+    pub fn value(&self) -> Result<Valuation> {
+        let CheckedPremises {
+            declared,
+            growth,
+            discount_rate,
+            months,
+            stock,
+            formation,
+            residual_value,
+        } = self.checked_premises()?;
         let mut flows = Discounter::new(&growth);
         let mut weights = Discounter::new(&growth);
         let charge_months: BTreeSet<u32> =
             self.acquisition_charges.iter().map(|c| c.month).collect();
         let mut factors: BTreeMap<u32, Interval> = BTreeMap::new();
-        let mut periods = Vec::with_capacity(months);
+        let mut periods = Vec::with_capacity(months.len());
         let mut last = None;
-        for month in 0..=horizon {
-            let index = month as usize;
-            let net = decimal::sub(revenue[index], outflow[index])?;
+        for (month, ProjectMonth { instant, revenue, payments, net, coefficient }) in
+            (0u32..).zip(months)
+        {
             let line = flows.discount(month, net)?;
-            weights.discount(month, coefficients[index])?;
+            weights.discount(month, coefficient)?;
             if charge_months.contains(&month) {
                 factors.insert(month, line.factor.clone());
             }
-            let instant = schedule::add_months(base, month)?;
             periods.push(Line {
                 month,
                 kind: if month == 0 { PeriodKind::Initial } else { PeriodKind::EndOfMonth },
                 instant: instant.clone(),
                 discount_exponent_months: month,
-                revenue: Amount::of(revenue[index])?,
-                payments: Amount::of(outflow[index])?,
+                revenue,
+                payments,
                 net_cash_flow: Amount::of(net)?,
                 discount_factor: numeric::publish(&line.factor, Kind::Factor)?,
                 present_value: numeric::publish(&line.present_value, Kind::Money)?,
@@ -651,13 +715,13 @@ impl Involutive {
         Ok(Valuation {
             contract: contract(),
             precision: DcfPrecision::current(),
-            monetary_basis: basis.clone(),
-            horizon_months: horizon,
-            discount_rate: DiscountRateView::of(rate, declared, &growth)?,
+            monetary_basis: self.monetary_basis.clone(),
+            horizon_months: self.horizon_months,
+            discount_rate,
             residual: ResidualLine {
-                month: horizon,
+                month: self.horizon_months,
                 instant: last.ok_or_else(|| invalid("Involutivo sem períodos."))?,
-                discount_exponent_months: horizon,
+                discount_exponent_months: self.horizon_months,
                 formation,
                 discount_factor: numeric::publish(&residual.factor, Kind::Factor)?,
                 present_value: numeric::publish(&residual.present_value, Kind::Money)?,
