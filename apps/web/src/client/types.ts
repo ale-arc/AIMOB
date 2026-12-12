@@ -752,7 +752,7 @@ export interface AimobClient {
     decisions: readonly RuntimeSampleImportDecision[],
     justification: string,
   ): Promise<RuntimeAppraisal>;
-  /** Lê todas as abas de um `.xls` (Excel 97–2003) no núcleo, sem gravar nada. */
+  /** Lê todas as abas de uma planilha XLSX ou `.xls` (Excel 97–2003) no núcleo, sem gravar nada. */
   readWorkbook(bytes: Uint8Array): Promise<RuntimeWorkbook>;
   /** Mapeamento memorizado para os cabeçalhos da aba, ou `null`. */
   findImportMapping(headers: readonly string[]): Promise<RuntimeImportMappingProfile | null>;
