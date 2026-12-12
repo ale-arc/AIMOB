@@ -2,6 +2,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { constants, setPriority } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { changedFiles, JS, RUST, scopeOf, smokeTrigger } from './gate-scope.mjs';
+import { waitForSlot } from './gate-slot.mjs';
 import { approvedSteps, recordApproval, workingTree } from './gate-stamp.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
@@ -120,14 +121,21 @@ const extraSteps = [...(args.includes('--release') ? [RELEASE] : []), ...(e2e.st
 const plannedSteps = [...always, ...selected.flatMap(lane => [...lane.prepare, ...lane.steps]), ...extraSteps];
 // A mesma árvore com os mesmos passos já aprovados: o caso do pre-push logo depois de um gate manual.
 const tree = workingTree(root);
-const approved = args.includes('--fresh') ? new Set() : approvedSteps(root, tree);
-if (plannedSteps.every(step => approved.has(step))) {
+function exitIfApproved() {
+  const approved = args.includes('--fresh') ? new Set() : approvedSteps(root, tree);
+  if (!plannedSteps.every(step => approved.has(step))) return;
   console.log(`\nGate local já aprovado para esta árvore (${tree.slice(0, 12)}); nada a rodar. Use --fresh para rodar de novo.`);
   process.exit(0);
 }
+exitIfApproved();
 
 const alwaysFailure = await sequence(always);
 if (alwaysFailure) fail(alwaysFailure);
+
+// Só disputa vaga o gate que tem passo pesado a rodar; a vaga é dele até o processo terminar.
+const waited = selected.length || extraSteps.length ? await waitForSlot(root) : 0;
+// O gate que ocupava a vaga pode ser o desta mesma árvore.
+if (waited) exitIfApproved();
 
 const prepareFailure = await sequence(selected.flatMap(lane => lane.prepare));
 if (prepareFailure) fail(prepareFailure);
@@ -142,4 +150,4 @@ if (extraFailure) fail(extraFailure);
 // Só registra se a árvore não mudou durante o gate: uma edição no meio não foi toda verificada.
 // O roteiro completo cobre o smoke, e o pre-push da mesma árvore não o repete.
 if (tree && workingTree(root) === tree) recordApproval(root, tree, [...plannedSteps, ...(e2e.covers ?? [])]);
-console.log(`\nGate local aprovado em ${seconds(started)}.`);
+console.log(`\nGate local aprovado em ${seconds(started)}${waited ? `, ${(waited / 1000).toFixed(2)}s deles esperando vaga` : ''}.`);

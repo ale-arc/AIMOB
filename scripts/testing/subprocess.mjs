@@ -32,13 +32,17 @@ export function runSync(command, args, options = {}) {
 }
 
 // Versão assíncrona, para testes simultâneos (`subprocessTest.concurrent`) que passam quase todo o
-// tempo esperando pelo subprocesso.
-export function runAsync(command, args, options = {}) {
+// tempo esperando pelo subprocesso. `onStdout` recebe a saída acumulada a cada trecho novo, para o
+// teste agir com o subprocesso ainda vivo.
+export function runAsync(command, args, { onStdout, ...options } = {}) {
   const timeout = remaining();
   return new Promise((done, failed) => {
     const child = spawn(command, args, options);
     const output = { stdout: '', stderr: '' };
-    child.stdout.on('data', chunk => (output.stdout += chunk));
+    child.stdout.on('data', chunk => {
+      output.stdout += chunk;
+      onStdout?.(output.stdout);
+    });
     child.stderr.on('data', chunk => (output.stderr += chunk));
     const timer = setTimeout(() => child.kill(), timeout);
     child.on('error', error => {
