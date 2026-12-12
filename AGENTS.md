@@ -26,6 +26,10 @@ A documentação de domínio usa o layout single-context: `CONTEXT.md` e `docs/a
 
 Para validar antes da publicação, verificar a instalação de skills ou recuperar chamadas de ferramentas sem resposta, consulte `docs/agents/local-workflow.md`.
 
+### Revisão
+
+Antes de abrir um PR, revise o diff com a skill `code-review` e registre o resultado no PR. Veja `docs/agents/local-workflow.md#revisão-antes-do-pr`.
+
 ### CI e GitHub Actions
 
 O workflow `.github/workflows/ci.yml` roda as trilhas JS e Rust do gate em todo PR e em todo push na `main`, em Windows. No PR, roda só as trilhas que o diff pede, pela mesma regra do gate local (`scripts/agents/gate-scope.mjs`); mudar um workflow roda tudo. Ele não substitui a validação local:
@@ -35,5 +39,5 @@ O workflow `.github/workflows/ci.yml` roda as trilhas JS e Rust do gate em todo 
 
 - `typecheck` tem dois passes: o do TypeScript e o `cargo check`. Rodar `tsc` à mão cobre só parte. Use `bun run typecheck`.
 - Alterar `ASSEMBLY_VERSION` (`crates/aimob-core/src/reports.rs`) muda `protocols/ipc/0.1.0/wire-fixtures.json`. Rode `cargo test -p aimob-desktop`.
-- Há três numerações do tipo "próximo número livre" que colidem entre PRs paralelos: `MIGRATIONS` (`crates/aimob-core/src/sqlite/migrations.rs`), ADRs (`docs/adr/`) e perfis em `normative/`. Confira contra `origin/main` antes de abrir o PR.
+- Migrações (`MIGRATIONS`, em `crates/aimob-core/src/sqlite/migrations.rs`), ADRs (`docs/adr/`) e perfis em `normative/` usam o "próximo número livre" e colidem entre PRs paralelos. O `numbering:check` acusa ADR e perfil repetidos; a migração se confere à mão contra `origin/main` antes de abrir o PR.
 - O fechamento automático de issue só funciona em inglês: escreva `Closes #N`, não "Fecha #N".

@@ -13,7 +13,7 @@ bun run skills:check
 ```
 ## Gate de código
 
-Antes da publicação de uma mudança de código, executar o gate local completo. O agregador cobre os quatro scripts exigidos por [AGENTS.md](../../AGENTS.md) pelos scripts por linguagem que os compõem: roda o `version:check` e então a trilha JS e a trilha Rust em paralelo, como descreve a [validação local do README](../../README.md#validação-local). Cada trilha só roda se o diff contra `origin/main` tocar algo que ela verifica; `--full` roda as duas de qualquer forma.
+Antes da publicação de uma mudança de código, executar o gate local completo. O agregador cobre os quatro scripts exigidos por [AGENTS.md](../../AGENTS.md) pelos scripts por linguagem que os compõem: roda o `version:check` e o `numbering:check` (número de ADR ou de perfil normativo repetido) e então a trilha JS e a trilha Rust em paralelo, como descreve a [validação local do README](../../README.md#validação-local). Cada trilha só roda se o diff contra `origin/main` tocar algo que ela verifica; `--full` roda as duas de qualquer forma.
 
 As regras de escopo ficam em [`gate-scope.mjs`](../../scripts/agents/gate-scope.mjs), e a primeira que casa decide. Um caminho sem regra roda as duas trilhas. Antes de acrescentar uma pasta à lista que não roda trilha, confira se algum teste a lê. Uma pasta nova lida por testes de uma linguagem só vai para a regra dessa trilha, com um caso em `gate-scope.test.mjs`. Cada trilha para no primeiro passo que falha e mostra só a saída dele; o gate propaga o código de saída da primeira trilha que falhou. Os comandos individuais permanecem disponíveis para diagnóstico.
 
@@ -73,6 +73,12 @@ SCCACHE_CACHE_SIZE = "30G"
 Grave as mesmas duas variáveis também no ambiente do usuário (`setx SCCACHE_DIR …`, `setx SCCACHE_CACHE_SIZE 30G`). Um `sccache --show-stats` chamado direto do shell inicia o servidor sem passar pelo `[env]` do Cargo, e o servidor fica com o diretório padrão até ser parado. O `SCCACHE_DIR` fica fora do `%LOCALAPPDATA%`, onde o app do Claude enxerga uma cópia própria, para o cache ser um só dentro e fora dele.
 
 O ganho medido é de cerca de 25% num build frio. Clippy mais compilação dos testes, numa `target` vazia, levaram 359s sem cache e 265s com o cache cheio. O que fica de fora: os crates do workspace (incrementais, que o `sccache` não guarda), os crates com build script (o `OUT_DIR` muda com a `target`) e a ligação dos binários. `sccache --show-stats` mostra acertos e falhas. Um compartilhamento da `target` inteira (`CARGO_TARGET_DIR`) foi descartado: o lock da `target` faria cada sessão esperar a outra.
+
+## Revisão antes do PR
+
+A revisão roda em subagentes, com o contexto limpo. Com a mudança commitada e antes de abrir o PR, rode a skill `code-review` contra `origin/main`: ela dispara um subagente para os padrões ([CODING_STANDARDS.md](../../CODING_STANDARDS.md)) e outro para a issue. A revisão termina quando cada achado dos dois eixos foi corrigido ou tem uma resposta escrita. Registre na seção "Revisão" do PR quantos achados houve por eixo e o destino de cada um; "nenhum achado" também se registra. Depois de corrigir, rode o gate de novo.
+
+Na `main`, o GitHub só aceita merge de branch atualizada. Se outro PR entrou antes, traga a `origin/main` por merge e espere a CI; repita a revisão só se o merge pediu resolução de conflito em código.
 
 ## Contrato de fio do IPC
 
