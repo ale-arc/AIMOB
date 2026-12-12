@@ -1,0 +1,191 @@
+{
+  "appraisalId": "4cedcb4a-4113-45bf-b0f9-c94a7ece59a8",
+  "createdAt": "2026-12-12T11:10:55.701613700+00:00",
+  "document": {
+    "activeElementIds": [
+      "FA-A",
+      "FA-B",
+      "FA-C",
+      "FA-FR-3",
+      "FA-FR-4",
+      "FA-FR-5"
+    ],
+    "actorId": "local",
+    "additionalRequirements": [],
+    "credentialStatus": "declared",
+    "diagnosticReviews": [],
+    "executionId": "4ffd509f-4f8d-4d79-8671-7190460710d8",
+    "familyRef": {
+      "familyHash": "abb73018a15da6d346c03759e788990cf4c0856d8256b663929117e8ea44946a",
+      "familyId": "student-mean-ic80-candidate",
+      "familyVersion": "1.1.0"
+    },
+    "finalGrade": "II",
+    "framing": {
+      "candidate_grade": "II",
+      "final_grade": "II",
+      "is_final": true,
+      "items": [
+        {
+          "candidate_grade": "II",
+          "criteria": {
+            "I": "paradigm_situation",
+            "II": "complete_used_factors",
+            "III": "complete_all_analyzed_factors"
+          },
+          "evaluation": "professional",
+          "id": "1",
+          "key": "characterization",
+          "observed": null,
+          "points": 2,
+          "professional_evidence": {
+            "evidenceIds": [],
+            "grade": "II",
+            "itemId": "1",
+            "justification": "Item 1 conferido na documentação do caso.",
+            "references": [
+              "NBR2-9.2.2-T3:item1"
+            ]
+          },
+          "reference_id": "NBR2-9.2.2-T3",
+          "status": "professional_recorded"
+        },
+        {
+          "candidate_grade": "II",
+          "evaluation": "automatic",
+          "id": "2",
+          "key": "effective_data_count",
+          "limits": {
+            "I": 3,
+            "II": 5,
+            "III": 12
+          },
+          "observed": 6,
+          "points": 2,
+          "reference_id": "NBR2-9.2.2-T3",
+          "status": "met"
+        },
+        {
+          "candidate_grade": "II",
+          "criteria": {
+            "I": "characteristics_of_used_factors",
+            "II": "all_analyzed_characteristics",
+            "III": "all_characteristics_photo_and_locally_observed"
+          },
+          "evaluation": "professional",
+          "id": "3",
+          "key": "market_data_identification",
+          "observed": null,
+          "points": 2,
+          "professional_evidence": {
+            "evidenceIds": [],
+            "grade": "II",
+            "itemId": "3",
+            "justification": "Item 3 conferido na documentação do caso.",
+            "references": [
+              "NBR2-9.2.2-T3:item3"
+            ]
+          },
+          "reference_id": "NBR2-9.2.2-T3",
+          "status": "professional_recorded"
+        },
+        {
+          "candidate_grade": "II",
+          "evaluation": "automatic",
+          "id": "4",
+          "intervals": {
+            "I": {
+              "lower": 0.4,
+              "upper": 2.5
+            },
+            "II": {
+              "lower": 0.5,
+              "upper": 2
+            },
+            "III": {
+              "lower": 0.8,
+              "upper": 1.25
+            }
+          },
+          "key": "adjustment_interval",
+          "observed": null,
+          "points": 2,
+          "reference_id": "NBR2-9.2.2-T3",
+          "smallSampleOverride": {
+            "interval": {
+              "lower": 0.8,
+              "upper": 1.25
+            },
+            "maximumSampleSizeExclusive": 5,
+            "overridesGradeInterval": true
+          },
+          "status": "met"
+        }
+      ],
+      "missing_professional_items": [],
+      "pending_additional_requirements": null,
+      "points": 8,
+      "precision": {
+        "confidence_level": 0.8,
+        "grade": "III",
+        "reason": "Grau pela largura original de I; a interseção I∩B nunca melhora a precisão.",
+        "reference_id": "NBR2-9.2.3-T5",
+        "relative_width": 23.1293915636876,
+        "state": "classified"
+      },
+      "reference_id": "NBR2-9.2.2-T4"
+    },
+    "itemJudgments": [
+      {
+        "evidenceIds": [],
+        "grade": "II",
+        "itemId": "1",
+        "justification": "Item 1 conferido na documentação do caso.",
+        "references": [
+          "NBR2-9.2.2-T3:item1"
+        ]
+      },
+      {
+        "evidenceIds": [],
+        "grade": "II",
+        "itemId": "3",
+        "justification": "Item 3 conferido na documentação do caso.",
+        "references": [
+          "NBR2-9.2.2-T3:item3"
+        ]
+      }
+    ],
+    "justification": "Enquadramento pelos quatro itens da Tabela 3.",
+    "meanIntervalContract": {
+      "sha256": "aae924ddba94d0906032413d7dfd79d2cbb0757017bc776075777ac5d10153f0",
+      "version": "1.1.0"
+    },
+    "method": "factors",
+    "precisionJustification": null,
+    "professionalName": "Avaliadora DEMO",
+    "professionalRegistration": "CREA-DEMO 123",
+    "profile": {
+      "classification": "official",
+      "edition": "2011",
+      "label": "ABNT NBR 14653-2:2011",
+      "profileHash": "9b5744046b6b39af46805c43a4ee0f9b696eee9d3eca56f6b74f9c9ad5d9c151",
+      "profileId": "NBR14653-2",
+      "profileVersion": "2011.v5"
+    },
+    "profileHash": "9b5744046b6b39af46805c43a4ee0f9b696eee9d3eca56f6b74f9c9ad5d9c151",
+    "recordedAt": "2026-12-12T11:10:55.701613700+00:00",
+    "resultHash": "9d87337afe0d9a5a03e807eda05e1abc0fb05e2cdcf87b8d315288c69cbb8d0f",
+    "revision": 3,
+    "snapshotHash": "bec65f7c0ba73f9aa63a2310889ed0c096df28485d87bbd61f5714973bb7e37f",
+    "subjectId": "6d7743cd-c1c7-47e4-9535-ee6afb10c60b",
+    "transformedEstimand": null,
+    "usedCharacteristics": [
+      "area",
+      "location"
+    ]
+  },
+  "executionId": "4ffd509f-4f8d-4d79-8671-7190460710d8",
+  "hash": "c53b9f29a77e9de676e2fe16ad535870a9bf94e0d686edb61e12914fbff0fa20",
+  "id": "02a65d68-e204-4345-b08b-ce5368d99c7c",
+  "subjectId": "6d7743cd-c1c7-47e4-9535-ee6afb10c60b"
+}

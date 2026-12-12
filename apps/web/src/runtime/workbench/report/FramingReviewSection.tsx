@@ -28,6 +28,61 @@ export function FramingReviewHistory({ reviews }: { reviews: readonly FramingRev
   );
 }
 
+/** Escolha do julgamento que acompanha a decisão e histórico do que já foi registrado. */
+export function FramingReviewChoice({
+  selection,
+  reviews,
+  matchingReviews,
+  error,
+}: {
+  selection: ReportSelection;
+  reviews: readonly FramingReview[];
+  matchingReviews: readonly FramingReview[];
+  error: Error | null;
+}) {
+  const { framingReviewId, setFramingReviewId } = selection;
+  return (
+    <>
+      <label>
+        Julgamento para esta decisão
+        <select
+          value={
+            matchingReviews.some(review => review.id === framingReviewId)
+              ? framingReviewId
+              : ''
+          }
+          onChange={e => setFramingReviewId(e.target.value)}
+        >
+          <option value="">Sem enquadramento registrado (pendência)</option>
+          {matchingReviews.map(review => (
+            <option key={review.id} value={review.id}>
+              {review.document.recordedAt}
+              {!isFactorReview(review) &&
+                ` · ${
+                  review.document.reviewOutcome
+                    ? reviewOutcomeLabels[review.document.reviewOutcome.status]
+                    : 'regime anterior'
+                }`}{' '}
+              · grau{' '}
+              {review.document.framing.final_grade ?? 'não atingido'} ·{' '}
+              {review.document.professionalName}
+            </option>
+          ))}
+        </select>
+      </label>
+      <FramingReviewHistory reviews={reviews} />
+      {error && (
+        <p role="alert" className="runtime-error">
+          {error.message}
+        </p>
+      )}
+    </>
+  );
+}
+
+/** O julgamento de fatores declara o método; o da regressão não traz o campo. */
+const isFactorReview = (review: FramingReview) => review.document.method === 'factors';
+
 /** Enquadramento da execução de regressão e escolha do julgamento que acompanha a decisão. */
 export function FramingReviewSection({
   run,
@@ -52,7 +107,7 @@ export function FramingReviewSection({
   error: Error | null;
   onRecord: ComponentProps<typeof FramingPanel>['onRecord'];
 }) {
-  const { professional, registration, framingReviewId, setFramingReviewId } = selection;
+  const { professional, registration } = selection;
   return (
     <>
       <FramingPanel
@@ -73,39 +128,15 @@ export function FramingReviewSection({
         evidenceFiles={document.evidence ?? []}
         sample={document.sample}
         diagnostics={result.diagnostics}
-        previousReviews={reviews}
+        previousReviews={reviews.filter(review => !isFactorReview(review))}
         onRecord={onRecord}
       />
-      <label>
-        Julgamento para esta decisão
-        <select
-          value={
-            matchingReviews.some(review => review.id === framingReviewId)
-              ? framingReviewId
-              : ''
-          }
-          onChange={e => setFramingReviewId(e.target.value)}
-        >
-          <option value="">Sem enquadramento registrado (pendência)</option>
-          {matchingReviews.map(review => (
-            <option key={review.id} value={review.id}>
-              {review.document.recordedAt} ·{' '}
-              {review.document.reviewOutcome
-                ? reviewOutcomeLabels[review.document.reviewOutcome.status]
-                : 'regime anterior'}{' '}
-              · grau{' '}
-              {review.document.framing.final_grade ?? 'não atingido'} ·{' '}
-              {review.document.professionalName}
-            </option>
-          ))}
-        </select>
-      </label>
-      <FramingReviewHistory reviews={reviews} />
-      {error && (
-        <p role="alert" className="runtime-error">
-          {error.message}
-        </p>
-      )}
+      <FramingReviewChoice
+        selection={selection}
+        reviews={reviews}
+        matchingReviews={matchingReviews}
+        error={error}
+      />
     </>
   );
 }

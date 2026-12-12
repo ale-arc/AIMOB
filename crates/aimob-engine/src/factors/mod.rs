@@ -3,6 +3,7 @@
 mod contract;
 pub mod documentary_framing;
 pub mod engine;
+pub mod foundation;
 pub mod homogenization;
 pub mod math;
 pub mod mean_interval;

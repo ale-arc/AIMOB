@@ -4,17 +4,21 @@ use super::*;
 use crate::sealed_read::{RawDecision, RawFramingReview};
 
 impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
-    /// Records an immutable professional framing review anchored to a frozen regression execution.
+    /// Records an immutable professional framing review anchored to a frozen regression execution
+    /// or to a frozen factor IC80.
     pub fn record_framing_review(
         &self,
         appraisal_id: Uuid,
         input: framing::ReviewInput,
     ) -> Result<FramingReview> {
         let frozen = self.frozen_calculation(input.execution_id)?;
+        let factors = frozen.recognized.factor_mean_interval_profile().is_some();
         if frozen.execution.appraisal_id != appraisal_id
-            || frozen.execution.method != ExecutionMethod::Regression
+            || !(factors || frozen.execution.method == ExecutionMethod::Regression)
         {
-            return Err(CoreError::invalid("Selecione regressão desta avaliação."));
+            return Err(CoreError::invalid(
+                "Selecione regressão ou IC80 de fatores desta avaliação.",
+            ));
         }
         if frozen.execution.result_hash.as_deref() != Some(&input.result_hash)
             || frozen.execution.snapshot_hash != input.snapshot_hash
@@ -31,24 +35,28 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
             framing::validate_source_review(
                 &input,
                 appraisal_id,
+                factors,
                 source.iter().find(|review| review.id == source_id),
             )?;
         }
-        let request: aimob_engine::RegressionRequest = serde_json::from_value(frozen.input)?;
-        let profile =
-            aimob_engine::linear::framing::profile(&request).map_err(CoreError::invalid)?;
-        let result_wire = frozen.recognized.into_wire();
         let local_profile = self.store.get_local_profile()?;
         let recorded_at = crate::calendar::now_rfc3339();
-        let (document, hash) = framing::build_review_document(
-            &input,
-            &frozen.document,
-            &result_wire,
-            &profile,
-            frozen.execution.revision,
-            &recorded_at,
-            &local_profile,
-        )?;
+        let (document, hash) = if factors {
+            factor_framing::build_review_document(&input, &frozen, &recorded_at, &local_profile)?
+        } else {
+            let request: aimob_engine::RegressionRequest = serde_json::from_value(frozen.input)?;
+            let profile =
+                aimob_engine::linear::framing::profile(&request).map_err(CoreError::invalid)?;
+            framing::build_review_document(
+                &input,
+                &frozen.document,
+                &frozen.recognized.into_wire(),
+                &profile,
+                frozen.execution.revision,
+                &recorded_at,
+                &local_profile,
+            )?
+        };
         let review = FramingReview {
             id: Uuid::new_v4(),
             appraisal_id,
@@ -75,6 +83,20 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
     fn sealed_framing_reviews(&self, appraisal_id: Uuid) -> Result<Vec<FramingReview>> {
         let raws = self.store.list_framing_reviews(appraisal_id)?;
         raws.into_iter().map(RawFramingReview::verify).collect()
+    }
+
+    /// Framing reviews recorded over this exact calculation and subject, newest first.
+    pub(crate) fn bound_framing_reviews(
+        &self,
+        frozen: &FrozenCalculation,
+        subject_id: Uuid,
+    ) -> Result<Vec<FramingReview>> {
+        let appraisal_id = frozen.execution.appraisal_id;
+        let mut reviews = self.sealed_framing_reviews(appraisal_id)?;
+        reviews.retain(|review| {
+            require_review_binding(review, appraisal_id, frozen, subject_id).is_ok()
+        });
+        Ok(reviews)
     }
 
     /// Reads the adoption basis of a completed execution for one subject. It only reads: the
@@ -219,6 +241,11 @@ fn require_review_binding(
         .result_hash
         .as_deref()
         .ok_or_else(|| CoreError::invalid("Resultado sem selo."))?;
+    // The factor IC80 names its profile in the sealed result; the regression, in the input.
+    let profile = frozen
+        .recognized
+        .factor_mean_interval_profile()
+        .unwrap_or(&frozen.input["profile_document"]);
     framing::verify_review_binding(
         review,
         appraisal_id,
@@ -226,6 +253,6 @@ fn require_review_binding(
         subject_id,
         result_hash,
         &frozen.execution.snapshot_hash,
-        frozen.input["profile_document"]["profileHash"].as_str(),
+        profile["profileHash"].as_str(),
     )
 }

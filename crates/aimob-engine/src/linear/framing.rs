@@ -353,6 +353,7 @@ pub fn item_label(key: &str) -> &str {
         "extrapolation" => "Extrapolação",
         "regressor_significance" => "Significância dos regressores",
         "model_significance" => "Significância global do modelo",
+        "adjustment_interval" => "Intervalo admissível de ajuste para o conjunto de fatores",
         other => other,
     }
 }
@@ -520,11 +521,17 @@ pub fn items(
 
 /// Reuses the same Table 2 for the candidate and the recorded professional decision.
 pub fn foundation(profile: &Value, items: &[Value]) -> Value {
-    let table = &profile["rules"]["foundation"]["table2"];
+    let rules = &profile["rules"]["foundation"];
+    foundation_by_tables(&rules["table1"], &rules["table2"], items)
+}
+
+/// Points and grade of judged items by any pair of foundation tables of the profile: the items
+/// table gives the points, and the framing table the minimum points, mandatory items and minimums.
+pub fn foundation_by_tables(items_table: &Value, table: &Value, items: &[Value]) -> Value {
     let points: u64 = items
         .iter()
         .filter_map(|item| item["candidate_grade"].as_str())
-        .filter_map(|g| profile["rules"]["foundation"]["table1"]["pointsByGrade"][g].as_u64())
+        .filter_map(|g| items_table["pointsByGrade"][g].as_u64())
         .sum();
     let grade = ["III", "II", "I"].into_iter().find(|grade| {
         let rule = &table["grades"][grade];
