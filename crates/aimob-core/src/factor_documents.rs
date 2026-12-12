@@ -2,12 +2,15 @@
 //!
 //! The memory transcribes one sealed IC80 execution, its documentary plan, its conversion and
 //! the F4 acts it cites into an immutable DOCX evidence draft. The memory never concludes a
-//! report itself: the conclusion goes into the case report through a sealed decision (#47).
+//! report itself: the conclusion goes into the case report through a sealed decision (#47), and a
+//! memory produced after that decision transcribes it as the responsibility (#61).
 //! Readiness lists what is missing, and the adoption domain answers with the central market
 //! value of a qualified IC80, or with the reasons the interval stays evidence.
 use crate::{
-    CoreError, Result, factor_documentary_framing, factor_value_conversion,
-    models::{Artifact, ExecutionMethod, FrozenCalculation},
+    CoreError, Result,
+    decisions::verify_decision_against_frozen,
+    factor_documentary_framing, factor_value_conversion,
+    models::{Artifact, Decision, ExecutionMethod, FrozenCalculation},
     ports::{AppraisalStore, BlobStore},
     reports::{DOCX_EXTENSION, DOCX_MEDIA_TYPE},
     service::AppraisalService,
@@ -77,6 +80,20 @@ pub struct AdoptionIntent {
 const RESPONSIBILITY: &str = "Esta memória de evidências não possui conclusão profissional e responsabilidade vinculadas à versão. Declaração nominal não comprova habilitação.";
 const STALE_HEAD: &str = "O caso mudou após este cálculo; a evidência preserva a revisão histórica, sem adoção na revisão atual.";
 
+/// Responsibility of the memory: the sealed decision and the professional profile it sealed, or
+/// pending while no decision adopts this calculation for the subject.
+fn responsibility(decision: Option<&Decision>) -> Value {
+    let Some(decision) = decision else {
+        return json!({"status": factor_document::RESPONSIBILITY_PENDING, "reason": RESPONSIBILITY});
+    };
+    json!({
+        "status": factor_document::RESPONSIBILITY_DECIDED,
+        "decisionId": decision.id, "decisionHash": decision.hash,
+        "professionalName": decision.document["professionalName"],
+        "professionalRegistration": decision.document["professionalRegistration"],
+        "credentialStatus": decision.document["credentialStatus"],
+    })
+}
 fn hashed(value: &Value) -> Result<String> {
     canonical_hash(value)
         .map_err(|_| CoreError::integrity("Memória de fatores não canonicalizável."))
@@ -105,6 +122,24 @@ fn check(key: &str, label: &str, satisfied: bool, reason: &str) -> Value {
 }
 
 impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
+    /// The latest sealed decision that adopts this frozen calculation for the subject, conferred
+    /// against the calculation itself. Assembly and readiness answer from the same one.
+    fn factor_decision(
+        &self,
+        frozen: &FrozenCalculation,
+        subject_id: Uuid,
+    ) -> Result<Option<Decision>> {
+        let execution = &frozen.execution;
+        self.sealed_decisions(execution.appraisal_id)?
+            .into_iter()
+            .find(|item| item.execution_id == execution.id && item.subject_id == subject_id)
+            .map(|decision| {
+                verify_decision_against_frozen(decision, execution.appraisal_id, frozen.clone())
+                    .map(|verified| verified.decision)
+            })
+            .transpose()
+    }
+
     /// Produces the evidence memory of a sealed IC80 execution, once per idempotency key. A
     /// repeated key returns the stored memory; the same key with another command is a conflict.
     pub fn generate_factor_document(&self, command: Command) -> Result<FactorDocument> {
@@ -152,6 +187,7 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
         };
         let acts = pick(&sealed.acts, &evidence.scope["actRefs"])?;
         let receipts = pick(&sealed.receipts, &evidence.scope["receiptRefs"])?;
+        let decision = self.factor_decision(&frozen, command.subject_id)?;
         let id = Uuid::new_v4();
         let created_at = crate::calendar::now_rfc3339();
         let execution = &frozen.execution;
@@ -164,7 +200,7 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
             "sourceDocument": serde_json::to_value(&frozen.document)?,
             "calculation": execution.result, "framing": framing, "conversion": conversion,
             "documentaryFacts": {"sampleActs": acts, "sampleReceipts": receipts,
-                "responsibility": {"status": "pending", "reason": RESPONSIBILITY}},
+                "responsibility": responsibility(decision.as_ref())},
         });
         let bytes = factor_document::render(&assembly).map_err(domain)?;
         validate_docx_invariants(&bytes).map_err(CoreError::integrity)?;
@@ -242,10 +278,7 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
         let frozen = self.frozen_calculation(document.execution_id)?;
         let evidence = evidence(&frozen, document.subject_id)?;
         let current = self.get_appraisal(document.appraisal_id)?;
-        let decision = self.sealed_decisions(document.appraisal_id)?.into_iter().find(|decision| {
-            decision.execution_id == document.execution_id
-                && decision.subject_id == document.subject_id
-        });
+        let decision = self.factor_decision(&frozen, document.subject_id)?;
         let current_head = current.revision == frozen.execution.revision
             && evidence.scope["currentHead"]["documentHash"] == current.document_hash;
         let eligibility = evidence.eligibility;
