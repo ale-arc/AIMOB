@@ -87,33 +87,45 @@ fn evidence_for<'a>(
     match reference {
         Some(r) => {
             evidence.iter().find(|e| r.id == e.id && r.sha256 == e.sha256).ok_or_else(|| {
-                CoreError::conflict("Referência não pertence à evidência desta família.")
+                CoreError::conflict(format!(
+                    "{}: a referência {} não pertence à evidência desta família.",
+                    family.label, r.id
+                ))
             })
         }
         None => evidence
             .iter()
             .find(|e| e.allowed_procedures.contains(procedure))
             .or(evidence.first())
-            .ok_or_else(|| CoreError::invalid("Família de revisão sem evidência congelada.")),
+            .ok_or_else(|| {
+                CoreError::invalid(format!("{}: família sem evidência congelada.", family.label))
+            }),
     }
 }
 
-/// Names the family and why its frozen evidence does not admit the procedure.
+/// Names the family and why the procedure does not stand on the evidence of the answer.
 fn refused_procedure(
     family: &FamilyRequirement,
+    evidence: &review_requirements::EvidenceReference,
     contract: &Contract,
     procedure: &Procedure,
 ) -> CoreError {
-    let unqualified_serial = family.signals.iter().find(|signal| {
+    let serial = family.signals.iter().find(|signal| {
         matches!(signal.key, SignalKey::BreuschGodfreyLm1 | SignalKey::BreuschGodfreyCandidate)
-            && signal.evidence_refs.iter().all(|e| !qualified(e))
     });
-    let reason = match unqualified_serial {
-        Some(signal) if *procedure == Procedure::Statistical => format!(" {}", signal.reason),
-        _ => String::new(),
+    let reason = if family.allowed_procedures.contains(procedure) {
+        format!("a evidência citada ({}) não é a que esse procedimento examina.", evidence.id)
+    } else {
+        match serial {
+            Some(signal) if signal.evidence_refs.iter().all(qualified) => {
+                "esse protocolo não admite o BG LM(1) qualificado como procedimento; execute novamente a regressão.".into()
+            }
+            Some(signal) => signal.reason.clone(),
+            None => "a família não tem teste qualificado.".into(),
+        }
     };
     CoreError::invalid(format!(
-        "{}: procedimento não autorizado pela evidência e qualificação congeladas sob o protocolo de revisão {}.{reason}",
+        "{}: procedimento não autorizado pela evidência e qualificação congeladas sob o protocolo de revisão {}: {reason}",
         family.label, contract.version
     ))
 }
@@ -157,7 +169,7 @@ pub fn assess(
             || !evidence.allowed_procedures.contains(&procedure)
             || (procedure == Procedure::Statistical && !qualified(evidence))
         {
-            return Err(refused_procedure(family, &requirements.contract, &procedure));
+            return Err(refused_procedure(family, evidence, &requirements.contract, &procedure));
         }
         if answer.conclusion == "rejected" {
             blocking_reasons.push(format!("{}: ato profissional rejeitado", family.label));

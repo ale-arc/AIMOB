@@ -182,6 +182,21 @@ it('a resposta estatística em autocorrelação nomeia o BG LM(1) qualificado',a
     .toMatchObject({procedure:'statistical',evidenceRef:{id:serialTest.id,sha256:serialTest.sha256}});
 });
 
+it('conclusão copiada de procedimento que a execução não admite volta para rever',()=>{
+  const serial={execution_status:'skipped',status:'manual',details:{tests:{breusch_godfrey:{execution_status:'completed',p_value:0.2,conditional_hypothesis_result:'not_rejected'}}}};
+  const previous={id:'review-old',hash:'seal',document:{subjectId:subject,recordedAt:'2026-12-01T10:00:00Z',framing:{items:[]},activeElementIds:[],diagnosticEvidence:{autocorrelation:serial},
+    diagnosticReviews:[{key:'autocorrelation',procedure:'statistical',conclusion:'accepted',justification:'BG LM(1) conferido.',references:[],evidenceIds:[]}]}} as unknown as FramingReview;
+  const copy=(requirements:unknown)=>{
+    renderPanel({requirements,diagnostics:{autocorrelation:serial},previousReviews:[previous],sample:[]});
+    fireEvent.click(screen.getByRole('button',{name:'Partir da conferência anterior'}));
+    const shown=['Procedimento','Conclusão'].map(name=>(screen.getByLabelText(`${name} de Autocorrelação`) as HTMLSelectElement).value);
+    cleanup();
+    return shown;
+  };
+  expect(copy(qualifiedRequirements)).toEqual(['statistical','accepted']);
+  expect(copy(frozenRequirements)).toEqual(['graphical','']);
+});
+
 const cellOf=(table:HTMLElement,row:string,column:string)=>{
   const headers=within(table).getAllByRole('columnheader').map(header=>header.textContent);
   const line=within(table).getByRole('rowheader',{name:row}).closest('tr')!;

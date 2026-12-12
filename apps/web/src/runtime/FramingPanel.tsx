@@ -66,7 +66,12 @@ export function FramingPanel(props:Props){
   function copyPrevious(){
     if(!previous||!subject)return;
     const copied=draftFromReview(previous,{items:subject.items,diagnostics:{...props.diagnostics,robust_comparison:evidence?.robust_comparison},activeElementIds:active.map(row=>row.id),evidenceIds:new Set(props.evidenceFiles.map(file=>file.id))});
-    setDraft({...copied,texts:{...engine.texts,...copied.texts},procedures:admitted({...engine.procedures,...copied.procedures}),sourceReviewId:previous.id});
+    const next=admitted({...engine.procedures,...copied.procedures});
+    // A conclusion reached by a procedure this execution does not admit is reviewed, not kept.
+    const refused=Object.keys(copied.procedures).filter(key=>next[key]!==copied.procedures[key]);
+    setDraft({...copied,texts:{...engine.texts,...copied.texts},procedures:next,sourceReviewId:previous.id,
+      conclusions:{...copied.conclusions,...Object.fromEntries(refused.map(key=>[key,'']))},
+      marks:{...copied.marks,...Object.fromEntries(refused.map(key=>[key,'review' as const]))}});
   }
   async function record(){
     if(!evidence||!subject)return;

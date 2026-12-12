@@ -152,6 +152,8 @@ pub struct Requirements {
 }
 
 const EXAMINATION: [Procedure; 2] = [Procedure::Graphical, Procedure::Manual];
+/// Identity of the Breusch-Godfrey LM(1) as the evidence of a statistical answer.
+pub const BREUSCH_GODFREY_EVIDENCE: &str = "autocorrelation:breusch_godfrey_lm_1";
 const BREUSCH_GODFREY: &str = "/diagnostics/autocorrelation/details/tests/breusch_godfrey";
 
 /// Evidence of the executed test a family may be answered with, beside its frozen output. Only
@@ -166,7 +168,7 @@ fn statistical_evidence(
         return Ok(None);
     }
     let source = wire.pointer(BREUSCH_GODFREY).ok_or("BG candidato ausente.")?;
-    if serial_status(source) != InferentialStatus::Qualified {
+    if breusch_godfrey_status(source) != InferentialStatus::Qualified {
         return Ok(None);
     }
     Ok(Some(EvidenceReference {
@@ -174,12 +176,12 @@ fn statistical_evidence(
         ..signal_reference(
             wire,
             BREUSCH_GODFREY,
-            "autocorrelation:breusch_godfrey_lm_1",
+            BREUSCH_GODFREY_EVIDENCE,
             InferentialStatus::Qualified,
         )?
     }))
 }
-fn serial_status(source: &Value) -> InferentialStatus {
+fn breusch_godfrey_status(source: &Value) -> InferentialStatus {
     if source["qualification"] == "established_by_reference_campaign"
         && source["execution_status"] == "completed"
     {
@@ -507,7 +509,7 @@ fn signals(wire: &Value, key: &str) -> Result<Vec<Signal>, String> {
                     wire,
                     BREUSCH_GODFREY,
                     "breusch_godfrey_lm_1",
-                    serial_status(source),
+                    breusch_godfrey_status(source),
                 )?],
             });
         } else {

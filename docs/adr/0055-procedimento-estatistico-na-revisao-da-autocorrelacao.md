@@ -23,5 +23,5 @@ Esta decisão substitui, no item 4 da ADR 0052, só a frase que restringe a fam�
 ## Consequências
 
 - A bancada oferece o teste executado em autocorrelação só quando os requisitos congelados o admitem, e não o escolhe por conta própria: o procedimento inicial segue manual.
-- Ao partir de uma conferência anterior, a conclusão apoiada no BG volta para rever quando a decisão do teste muda ou ele deixa de ser executado.
-- O produtor do motor e a versão de montagem do laudo não mudam. O laudo transcreve a versão do protocolo e o procedimento declarados no ato.
+- Ao partir de uma conferência anterior, a conclusão apoiada no BG volta para rever quando a decisão do teste muda, quando ele deixa de ser executado ou quando a execução não admite o procedimento. A última regra vale para todas as famílias.
+- O produtor do motor e a versão de montagem do laudo não mudam. O laudo transcreve a versão do protocolo e o procedimento declarados no ato. Na resposta apoiada no teste, ele apresenta o BG como a execução e o DW como evidência descritiva, em vez de chamar a família de não executada. Essa resposta não existia antes, então nenhum laudo já emitido muda de texto.

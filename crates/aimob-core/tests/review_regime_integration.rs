@@ -285,7 +285,8 @@ fn review_cannot_replace_qualification_or_the_frozen_identities() {
         case.service
             .record_framing_review(case.appraisal.id, review(&case, "accepted", "statistical")),
     );
-    assert!(message.contains("qualificação"), "{message}");
+    assert!(message.starts_with("Normalidade:"), "{message}");
+    assert!(message.contains("não tem teste qualificado"), "{message}");
     // A grade declared over a rejected act is refused, not silently dropped.
     let mut graded = review(&case, "rejected", "graphical");
     graded.final_grade = Some(aimob_engine::linear::framing::FoundationGrade::One);
@@ -334,6 +335,7 @@ fn the_qualified_bg_sustains_a_statistical_answer_in_autocorrelation() {
     );
     let message = invalid(case.service.record_framing_review(case.appraisal.id, crossed));
     assert!(message.starts_with("Autocorrelação: procedimento não autorizado"), "{message}");
+    assert!(message.contains("autocorrelation:frozen_output"), "{message}");
 }
 
 #[test]
@@ -384,7 +386,7 @@ fn a_1_0_0_result_refuses_the_statistical_answer_in_autocorrelation() {
         Err(CoreError::Invalid(message)) => message,
         _ => panic!("esperava recusa"),
     };
-    assert!(message.contains("Autocorrelação") && message.contains("1.0.0"), "{message}");
+    assert!(message.contains("protocolo de revisão 1.0.0: esse protocolo não admite"), "{message}");
 }
 
 #[test]
