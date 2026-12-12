@@ -1,6 +1,6 @@
 # ADR 0035: Preservação histórica e compatibilidade na migração Rust
 
-- Status: Accepted
+- Status: Accepted; estratégia de migração incremental substituída pela [ADR 0040](0040-reconstrucao-rust-supabase.md); contratos HTTP e linhagem do PostgreSQL suspensos pela [ADR 0042](0042-arquitetura-offline-tauri-sqlite.md)
 - Data: 2026-08-30
 - Escopo: contratos HTTP e de intercâmbio, PostgreSQL, identidades, execuções, resultados e artefatos durante a substituição de NestJS/Python por Rust
 

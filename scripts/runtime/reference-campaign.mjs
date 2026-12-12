@@ -5,9 +5,35 @@ import { randomUUID } from 'node:crypto';
 import { loadCorpus, sha256 } from './reference-corpus.mjs';
 import { verifyCase, verifyRelations, exactCheck } from './reference-verification.mjs';
 
-const args = process.argv.slice(2);
-const option = (name, fallback) => (args.includes(name) ? args[args.indexOf(name) + 1] : fallback);
-const output = option('--output', join('output', 'reference-campaign', randomUUID()));
+const OPTIONS = ['--output', '--policy'];
+function readOptions(args) {
+    const values = {};
+    for (let index = 0; index < args.length; index += 2) {
+        const name = args[index];
+        const value = args[index + 1];
+        if (!OPTIONS.includes(name)) {
+            throw new Error(`Opção desconhecida: ${name}. Use --output <diretório> ou --policy <arquivo>.`);
+        }
+        if (name in values) {
+            throw new Error(`Opção repetida: ${name}.`);
+        }
+        if (!value || value.startsWith('--')) {
+            throw new Error(`A opção ${name} exige um valor.`);
+        }
+        values[name] = value;
+    }
+    return values;
+}
+
+// Invalid options stop before the evidence is reserved: no manifest describes a run that never started.
+let options;
+try {
+    options = readOptions(process.argv.slice(2));
+} catch (error) {
+    console.error(error.message);
+    process.exit(1);
+}
+const output = options['--output'] ?? join('output', 'reference-campaign', randomUUID());
 mkdirSync(output, { recursive: true });
 // Reserve the evidence before computation; never replace an earlier run.
 const manifestFile = openSync(join(output, 'manifest.json'), 'wx');
@@ -20,16 +46,7 @@ const manifest = {
 };
 
 try {
-    for (let index = 0; index < args.length; index++) {
-        if (args[index] === '--local-only') {
-            continue;
-        }
-        if (!['--policy', '--output'].includes(args[index]) || !args[index + 1] || args[index + 1].startsWith('--')) {
-            throw new Error('Opção ausente ou desconhecida.');
-        }
-        index++;
-    }
-    const corpus = loadCorpus(option('--policy'));
+    const corpus = loadCorpus(options['--policy']);
     manifest.policy = {
         version: corpus.policy.version,
         sha256: corpus.policyHash,

@@ -1,6 +1,6 @@
 # ADR 0034: topologia de execução e isolamento dos executáveis Rust
 
-- Status: Accepted
+- Status: Accepted; topologia de executáveis substituída pela [ADR 0040](0040-reconstrucao-rust-supabase.md); API, worker e PostgreSQL suspensos pela [ADR 0042](0042-arquitetura-offline-tauri-sqlite.md)
 - Data: 2026-08-30
 - Escopo: composição do servidor Rust, API, worker, migrações, PostgreSQL, concorrência, observabilidade, encerramento e recuperação
 

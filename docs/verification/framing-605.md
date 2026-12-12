@@ -1,5 +1,7 @@
 # Enquadramento e julgamento profissional por regressão — #605
 
+> **Documento histórico em parte.** A [ADR 0042](../adr/0042-arquitetura-offline-tauri-sqlite.md) suspendeu a arquitetura cliente-servidor em que esta verificação rodou. Deixaram de valer as rotas HTTP, a RLS, os papéis, o PDF/A por veraPDF e a prova `framing-smoke.mjs` em Docker. O enquadramento e o registro do julgamento profissional continuam no produto, sobre `aimob-core` e SQLite.
+
 O runtime Rust/Supabase produz evidências por avaliando e registra a conferência profissional como ato imutável. A etapa **Laudo** do Workbench apresenta os itens, pontos, precisão, fronteiras, pendências e histórico; uma decisão de adoção pode vincular explicitamente um julgamento da mesma execução e do mesmo avaliando. A montagem documental transcreve esse registro congelado.
 
 ## Fonte e identidade

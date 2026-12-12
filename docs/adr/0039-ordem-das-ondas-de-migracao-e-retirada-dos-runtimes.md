@@ -1,6 +1,6 @@
 # ADR 0039: ordem das ondas de migração e retirada dos runtimes server-side
 
-- Status: Accepted
+- Status: Accepted; estratégia de migração incremental e topologia de executáveis substituídas pela [ADR 0040](0040-reconstrucao-rust-supabase.md); executáveis de servidor e PostgreSQL suspensos pela [ADR 0042](0042-arquitetura-offline-tauri-sqlite.md)
 - Data: 2026-08-30
 - Escopo: decomposição incremental da migração do AIMOB para React/TypeScript no frontend, Rust no servidor e PostgreSQL/PostGIS como sistema de registro
 
