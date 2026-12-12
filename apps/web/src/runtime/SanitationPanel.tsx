@@ -7,7 +7,8 @@ import {
   type RegressionObservation,
   type SanitationFamily,
 } from '@aimob/contracts';
-import { formatNumeric } from './numeric-format';
+import { numericUnavailableReason } from './numeric-availability';
+import { formatNumeric, formatOrReason, unavailable } from './numeric-format';
 import { ElementScatter } from './ElementScatter';
 import { ExclusionDialog } from './ExclusionDialog';
 import {
@@ -17,9 +18,25 @@ import {
   type ElementDecision,
 } from './sanitation';
 
-const format = (value: number | null | undefined, digits = 4) => formatNumeric(value ?? null, digits);
-const percent = (value: number | null | undefined) =>
-  value === null || value === undefined ? 'Indisponível' : `${format(value, 2)} %`;
+const RANGE_UNPUBLISHED = 'faixa amostral não publicada pelo motor';
+const VARIATION_UNPUBLISHED = 'variação não publicada pelo motor';
+
+/** Uma parcela da variação do elemento: soma de quadrados e participação percentual. */
+function VariationCell({
+  variation,
+  part,
+}: {
+  variation: RegressionObservation['variation'];
+  part: 'initial' | 'residual' | 'explained';
+}) {
+  if (!variation) return <td>{unavailable(VARIATION_UNPUBLISHED)}</td>;
+  return (
+    <td>
+      {formatNumeric(variation[part], 2)} ·{' '}
+      {formatOrReason(variation[`${part}_percent`], 'participação não publicada pelo motor', 2, ' %')}
+    </td>
+  );
+}
 
 /** O que cada família de critério diz sobre um elemento. */
 function familyVerdict(family: SanitationFamily, elementId: string) {
@@ -32,7 +49,7 @@ function familyVerdict(family: SanitationFamily, elementId: string) {
   const suggestion = family.suggestions.find(item => item.element_id === elementId) ?? null;
   return {
     text: suggestion
-      ? `Sugerido: ${format(suggestion.statistic)} além de ±${format(family.threshold)}`
+      ? `Sugerido: ${formatNumeric(suggestion.statistic, 4)} além de ±${formatNumeric(family.threshold, 4)}`
       : 'Examinado, sem sugestão',
     suggestion,
   };
@@ -80,16 +97,14 @@ export function SanitationPanel({
             {coherence.regressors.map(row => (
               <tr key={row.variable}>
                 <td>{row.variable}</td>
-                <td>{format(row.minimum)}</td>
-                <td>{format(row.maximum)}</td>
+                <td>{formatOrReason(row.minimum, RANGE_UNPUBLISHED, 4)}</td>
+                <td>{formatOrReason(row.maximum, RANGE_UNPUBLISHED, 4)}</td>
                 <td>
-                  {row.vifUnavailableReason
-                    ? `Indisponível: ${row.vifUnavailableReason}`
-                    : format(row.vif, 2)}
+                  {formatOrReason(row.vif, row.vifUnavailableReason ?? 'VIF não publicado pelo motor', 2)}
                   {row.vif !== null &&
                     coherence.vifThreshold !== null &&
                     row.vif >= coherence.vifThreshold &&
-                    ` · acima de ${format(coherence.vifThreshold)}`}
+                    ` · acima de ${formatNumeric(coherence.vifThreshold, 4)}`}
                 </td>
               </tr>
             ))}
@@ -118,6 +133,10 @@ export function SanitationPanel({
   const influential = new Map(
     influence?.occurrences.map(item => [item.element_id, item.statistic]) ?? [],
   );
+  // Sem variância residual o motor declara o motivo uma vez, para a amostra inteira.
+  const sampleReason = numericUnavailableReason(result, 'studentized_residuals');
+  const influenceReason = (row: RegressionObservation) =>
+    row.influence_unavailable_reason ?? sampleReason ?? 'medida de influência não publicada pelo motor';
   const select = (elementId: string) => {
     setFocused(elementId);
     globalThis.document
@@ -250,34 +269,34 @@ export function SanitationPanel({
                   />
                 </td>
                 <th scope="row">{row.element_id}</th>
-                <td>{format(row.observed_original, 2)}</td>
-                <td>{format(row.fitted_original, 2)}</td>
-                <td>{format(row.residual_original, 2)}</td>
+                <td>{formatNumeric(row.observed_original, 2)}</td>
+                <td>{formatNumeric(row.fitted_original, 2)}</td>
+                <td>{formatNumeric(row.residual_original, 2)}</td>
                 <td>
-                  {row.relative_residual == null ? 'Indisponível' : percent(row.relative_residual * 100)}
+                  {formatOrReason(
+                    row.relative_residual == null ? null : row.relative_residual * 100,
+                    'resíduo relativo não publicado pelo motor',
+                    2,
+                    ' %',
+                  )}
                 </td>
-                <td>{format(row.studentized_internal)}</td>
-                <td>{format(row.studentized_external)}</td>
-                <td>{format(row.leverage)}</td>
-                <td>{format(row.cooks_distance)}</td>
-                <td>{format(row.dffits)}</td>
-                <td>
-                  {format(row.variation?.initial, 2)} · {percent(row.variation?.initial_percent)}
-                </td>
-                <td>
-                  {format(row.variation?.residual, 2)} · {percent(row.variation?.residual_percent)}
-                </td>
-                <td>
-                  {format(row.variation?.explained, 2)} ·{' '}
-                  {percent(row.variation?.explained_percent)}
-                </td>
+                <td>{formatOrReason(row.studentized_internal, influenceReason(row), 4)}</td>
+                <td>{formatOrReason(row.studentized_external, influenceReason(row), 4)}</td>
+                <td>{formatNumeric(row.leverage, 4)}</td>
+                <td>{formatOrReason(row.cooks_distance, influenceReason(row), 4)}</td>
+                <td>{formatOrReason(row.dffits, influenceReason(row), 4)}</td>
+                <VariationCell variation={row.variation} part="initial" />
+                <VariationCell variation={row.variation} part="residual" />
+                <VariationCell variation={row.variation} part="explained" />
                 {sanitation.families.map(family => (
                   <td key={family.criterion}>{familyVerdict(family, row.element_id).text}</td>
                 ))}
                 <td>
-                  {influential.has(row.element_id)
-                    ? `Cook acima de ${format(influence?.threshold)}`
-                    : 'Abaixo do limiar'}
+                  {influence && influential.has(row.element_id)
+                    ? `Cook acima de ${formatNumeric(influence.threshold, 4)}`
+                    : row.cooks_distance == null
+                      ? unavailable(influenceReason(row))
+                      : 'Abaixo do limiar'}
                 </td>
               </tr>
             ))}

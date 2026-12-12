@@ -6,12 +6,9 @@ import {
   type DecimalInterval,
   type DecisionRecord,
 } from './api';
-import { formatNumeric } from './numeric-format';
+import { formatMoney, formatNumeric } from './numeric-format';
 import { readAgainstBasis, type Adoption, type Placement, type ValueReading } from './adoption';
 import { toPtBrInput } from './decimal';
-
-const money = (canonical: string) =>
-  Number(canonical).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const percent = (value: number) =>
   `${value > 0 ? '+' : ''}${formatNumeric(value, 2)}%`;
@@ -34,7 +31,7 @@ function IntervalRow({
       <dt>{label}</dt>
       <dd>
         {interval
-          ? `${money(interval.low)} a ${money(interval.high)} ${unit}`
+          ? `${formatMoney(interval.low)} a ${formatMoney(interval.high)} ${unit}`
           : `Indisponível: ${reason ?? previousResult}`}
       </dd>
     </div>
@@ -50,7 +47,7 @@ export function AdoptionBasisView({ basis }: { basis: AdoptionBasis }) {
       <div>
         <dt>Estimativa de tendência central</dt>
         <dd>
-          {money(basis.pointEstimate)} {basis.unit}{' '}
+          {formatMoney(basis.pointEstimate)} {basis.unit}{' '}
           <small>(exata: {basis.pointEstimate.replace('.', ',')})</small>
         </dd>
       </div>
@@ -189,7 +186,7 @@ export function AdoptionPanel({
 }
 
 const interval = (value: DecimalInterval | null | undefined, reason: string | undefined) =>
-  value ? `${money(value.low)} a ${money(value.high)}` : `indisponível${reason ? `: ${reason}` : ''}`;
+  value ? `${formatMoney(value.low)} a ${formatMoney(value.high)}` : `indisponível${reason ? `: ${reason}` : ''}`;
 
 /** Uma decisão registrada: valor adotado ao lado da estimativa, do campo e da justificativa. */
 export function DecisionSummary({
@@ -218,12 +215,12 @@ export function DecisionSummary({
     <tr>
       <td>{String(object(document.subject).designation ?? subjectId)}</td>
       <td>
-        {money(value)} {unit}
+        {formatMoney(value)} {unit}
       </td>
       <td>
         {basis.data ? (
           <>
-            {money(basis.data.pointEstimate)}
+            {formatMoney(basis.data.pointEstimate)}
             {reading?.kind === 'read' && (
               <small>
                 {' '}

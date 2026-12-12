@@ -8,19 +8,10 @@ import { DiagnosticOccurrences } from './DiagnosticOccurrences';
 import { displayDigits } from './format';
 import { diagnosticLabel, diagnosticStatus } from './labels';
 import { PublishedFields } from '../../PublishedFields';
+import { numericUnavailableReason } from '../../numeric-availability';
 import { formatNumeric, formatOrReason } from '../../numeric-format';
 
 const MODEL_P_UNPUBLISHED = 'valor-p global não publicado pelo motor';
-
-/** Why the engine left a regression field out (`numeric_availability`), when it said so. */
-const numericUnavailableReason = (result: RegressionMethodResult, field: string): string | null => {
-  const availability = (result.diagnostics as Record<string, unknown> | undefined)?.numeric_availability as
-    | { unavailable_reason?: unknown; fields?: unknown }
-    | undefined;
-  const fields = Array.isArray(availability?.fields) ? availability.fields : [];
-  const reason = availability?.unavailable_reason;
-  return fields.includes(field) && typeof reason === 'string' && reason.trim() ? reason : null;
-};
 
 /** Seções da memória estatística completa, cada uma em sua tabela rotulada. */
 const statisticalMemory = (result: RegressionMethodResult): [string, unknown][] => [
