@@ -17,8 +17,9 @@ if (process.env.AIMOB_GATE_PRIORITY !== 'normal') {
   }
 }
 
-// Roda sempre: confere os espelhos de versão do Cargo e dos package.json, e custa décimos de segundo.
-const always = ['version:check'];
+// Rodam sempre e custam décimos de segundo: os espelhos de versão do Cargo e dos package.json, e os
+// números repetidos de ADR e perfil normativo, que uma mudança só em `docs/` também pode trazer.
+const always = ['version:check', 'numbering:check'];
 // JS e Rust não dependem um do outro e rodam ao mesmo tempo. A trilha JS começa pelo build dos
 // contratos, que os pacotes JS importam. Dentro de cada trilha, a ordem vai do passo mais rápido ao
 // mais lento, para a falha comum aparecer cedo. O `rust:check` fica de fora porque o

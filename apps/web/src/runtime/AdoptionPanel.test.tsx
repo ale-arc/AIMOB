@@ -236,7 +236,7 @@ it('valor e insuficiência em redação entram na recuperação e na jornada at�
   expect(pending).toHaveTextContent(
     'Laudo: Valor adotado e justificativa de arbítrio em redação, ainda não registrados.',
   );
-  await waitFor(() => expect(store.list(APPRAISAL)[0]?.panels).toBeDefined(), { timeout: 3000 });
+  await waitFor(() => expect(store.list(APPRAISAL)[0]?.panels).toBeDefined());
   expect(store.list(APPRAISAL)[0]!.panels).toEqual({
     adoption: {
       key: `${EXECUTION}/${FIRST}`,

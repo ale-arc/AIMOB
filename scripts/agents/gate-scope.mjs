@@ -17,6 +17,9 @@ const rules = [
   { lanes: [], test: path => /^(docs|\.claude|\.agents|\.superpowers|\.github)\//.test(path) || ['AIMOB.code-workspace', 'skills-lock.json'].includes(path) },
   // Os dois runtimes recalculam os hashes da árvore de assurance.
   { lanes: BOTH, test: path => path.startsWith('assurance/') },
+  // O auxiliar de subprocesso serve aos testes de scripts/agents e scripts/release (trilha JS) e à
+  // campanha de referência (trilha Rust).
+  { lanes: BOTH, test: path => path.startsWith('scripts/testing/') },
   {
     lanes: [RUST],
     test: path =>

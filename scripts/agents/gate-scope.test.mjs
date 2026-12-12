@@ -31,6 +31,8 @@ test('cada caminho cai na trilha de quem o lê', () => {
     ['protocols/ipc/0.1.0/wire-fixtures.json', BOTH],
     ['test/fixtures/terreno-referencia.json', BOTH],
     ['scripts/runtime/reference-campaign.mjs', BOTH],
+    ['scripts/testing/subprocess.mjs', BOTH],
+    ['scripts/testing/subprocess.test.mjs', BOTH],
     ['package.json', BOTH],
     // Sem regra: as duas, por precaução.
     ['pasta-nova/arquivo.txt', BOTH],
