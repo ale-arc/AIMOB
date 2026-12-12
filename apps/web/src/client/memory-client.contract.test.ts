@@ -1,16 +1,20 @@
 import { describe, expect, it } from '#test';
 import { Schema } from 'effect';
+import fixtures from '../../../../protocols/ipc/0.1.0/wire-fixtures.json';
 import { newDocument } from '../runtime/document';
 import { createMemoryClient } from './memory-client';
-import { clientSchemas, type AimobClient } from './types';
+import { AimobClientError, clientSchemas, type AimobClient, type CreateFactorSourceInput } from './types';
 
 /**
  * The memory client stands in for the desktop core in every UI test. Each response it gives must
  * be a response the `TauriClient` would accept from the core: the same schema, strict, so a
  * fabricated field or a malformed hash fails here instead of passing a UI test the core would
  * reject. `protocols/ipc/0.1.0/wire-fixtures.json` pins the core side of the same schemas.
+ *
+ * Every method of `AimobClient` has an entry, so the compiler refuses a forgotten one. `null`
+ * marks a method whose memory version has no response to check; the second test proves it.
  */
-const responseSchema: Partial<Record<keyof AimobClient, keyof typeof clientSchemas>> = {
+const responseSchema: Record<keyof AimobClient, keyof typeof clientSchemas | null> = {
   getAppInfo: 'appInfo',
   getLocalProfile: 'localProfile',
   saveLocalProfile: 'localProfile',
@@ -30,7 +34,11 @@ const responseSchema: Partial<Record<keyof AimobClient, keyof typeof clientSchem
   uploadEvidence: 'evidence',
   openEvidence: 'openedFile',
   runMethod: 'execution',
+  runModelSearch: 'execution',
+  cancelExecution: 'cancelled',
   listExecutions: 'executions',
+  listFactorSampleActs: 'factorSampleActs',
+  listFactorDocuments: 'factorDocuments',
   listFramingReviews: 'framingReviews',
   recordFramingReview: 'framingReview',
   listDecisions: 'decisions',
@@ -50,10 +58,49 @@ const responseSchema: Partial<Record<keyof AimobClient, keyof typeof clientSchem
   restoreBackup: 'restoreBackupResult',
   exportDiagnostic: 'exportDiagnosticResult',
   checkForUpdate: 'updateCheck',
-  installUpdate: 'installUpdateResult',
   getUpdatePreferences: 'updatePreferences',
   saveUpdatePreferences: 'updatePreferences',
+
+  // Sem corpo: `()` no núcleo, `Promise<void>` no cliente.
+  deleteAppraisal: null,
+  deleteImportMapping: null,
+
+  // Sem canal de atualização, não há versão anunciada que instalar.
+  installUpdate: null,
+
+  // A leitura de `.xls` é do núcleo desktop.
+  readWorkbook: null,
+
+  // Cálculo, leitura derivada e adoção: sem motor, recusam com `unavailable` (ADR 0048, item 3).
+  incomeSchedule: null,
+  incomeCapitalization: null,
+  incomeDcf: null,
+  involutive: null,
+  incomeScenarios: null,
+  exportIncomeScenariosDocx: null,
+  costReproduction: null,
+  costReedition: null,
+  exportCostReeditionDocx: null,
+  costEvolutive: null,
+  exportCostEvolutiveDocx: null,
+  listLandDecisions: null,
+  previewCostSourceImport: null,
+  runFactorHomogenization: null,
+  runFactorSanitationPreview: null,
+  runFactorMeanInterval: null,
+  factorProfessionalDeclaration: null,
+  confirmFactorSampleJudgments: null,
+  responseCurve: null,
+  factorDocumentaryFraming: null,
+  factorValueConversion: null,
+  generateFactorDocument: null,
+  factorDocumentReadiness: null,
+  exportFactorDocumentDocx: null,
+  factorAdoptionDomain: null,
+  adoptionBasis: null,
 };
+
+const methods = Object.keys(responseSchema) as (keyof AimobClient)[];
 
 /** Wraps the client so every response is decoded as the `TauriClient` decodes the core's. */
 function strict(client: AimobClient): { client: AimobClient; decoded: Set<string> } {
@@ -137,6 +184,13 @@ describe('memory client no contrato do núcleo', () => {
     );
     await client.findImportMapping(['id', 'area']);
 
+    const sourceInput = fixtures.commands.create_factor_source.args
+      .input as unknown as CreateFactorSourceInput;
+    const source = await client.createFactorSource(sourceInput);
+    await client.addFactorSourceVersion(source.id, 1, sourceInput.document);
+    await client.withdrawFactorSource(source.id, 'Fonte substituída por estudo mais recente.');
+    expect(await client.listFactorSources()).toHaveLength(1);
+
     const evidence = await client.uploadEvidence({
       appraisalId: created.id,
       expectedRevision: imported.revision,
@@ -155,7 +209,11 @@ describe('memory client no contrato do núcleo', () => {
     await client.openEvidence(created.id, withEvidence.revision, subjectId, evidence.id);
 
     const execution = await client.runMethod(created.id, 'regression', withEvidence.revision);
+    await client.runModelSearch(created.id, withEvidence.revision, () => {});
+    await client.cancelExecution(created.id);
     await client.listExecutions(created.id);
+    await client.listFactorSampleActs(created.id);
+    await client.listFactorDocuments(created.id);
 
     const review = await client.recordFramingReview(created.id, {
       executionId: execution.id,
@@ -198,13 +256,28 @@ describe('memory client no contrato do núcleo', () => {
     expect(await client.getUpdatePreferences()).toEqual({ checkOnStartup: false });
     expect((await client.checkForUpdate()).status).toBe('disabled');
 
-    // Sem canal na bancada em memória, nada é anunciado e não há o que instalar.
-    const exercised = Object.keys(responseSchema).filter(
-      method =>
-        !method.includes('FactorSource') &&
-        method !== 'listFactorSources' &&
-        method !== 'installUpdate',
-    );
-    expect(exercised.filter(method => !decoded.has(method))).toEqual([]);
+    expect(methods.filter(method => responseSchema[method] && !decoded.has(method))).toEqual([]);
+  });
+
+  it('não dá resposta nos métodos marcados sem schema', async () => {
+    const outcomes: Partial<Record<keyof AimobClient, string>> = {};
+    for (const method of methods.filter(name => responseSchema[name] === null)) {
+      const client = createMemoryClient();
+      const { id, revision } = await client.createAppraisal(newDocument(true));
+      const call = client[method].bind(client) as (...args: unknown[]) => Promise<unknown>;
+      outcomes[method] = await call(id, revision).then(
+        response => (response === undefined ? 'sem corpo' : 'respondeu'),
+        (error: unknown) => (error instanceof AimobClientError ? error.code : String(error)),
+      );
+    }
+
+    // Salvo estes, todo método sem resposta recusa por falta de motor.
+    const others = Object.entries(outcomes).filter(([, outcome]) => outcome !== 'unavailable');
+    expect(Object.fromEntries(others)).toEqual({
+      deleteAppraisal: 'sem corpo',
+      deleteImportMapping: 'sem corpo',
+      installUpdate: 'conflict',
+      readWorkbook: 'unsupported',
+    });
   });
 });

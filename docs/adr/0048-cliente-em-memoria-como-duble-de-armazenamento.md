@@ -31,4 +31,4 @@ As alternativas consideradas:
 - Teste de UI verde significa que a interface lida corretamente com respostas que o núcleo poderia ter dado. Não significa que o núcleo as daria naquele caso: isso é papel dos testes do núcleo e do teste de fumaça.
 - Cada método novo do `AimobClient` custa um método no cliente em memória: armazenamento simples ou `unavailable` com `overrides`. O arquivo continua crescendo com a API, e esse é o custo aceito.
 - Na revisão, uma regra de domínio no cliente em memória é motivo de recusa, mesmo que deixe um teste de UI mais curto. O teste declara a resposta por `overrides`.
-- O mapa de schemas do teste de contrato é parcial (`Partial<Record<keyof AimobClient, …>>`). Um método esquecido não reprova nada. Torná-lo exaustivo, com os métodos sem resposta listados explicitamente, faria o compilador cobrar o item 4.
+- O mapa de schemas do teste de contrato é exaustivo (`Record<keyof AimobClient, … | null>`), e o compilador cobra o item 4: um método sem entrada reprova o `bun run typecheck`. `null` marca o método que, no cliente em memória, não dá resposta a conferir, e o teste comprova que ele não dá mesmo.
