@@ -183,9 +183,9 @@ subprocessTest.concurrent('campanha recusa uma referência monetária perturbada
     assert.equal(evidence.status, 'failed');
     assert.ok(evidence.cases[0].checks.some(check => check.path === 'result.projections.0.point_estimate' && !check.passed));
 });
-subprocessTest.concurrent('opção desconhecida ou sem valor é recusada pelo nome, sem criar manifesto', async () => {
+subprocessTest.concurrent('opção desconhecida, repetida ou sem valor é recusada pelo nome, sem criar manifesto', async () => {
     const output = join(mkdtempSync(join(tmpdir(), 'aimob-reference-options-')), 'evidence');
-    for (const [args, message] of [[['--desconhecida'], /Opção desconhecida: --desconhecida/], [['--policy'], /A opção --policy exige um valor/]]) {
+    for (const [args, message] of [[['--desconhecida'], /Opção desconhecida: --desconhecida/], [['--policy'], /A opção --policy exige um valor/], [['--output', 'outro'], /Opção repetida: --output/]]) {
         const run = await runAsync(process.execPath, ['scripts/runtime/reference-campaign.mjs', '--output', output, ...args]);
         assert.equal(run.status, 1);
         assert.match(run.stderr, message);

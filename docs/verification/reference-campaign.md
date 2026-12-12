@@ -6,7 +6,7 @@ Esta campanha qualifica um recorte computacional do motor; não constitui homolo
 
 ## Execução
 
-A campanha roda inteira na máquina, sem serviço, rede ou credencial, como pede a edição offline ([ADR 0042](../adr/0042-arquitetura-offline-tauri-sqlite.md)). Ela precisa do Bun e do Rust nas versões de `package.json` e `rust-toolchain.toml`, e do Git. Todos os comandos desta seção partem da raiz do repositório.
+A campanha roda inteira na máquina, sem serviço nem credencial, como pede a edição offline ([ADR 0042](../adr/0042-arquitetura-offline-tauri-sqlite.md)). Ela precisa do Bun e do Rust nas versões de `package.json` e `rust-toolchain.toml`, e do Git. Todos os comandos desta seção partem da raiz do repositório.
 
 ### Rodar a campanha
 
@@ -15,7 +15,7 @@ cargo build --locked --workspace --example reference-command
 bun run test:reference
 ```
 
-O primeiro comando compila o executor. O segundo também o compilaria, mas a campanha espera no máximo três minutos pelo executor, e uma compilação do zero pode passar disso.
+O primeiro comando compila o executor, e só ele usa a rede, para baixar as dependências do Cargo que faltarem. O segundo também o compilaria, mas a campanha espera no máximo três minutos pelo executor, e uma compilação do zero pode passar disso.
 
 O resultado sai numa linha, `Campanha passed: <caminho>` ou `Campanha failed: <caminho>`, com o caminho do manifesto. O código de saída é zero só quando tudo passou. Numa reprovação, o campo `error` do manifesto diz o motivo, e as verificações com `"passed": false` em `cases` e `relations` dizem o que divergiu.
 
@@ -24,22 +24,22 @@ O resultado sai numa linha, `Campanha passed: <caminho>` ou `Campanha failed: <c
 | `--output <diretório>` | Grava `manifest.json` nesse diretório, e não em `output/reference-campaign/<UUID>/`. Um manifesto que já existe não é sobrescrito: a campanha termina com erro. |
 | `--policy <arquivo>` | Usa outra política no lugar de `test/reference/linear-policy.v1.json`. É como os testes negativos trocam oráculo e amostra. |
 
-Opção desconhecida ou sem valor encerra o comando com código 1 e a nomeia na saída de erro, antes de calcular e sem criar manifesto.
+Opção desconhecida, repetida ou sem valor encerra o comando com código 1 e a nomeia na saída de erro, antes de calcular e sem criar manifesto.
 
 ### O que ela confere
 
 1. **Selos.** A amostra e os três oráculos precisam ter o SHA-256 registrado na política. Se um divergir, nada é calculado.
-2. **Casos.** O executor [`reference-command`](../../crates/aimob-core/examples/reference-command.rs) prepara e calcula cada caso pelas funções públicas do `aimob-core` e do `aimob-engine`. Cada campo é comparado com o valor esperado, dentro da tolerância da política ou por igualdade exata.
+2. **Casos.** O executor [`reference-command`](../../crates/aimob-core/examples/reference-command.rs) prepara e calcula cada caso pelas funções públicas do `aimob-core` e do `aimob-engine`. Cada campo previsto no caso é comparado com o valor esperado, dentro da tolerância da política ou por igualdade exata.
 3. **Reexecução.** O comando de cada caso concluído é decodificado e calculado de novo, e o hash do resultado precisa ser o mesmo.
 4. **Relações entre casos.** Mudar exclusões, confiança ou identificadores precisa mudar a identidade da execução; permutar as linhas do caso serial precisa preservar as estatísticas.
 
-Ela não cria avaliação, não abre o banco do aplicativo e não gera laudo. O campo `mode` do manifesto vale sempre `local-only`; ele distingue os manifestos atuais dos de 2026-10-03, que podiam incluir a prova por API.
+Ela não cria avaliação, não abre o banco do aplicativo e não gera laudo. O campo `mode` do manifesto vale sempre `local-only`.
 
-`bun run rust:reference` roda os testes da campanha, com os casos negativos. Ele faz parte de `bun run test`, do `verify:local` e da CI.
+`bun run rust:reference` roda os testes da campanha, com os casos negativos. Ele faz parte de `bun run test` e da trilha Rust do `verify:local` e da CI.
 
 ### Regenerar os oráculos
 
-[`derive-oracle.py`](../../test/reference/derive-oracle.py) regrava `independent.v1.json`, `diagnostics.v1.json` e `serial.v1.json` em `test/reference/`, sem ler nenhuma saída do AIMOB. Os arquivos versionados se reproduzem byte a byte com Python 3.13 e as versões abaixo. O script recusa outra versão do SciPy ou do statsmodels; a do NumPy ele não confere.
+[`derive-oracle.py`](../../test/reference/derive-oracle.py) regrava `independent.v1.json`, `diagnostics.v1.json` e `serial.v1.json` em `test/reference/`, sem ler nenhuma saída do AIMOB. Os arquivos versionados se reproduzem byte a byte com Python 3.13 e as versões abaixo. Com outra versão do SciPy ou do statsmodels, o script para com erro, mas `independent.v1.json` já foi regravado a essa altura. A versão do NumPy ele não confere.
 
 ```powershell
 py -3.13 -m venv .venv
@@ -65,6 +65,8 @@ Copie o valor, em minúsculas, para o campo correspondente de [`linear-policy.v1
 | `independent.v1.json` | `independentOracleSha256` |
 | `diagnostics.v1.json` | `diagnosticOracleSha256` |
 | `serial.v1.json` | `serialOracleSha256` |
+
+A amostra `test/fixtures/amostra-referencia-30.json` é selada do mesmo modo, em `fixtureSha256`.
 
 A política muda no lugar, sem arquivo novo, e a árvore de assurance não confere o conteúdo dela ([ADR 0054](../adr/0054-forma-canonica-da-arvore-de-assurance.md)). Dois campos estão presos a documentos selados: `version` e `serialOracleSha256` também constam de `protocols/urban-linear-diagnostics/1.1.0.json` e do contrato vigente em `assurance/contracts/direct_comparative_linear/`. Mudar um deles pede versão nova desses documentos; só trocar a política reprova nos testes do `aimob-engine`.
 

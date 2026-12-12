@@ -14,6 +14,9 @@ function readOptions(args) {
         if (!OPTIONS.includes(name)) {
             throw new Error(`Opção desconhecida: ${name}. Use --output <diretório> ou --policy <arquivo>.`);
         }
+        if (name in values) {
+            throw new Error(`Opção repetida: ${name}.`);
+        }
         if (!value || value.startsWith('--')) {
             throw new Error(`A opção ${name} exige um valor.`);
         }
