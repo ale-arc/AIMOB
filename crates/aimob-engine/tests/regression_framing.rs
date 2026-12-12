@@ -146,24 +146,31 @@ fn documentary_composition_preserves_the_recorded_verdict_and_pending_precision(
 
 #[test]
 fn documentary_composition_transcribes_only_the_qualified_breusch_godfrey() {
-    let render = |bg: serde_json::Value| {
+    let compose = |bg: serde_json::Value, answer: (&str, &str)| {
         let payload = json!({"report_id":"report-36","framing_review":{"id":"review-36","hash":"review-seal","document":{
             "professionalName":"Profissional de referência","professionalRegistration":"REG-36","actorId":"actor","recordedAt":"2026-12-11",
             "resultHash":"result","snapshotHash":"snapshot","profileHash":"profile",
             "profile":{"label":"ABNT NBR 14653-2:2011","profileVersion":"2011.v5"},
             "justification":"Conclusão sustentada.",
             "framing":{"final_grade":"II","points":15,"items":[],"precision":{"grade":null,"state":"unavailable","reason":"Sem grau."}},
-            "diagnosticReviews":[{"key":"autocorrelation","procedure":"manual","conclusion":"accepted","justification":"Série conferida.","references":["NBR2-A.2.1.4"]}],
+            "diagnosticReviews":[{"key":"autocorrelation","procedure":answer.0,"evidenceRef":{"id":answer.1},"conclusion":"accepted","justification":"Série conferida.","references":["NBR2-A.2.1.4"]}],
             "diagnosticEvidence":{"autocorrelation":{"execution_status":"skipped","statistic":1.4,"p_value":null,"details":{"tests":{"breusch_godfrey":bg}}}},
             "marketDataEvidence":[]
         }}});
         let assembly = aimob_engine::parse_report_assembly(&payload).unwrap();
         String::from_utf8_lossy(&aimob_engine::render_docx(&assembly)).into_owned()
     };
-    let qualified = render(
-        json!({"qualification":"established_by_reference_campaign","execution_status":"completed",
-        "statistic":6.439766,"p_value":0.011159,"significance_level":0.05,"conditional_hypothesis_result":"rejected"}),
-    );
+    let render = |bg| compose(bg, ("manual", "autocorrelation:frozen_output"));
+    let completed = json!({"qualification":"established_by_reference_campaign","execution_status":"completed",
+        "statistic":6.439766,"p_value":0.011159,"significance_level":0.05,"conditional_hypothesis_result":"rejected"});
+    let qualified = render(completed.clone());
+    assert!(qualified.contains("Execução do diagnóstico: Não executado"));
+    // A statistical answer stands on the test, so the report does not call it not executed.
+    let answered = compose(completed, ("statistical", "autocorrelation:breusch_godfrey_lm_1"));
+    assert!(answered.contains("procedimento Teste estatístico executado"));
+    assert!(answered.contains("Durbin-Watson 1,4000, sem valor-p"));
+    assert!(answered.contains("Breusch-Godfrey LM(1), teste inferencial qualificado"));
+    assert!(!answered.contains("Não executado"));
     assert!(qualified.contains("Breusch-Godfrey LM(1), teste inferencial qualificado"));
     assert!(qualified.contains("o teste rejeita a ausência de autocorrelação de primeira ordem"));
     let outside = render(

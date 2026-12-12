@@ -1,7 +1,7 @@
 import {render,screen,fireEvent,waitFor,cleanup,within} from '@testing-library/react';
 import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
 import {it,expect,vi} from '#test';
-import type {FramingReview,RuntimeAppraisal,RuntimeExecution} from '@aimob/contracts';
+import {REVIEW_CONTRACT,type FramingReview,type RuntimeAppraisal,type RuntimeExecution} from '@aimob/contracts';
 import {createMemoryClient} from '../client';
 import wire from '../../../../protocols/ipc/0.1.0/wire-fixtures.json';
 import {FramingPanel} from './FramingPanel';
@@ -150,6 +150,51 @@ it('no regime de revisão oferece só os procedimentos admitidos e envia as iden
   // The optional complement without a conclusion is not sent; the others carry their evidence.
   expect(sent.diagnosticReviews.map(review=>review.key)).not.toContain('robust_comparison');
   expect(sent.diagnosticReviews[0]).toMatchObject({key:'normality',conclusion:'rejected',evidenceRef:{id:'normality:frozen_output'}});
+});
+
+// Requisitos do 1.1.0 com o BG LM(1) qualificado: só a família autocorrelação muda.
+const serialTest={id:'autocorrelation:breusch_godfrey_lm_1',path:'/diagnostics/autocorrelation/details/tests/breusch_godfrey',sha256:'b'.repeat(64),method:'breusch_godfrey_lm',variant:null,
+  executionStatus:'completed',inferentialStatus:'qualified',qualificationStatus:'qualified',allowedProcedures:['statistical']};
+const qualifiedRequirements={...frozenRequirements,contract:REVIEW_CONTRACT,families:frozenRequirements.families.map(family=>family.key!=='autocorrelation'?family:{...family,
+  allowedProcedures:[...family.allowedProcedures,'statistical'],evidenceRefs:[...family.evidenceRefs,serialTest],
+  signals:[{key:'breusch_godfrey_lm1',classification:'conditional_hypothesis',status:'not_rejected',reason:'BG LM(1): teste qualificado não rejeita.',evidenceRefs:[{...serialTest,id:'breusch_godfrey_lm_1',allowedProcedures:['graphical','manual']}]}]})};
+
+it('oferece o teste executado em autocorrelação só quando os requisitos congelados o admitem',async()=>{
+  const options=()=>[...(screen.getByLabelText('Procedimento de Autocorrelação') as HTMLSelectElement).options].map(option=>option.value);
+  renderPanel({requirements:frozenRequirements});
+  expect(options()).toEqual(['graphical','manual']);
+  cleanup();
+  const {record,recorded}=renderPanel({requirements:qualifiedRequirements});
+  expect(options()).toEqual(['graphical','manual','statistical']);
+  expect(screen.getByLabelText('Procedimento de Autocorrelação')).toHaveValue('manual');
+  fireEvent.click(screen.getByRole('button',{name:'Registrar enquadramento profissional'}));
+  await waitFor(()=>expect(record).toHaveBeenCalled());
+  expect((recorded().diagnosticReviews as {key:string}[]).find(review=>review.key==='autocorrelation'))
+    .toMatchObject({procedure:'manual',evidenceRef:{id:'autocorrelation:frozen_output'}});
+});
+
+it('a resposta estatística em autocorrelação nomeia o BG LM(1) qualificado',async()=>{
+  const {record,recorded}=renderPanel({requirements:qualifiedRequirements});
+  fireEvent.change(screen.getByLabelText('Procedimento de Autocorrelação'),{target:{value:'statistical'}});
+  fireEvent.click(screen.getByRole('button',{name:'Registrar enquadramento profissional'}));
+  await waitFor(()=>expect(record).toHaveBeenCalled());
+  expect((recorded().diagnosticReviews as {key:string}[]).find(review=>review.key==='autocorrelation'))
+    .toMatchObject({procedure:'statistical',evidenceRef:{id:serialTest.id,sha256:serialTest.sha256}});
+});
+
+it('conclusão copiada de procedimento que a execução não admite volta para rever',()=>{
+  const serial={execution_status:'skipped',status:'manual',details:{tests:{breusch_godfrey:{execution_status:'completed',p_value:0.2,conditional_hypothesis_result:'not_rejected'}}}};
+  const previous={id:'review-old',hash:'seal',document:{subjectId:subject,recordedAt:'2026-12-01T10:00:00Z',framing:{items:[]},activeElementIds:[],diagnosticEvidence:{autocorrelation:serial},
+    diagnosticReviews:[{key:'autocorrelation',procedure:'statistical',conclusion:'accepted',justification:'BG LM(1) conferido.',references:[],evidenceIds:[]}]}} as unknown as FramingReview;
+  const copy=(requirements:unknown)=>{
+    renderPanel({requirements,diagnostics:{autocorrelation:serial},previousReviews:[previous],sample:[]});
+    fireEvent.click(screen.getByRole('button',{name:'Partir da conferência anterior'}));
+    const shown=['Procedimento','Conclusão'].map(name=>(screen.getByLabelText(`${name} de Autocorrelação`) as HTMLSelectElement).value);
+    cleanup();
+    return shown;
+  };
+  expect(copy(qualifiedRequirements)).toEqual(['statistical','accepted']);
+  expect(copy(frozenRequirements)).toEqual(['graphical','']);
 });
 
 const cellOf=(table:HTMLElement,row:string,column:string)=>{

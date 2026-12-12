@@ -9,17 +9,22 @@ pub struct Contract {
     pub version: String,
     pub sha256: String,
 }
-pub fn contract() -> Contract {
+fn sealed(version: &str, text: &str) -> Contract {
     Contract {
-        version: "1.0.0".into(),
-        sha256: canonical_hash(
-            &serde_json::from_str::<Value>(include_str!(
-                "../../../../protocols/urban-inference-review/1.0.0.json"
-            ))
-            .expect("review protocol"),
-        )
-        .expect("canonical review protocol"),
+        version: version.into(),
+        sha256: canonical_hash(&serde_json::from_str::<Value>(text).expect("review protocol"))
+            .expect("canonical review protocol"),
     }
+}
+/// Current contract: the autocorrelation family admits the statistical procedure over the
+/// qualified Breusch-Godfrey LM(1), and only when the result carries it.
+pub fn contract() -> Contract {
+    sealed("1.1.0", include_str!("../../../../protocols/urban-inference-review/1.1.0.json"))
+}
+/// Contract of results sealed before that; they are recognized and replayed as they were, with
+/// graphical and manual procedures only.
+pub fn historical_contract() -> Contract {
+    sealed("1.0.0", include_str!("../../../../protocols/urban-inference-review/1.0.0.json"))
 }
 pub fn validate(
     reference: Option<&Contract>,
@@ -27,7 +32,7 @@ pub fn validate(
     diagnostics: bool,
 ) -> Result<(), String> {
     if let Some(reference) = reference {
-        if *reference != contract() {
+        if *reference != contract() && *reference != historical_contract() {
             return Err("Contrato de revisão com versão ou hash divergente.".into());
         }
         if !inference || !diagnostics {
@@ -109,7 +114,7 @@ pub struct Signal {
     pub reason: String,
     pub evidence_refs: Vec<EvidenceReference>,
 }
-#[derive(Clone, Debug, Deserialize, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct EvidenceReference {
     pub id: String,
@@ -146,8 +151,54 @@ pub struct Requirements {
     pub families: Vec<FamilyRequirement>,
 }
 
+const EXAMINATION: [Procedure; 2] = [Procedure::Graphical, Procedure::Manual];
+/// Identity of the Breusch-Godfrey LM(1) as the evidence of a statistical answer.
+pub const BREUSCH_GODFREY_EVIDENCE: &str = "autocorrelation:breusch_godfrey_lm_1";
+const BREUSCH_GODFREY: &str = "/diagnostics/autocorrelation/details/tests/breusch_godfrey";
+
+/// Evidence of the executed test a family may be answered with, beside its frozen output. Only
+/// the Breusch-Godfrey LM(1) has one: qualified by the reference campaign and executed in an
+/// admitted serial scope, under the contract that admits it.
+fn statistical_evidence(
+    wire: &Value,
+    key: &str,
+    reference: &Contract,
+) -> Result<Option<EvidenceReference>, String> {
+    if key != "autocorrelation" || *reference != contract() {
+        return Ok(None);
+    }
+    let source = wire.pointer(BREUSCH_GODFREY).ok_or("BG candidato ausente.")?;
+    if breusch_godfrey_status(source) != InferentialStatus::Qualified {
+        return Ok(None);
+    }
+    Ok(Some(EvidenceReference {
+        allowed_procedures: vec![Procedure::Statistical],
+        ..signal_reference(
+            wire,
+            BREUSCH_GODFREY,
+            BREUSCH_GODFREY_EVIDENCE,
+            InferentialStatus::Qualified,
+        )?
+    }))
+}
+fn breusch_godfrey_status(source: &Value) -> InferentialStatus {
+    if source["qualification"] == "established_by_reference_campaign"
+        && source["execution_status"] == "completed"
+    {
+        InferentialStatus::Qualified
+    } else {
+        InferentialStatus::Unqualified
+    }
+}
+fn family_procedures(statistical: Option<&EvidenceReference>) -> Vec<Procedure> {
+    let mut procedures = EXAMINATION.to_vec();
+    procedures.extend(statistical.map(|_| Procedure::Statistical));
+    procedures
+}
+
 /// Freeze existing output identities; this resolver neither recomputes tests nor qualifies them.
 pub fn build(result: &super::RegressionResult, profile: &Value) -> Result<Requirements, String> {
+    let contract = result.review_contract.clone().ok_or("Resultado sem contrato de revisão.")?;
     let wire = serde_json::to_value(result).map_err(|e| e.to_string())?;
     let allowed_reference_ids: Vec<String> = profile["references"]
         .as_array()
@@ -180,7 +231,7 @@ pub fn build(result: &super::RegressionResult, profile: &Value) -> Result<Requir
         } else {
             "Exame profissional dos pressupostos pertinentes preserva a obrigação normativa; indisponibilidade de um teste complementar não a substitui."
         };
-        let procedures = vec![Procedure::Graphical, Procedure::Manual];
+        let statistical = statistical_evidence(&wire, key, &contract)?;
         let execution_status = if source["execution_status"] == "completed" || robust {
             ExecutionStatus::Completed
         } else {
@@ -201,7 +252,7 @@ pub fn build(result: &super::RegressionResult, profile: &Value) -> Result<Requir
                 InferentialStatus::Descriptive
             },
             qualification_status: QualificationStatus::NotEstablished,
-            allowed_procedures: procedures.clone(),
+            allowed_procedures: EXAMINATION.to_vec(),
         };
         let reference_ids = [if key == "autocorrelation" { "NBR2-A.2.1.4" } else { "NBR2-A.2" }]
             .into_iter()
@@ -230,13 +281,13 @@ pub fn build(result: &super::RegressionResult, profile: &Value) -> Result<Requir
             required,
             reason,
             reference_ids,
-            allowed_procedures: procedures,
-            evidence_refs: vec![evidence],
+            allowed_procedures: family_procedures(statistical.as_ref()),
+            evidence_refs: std::iter::once(evidence).chain(statistical).collect(),
             signals,
         });
     }
     let mut requirements = Requirements {
-        contract: contract(),
+        contract,
         requirements_hash: String::new(),
         profile: super::framing::reference(profile),
         policy: result.policy.clone(),
@@ -300,15 +351,18 @@ pub fn verify_wire(wire: &Value) -> Result<(), String> {
         } else {
             Relevance::OptionalComplement
         };
+        let statistical = statistical_evidence(wire, key, &reference)?;
+        let Some((evidence, others)) = family.evidence_refs.split_first() else {
+            return Err("Família de revisão sem evidência congelada.".into());
+        };
         if family.key != key
             || family.required != required
             || family.relevance != relevance
-            || family.evidence_refs.len() != 1
-            || family.allowed_procedures != [Procedure::Graphical, Procedure::Manual]
+            || family.allowed_procedures != family_procedures(statistical.as_ref())
+            || others != statistical.as_slice()
         {
             return Err("Relevância ou procedimento de revisão divergente.".into());
         }
-        let evidence = &family.evidence_refs[0];
         if serde_json::to_value(&family.signals).map_err(|e| e.to_string())?
             != serde_json::to_value(signals(wire, key)?).map_err(|e| e.to_string())?
         {
@@ -324,7 +378,7 @@ pub fn verify_wire(wire: &Value) -> Result<(), String> {
             || evidence.id != format!("{key}:frozen_output")
             || evidence.sha256 != canonical_hash(source).map_err(|e| e.to_string())?
             || evidence.qualification_status != QualificationStatus::NotEstablished
-            || evidence.allowed_procedures != family.allowed_procedures
+            || evidence.allowed_procedures != EXAMINATION
         {
             return Err("Evidência ou qualificação da revisão divergente.".into());
         }
@@ -356,7 +410,7 @@ fn signal_reference(
             QualificationStatus::NotEstablished
         },
         inferential_status,
-        allowed_procedures: vec![Procedure::Graphical, Procedure::Manual],
+        allowed_procedures: EXAMINATION.to_vec(),
     })
 }
 fn conditional_status(source: &Value) -> SignalStatus {
@@ -437,8 +491,7 @@ fn signals(wire: &Value, key: &str) -> Result<Vec<Signal>, String> {
         signals.push(Signal {key:SignalKey::DurbinWatsonScreening,classification:SignalClassification::DescriptiveScreening,status,
             reason:format!("DW: triagem descritiva {} ; valor-p bilateral qualificado indisponível. Ordenação e sinais gráficos permanecem pertinentes.",source["screening_status"].as_str().unwrap_or("indisponível")),
             evidence_refs:vec![signal_reference(wire,dw_path,"durbin_watson_screening",InferentialStatus::Descriptive)?]});
-        let bg_path = "/diagnostics/autocorrelation/details/tests/breusch_godfrey";
-        let source = wire.pointer(bg_path).ok_or("BG candidato ausente.")?;
+        let source = wire.pointer(BREUSCH_GODFREY).ok_or("BG candidato ausente.")?;
         // Results sealed before the qualification keep the candidate signal they had.
         if source["qualification"] == "established_by_reference_campaign" {
             let status = conditional_status(source);
@@ -447,11 +500,6 @@ fn signals(wire: &Value, key: &str) -> Result<Vec<Signal>, String> {
                 SignalStatus::NotRejected => "BG LM(1): teste qualificado não rejeita a ausência de autocorrelação de primeira ordem; não rejeição não comprova independência.".to_string(),
                 _ => format!("BG LM(1): teste qualificado indisponível ({}); a evidência gráfica e o exame profissional permanecem.", source["unavailable_reason"].as_str().unwrap_or("indisponível")),
             };
-            let inferential = if source["execution_status"] == "completed" {
-                InferentialStatus::Qualified
-            } else {
-                InferentialStatus::Unqualified
-            };
             signals.push(Signal {
                 key: SignalKey::BreuschGodfreyLm1,
                 classification: SignalClassification::ConditionalHypothesis,
@@ -459,15 +507,15 @@ fn signals(wire: &Value, key: &str) -> Result<Vec<Signal>, String> {
                 reason,
                 evidence_refs: vec![signal_reference(
                     wire,
-                    bg_path,
+                    BREUSCH_GODFREY,
                     "breusch_godfrey_lm_1",
-                    inferential,
+                    breusch_godfrey_status(source),
                 )?],
             });
         } else {
             signals.push(Signal {key:SignalKey::BreuschGodfreyCandidate,classification:SignalClassification::CandidateMathematical,status:conditional_status(source),
                 reason:format!("BG: candidato matemático {} ; escopo admitido ou declaração textual não estabelecem qualificação inferencial.",source["conditional_hypothesis_result"].as_str().unwrap_or(source["unavailable_reason"].as_str().unwrap_or("indisponível"))),
-                evidence_refs:vec![signal_reference(wire,bg_path,"breusch_godfrey_candidate",InferentialStatus::Unqualified)?]});
+                evidence_refs:vec![signal_reference(wire,BREUSCH_GODFREY,"breusch_godfrey_candidate",InferentialStatus::Unqualified)?]});
         }
     }
     Ok(signals)

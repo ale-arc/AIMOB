@@ -1,5 +1,6 @@
 //! Formats recorded evidence only; never derives a professional grade in the renderer.
 use super::docx::escape_xml;
+use crate::linear::review_requirements::BREUSCH_GODFREY_EVIDENCE;
 use serde_json::Value;
 
 fn paragraph(body: &mut String, text: &str) {
@@ -292,19 +293,32 @@ fn inference_evidence(body: &mut String, document: &Value) {
             statement(body, diagnostic);
             let evidence = &document["diagnosticEvidence"][text(&diagnostic["key"])];
             if evidence.is_object() {
-                paragraph(
-                    body,
-                    &format!(
-                        "Execução do diagnóstico: {}; estatística {}; valor-p {}.",
-                        label(&evidence["execution_status"]),
-                        number(&evidence["statistic"]),
-                        number(&evidence["p_value"])
-                    ),
-                );
-                if let Some(reason) =
-                    evidence["unavailable_reason"].as_str().or_else(|| evidence["message"].as_str())
-                {
-                    paragraph(body, reason);
+                // The answer stands on the test: the family as a whole is never executed, and its
+                // statistic is the descriptive Durbin-Watson.
+                if diagnostic["evidenceRef"]["id"] == BREUSCH_GODFREY_EVIDENCE {
+                    paragraph(
+                        body,
+                        &format!(
+                            "Evidência descritiva da família: Durbin-Watson {}, sem valor-p.",
+                            number(&evidence["statistic"])
+                        ),
+                    );
+                } else {
+                    paragraph(
+                        body,
+                        &format!(
+                            "Execução do diagnóstico: {}; estatística {}; valor-p {}.",
+                            label(&evidence["execution_status"]),
+                            number(&evidence["statistic"]),
+                            number(&evidence["p_value"])
+                        ),
+                    );
+                    if let Some(reason) = evidence["unavailable_reason"]
+                        .as_str()
+                        .or_else(|| evidence["message"].as_str())
+                    {
+                        paragraph(body, reason);
+                    }
                 }
                 if let Some(line) = qualified_breusch_godfrey(evidence) {
                     paragraph(body, &line);
