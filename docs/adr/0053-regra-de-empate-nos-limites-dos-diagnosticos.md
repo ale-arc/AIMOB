@@ -20,6 +20,12 @@ Dois diagnósticos decidem comparando com um limite e não tinham regra para o v
 4. **Sugestões e gráficos seguem a política efetiva.** As sugestões de saneamento e a faixa ±limite do gráfico de resíduos recebem o mesmo `Screening` do diagnóstico `outliers`: marcam os mesmos elementos e publicam o limiar efetivo.
 5. **O oráculo declara a mesma regra.** `derive-oracle.py` conta dentro da faixa o |e/s| a menos de `1e-6` do limite, que é empate na aritmética exata. A contagem da faixa de 68% do `worked-student` volta ao oráculo, com o hash novo em `test/reference/linear-policy.v1.json`.
 
+## Complemento (#114, 2026-12-12)
+
+- **O operador é publicado.** Cada família de sugestões traz `operator` (`>=`, `>` ou `<`) e `absolute` ao lado do `threshold`, e a tela escreve o critério a partir deles ("|r| ≥ 2"). A entrada declara o contrato `urban-linear-sanitation@1.0.0` em `sanitation_contract`; sem ele, uma entrada selada antes reproduz o mesmo bloco e o mesmo hash.
+- **A campanha confere o empate.** `worked-outlier-tie` tem um elemento com |r| = 2 exato, provado em aritmética racional pelo oráculo.
+- **Cook fica de fora.** Com o operador estrito sem tolerância, o arredondamento decide o lado do empate exato em 4/n ([#180](https://github.com/ale-arc/AIMOB/issues/180)).
+
 ## Consequências
 
 - A forma do resultado não muda: nenhum campo novo, nenhum contrato de fio versionado. Mudam valores só no empate exato: a contagem de uma faixa, a marcação de |r| = 2 sem política e, com política de caso, as sugestões e a faixa do gráfico.

@@ -5,10 +5,60 @@
 
 use super::influence::Influence;
 use super::policy::Screening;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
 const NO_RESIDUAL_VARIANCE: &str = "Variância residual nula ou abaixo da resolução numérica: o resíduo studentizado não é calculável.";
+
+const PROTOCOL: &str = include_str!("../../../../protocols/urban-linear-sanitation/1.0.0.json");
+
+/// Contrato das sugestões que a entrada declara: com ele, cada família publica o operador.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Contract {
+    pub version: String,
+    pub sha256: String,
+}
+
+pub fn contract() -> Contract {
+    let protocol: Value = serde_json::from_str(PROTOCOL).expect("protocolo de saneamento");
+    Contract {
+        version: "1.0.0".into(),
+        sha256: crate::canonical::canonical_hash(&protocol).expect("protocolo canônico"),
+    }
+}
+
+/// Sem declaração, a entrada é anterior ao contrato e reproduz o bloco com que foi selada.
+pub fn validate(reference: Option<&Contract>) -> Result<(), String> {
+    if reference.is_some_and(|reference| *reference != contract()) {
+        return Err("Contrato das sugestões de saneamento com versão ou hash divergente.".into());
+    }
+    Ok(())
+}
+
+/// O bloco publicado traz o contrato e o operador de cada família, ou nenhum dos dois.
+pub fn verify_wire(result: &Value) -> Result<(), String> {
+    let block = &result["sanitation_suggestions"];
+    let declared = block.get("contract");
+    let reference: Option<Contract> = declared
+        .map(|value| serde_json::from_value(value.clone()))
+        .transpose()
+        .map_err(|e| e.to_string())?;
+    validate(reference.as_ref())?;
+    let complete = block["families"].as_array().into_iter().flatten().all(|family| {
+        if declared.is_some() {
+            [">=", ">", "<"].map(Some).contains(&family["operator"].as_str())
+                && family["absolute"].is_boolean()
+        } else {
+            family.get("operator").is_none() && family.get("absolute").is_none()
+        }
+    });
+    if !complete {
+        return Err("Operador das sugestões de saneamento e contrato andam juntos.".into());
+    }
+    Ok(())
+}
 
 fn clean_8(v: f64) -> f64 {
     let rounded = (v * 1e8).round() / 1e8;
@@ -256,7 +306,9 @@ impl ElementEvidence<'_> {
     /// Sugestões por família de critério. Sem variância residual, a família declara
     /// cada elemento como valor não examinável, com o motivo; nunca devolve lista vazia.
     /// Examinada a amostra, o elemento de resíduo indefinido sai em `not_examined`.
-    pub fn suggestions(&self, sample_hash: &str) -> Value {
+    ///
+    /// Sob o contrato, a família publica o operador ao lado do limiar (#114).
+    pub fn suggestions(&self, sample_hash: &str, contract: Option<&Contract>) -> Value {
         let threshold = self.screening.outlier_limit();
         let family = if self.has_residual_variance {
             let studentized = &self.influence.studentized_internal;
@@ -289,7 +341,13 @@ impl ElementEvidence<'_> {
         family["criterion"] = json!("studentized_residual");
         family["label"] = json!("Resíduo studentizado");
         family["threshold"] = json!(threshold);
-        json!({"sample_hash": sample_hash, "families": [family]})
+        let Some(contract) = contract else {
+            return json!({"sample_hash": sample_hash, "families": [family]});
+        };
+        let comparison = self.screening.outlier_comparison();
+        family["operator"] = json!(comparison.operator());
+        family["absolute"] = json!(comparison.absolute());
+        json!({"contract": contract, "sample_hash": sample_hash, "families": [family]})
     }
 }
 
@@ -371,7 +429,7 @@ mod tests {
         let ids = ids();
         let influence = influence(&[0.0; 4], false);
         let data = [1.0, 2.0, 3.0, 4.0];
-        let value = evidence(&ids, &data, &data, &influence, false).suggestions("h");
+        let value = evidence(&ids, &data, &data, &influence, false).suggestions("h", None);
         let family = &value["families"][0];
         assert_eq!(family["status"], "not_examinable");
         assert!(family.get("suggestions").is_none());
@@ -385,7 +443,7 @@ mod tests {
         let ids = ids();
         let influence = influence(&[1.5, -2.5, 0.1, 2.01], true);
         let data = [1.0, 2.0, 3.0, 4.0];
-        let value = evidence(&ids, &data, &data, &influence, true).suggestions("h");
+        let value = evidence(&ids, &data, &data, &influence, true).suggestions("h", None);
         let suggestions = value["families"][0]["suggestions"].as_array().unwrap();
         let elements: Vec<_> = suggestions.iter().map(|s| s["element_id"].clone()).collect();
         assert_eq!(elements, [json!("B"), json!("D")]);

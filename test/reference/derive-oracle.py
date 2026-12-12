@@ -73,11 +73,26 @@ def close(a, b, what, tolerance=1e-9):
 def r2(target, design):
     fitted = design @ np.linalg.lstsq(design, target, rcond=None)[0]
     return 1 - float((target - fitted) @ (target - fitted)) / float(((target - target.mean()) ** 2).sum())
-def margin(values, limit, what):
-    # Counts compared exactly must not hinge on roundoff at the threshold.
-    assert np.all(np.abs(np.abs(values) - limit) > 1e-6), f'Valor próximo demais do limiar: {what}'
-def diagnostics(X, y, names, dependent, ids, original):
-    """Result-shaped expectations for one fit. X holds the intercept first; names exclude it."""
+def margin(values, limit, what, ties=()):
+    # Counts compared exactly must not hinge on roundoff at the threshold: a value near the limit
+    # is admitted only as a declared tie, proved in rational arithmetic.
+    near = [i for i, value in enumerate(values) if abs(abs(value) - limit) <= 1e-6]
+    assert near == list(ties), f'Valor próximo demais do limiar: {what}'
+def outlier_ties(x, y):
+    """Elements of a simple regression on integers with |r| exactly at the limit, decided on r² in
+    rational arithmetic (#114)."""
+    n = len(x)
+    x, y = [F(v) for v in x], [F(v) for v in y]
+    mean_x, mean_y = sum(x) / n, sum(y) / n
+    sxx = sum((v - mean_x) ** 2 for v in x)
+    slope = sum((a - mean_x) * (b - mean_y) for a, b in zip(x, y)) / sxx
+    e = [b - mean_y - slope * (a - mean_x) for a, b in zip(x, y)]
+    mse = sum(v * v for v in e) / (n - 2)
+    h = [F(1, n) + (v - mean_x) ** 2 / sxx for v in x]
+    return [i for i in range(n) if e[i] ** 2 / (mse * (1 - h[i])) == F(OUTLIER) ** 2]
+def diagnostics(X, y, names, dependent, ids, original, ties=()):
+    """Result-shaped expectations for one fit. X holds the intercept first; names exclude it.
+    `ties` lists the elements whose |r| is exactly the outlier limit."""
     n, p = X.shape
     df = n - p
     fit = sm.OLS(y, X).fit()
@@ -150,7 +165,9 @@ def diagnostics(X, y, names, dependent, ids, original):
     z = np.abs(e / s)
     bands = {str(i): limit for i, limit in enumerate([1.0, 1.64, 1.96])}
     inside = lambda limit: int(((z <= limit) | (np.abs(z - limit) <= 1e-6)).sum())
-    margin(internal, OUTLIER, 'resíduo discrepante')
+    margin(internal, OUTLIER, 'resíduo discrepante', ties)
+    # Cook stays without an admitted tie: its operator is strict and has no tolerance in ADR 0053,
+    # so roundoff decides the side of an exact tie (#180).
     margin(cook, INFLUENCE / n, 'distância de Cook')
     columns = np.column_stack([y, X[:, 1:]])
     labels = [dependent] + names
@@ -166,7 +183,8 @@ def diagnostics(X, y, names, dependent, ids, original):
     observed, estimated = original
     y_r2 = 1 - float(((observed - estimated) ** 2).sum()) / float(((observed - observed.mean()) ** 2).sum())
     matrix = lambda m: {labels[a]: {labels[b]: float(m[a, b]) for b in range(len(labels))} for a in range(len(labels))}
-    outliers = [i for i in range(n) if abs(internal[i]) >= OUTLIER]
+    # ADR 0053: absolute_at_least includes the tie.
+    outliers = [i for i in range(n) if abs(internal[i]) >= OUTLIER or i in ties]
     influential = [i for i in range(n) if cook[i] > INFLUENCE / n]
     return {
         'observations': [{'element_id': ids[i], 'leverage': float(h[i]), 'studentized_internal': float(internal[i]), 'studentized_external': float(external[i]), 'cooks_distance': float(cook[i]), 'dffits': float(dffits[i])} for i in range(n)],
@@ -189,12 +207,17 @@ def diagnostics(X, y, names, dependent, ids, original):
         },
         'partial_correlation_matrix': matrix(partial),
     }
-def worked(x, y, extra=None):
+def worked(x, y, extra=None, ties=()):
     columns = [np.ones(len(x)), np.array(x, float)] + ([np.array(extra, float)] if extra is not None else [])
     X, y = np.column_stack(columns), np.array(y, float)
     names = ['x'] + (['d'] if extra is not None else [])
     fitted = X @ np.linalg.lstsq(X, y, rcond=None)[0]
-    return diagnostics(X, y, names, 'y', [f'WORKED-{i + 1}' for i in range(len(x))], (y, fitted))
+    return diagnostics(X, y, names, 'y', [f'WORKED-{i + 1}' for i in range(len(x))], (y, fitted), ties)
+# worked-outlier-tie: WORKED-1 has |r| = 2 exactly, and its floating value may fall on either side.
+TIE_X = list(range(2, 10))
+TIE_Y = [1, 3, 4, 3, 1, 0, 0, 0]
+TIES = outlier_ties(TIE_X, TIE_Y)
+assert TIES == [0], 'O caso de empate exato perdeu o empate.'
 # worked-diagnostics: binary d makes square(d) = d, so the White auxiliary loses one rank.
 DIAGNOSTIC_X = list(range(1, 13))
 DIAGNOSTIC_D = [0, 1] * 6
@@ -204,6 +227,7 @@ diagnostic_out = {
     'worked-student': worked(range(6), [2, 2, 5, 7, 8, 12]),
     'worked-hc': worked(range(1, 6), [2, 4, 5, 4, 5]),
     'worked-diagnostics': worked(DIAGNOSTIC_X, DIAGNOSTIC_Y, DIAGNOSTIC_D),
+    'worked-outlier-tie': worked(TIE_X, TIE_Y, ties=TIES),
 }
 for power, key in [(2, 'reference-original'), (1, 'reference-native')]:
     used = [r for r in fixture['sample'] if not r['excluded']]
