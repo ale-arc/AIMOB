@@ -7063,8 +7063,8 @@
             "recordedAt": "2026-01-01T00:04:00+00:00",
             "requirementsRef": {
               "contract": {
-                "sha256": "950f95b15ed7b56ecc53d2a11432fc302597167c9613fdfb3aef4428880290d2",
-                "version": "1.0.0"
+                "sha256": "a49c1c776fb2ac261998ea1b25892325263db62c8dfe908b61c863b21fd0dac0",
+                "version": "1.1.0"
               },
               "requirementsHash": "86ae35d50000000000000000000000000000000000000000000000000000000e"
             },
@@ -7101,8 +7101,8 @@
                 "NBR2-A.2.1.4"
               ],
               "contract": {
-                "sha256": "950f95b15ed7b56ecc53d2a11432fc302597167c9613fdfb3aef4428880290d2",
-                "version": "1.0.0"
+                "sha256": "a49c1c776fb2ac261998ea1b25892325263db62c8dfe908b61c863b21fd0dac0",
+                "version": "1.1.0"
               },
               "families": [
                 {
@@ -10779,8 +10779,8 @@
         },
         "retransformation_method": "inverse_function",
         "review_contract": {
-          "sha256": "950f95b15ed7b56ecc53d2a11432fc302597167c9613fdfb3aef4428880290d2",
-          "version": "1.0.0"
+          "sha256": "a49c1c776fb2ac261998ea1b25892325263db62c8dfe908b61c863b21fd0dac0",
+          "version": "1.1.0"
         },
         "review_requirements": {
           "allowedReferenceIds": [
@@ -10810,8 +10810,8 @@
             "NBR2-A.2.1.4"
           ],
           "contract": {
-            "sha256": "950f95b15ed7b56ecc53d2a11432fc302597167c9613fdfb3aef4428880290d2",
-            "version": "1.0.0"
+            "sha256": "a49c1c776fb2ac261998ea1b25892325263db62c8dfe908b61c863b21fd0dac0",
+            "version": "1.1.0"
           },
           "families": [
             {
@@ -15252,8 +15252,8 @@
         "recordedAt": "2026-01-01T00:00:00+00:00",
         "requirementsRef": {
           "contract": {
-            "sha256": "950f95b15ed7b56ecc53d2a11432fc302597167c9613fdfb3aef4428880290d2",
-            "version": "1.0.0"
+            "sha256": "a49c1c776fb2ac261998ea1b25892325263db62c8dfe908b61c863b21fd0dac0",
+            "version": "1.1.0"
           },
           "requirementsHash": "1fa113580000000000000000000000000000000000000000000000000000000b"
         },
@@ -15290,8 +15290,8 @@
             "NBR2-A.2.1.4"
           ],
           "contract": {
-            "sha256": "950f95b15ed7b56ecc53d2a11432fc302597167c9613fdfb3aef4428880290d2",
-            "version": "1.0.0"
+            "sha256": "a49c1c776fb2ac261998ea1b25892325263db62c8dfe908b61c863b21fd0dac0",
+            "version": "1.1.0"
           },
           "families": [
             {
@@ -17114,8 +17114,8 @@
             "recordedAt": "2026-01-01T00:00:00+00:00",
             "requirementsRef": {
               "contract": {
-                "sha256": "950f95b15ed7b56ecc53d2a11432fc302597167c9613fdfb3aef4428880290d2",
-                "version": "1.0.0"
+                "sha256": "a49c1c776fb2ac261998ea1b25892325263db62c8dfe908b61c863b21fd0dac0",
+                "version": "1.1.0"
               },
               "requirementsHash": "397baa5c0000000000000000000000000000000000000000000000000000000b"
             },
@@ -17152,8 +17152,8 @@
                 "NBR2-A.2.1.4"
               ],
               "contract": {
-                "sha256": "950f95b15ed7b56ecc53d2a11432fc302597167c9613fdfb3aef4428880290d2",
-                "version": "1.0.0"
+                "sha256": "a49c1c776fb2ac261998ea1b25892325263db62c8dfe908b61c863b21fd0dac0",
+                "version": "1.1.0"
               },
               "families": [
                 {
@@ -43283,8 +43283,8 @@
               },
               "retransformation_method": "inverse_function",
               "review_contract": {
-                "sha256": "950f95b15ed7b56ecc53d2a11432fc302597167c9613fdfb3aef4428880290d2",
-                "version": "1.0.0"
+                "sha256": "a49c1c776fb2ac261998ea1b25892325263db62c8dfe908b61c863b21fd0dac0",
+                "version": "1.1.0"
               },
               "review_requirements": {
                 "allowedReferenceIds": [
@@ -43314,8 +43314,8 @@
                   "NBR2-A.2.1.4"
                 ],
                 "contract": {
-                  "sha256": "950f95b15ed7b56ecc53d2a11432fc302597167c9613fdfb3aef4428880290d2",
-                  "version": "1.0.0"
+                  "sha256": "a49c1c776fb2ac261998ea1b25892325263db62c8dfe908b61c863b21fd0dac0",
+                  "version": "1.1.0"
                 },
                 "families": [
                   {

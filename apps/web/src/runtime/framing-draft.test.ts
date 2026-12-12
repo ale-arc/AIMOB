@@ -53,4 +53,17 @@ describe('rascunho da conferência',()=>{
     expect(draft.procedures.normality).toBe('manual');
     expect(draft.marks.normality).toBe('review');
   });
+  it('autocorrelação estatística segue o BG LM(1): mantém a conclusão com a mesma decisão e a revê quando ela muda ou o teste some',()=>{
+    const serial=(result:string|null)=>({execution_status:'skipped',status:'manual',details:{tests:{breusch_godfrey:{
+      execution_status:result?'completed':'skipped',p_value:result?0.2:null,conditional_hypothesis_result:result}}}});
+    const review={id:'review-2',document:{activeElementIds:['E-1','E-2'],diagnosticEvidence:{autocorrelation:serial('not_rejected')},
+      diagnosticReviews:[{key:'autocorrelation',procedure:'statistical',conclusion:'accepted',...statement('BG LM(1) conferido.')}]}};
+    const copied=(result:string|null)=>{
+      const draft=draftFromReview(review,context({diagnostics:{autocorrelation:serial(result)}}));
+      return [draft.procedures.autocorrelation,draft.conclusions.autocorrelation,draft.marks.autocorrelation];
+    };
+    expect(copied('not_rejected')).toEqual(['statistical','accepted','copied']);
+    expect(copied('rejected')).toEqual(['statistical','','review']);
+    expect(copied(null)).toEqual(['manual','','review']);
+  });
 });

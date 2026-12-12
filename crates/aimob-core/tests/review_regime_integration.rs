@@ -66,7 +66,25 @@ fn case() -> Case {
     case_with(lognormal(), |i| if i % 2 == 0 { 1.02 } else { 0.98 })
 }
 
+/// Serial scope the engine admits over the twelve elements of the case.
+fn serial_scope() -> Value {
+    let positions: serde_json::Map<String, Value> =
+        (1..=12).map(|i| (format!("E-{i}"), json!(i))).collect();
+    json!({"selection": {"kind": "pre_specified",
+            "justification": "Modelo definido antes de examinar a amostra.",
+            "sourceReference": "Plano de avaliação registrado antes da coleta."},
+        "serial": {"sequence": "Ofertas mensais", "orderingKey": "mês", "positions": positions,
+            "containsLaggedDependent": false, "assumptions": {
+                "normalErrorJustification": "Resíduos examinados no gráfico de probabilidade normal.",
+                "constantVarianceJustification": "Resíduos sem tendência contra os ajustados.",
+                "independentErrorJustification": "Coletas mensais de fontes distintas."}}})
+}
+
 fn case_with(retransformation: Value, factor: fn(usize) -> f64) -> Case {
+    case_of(retransformation, factor, None)
+}
+
+fn case_of(retransformation: Value, factor: fn(usize) -> f64, scope: Option<Value>) -> Case {
     let dir = tempdir().expect("tempdir");
     let store = SqliteStore::open_in_memory().expect("sqlite");
     let blobs = LocalFsBlobStore::new(dir.path().join("blobs")).expect("blobs");
@@ -80,8 +98,9 @@ fn case_with(retransformation: Value, factor: fn(usize) -> f64) -> Case {
         })
         .expect("local profile");
     let subject_id = Uuid::new_v4();
-    let created =
-        service.create_appraisal(document(subject_id, retransformation, factor)).expect("create");
+    let mut declared = document(subject_id, retransformation, factor);
+    declared.inference_scope = scope.map(|scope| serde_json::from_value(scope).expect("scope"));
+    let created = service.create_appraisal(declared).expect("create");
     let evidence = service
         .attach_evidence(
             created.id,
@@ -284,6 +303,90 @@ fn review_cannot_replace_qualification_or_the_frozen_identities() {
     assert!(case.service.record_framing_review(case.appraisal.id, alien).is_err());
 }
 
+/// Act that answers the autocorrelation family with the executed test.
+fn statistical_autocorrelation(case: &Case) -> ReviewInput {
+    let mut input = review(case, "accepted", "graphical");
+    let answer = input.diagnostic_reviews.iter_mut().find(|r| r.key == "autocorrelation").unwrap();
+    answer.procedure = "statistical".into();
+    answer.conclusion = "accepted".into();
+    input
+}
+
+#[test]
+fn the_qualified_bg_sustains_a_statistical_answer_in_autocorrelation() {
+    let case = case_of(lognormal(), |i| if i % 2 == 0 { 1.02 } else { 0.98 }, Some(serial_scope()));
+    let family = &case.result["review_requirements"]["families"][3];
+    let accepted = case
+        .service
+        .record_framing_review(case.appraisal.id, statistical_autocorrelation(&case))
+        .expect("ato apoiado no BG qualificado");
+    assert_eq!(accepted.document["reviewOutcome"]["status"], "accepted");
+    let sealed = &accepted.document["diagnosticReviews"][3];
+    assert_eq!(sealed["procedure"], "statistical");
+    assert_eq!(sealed["evidenceRef"]["id"], "autocorrelation:breusch_godfrey_lm_1");
+    assert_eq!(sealed["evidenceRef"]["sha256"], family["evidenceRefs"][1]["sha256"]);
+    // Each procedure answers its own evidence: the frozen output is not a qualified test.
+    let mut crossed = statistical_autocorrelation(&case);
+    crossed.diagnostic_reviews[3].evidence_ref = Some(
+        serde_json::from_value(json!({"id": family["evidenceRefs"][0]["id"],
+            "sha256": family["evidenceRefs"][0]["sha256"]}))
+        .unwrap(),
+    );
+    let message = invalid(case.service.record_framing_review(case.appraisal.id, crossed));
+    assert!(message.starts_with("Autocorrelação: procedimento não autorizado"), "{message}");
+}
+
+#[test]
+fn without_the_qualified_bg_the_statistical_answer_is_refused_with_the_reason() {
+    let case = case();
+    let message = invalid(
+        case.service.record_framing_review(case.appraisal.id, statistical_autocorrelation(&case)),
+    );
+    for expected in [
+        "Autocorrelação: procedimento não autorizado",
+        "protocolo de revisão 1.1.0",
+        "Sequência serial não declarada",
+    ] {
+        assert!(message.contains(expected), "{message}");
+    }
+}
+
+/// A result sealed by 1.0.0 carries the qualified BG as a signal and still refuses the answer.
+#[test]
+fn a_1_0_0_result_refuses_the_statistical_answer_in_autocorrelation() {
+    let case = case_of(lognormal(), |i| if i % 2 == 0 { 1.02 } else { 0.98 }, Some(serial_scope()));
+    let mut wire = case.service.frozen_calculation(case.execution.id).unwrap().input;
+    wire["review_contract"] =
+        json!(aimob_engine::linear::review_requirements::historical_contract());
+    let result =
+        aimob_engine::methods::Command::decode(aimob_engine::methods::Method::Regression, wire)
+            .unwrap()
+            .execute()
+            .unwrap()
+            .into_wire();
+    let profile = result["review_requirements"]["profile"].clone();
+    let assess = |procedure: &str| {
+        aimob_core::review_regime::assess(
+            &result,
+            &profile,
+            None,
+            &[aimob_core::review_regime::Answer {
+                key: "autocorrelation",
+                procedure,
+                conclusion: "accepted",
+                evidence_ref: None,
+            }],
+            false,
+        )
+    };
+    assert!(assess("graphical").is_ok());
+    let message = match assess("statistical") {
+        Err(CoreError::Invalid(message)) => message,
+        _ => panic!("esperava recusa"),
+    };
+    assert!(message.contains("Autocorrelação") && message.contains("1.0.0"), "{message}");
+}
+
 #[test]
 fn an_accepted_act_opens_adoption_and_the_region_stays_complementary() {
     let case = case();
@@ -316,7 +419,7 @@ fn an_accepted_act_opens_adoption_and_the_region_stays_complementary() {
         "Memória do estimando (contrato de retransformação 1.1.0",
         "Média lognormal plug-in",
         "IC da média condicional lognormal",
-        "Requisitos de revisão da inferência (urban-inference-review 1.0.0",
+        "Requisitos de revisão da inferência (urban-inference-review 1.1.0",
         "Obrigação normativa",
         "Análise gráfica",
         "Desfecho do ato profissional: aceito.",

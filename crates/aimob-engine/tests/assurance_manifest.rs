@@ -202,16 +202,19 @@ fn verify_assurance_tree(root: &Path) -> Vec<String> {
 }
 
 const FACTORS: &str = "method-contract:direct_comparative_factors@1.2.0";
-const LINEAR: &str = "method-contract:direct_comparative_linear@1.3.0";
-/// Os arquivos fora da árvore que os contratos vigentes selam, com o contrato e a regra de cada um.
-const EXTERNAL: [(&str, &str, &str); 3] = [
+const SUPERSEDED_LINEAR: &str = "method-contract:direct_comparative_linear@1.3.0";
+const LINEAR: &str = "method-contract:direct_comparative_linear@1.4.0";
+/// Os arquivos fora da árvore que os contratos selam com regra declarada, com os contratos e a
+/// regra de cada um. Contrato superado que declara a regra continua conferido.
+const EXTERNAL: [(&[&str], &str, &str); 4] = [
     (
-        FACTORS,
+        &[FACTORS],
         "protocols/method-execution/1.0.0/methods/direct_comparative_factors/result.schema.json",
         "bytes",
     ),
-    (LINEAR, "protocols/urban-linear-diagnostics/1.1.0.json", "canonical"),
-    (LINEAR, "test/reference/serial.v1.json", "bytes"),
+    (&[SUPERSEDED_LINEAR, LINEAR], "protocols/urban-linear-diagnostics/1.1.0.json", "canonical"),
+    (&[LINEAR], "protocols/urban-inference-review/1.1.0.json", "canonical"),
+    (&[SUPERSEDED_LINEAR, LINEAR], "test/reference/serial.v1.json", "bytes"),
 ];
 
 /// Cópia da árvore e dos arquivos que ela referencia, na mesma posição relativa do repositório, numa
@@ -384,9 +387,14 @@ fn supersession_to_a_missing_entry_fails() {
     );
 }
 
+/// O mesmo defeito de uma referência, uma vez por contrato que a sela.
+fn defects(keys: &[&str], defect: &str) -> Vec<String> {
+    keys.iter().map(|key| format!("{key}: referência {defect}")).collect()
+}
+
 #[test]
 fn changing_a_file_outside_the_tree_breaks_the_contract_that_seals_it() {
-    for (key, reference, rule) in EXTERNAL {
+    for (keys, reference, rule) in EXTERNAL {
         let copy = Copy::new();
         let path = copy.external(reference);
         let mut document: Value =
@@ -396,9 +404,7 @@ fn changing_a_file_outside_the_tree_breaks_the_contract_that_seals_it() {
             .expect("gravável");
         assert_eq!(
             verify_assurance_tree(&copy.0),
-            [format!(
-                "{key}: referência {reference} com hash divergente do arquivo pela regra {rule}"
-            )]
+            defects(keys, &format!("{reference} com hash divergente do arquivo pela regra {rule}"))
         );
     }
 }
@@ -415,8 +421,8 @@ fn the_bytes_rule_seals_the_text_and_the_canonical_rule_only_the_content() {
     let expected: Vec<_> = EXTERNAL
         .into_iter()
         .filter(|(_, _, rule)| *rule == "bytes")
-        .map(|(key, reference, _)| {
-            format!("{key}: referência {reference} com hash divergente do arquivo pela regra bytes")
+        .flat_map(|(keys, reference, _)| {
+            defects(keys, &format!("{reference} com hash divergente do arquivo pela regra bytes"))
         })
         .collect();
     assert_eq!(verify_assurance_tree(&copy.0), expected);
@@ -424,12 +430,12 @@ fn the_bytes_rule_seals_the_text_and_the_canonical_rule_only_the_content() {
 
 #[test]
 fn a_missing_file_outside_the_tree_fails() {
-    for (key, reference, rule) in EXTERNAL {
+    for (keys, reference, rule) in EXTERNAL {
         let copy = Copy::new();
         std::fs::remove_file(copy.external(reference)).expect("removível");
         assert_eq!(
             verify_assurance_tree(&copy.0),
-            [format!("{key}: referência {reference} não recalculável pela regra {rule}")]
+            defects(keys, &format!("{reference} não recalculável pela regra {rule}"))
         );
     }
 }

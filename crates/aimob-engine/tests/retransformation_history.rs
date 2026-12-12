@@ -30,7 +30,7 @@ fn request(case: &Value, method: &str) -> Value {
         "numerical_contract": least_squares::numerical_contract(),
         "inference_contract": inference_scope::contract(),
         "diagnostics_contract": diagnostics::contract(),
-        "review_contract": review_requirements::contract(),
+        "review_contract": review_requirements::historical_contract(),
     });
     if method == "lognormal_mean" {
         wire["retransformation_assumptions"] = json!({

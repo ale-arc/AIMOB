@@ -37,6 +37,9 @@ export function FramingPanel(props:Props){
   // Under the frozen regime only the admitted procedures are offered; an engine default that
   // the evidence does not admit falls back to the graphical analysis.
   const allowedProcedures=(key:string):readonly string[]=>familyOf(key)?.allowedProcedures??['manual','graphical','statistical'];
+  // Each answer names the frozen evidence its procedure examines.
+  const evidenceRef=(key:string)=>{const refs=familyOf(key)?.evidenceRefs;const examined=refs?.find(({allowedProcedures:admits})=>admits.some(value=>value===(procedures[key]??'manual')))??refs?.[0];
+    return examined?{evidenceRef:{id:examined.id,sha256:examined.sha256}}:{};};
   const admitted=(proposed:Record<string,string>)=>{const next={...proposed};
     for(const key of diagnosticKeys)if(!allowedProcedures(key).includes(next[key]??'manual'))next[key]='graphical';return next;};
   const base=engineDraft(props.diagnostics??{},diagnosticKeys,props.executionId);
@@ -72,7 +75,7 @@ export function FramingPanel(props:Props){
       professionalName:props.professional,professionalRegistration:props.registration,finalGrade:finalGrade||null,justification:reason,
       itemJudgments:subject.items.filter(item=>item.evaluation==='professional'||(texts[item.id]??'').trim()).map(item=>({itemId:item.id,grade:item.evaluation==='professional'?itemGrades[item.id]||null:null,...statement(item.id,`${item.reference_id}:item${item.id}`)})),
       diagnosticReviews:diagnostics.filter(([key])=>!requirements||familyOf(key)?.required||conclusions[key]).map(([key])=>({key,procedure:procedures[key]??'manual',conclusion:conclusions[key]??'',...statement(key,key==='autocorrelation'?'NBR2-A.2.1.4':'NBR2-A.2'),
-        ...(familyOf(key)?.evidenceRefs[0]?{evidenceRef:{id:familyOf(key)!.evidenceRefs[0]!.id,sha256:familyOf(key)!.evidenceRefs[0]!.sha256}}:{})})),
+        ...evidenceRef(key)})),
       ...(requirements?{requirementsRef:{contract:requirements.contract,requirementsHash:requirements.requirementsHash}}:{}),
       additionalRequirements:finalGrade==='III'?additional.map(([key])=>({key,...statement(key,'NBR2-9.2.1.1')})):[],
       precisionJustification:subject.precision.state==='classified'?null:{justification:precisionReason,references:[subject.precision.reference_id],evidenceIds:[]},

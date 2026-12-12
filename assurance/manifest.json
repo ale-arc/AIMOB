@@ -76,6 +76,13 @@
       "path": "contracts/direct_comparative_linear/1.3.0.json",
       "documentHash": "e5c3e120a14535b0b2bb5feabcc11da2d6612478af9ddb24fd6190fd65be100c",
       "supersedes": "method-contract:direct_comparative_linear@1.2.0",
+      "supersededBy": "method-contract:direct_comparative_linear@1.4.0"
+    },
+    "method-contract:direct_comparative_linear@1.4.0": {
+      "kind": "method-contract",
+      "path": "contracts/direct_comparative_linear/1.4.0.json",
+      "documentHash": "74a4815e63190dd962b26a7b60fbb6554f9f1860956a8d946dc931f3d8b46d9e",
+      "supersedes": "method-contract:direct_comparative_linear@1.3.0",
       "supersededBy": null
     },
     "method-invariants:direct_comparative_factors@1.0.0": {
