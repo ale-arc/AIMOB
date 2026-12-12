@@ -2,6 +2,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { constants, setPriority } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { changedFiles, JS, RUST, scopeOf, smokeTrigger } from './gate-scope.mjs';
+import { waitForSlot } from './gate-slot.mjs';
 import { approvedSteps, recordApproval, workingTree } from './gate-stamp.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
@@ -50,7 +51,8 @@ if (args.includes('--e2e') && args.includes('--no-e2e')) {
   process.exit(1);
 }
 
-const seconds = since => `${((Date.now() - since) / 1000).toFixed(2)}s`;
+const inSeconds = ms => `${(ms / 1000).toFixed(2)}s`;
+const seconds = since => inSeconds(Date.now() - since);
 
 // Roda `bun run <step>`. Com `capture`, guarda a saída para mostrá-la só se o passo falhar, já que
 // duas trilhas escrevendo no terminal ao mesmo tempo embaralhariam as linhas.
@@ -102,32 +104,51 @@ const started = Date.now();
 const cargo = spawnSync('cargo', ['--version'], { cwd: root, encoding: 'utf8' });
 console.log(`Ferramentas: Bun ${process.versions.bun ?? 'indisponível'}; ${cargo.stdout?.trim() || 'Cargo indisponível'}`);
 
-// Escopo: as trilhas que o diff contra origin/main pede, ou as duas quando não dá para saber.
-const changed = args.includes('--full') ? null : changedFiles(root);
-const reasons = changed ? scopeOf(changed) : new Map(lanes.map(lane => [lane.id, null]));
-const selected = lanes.filter(lane => reasons.has(lane.id));
-if (args.includes('--full')) console.log('\nEscopo: gate completo (--full).');
-else if (!changed) console.log('\nEscopo: gate completo (sem diff contra origin/main para escolher as trilhas).');
-else {
-  console.log(`\nEscopo: ${changed.length} arquivo(s) mudado(s) contra origin/main.`);
-  for (const lane of lanes) console.log(`  ${lane.name}: ${reasons.has(lane.id) ? `roda (por ${reasons.get(lane.id)})` : 'dispensada'}`);
-  if (!selected.length) console.log('  Nenhuma trilha: as mudanças não tocam código nem dados lidos por testes. Use --full para forçar.');
-}
-const e2e = chooseE2e(changed);
-console.log(`  E2E: ${e2e.text}`);
+// Lê a árvore e decide o que rodar: as trilhas que o diff contra origin/main pede, ou as duas quando
+// não dá para saber.
+function plan() {
+  const changed = args.includes('--full') ? null : changedFiles(root);
+  const reasons = changed ? scopeOf(changed) : new Map(lanes.map(lane => [lane.id, null]));
+  const selected = lanes.filter(lane => reasons.has(lane.id));
+  if (args.includes('--full')) console.log('\nEscopo: gate completo (--full).');
+  else if (!changed) console.log('\nEscopo: gate completo (sem diff contra origin/main para escolher as trilhas).');
+  else {
+    console.log(`\nEscopo: ${changed.length} arquivo(s) mudado(s) contra origin/main.`);
+    for (const lane of lanes) console.log(`  ${lane.name}: ${reasons.has(lane.id) ? `roda (por ${reasons.get(lane.id)})` : 'dispensada'}`);
+    if (!selected.length) console.log('  Nenhuma trilha: as mudanças não tocam código nem dados lidos por testes. Use --full para forçar.');
+  }
+  const e2e = chooseE2e(changed);
+  console.log(`  E2E: ${e2e.text}`);
 
-const extraSteps = [...(args.includes('--release') ? [RELEASE] : []), ...(e2e.step ? [e2e.step] : [])];
-const plannedSteps = [...always, ...selected.flatMap(lane => [...lane.prepare, ...lane.steps]), ...extraSteps];
+  const extraSteps = [...(args.includes('--release') ? [RELEASE] : []), ...(e2e.step ? [e2e.step] : [])];
+  const plannedSteps = [...always, ...selected.flatMap(lane => [...lane.prepare, ...lane.steps]), ...extraSteps];
+  return { tree: workingTree(root), selected, e2e, extraSteps, plannedSteps };
+}
+
 // A mesma árvore com os mesmos passos já aprovados: o caso do pre-push logo depois de um gate manual.
-const tree = workingTree(root);
-const approved = args.includes('--fresh') ? new Set() : approvedSteps(root, tree);
-if (plannedSteps.every(step => approved.has(step))) {
+function exitIfApproved({ tree, plannedSteps }) {
+  const approved = args.includes('--fresh') ? new Set() : approvedSteps(root, tree);
+  if (!plannedSteps.every(step => approved.has(step))) return;
   console.log(`\nGate local já aprovado para esta árvore (${tree.slice(0, 12)}); nada a rodar. Use --fresh para rodar de novo.`);
   process.exit(0);
 }
 
-const alwaysFailure = await sequence(always);
-if (alwaysFailure) fail(alwaysFailure);
+// O que vem antes dos passos pesados e não ocupa vaga.
+async function prepare() {
+  const planned = plan();
+  exitIfApproved(planned);
+  const failure = await sequence(always);
+  if (failure) fail(failure);
+  return planned;
+}
+
+let planned = await prepare();
+// Só disputa vaga o gate que tem passo pesado a rodar; a vaga é dele até o processo terminar.
+const waited = planned.selected.length || planned.extraSteps.length ? await waitForSlot(root) : 0;
+// A espera pode durar minutos. Nesse tempo a árvore pode ter mudado, ou sido aprovada pelo gate que
+// ocupava a vaga, então tudo o que se concluiu dela é refeito.
+if (waited) planned = await prepare();
+const { tree, selected, e2e, extraSteps, plannedSteps } = planned;
 
 const prepareFailure = await sequence(selected.flatMap(lane => lane.prepare));
 if (prepareFailure) fail(prepareFailure);
@@ -142,4 +163,4 @@ if (extraFailure) fail(extraFailure);
 // Só registra se a árvore não mudou durante o gate: uma edição no meio não foi toda verificada.
 // O roteiro completo cobre o smoke, e o pre-push da mesma árvore não o repete.
 if (tree && workingTree(root) === tree) recordApproval(root, tree, [...plannedSteps, ...(e2e.covers ?? [])]);
-console.log(`\nGate local aprovado em ${seconds(started)}.`);
+console.log(`\nGate local aprovado em ${seconds(started)}${waited ? `, ${inSeconds(waited)} deles esperando vaga` : ''}.`);

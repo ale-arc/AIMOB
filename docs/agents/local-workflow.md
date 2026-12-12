@@ -50,6 +50,28 @@ O `verify:local` baixa a própria prioridade para abaixo do normal, e todo proce
 
 O perfil dev compila as dependências com `opt-level = 2` e o `aimob-engine` com `opt-level = 1` ([Cargo.toml](../../Cargo.toml)). Os testes de fatores são cálculo puro e ficavam metade do tempo da suíte sem otimização. A troca de perfil recompila as dependências uma vez.
 
+### Limite de gates simultâneos
+
+No máximo dois gates rodam ao mesmo tempo na máquina, somando todas as worktrees e checkouts ([`gate-slot.mjs`](../../scripts/agents/gate-slot.mjs)). O terceiro espera e diz por quem espera e desde quando, e repete a linha a cada minuto. Depois da espera, refaz o escopo e as conferências rápidas, porque a árvore pode ter mudado. A espera conta no tempo do `git push`, por causa do `pre-push`: dê folga ao limite de tempo da chamada, ou rode o `verify:local` em segundo plano antes.
+
+- `AIMOB_GATE_LIMIT` muda o limite. Só vale inteiro a partir de 1; outro valor fica no padrão, com aviso. Um número alto, como 99, na prática tira o limite. O valor é de cada gate: um com limite 1 só disputa a primeira vaga e pode rodar ao lado de outro, com limite 2, que está na segunda.
+- Não ocupam vaga o gate cuja árvore já está aprovada, o que reprova no `version:check` ou no `numbering:check` e o que não tem trilha, build de release nem e2e a rodar.
+- Cada vaga é uma trava do sistema operacional num arquivo de `~/.aimob-gate`, e ela some com o processo do gate. Não há vaga presa a limpar à mão. Se um gate é morto à força, os passos que ele abriu podem continuar rodando por um tempo com a vaga já livre.
+- Só entra na conta o gate de um checkout que já tem este módulo. Não há fila: a vaga liberada fica com quem tentar primeiro.
+
+O padrão saiu de uma rodada de medição em 12/12/2026, com 20 núcleos, 32 GB e outras sessões abertas. Cada gate rodou `--full --no-e2e --fresh` numa worktree própria, já compilada, depois de tocar o `aimob-engine`. O e2e ficou de fora porque quatro builds de release simultâneos não cabem nessa memória.
+
+| Gates | Limite | Todos prontos | Média por gate, com a espera | `js:test` mais lento | Menor memória livre | Falhas |
+| ----- | ------ | ------------- | ---------------------------- | --------------------- | ------------------- | ------ |
+| 1     | sem    | 170s          | 170s                         | 86s                   | 5,9 GB              | 0      |
+| 2     | sem    | 302s          | 302s                         | 109s                  | 3,4 GB              | 0      |
+| 2     | 1      | 428s          | 364s                         | 198s                  | 4,8 GB              | 0      |
+| 4     | sem    | 371s          | 354s                         | 238s                  | 0,0 GB              | 0      |
+| 4     | 2      | 516s          | 385s                         | 131s                  | 2,8 GB              | 0      |
+| 4     | 1      | 709s          | 465s                         | 115s                  | 4,3 GB              | 0      |
+
+O limite não acelera o conjunto: sem ele, quatro gates terminam antes. O que ele protege é a memória, que quatro gates esgotaram, e a folga dos testes: o `js:test`, onde ficam os de tela, levou quase o dobro sem limite (com dois gates, a tabela mostra o contrário, por ruído). Nenhum teste estourou o tempo nesta rodada, então ela não reproduziu as falhas que a #141 relata. Com limite 2, a média por gate subiu 9% e sobraram 2,8 GB; com limite 1, subiu 31%. Por isso o padrão é 2. Foi uma rodada só, com ruído: nas duas linhas de limite 1, gates que rodaram sozinhos levaram de 134s a 300s.
+
 ### Testes JS em paralelo
 
 A suíte do `apps/web` roda com `bun test --parallel=4`: quatro processos, cada arquivo num ambiente global novo, de modo que o estado do Happy DOM de um arquivo não chega a outro. Antes era `--parallel=1`, com o mesmo isolamento em um processo só. Com quatro, a suíte cai de 9–11s para 4–5s; oito não acrescenta nada, e no gate a trilha Rust disputa a CPU ao mesmo tempo. A troca foi conferida em cinco rodadas seguidas e três em ordem aleatória (`--randomize`), sem falha.
