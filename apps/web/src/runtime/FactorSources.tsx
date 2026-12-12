@@ -5,8 +5,9 @@ import {
   type FactorSourceDocument,
   type FactorSourceRecord,
 } from "@aimob/contracts";
-import type { AimobClient } from "./api";
+import { integrityIncidents, verifiedRecords, type AimobClient } from "./api";
 import { NumberInput } from "./FactorNumberInput";
+import { IntegrityIncidentNote } from "./workbench/shared/IntegrityIncidentNote";
 
 /**
  * F1 (#707): biblioteca versionada de fontes de fatores. A preparação sobre a amostra auditada está em
@@ -420,11 +421,12 @@ export function FactorSourceLibrary({
   const [revising, setRevising] = useState<string | null>(null);
   const [withdrawal, setWithdrawal] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
-  const visible =
-    sources.data?.filter(
-      (record) =>
-        record.scope === "organization" || record.appraisalId === appraisalId,
-    ) ?? [];
+  const visible = verifiedRecords(sources.data ?? []).filter(
+    (record) =>
+      record.scope === "organization" || record.appraisalId === appraisalId,
+  );
+  // O incidente não diz o escopo da fonte: aparece em toda avaliação, sem ação.
+  const incidents = integrityIncidents(sources.data ?? []);
 
   return (
     <section className="runtime-card" aria-label="Fontes de fatores">
@@ -435,9 +437,17 @@ export function FactorSourceLibrary({
         fonte documentada não estabelece qualificação científica.
       </p>
       {error && <p role="alert">{error}</p>}
-      {sources.isSuccess && visible.length === 0 && (
+      {sources.isSuccess && visible.length === 0 && incidents.length === 0 && (
         <p>Nenhuma fonte publicada.</p>
       )}
+      {incidents.map((incident) => (
+        <IntegrityIncidentNote
+          key={incident.id}
+          record="Fonte"
+          identity={`${incident.id.slice(0, 8)}, versão ${incident.version}`}
+          reason={incident.reason}
+        />
+      ))}
       <table>
         <thead>
           <tr>

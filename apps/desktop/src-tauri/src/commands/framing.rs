@@ -2,7 +2,7 @@
 
 use super::parse_uuid;
 use crate::{diagnostics::traced, error::DesktopResult, state::DesktopState};
-use aimob_core::{FramingReview, FramingReviewInput};
+use aimob_core::{FramingReview, FramingReviewInput, SealedListItem};
 use tauri::State;
 
 /// Framing review operations underlying the thin `#[tauri::command]` boundary.
@@ -13,7 +13,7 @@ pub mod ops {
     pub async fn list_framing_reviews(
         state: &DesktopState,
         appraisal_id: &str,
-    ) -> DesktopResult<Vec<FramingReview>> {
+    ) -> DesktopResult<Vec<SealedListItem<FramingReview>>> {
         let id = parse_uuid(appraisal_id, "avaliação")?;
         state.run_blocking(move |service| service.list_framing_reviews(id)).await
     }
@@ -33,7 +33,7 @@ pub mod ops {
 pub async fn list_framing_reviews(
     state: State<'_, DesktopState>,
     appraisal_id: String,
-) -> DesktopResult<Vec<FramingReview>> {
+) -> DesktopResult<Vec<SealedListItem<FramingReview>>> {
     traced("list_framing_reviews", Some(&appraisal_id), async {
         ops::list_framing_reviews(&state, &appraisal_id).await
     })

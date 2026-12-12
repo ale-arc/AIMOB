@@ -1,5 +1,6 @@
 //! Leitura selada (ADR 0049, #851): corpo alterado no banco com o selo intacto é recusado por
-//! toda leitura pública do serviço que lê aquele corpo.
+//! toda leitura pública do serviço que lê aquele corpo. As listas não recusam: mostram o item como
+//! incidente de integridade, e cada uma tem o seu teste.
 //!
 //! Cada linha da tabela adultera uma parte selada de um registro por SQL, sem tocar no hash, e
 //! lista as leituras que precisam recusá-la. As fatias seguintes da #851 acrescentam linhas para
@@ -7,9 +8,9 @@
 
 use aimob_core::{
     AppraisalService, CoreError, Decision, DecisionInput, DecisionRepo, FramingReview,
-    FramingReviewInput, FramingReviewRepo, LocalFsBlobStore, Result, SqliteStore,
+    FramingReviewInput, FramingReviewRepo, LocalFsBlobStore, Result, SealedListItem, SqliteStore,
     domain::Document,
-    factor_sources::{CreateSource, NewVersion},
+    factor_sources::{CreateSource, NewVersion, SourceListItem},
     model_behavior::{CoherenceVerdict, CoherenceVerdictKind},
     models::{Appraisal, AppraisalHistoryItem, AppraisalListItem, ExecutionMethod},
     report_requirements::ReportModality,
@@ -174,7 +175,7 @@ struct Row {
     method: ExecutionMethod,
     column: &'static str,
     refused_by: &'static [Read],
-    /// Leituras que não leem a parte adulterada e por isso a deixam passar.
+    /// Leituras que não leem a parte adulterada, e a lista, que a mostra como incidente.
     passes: &'static [Read],
 }
 
@@ -182,14 +183,8 @@ const ROWS: &[Row] = &[
     Row {
         method: ExecutionMethod::Regression,
         column: "result",
-        refused_by: &[
-            GET_EXECUTION,
-            LIST_EXECUTIONS,
-            FROZEN_CALCULATION,
-            RESPONSE_CURVE,
-            CONCLUSION_STATE,
-        ],
-        passes: &[],
+        refused_by: &[GET_EXECUTION, FROZEN_CALCULATION, RESPONSE_CURVE, CONCLUSION_STATE],
+        passes: &[LIST_EXECUTIONS],
     },
     Row {
         method: ExecutionMethod::Regression,
@@ -334,16 +329,24 @@ const APPRAISAL_ROWS: &[AppraisalRow] = &[
         refused_by: &[GET_APPRAISAL, APPRAISAL_CONCLUSION, UPDATE_APPRAISAL, RUN_METHOD],
         passes: &[LIST_APPRAISALS, HISTORY, DOSSIER_REVISION_2, EXECUTION_OF_REVISION_1],
     },
-    // O histórico não recusa: mostra a revisão como incidente (ver o teste do histórico).
+    // O histórico e a lista de execuções não recusam: mostram a revisão e a execução que rodou
+    // sobre ela como incidentes (ver os testes de cada lista).
     AppraisalRow {
         body: AppraisalBody::Revision(1),
-        refused_by: &[DOSSIER_REVISION_1, EXECUTION_OF_REVISION_1, EXECUTIONS_OF_REVISION_1],
-        passes: &[GET_APPRAISAL, LIST_APPRAISALS, HISTORY, DOSSIER_REVISION_2],
+        refused_by: &[DOSSIER_REVISION_1, EXECUTION_OF_REVISION_1],
+        passes: &[
+            GET_APPRAISAL,
+            LIST_APPRAISALS,
+            HISTORY,
+            DOSSIER_REVISION_2,
+            EXECUTIONS_OF_REVISION_1,
+        ],
     },
     AppraisalRow {
         body: AppraisalBody::Revision(2),
         refused_by: &[DOSSIER_REVISION_2],
-        passes: &[GET_APPRAISAL, HISTORY, DOSSIER_REVISION_1, EXECUTION_OF_REVISION_1],
+        // O cálculo parte do documento corrente, não do da revisão de mesmo número.
+        passes: &[GET_APPRAISAL, HISTORY, DOSSIER_REVISION_1, EXECUTION_OF_REVISION_1, RUN_METHOD],
     },
 ];
 
@@ -458,6 +461,74 @@ fn history_shows_a_tampered_revision_as_an_incident_and_keeps_the_others() {
     let opened = case.service.dossier_projection(case.appraisal.id, 1, case.subject_id);
     assert!(matches!(opened, Err(CoreError::Integrity(_))), "veio {opened:?}");
     case.service.get_appraisal(case.appraisal.id).expect("a avaliação corrente é íntegra");
+}
+
+/// O incidente serializado tem exatamente `expected` como campos e não carrega nada de `content`.
+fn assert_incident_wire(incident: &impl serde::Serialize, expected: &[&str], content: &[&str]) {
+    let wire = serde_json::to_value(incident).expect("serializa");
+    let mut keys: Vec<&str> =
+        wire.as_object().expect("objeto").keys().map(String::as_str).collect();
+    keys.sort_unstable();
+    assert_eq!(keys, expected);
+    assert_eq!(wire["kind"], "integrityIncident");
+    let text = wire.to_string();
+    for read in content {
+        assert!(!text.contains(read), "o incidente vaza {read}: {text}");
+    }
+}
+
+/// Separa a lista nos ids conferidos e nos incidentes, cada um com a identidade e o motivo.
+fn split<T>(
+    listed: &[SealedListItem<T>],
+    id: impl Fn(&T) -> Uuid,
+) -> (Vec<Uuid>, Vec<(Uuid, &str)>) {
+    let verified = listed.iter().filter_map(SealedListItem::verified).map(id).collect();
+    let incidents = listed
+        .iter()
+        .filter_map(|item| match item {
+            SealedListItem::IntegrityIncident { id, reason } => Some((*id, reason.as_str())),
+            SealedListItem::Verified { .. } => None,
+        })
+        .collect();
+    (verified, incidents)
+}
+
+/// A divergência do resultado de uma execução não derruba a lista (#115).
+#[test]
+fn listing_shows_a_tampered_execution_as_an_incident_and_keeps_the_others() {
+    let case = case(ExecutionMethod::Regression);
+    let tampered = tamper(&case, "result");
+
+    let listed = case.service.list_executions(case.appraisal.id).expect("a lista sobrevive");
+    let (verified, incidents) = split(&listed, |execution| execution.id);
+    assert_eq!(verified, [case.source]);
+    assert_eq!(incidents, [(tampered, "O resultado não corresponde ao hash da execução.")]);
+    let incident = listed.iter().find(|item| item.verified().is_none()).expect("incidente");
+    assert_incident_wire(
+        incident,
+        &["id", "kind", "reason"],
+        &["adulterado", "inputHash", "regression", "engineVersion"],
+    );
+
+    // Abrir a divergente continua recusando.
+    let opened = case.service.get_execution(tampered);
+    assert!(matches!(opened, Err(CoreError::Integrity(_))), "veio {opened:?}");
+}
+
+/// A execução anotada com uma revisão divergente é incidente; a que rodou sobre outra, não (#115).
+#[test]
+fn listing_shows_the_executions_of_a_tampered_revision_as_incidents() {
+    let case = revised_case();
+    let current = case
+        .service
+        .run_method(case.appraisal.id, ExecutionMethod::Regression, 2)
+        .expect("execução da revisão 2");
+    tamper_appraisal(&case, AppraisalBody::Revision(1));
+
+    let listed = case.service.list_executions(case.appraisal.id).expect("a lista sobrevive");
+    let (verified, incidents) = split(&listed, |execution| execution.id);
+    assert_eq!(verified, [current.id]);
+    assert_eq!(incidents, [(case.source, "Integridade da revisão 1 divergente do selo.")]);
 }
 
 #[test]
@@ -601,16 +672,20 @@ const REPORT_READINESS: Read = Read {
 struct ActRow {
     table: &'static str,
     refused_by: &'static [Read],
+    /// A lista do ato não recusa: mostra o divergente como incidente (ver os testes a seguir).
+    list: Read,
 }
 
 const ACT_ROWS: &[ActRow] = &[
     ActRow {
         table: "framing_reviews",
-        refused_by: &[LIST_FRAMING_REVIEWS, FRAMING_COPY, DECISION_ON_FRAMING, CONCLUSION_STATE],
+        refused_by: &[FRAMING_COPY, DECISION_ON_FRAMING, CONCLUSION_STATE],
+        list: LIST_FRAMING_REVIEWS,
     },
     ActRow {
         table: "decisions",
-        refused_by: &[LIST_DECISIONS, REPORT_READINESS, CONCLUSION_STATE],
+        refused_by: &[REPORT_READINESS, CONCLUSION_STATE],
+        list: LIST_DECISIONS,
     },
 ];
 
@@ -630,7 +705,7 @@ fn every_read_of_a_tampered_professional_act_is_refused() {
                 row.table,
             );
         }
-        // A cópia adulterada fica ao lado do ato íntegro: a lista inteira é recusada.
+        // A cópia adulterada fica ao lado do ato íntegro.
         let tampered = tamper_act(&case, row.table, sound);
         for read in row.refused_by {
             let outcome = (read.run)(&case, tampered);
@@ -641,7 +716,49 @@ fn every_read_of_a_tampered_professional_act_is_refused() {
                 row.table,
             );
         }
+        (row.list.run)(&case, tampered)
+            .unwrap_or_else(|error| panic!("{} deveria listar: {error:?}", row.list.name));
     }
+}
+
+/// A divergência de um enquadramento não derruba a lista (#115).
+#[test]
+fn listing_shows_a_tampered_framing_review_as_an_incident_and_keeps_the_others() {
+    let case = case(ExecutionMethod::Regression);
+    let sound = act(&case, "framing_reviews");
+    let tampered = tamper_act(&case, "framing_reviews", sound);
+
+    let listed = case.service.list_framing_reviews(case.appraisal.id).expect("a lista sobrevive");
+    let (verified, incidents) = split(&listed, |review| review.id);
+    assert_eq!(verified, [sound]);
+    let reason = "Integridade de enquadramento profissional divergente do selo registrado.";
+    assert_eq!(incidents, [(tampered, reason)]);
+    let incident = listed.iter().find(|item| item.verified().is_none()).expect("incidente");
+    assert_incident_wire(
+        incident,
+        &["id", "kind", "reason"],
+        &["adulterado", "subjectId", "executionId", "document"],
+    );
+}
+
+/// A divergência de uma decisão não derruba a lista (#115).
+#[test]
+fn listing_shows_a_tampered_decision_as_an_incident_and_keeps_the_others() {
+    let case = case(ExecutionMethod::Regression);
+    let sound = act(&case, "decisions");
+    let tampered = tamper_act(&case, "decisions", sound);
+
+    let listed = case.service.list_decisions(case.appraisal.id).expect("a lista sobrevive");
+    let (verified, incidents) = split(&listed, |decision| decision.id);
+    assert_eq!(verified, [sound]);
+    let reason = "Integridade de decisão profissional divergente do selo registrado.";
+    assert_eq!(incidents, [(tampered, reason)]);
+    let incident = listed.iter().find(|item| item.verified().is_none()).expect("incidente");
+    assert_incident_wire(
+        incident,
+        &["id", "kind", "reason"],
+        &["adulterado", "subjectId", "executionId", "document"],
+    );
 }
 
 // Fontes de fator (fatia 2 da #851): publicações e retiradas.
@@ -693,10 +810,6 @@ struct SourceRead {
     run: fn(&SourceCase) -> Result<()>,
 }
 
-const LIST_FACTOR_SOURCES: SourceRead = SourceRead {
-    name: "list_factor_sources",
-    run: |case| case.service.list_factor_sources().map(drop),
-};
 /// Publicar a versão seguinte lê a fonte antes de decidir.
 const ADD_FACTOR_SOURCE_VERSION: SourceRead = SourceRead {
     name: "add_factor_source_version",
@@ -746,10 +859,22 @@ const SOURCE_ROWS: &[SourceRow] = &[
         field: "$.actorId",
         withdrawn: true,
     },
+    // Campo que o tipo não conhece: também é divergência do selo, não documento inválido.
+    SourceRow {
+        table: "factor_source_versions",
+        column: "publication",
+        field: "$.desconhecido",
+        withdrawn: false,
+    },
+    SourceRow {
+        table: "factor_source_withdrawals",
+        column: "act",
+        field: "$.desconhecido",
+        withdrawn: true,
+    },
 ];
 
-const SOURCE_READS: &[SourceRead] =
-    &[LIST_FACTOR_SOURCES, ADD_FACTOR_SOURCE_VERSION, WITHDRAW_FACTOR_SOURCE];
+const SOURCE_READS: &[SourceRead] = &[ADD_FACTOR_SOURCE_VERSION, WITHDRAW_FACTOR_SOURCE];
 
 /// Altera `field` do corpo gravado da fonte sem tocar no selo, nem o do JSON nem o da coluna.
 /// A trigger de imutabilidade cai antes: a adulteração vem de fora do aplicativo.
@@ -792,6 +917,46 @@ fn every_read_of_a_tampered_factor_source_body_is_refused() {
                 row.field,
             );
         }
+    }
+}
+
+/// A divergência de uma fonte não derruba a lista: a íntegra sai conferida e a divergente sai como
+/// incidente, só com a identidade, a última versão e o motivo (#75).
+#[test]
+fn listing_shows_a_tampered_factor_source_as_an_incident_and_keeps_the_others() {
+    for row in SOURCE_ROWS {
+        let case = source_case(false);
+        let next = NewVersion { expected_version: 1, document: source_document() };
+        case.service.add_factor_source_version(case.source, next).expect("versão 2");
+        if row.withdrawn {
+            case.service
+                .withdraw_factor_source(case.source, "Fonte superada pelo estudo local.")
+                .expect("retira");
+        }
+        let other = CreateSource {
+            scope: Scope::Organization,
+            appraisal_id: None,
+            document: source_document(),
+        };
+        let intact = case.service.create_factor_source(other).expect("outra fonte").id;
+        tamper_source(&case, row);
+
+        let listed = case.service.list_factor_sources().expect("a lista sobrevive");
+        assert_eq!(listed.len(), 2);
+        let verified: Vec<Uuid> =
+            listed.iter().filter_map(SourceListItem::verified).map(|source| source.id).collect();
+        assert_eq!(verified, [intact]);
+        let incident = listed.iter().find(|item| item.verified().is_none()).expect("incidente");
+        let SourceListItem::IntegrityIncident { id, version, reason } = incident else {
+            unreachable!("item não conferido é incidente")
+        };
+        assert_eq!((*id, *version), (case.source, 2));
+        assert!(reason.contains("selo"), "motivo: {reason}");
+        assert_incident_wire(
+            incident,
+            &["id", "kind", "reason", "version"],
+            &["adulterado", "DEMO", "scope", "Fonte superada"],
+        );
     }
 }
 

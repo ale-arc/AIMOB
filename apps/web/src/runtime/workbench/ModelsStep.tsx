@@ -4,7 +4,7 @@ import {
   factorSanitationPreviewSelection,
 } from '@aimob/contracts';
 import { formatNumeric } from '../numeric-format';
-import type { ExecutionMethod } from '../api';
+import { verifiedRecords, type ExecutionMethod } from '../api';
 import { CostCompositionEditor, CostReproductionRead } from '../CostComposition';
 import { CostDepreciationEditor, CostReeditionRead } from '../CostDepreciation';
 import { FactorPreparationEditor } from '../FactorPreparation';
@@ -199,7 +199,7 @@ export function ModelsStep({
           />
           <FactorPreparationEditor
             document={document}
-            sources={factorSources.data ?? []}
+            sources={verifiedRecords(factorSources.data ?? [])}
             disabled={!canEdit}
             onChange={factorPreparation => change({ factorPreparation })}
             onRemove={() => change({ factorPreparation: undefined })}

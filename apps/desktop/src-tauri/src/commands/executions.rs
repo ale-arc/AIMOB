@@ -4,7 +4,9 @@ use super::{parse_method, parse_uuid, validate_revision};
 use crate::{
     diagnostics::traced, error::DesktopResult, searches::ProgressThrottle, state::DesktopState,
 };
-use aimob_core::{Execution, model_search::SearchProgress, models::ExecutionMethod};
+use aimob_core::{
+    Execution, SealedListItem, model_search::SearchProgress, models::ExecutionMethod,
+};
 use std::ops::ControlFlow;
 use tauri::{State, ipc::Channel};
 
@@ -103,11 +105,11 @@ pub mod ops {
             .await
     }
 
-    /// Lists calculation executions for an appraisal, verifying sealed completed outputs.
+    /// Lists calculation executions for an appraisal, each one verified or an integrity incident.
     pub async fn list_executions(
         state: &DesktopState,
         appraisal_id: &str,
-    ) -> DesktopResult<Vec<Execution>> {
+    ) -> DesktopResult<Vec<SealedListItem<Execution>>> {
         let id = parse_uuid(appraisal_id, "avaliação")?;
         state.run_blocking(move |service| service.list_executions(id)).await
     }
@@ -228,7 +230,7 @@ pub async fn run_factor_mean_interval(
 pub async fn list_executions(
     state: State<'_, DesktopState>,
     appraisal_id: String,
-) -> DesktopResult<Vec<Execution>> {
+) -> DesktopResult<Vec<SealedListItem<Execution>>> {
     traced("list_executions", Some(&appraisal_id), async {
         ops::list_executions(&state, &appraisal_id).await
     })

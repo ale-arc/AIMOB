@@ -212,7 +212,7 @@ fn execucao_expoe_o_total_derivado_com_memoria_sem_trocar_o_valor_modelado() {
     assert_eq!(projection["point_estimate"].as_f64(), Some(conversion.modeled_value));
     assert_eq!(service.get_execution(execution.id).unwrap().conversions, execution.conversions);
     assert_eq!(
-        service.list_executions(appraisal.id).unwrap()[0].conversions,
+        service.list_executions(appraisal.id).unwrap()[0].verified().unwrap().conversions,
         execution.conversions
     );
 }

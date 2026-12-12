@@ -1,22 +1,31 @@
-import { object, type AimobClient, type DecisionRecord } from '../../api';
+import {
+  integrityIncidents,
+  object,
+  verifiedRecords,
+  type AimobClient,
+  type DecisionRecord,
+  type SealedListItem,
+} from '../../api';
 import { DecisionSummary } from '../../AdoptionPanel';
+import { IntegrityIncidentNote } from '../shared/IntegrityIncidentNote';
 
 /** Decisões persistidas: escolha da que gera o laudo e tabela da base para adoção. */
 export function RecordedDecisions({
   client,
   appraisalId,
-  decisions,
+  decisions: listed,
   error,
   decisionId,
   onSelect,
 }: {
   client: AimobClient;
   appraisalId: string;
-  decisions: DecisionRecord[] | undefined;
+  decisions: SealedListItem<DecisionRecord>[] | undefined;
   error: Error | null;
   decisionId: string;
   onSelect: (decisionId: string) => void;
 }) {
+  const decisions = verifiedRecords(listed ?? []);
   return (
     <>
       <label>
@@ -27,7 +36,7 @@ export function RecordedDecisions({
           onChange={e => onSelect(e.target.value)}
         >
           <option value="">Selecione uma decisão persistida</option>
-          {decisions?.map(decision => (
+          {decisions.map(decision => (
             <option key={decision.id} value={decision.id}>
               {String(object(decision.document.subject).designation)} ·{' '}
               {String(decision.document.value)} {String(decision.document.unit)} ·{' '}
@@ -36,12 +45,20 @@ export function RecordedDecisions({
           ))}
         </select>
       </label>
+      {integrityIncidents(listed ?? []).map(incident => (
+        <IntegrityIncidentNote
+          key={incident.id}
+          record="Decisão"
+          identity={incident.id.slice(0, 8)}
+          reason={incident.reason}
+        />
+      ))}
       {error && (
         <p role="alert" className="runtime-error">
           {error.message}
         </p>
       )}
-      {decisions && decisions.length > 0 && (
+      {decisions.length > 0 && (
         <div className="runtime-table-wrap">
           <table aria-label="Decisões e base para adoção">
             <thead>

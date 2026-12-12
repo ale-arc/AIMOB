@@ -1,7 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { withCoherentSearchSelection, type RuntimeAppraisal } from '@aimob/contracts';
-import { object, type AimobClient, type LocalProfile } from './api';
+import {
+  integrityIncidents,
+  object,
+  verifiedRecords,
+  type AimobClient,
+  type LocalProfile,
+} from './api';
 import { useAdoption } from './adoption';
 import { journey as buildJourney, type JourneyStep, type PendingTarget } from './journey';
 import { JourneyPanel } from './JourneyPanel';
@@ -82,9 +88,11 @@ export function Workbench({
     queryFn: () => client.conclusionState(appraisal.id),
   });
 
+  // Só o registro conferido tem conteúdo a escolher; o incidente é mostrado na sua lista.
+  const executions = verifiedRecords(runs.data ?? []);
   const run =
-    runs.data?.find(item => item.id === executionId) ??
-    runs.data?.find(item => item.method === 'regression');
+    executions.find(item => item.id === executionId) ??
+    executions.find(item => item.method === 'regression');
   const pair = conclusionPair(conclusion.data, run?.id, subjectId);
   const adoptable = pair && pair.refusal === null ? run : undefined;
   // Rascunhos dos painéis (enquadramento, arbítrio, exclusão, candidato) fora do documento.
@@ -103,7 +111,7 @@ export function Workbench({
     draft: document,
     selectionPending,
     executions: valueResults(conclusion.data),
-    decisions: (decisions.data ?? []).map(decision => ({
+    decisions: verifiedRecords(decisions.data ?? []).map(decision => ({
       subjectId: decision.subjectId ?? String(object(decision.document.subject).id ?? ''),
     })),
     reports: reports.data ?? [],
@@ -231,9 +239,12 @@ export function Workbench({
 
       <JourneyPanel journey={guide} current={tab} subjectLabel={focusedSubject} onOpen={open} />
 
-      {(error || runs.error || reports.error) && (
+      {(error || runs.error || reports.error || conclusion.error) && (
         <p role="alert" className="runtime-error">
-          {error || runs.error?.message || reports.error?.message}
+          {error ||
+            runs.error?.message ||
+            reports.error?.message ||
+            conclusion.error?.message}
         </p>
       )}
       {dirty && (
@@ -262,7 +273,8 @@ export function Workbench({
         <ResultStep
           {...step}
           run={run}
-          executions={runs.data}
+          executions={executions}
+          incidents={integrityIncidents(runs.data ?? [])}
           onSelectExecution={setExecutionId}
           onPartialSearchChoice={partialReason => {
             setReason(partialReason);

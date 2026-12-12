@@ -54,6 +54,7 @@ import {
   type ExportBackupResult,
   type ExportDiagnosticResult,
   type ExportReportResult,
+  type FactorSourceListItem,
   type FramingReviewInput,
   type InspectBackupResult,
   type InstallUpdateResult,
@@ -67,6 +68,7 @@ import {
   type ReportReadiness,
   type ReportRecord,
   type RestoreBackupResult,
+  type SealedListItem,
   type SearchProgress,
   type UpdateCheck,
   type UpdatePreferences,
@@ -77,19 +79,23 @@ export interface MemoryClientOptions {
   profile?: LocalProfile;
   appraisals?: readonly RuntimeAppraisal[];
   /**
-   * Avaliações semeadas cujo documento gravado diverge do selo, como o núcleo as vê: a listagem
-   * as mostra como incidente de integridade e abri-las ou revisá-las é recusado.
+   * Identidades dos registros semeados (avaliações, execuções, enquadramentos, decisões e fontes
+   * de fator) cujo conteúdo gravado diverge do selo, como o núcleo os vê: a lista de cada um os
+   * mostra como incidente de integridade, e toda operação que parte deles é recusada.
    */
   integrityIncidents?: readonly string[];
   history?: Record<string, AppraisalRevision[]>;
   /**
    * Revisões semeadas, por avaliação, cujo documento gravado diverge do selo, como o núcleo as
-   * vê: o histórico as mostra como incidente de integridade, só com o número e o motivo.
+   * vê: o histórico e as execuções que rodaram sobre elas saem como incidente de integridade, e
+   * ler o documento delas (dossiê e cálculos sobre a revisão selada) é recusado. Executar um
+   * método não: ele parte do documento corrente, que tem selo próprio.
    */
   revisionIntegrityIncidents?: Record<string, readonly number[]>;
   executions?: Record<string, RuntimeExecution[]>;
   framingReviews?: Record<string, FramingReview[]>;
   decisions?: Record<string, DecisionRecord[]>;
+  factorSources?: readonly FactorSourceRecord[];
   reports?: Record<string, ReportRecord[]>;
   overrides?: Partial<AimobClient>;
 }
@@ -100,6 +106,12 @@ const APPRAISAL_SEAL_DIVERGENT = 'Integridade da avaliação divergente do selo.
 /** Motivo que o núcleo dá à revisão cujo documento diverge do selo. */
 const revisionSealDivergent = (revision: number) =>
   `Integridade da revisão ${revision} divergente do selo.`;
+/** Motivos que o núcleo dá aos demais registros que divergem do selo. */
+const EXECUTION_SEAL_DIVERGENT = 'O resultado não corresponde ao hash da execução.';
+const REVIEW_SEAL_DIVERGENT =
+  'Integridade de enquadramento profissional divergente do selo registrado.';
+const DECISION_SEAL_DIVERGENT = 'Integridade de decisão profissional divergente do selo registrado.';
+const SOURCE_SEAL_DIVERGENT = 'Publicação da fonte diverge do seu selo.';
 /** Versões que a bancada em memória declara no lugar das do binário. */
 const MEMORY_APP_INFO: AppInfo = {
   appVersion: '0.1.0',
@@ -180,6 +192,7 @@ export class MemoryAimobClient implements AimobClient {
     for (const [id, entries] of Object.entries(options.reports ?? {})) {
       this.reports.set(id, clone(entries));
     }
+    this.factorSources = (options.factorSources ?? []).map(clone);
     this.divergent = new Set(options.integrityIncidents ?? []);
     for (const [id, revisions] of Object.entries(options.revisionIntegrityIncidents ?? {})) {
       this.divergentRevisions.set(id, new Set(revisions));
@@ -187,11 +200,30 @@ export class MemoryAimobClient implements AimobClient {
     this.overrides = options.overrides ?? {};
   }
 
-  /** Recusa, como a leitura selada do núcleo, abrir a avaliação que diverge do selo. */
-  private assertSealed(appraisalId: string): void {
-    if (this.divergent.has(appraisalId)) {
-      throw new AimobClientError(APPRAISAL_SEAL_DIVERGENT, 'integrity');
+  /** Recusa, como a leitura selada do núcleo, abrir o registro que diverge do selo. */
+  private assertSealed(id: string, reason = APPRAISAL_SEAL_DIVERGENT): void {
+    if (this.divergent.has(id)) {
+      throw new AimobClientError(reason, 'integrity');
     }
+  }
+
+  /** Recusa, como a leitura selada do núcleo, ler o documento da revisão que diverge do selo. */
+  private assertRevisionSealed(appraisalId: string, revision: number): void {
+    if (this.divergentRevisions.get(appraisalId)?.has(revision)) {
+      throw new AimobClientError(revisionSealDivergent(revision), 'integrity');
+    }
+  }
+
+  /** Itens de lista: o registro divergente mantém o lugar, só com a identidade e o motivo. */
+  private listed<T extends { readonly id: string }>(
+    records: readonly T[] | undefined,
+    reason: string,
+  ): SealedListItem<T>[] {
+    return (records ?? []).map(record =>
+      this.divergent.has(record.id)
+        ? { kind: 'integrityIncident', id: record.id, reason }
+        : { kind: 'verified', record: clone(record) },
+    );
   }
 
   async getAppInfo(): Promise<AppInfo> {
@@ -466,11 +498,20 @@ export class MemoryAimobClient implements AimobClient {
     }
   }
 
-  async listFactorSources(): Promise<FactorSourceRecord[]> {
+  async listFactorSources(): Promise<FactorSourceListItem[]> {
     if (this.overrides.listFactorSources) {
       return this.overrides.listFactorSources();
     }
-    return clone(this.factorSources);
+    return this.factorSources.map(record =>
+      this.divergent.has(record.id)
+        ? {
+            kind: 'integrityIncident',
+            id: record.id,
+            version: record.versions.length,
+            reason: SOURCE_SEAL_DIVERGENT,
+          }
+        : { kind: 'verified', record: clone(record) },
+    );
   }
 
   async createFactorSource(input: CreateFactorSourceInput): Promise<FactorSourceRecord> {
@@ -499,6 +540,7 @@ export class MemoryAimobClient implements AimobClient {
     if (this.overrides.addFactorSourceVersion) {
       return this.overrides.addFactorSourceVersion(sourceId, expectedVersion, document);
     }
+    this.assertSealed(sourceId, SOURCE_SEAL_DIVERGENT);
     const index = this.factorSources.findIndex(record => record.id === sourceId);
     const record = this.factorSources[index];
     if (!record) throw new AimobClientError('Fonte de fatores não encontrada.', 'not_found');
@@ -523,6 +565,7 @@ export class MemoryAimobClient implements AimobClient {
     if (this.overrides.withdrawFactorSource) {
       return this.overrides.withdrawFactorSource(sourceId, justification);
     }
+    this.assertSealed(sourceId, SOURCE_SEAL_DIVERGENT);
     const index = this.factorSources.findIndex(record => record.id === sourceId);
     const record = this.factorSources[index];
     if (!record) throw new AimobClientError('Fonte de fatores não encontrada.', 'not_found');
@@ -596,6 +639,7 @@ export class MemoryAimobClient implements AimobClient {
     if (this.overrides.openEvidence) {
       return this.overrides.openEvidence(appraisalId, revision, subjectId, evidenceId);
     }
+    this.assertRevisionSealed(appraisalId, revision);
     const appraisal = await this.getAppraisal(appraisalId);
     const evidence = (appraisal.document.evidence ?? []).find(item => item.id === evidenceId);
     if (!evidence) {
@@ -733,11 +777,24 @@ export class MemoryAimobClient implements AimobClient {
     );
   }
 
-  async listExecutions(appraisalId: string): Promise<RuntimeExecution[]> {
+  async listExecutions(appraisalId: string): Promise<SealedListItem<RuntimeExecution>[]> {
     if (this.overrides.listExecutions) {
       return this.overrides.listExecutions(appraisalId);
     }
-    return clone(this.executions.get(appraisalId) ?? []);
+    // Como no núcleo, o resultado que estima o avaliando é anotado com a revisão em que rodou.
+    const divergent = this.divergentRevisions.get(appraisalId);
+    return this.listed(this.executions.get(appraisalId), EXECUTION_SEAL_DIVERGENT).map(item =>
+      item.kind === 'verified' &&
+      item.record.status === 'completed' &&
+      item.record.method !== 'model-search' &&
+      divergent?.has(item.record.revision)
+        ? {
+            kind: 'integrityIncident',
+            id: item.record.id,
+            reason: revisionSealDivergent(item.record.revision),
+          }
+        : item,
+    );
   }
 
   async factorDocumentaryFraming(executionId: string): Promise<FactorDocumentaryFraming> {
@@ -754,6 +811,7 @@ export class MemoryAimobClient implements AimobClient {
     if (this.overrides.incomeSchedule) {
       return this.overrides.incomeSchedule(appraisalId, revision);
     }
+    this.assertRevisionSealed(appraisalId, revision);
     throw new AimobClientError(
       'Cronograma de renda indisponível sem motor conectado no cliente em memória.',
       'unavailable',
@@ -767,6 +825,7 @@ export class MemoryAimobClient implements AimobClient {
     if (this.overrides.incomeCapitalization) {
       return this.overrides.incomeCapitalization(appraisalId, revision);
     }
+    this.assertRevisionSealed(appraisalId, revision);
     throw new AimobClientError(
       'Capitalização da renda indisponível sem motor conectado no cliente em memória.',
       'unavailable',
@@ -775,6 +834,7 @@ export class MemoryAimobClient implements AimobClient {
 
   async incomeDcf(appraisalId: string, revision: number): Promise<IncomeDcfValuation> {
     if (this.overrides.incomeDcf) return this.overrides.incomeDcf(appraisalId, revision);
+    this.assertRevisionSealed(appraisalId, revision);
     throw new AimobClientError(
       'Fluxo de caixa descontado indisponível sem motor conectado no cliente em memória.',
       'unavailable',
@@ -783,6 +843,7 @@ export class MemoryAimobClient implements AimobClient {
 
   async involutive(appraisalId: string, revision: number): Promise<InvolutiveValuation> {
     if (this.overrides.involutive) return this.overrides.involutive(appraisalId, revision);
+    this.assertRevisionSealed(appraisalId, revision);
     throw new AimobClientError(
       'Método involutivo indisponível sem motor conectado no cliente em memória.',
       'unavailable',
@@ -791,6 +852,7 @@ export class MemoryAimobClient implements AimobClient {
 
   async incomeScenarios(appraisalId: string, revision: number): Promise<IncomeScenarioReport> {
     if (this.overrides.incomeScenarios) return this.overrides.incomeScenarios(appraisalId, revision);
+    this.assertRevisionSealed(appraisalId, revision);
     throw new AimobClientError(
       'Cenários de renda indisponíveis sem motor conectado no cliente em memória.',
       'unavailable',
@@ -805,6 +867,7 @@ export class MemoryAimobClient implements AimobClient {
     if (this.overrides.exportIncomeScenariosDocx) {
       return this.overrides.exportIncomeScenariosDocx(appraisalId, revision, destinationPath);
     }
+    this.assertRevisionSealed(appraisalId, revision);
     throw new AimobClientError(
       'Laudo de cenários indisponível sem motor conectado no cliente em memória.',
       'unavailable',
@@ -815,6 +878,7 @@ export class MemoryAimobClient implements AimobClient {
     if (this.overrides.costReproduction) {
       return this.overrides.costReproduction(appraisalId, revision);
     }
+    this.assertRevisionSealed(appraisalId, revision);
     throw new AimobClientError(
       'Reprodução do custo indisponível sem motor conectado no cliente em memória.',
       'unavailable',
@@ -825,6 +889,7 @@ export class MemoryAimobClient implements AimobClient {
     if (this.overrides.costReedition) {
       return this.overrides.costReedition(appraisalId, revision);
     }
+    this.assertRevisionSealed(appraisalId, revision);
     throw new AimobClientError(
       'Custo de reedição indisponível sem motor conectado no cliente em memória.',
       'unavailable',
@@ -912,11 +977,11 @@ export class MemoryAimobClient implements AimobClient {
     );
   }
 
-  async listFramingReviews(appraisalId: string): Promise<FramingReview[]> {
+  async listFramingReviews(appraisalId: string): Promise<SealedListItem<FramingReview>[]> {
     if (this.overrides.listFramingReviews) {
       return this.overrides.listFramingReviews(appraisalId);
     }
-    return clone(this.framingReviews.get(appraisalId) ?? []);
+    return this.listed(this.framingReviews.get(appraisalId), REVIEW_SEAL_DIVERGENT);
   }
 
   async recordFramingReview(
@@ -978,18 +1043,20 @@ export class MemoryAimobClient implements AimobClient {
   /**
    * Projeção sem guardas próprias: toda execução concluída é adotável, exceto a busca de modelos,
    * que no núcleo nunca produz estimativa; os julgamentos e decisões vêm pelos identificadores.
-   * Teste que precise de recusa específica usa `overrides.conclusionState`.
+   * Como no núcleo, um registro divergente do selo recusa a projeção inteira. Teste que precise de
+   * outra recusa usa `overrides.conclusionState`.
    */
   async conclusionState(appraisalId: string): Promise<ConclusionState> {
     if (this.overrides.conclusionState) {
       return this.overrides.conclusionState(appraisalId);
     }
-    const [appraisal, executions, reviews, decisions] = await Promise.all([
-      this.getAppraisal(appraisalId),
-      this.listExecutions(appraisalId),
-      this.listFramingReviews(appraisalId),
-      this.listDecisions(appraisalId),
-    ]);
+    const appraisal = await this.getAppraisal(appraisalId);
+    const executions = this.executions.get(appraisalId) ?? [];
+    const reviews = this.framingReviews.get(appraisalId) ?? [];
+    const decisions = this.decisions.get(appraisalId) ?? [];
+    reviews.forEach(review => this.assertSealed(review.id, REVIEW_SEAL_DIVERGENT));
+    decisions.forEach(decision => this.assertSealed(decision.id, DECISION_SEAL_DIVERGENT));
+    executions.forEach(execution => this.assertSealed(execution.id, EXECUTION_SEAL_DIVERGENT));
     return {
       executions: executions
         .filter(execution => execution.status === 'completed')
@@ -1027,17 +1094,19 @@ export class MemoryAimobClient implements AimobClient {
     };
   }
 
-  async listDecisions(appraisalId: string): Promise<DecisionRecord[]> {
+  async listDecisions(appraisalId: string): Promise<SealedListItem<DecisionRecord>[]> {
     if (this.overrides.listDecisions) {
       return this.overrides.listDecisions(appraisalId);
     }
-    return clone(this.decisions.get(appraisalId) ?? []);
+    return this.listed(this.decisions.get(appraisalId), DECISION_SEAL_DIVERGENT);
   }
 
   async recordDecision(appraisalId: string, input: DecisionInput): Promise<DecisionRecord> {
     if (this.overrides.recordDecision) {
       return this.overrides.recordDecision(appraisalId, input);
     }
+    this.assertSealed(input.executionId, EXECUTION_SEAL_DIVERGENT);
+    if (input.framingReviewId) this.assertSealed(input.framingReviewId, REVIEW_SEAL_DIVERGENT);
     const appraisal = await this.getAppraisal(appraisalId);
     const subject = appraisal.document.subjects.find(item => item.id === input.subjectId);
     const decision: DecisionRecord = {
@@ -1349,6 +1418,7 @@ export class MemoryAimobClient implements AimobClient {
   }
 
   private findDecision(appraisalId: string, decisionId: string): DecisionRecord {
+    this.assertSealed(decisionId, DECISION_SEAL_DIVERGENT);
     const decision = (this.decisions.get(appraisalId) ?? []).find(item => item.id === decisionId);
     if (!decision) {
       throw new AimobClientError('Decisão não encontrada para geração do laudo.', 'not_found');

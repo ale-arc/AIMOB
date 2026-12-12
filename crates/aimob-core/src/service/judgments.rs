@@ -27,7 +27,7 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
             &frozen.document,
         )?;
         if let Some(source_id) = input.source_review_id {
-            let source = self.list_framing_reviews(appraisal_id)?;
+            let source = self.sealed_framing_reviews(appraisal_id)?;
             framing::validate_source_review(
                 &input,
                 appraisal_id,
@@ -61,8 +61,18 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
         self.store.insert_framing_review(&review)?.verify()
     }
 
-    /// Sealed read of the framing reviews of an appraisal: one divergent review refuses the list.
-    pub fn list_framing_reviews(&self, appraisal_id: Uuid) -> Result<Vec<FramingReview>> {
+    /// Lists the framing reviews of an appraisal: a review that diverges from its seal is listed
+    /// as an integrity incident and the others stay available.
+    pub fn list_framing_reviews(
+        &self,
+        appraisal_id: Uuid,
+    ) -> Result<Vec<SealedListItem<FramingReview>>> {
+        let raws = self.store.list_framing_reviews(appraisal_id)?;
+        raws.into_iter().map(RawFramingReview::verify_listed).collect()
+    }
+
+    /// Framing reviews as the basis of another act: one divergent review refuses them all.
+    fn sealed_framing_reviews(&self, appraisal_id: Uuid) -> Result<Vec<FramingReview>> {
         let raws = self.store.list_framing_reviews(appraisal_id)?;
         raws.into_iter().map(RawFramingReview::verify).collect()
     }
@@ -124,8 +134,8 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
     /// that depend on the typed value and justification are left to the decision itself.
     pub fn conclusion_state(&self, appraisal_id: Uuid) -> Result<conclusion::ConclusionState> {
         self.get_appraisal(appraisal_id)?;
-        let reviews = self.list_framing_reviews(appraisal_id)?;
-        let decisions = self.list_decisions(appraisal_id)?;
+        let reviews = self.sealed_framing_reviews(appraisal_id)?;
+        let decisions = self.sealed_decisions(appraisal_id)?;
         let mut executions = Vec::new();
         for execution in self.sealed_executions(appraisal_id)? {
             if execution.status != ExecutionStatus::Completed {
@@ -173,8 +183,15 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
         self.validate_evidence_references(appraisal_id, frozen.execution.revision, &frozen.document)
     }
 
-    /// Sealed read of the decisions of an appraisal: one divergent decision refuses the list.
-    pub fn list_decisions(&self, appraisal_id: Uuid) -> Result<Vec<Decision>> {
+    /// Lists the decisions of an appraisal: a decision that diverges from its seal is listed as an
+    /// integrity incident and the others stay available.
+    pub fn list_decisions(&self, appraisal_id: Uuid) -> Result<Vec<SealedListItem<Decision>>> {
+        let raws = self.store.list_decisions(appraisal_id)?;
+        raws.into_iter().map(RawDecision::verify_listed).collect()
+    }
+
+    /// Decisions as the basis of a conclusion: one divergent decision refuses them all.
+    pub(crate) fn sealed_decisions(&self, appraisal_id: Uuid) -> Result<Vec<Decision>> {
         let raws = self.store.list_decisions(appraisal_id)?;
         raws.into_iter().map(RawDecision::verify).collect()
     }

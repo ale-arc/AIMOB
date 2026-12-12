@@ -21,7 +21,9 @@ import { RetransformationEvidence } from '../Retransformation';
 import { SanitationPanel } from '../SanitationPanel';
 import { applyDecisions } from '../sanitation';
 import { SupportPanel } from '../SupportPanel';
+import type { IntegrityIncident } from '../api';
 import { ConversionList } from './shared/ConversionList';
+import { IntegrityIncidentNote } from './shared/IntegrityIncidentNote';
 import { methodLabel, statusLabel } from './shared/labels';
 import { RegressionResult } from './shared/RegressionResult';
 import type { StepProps } from './shared/step-props';
@@ -40,6 +42,7 @@ export function ResultStep({
   openStep,
   run,
   executions,
+  incidents,
   onSelectExecution,
   onPartialSearchChoice,
 }: Pick<
@@ -55,7 +58,9 @@ export function ResultStep({
   | 'openStep'
 > & {
   run: RuntimeExecution | undefined;
-  executions: RuntimeExecution[] | undefined;
+  executions: readonly RuntimeExecution[];
+  /** Execuções que divergem do selo: mostradas, fora da escolha. */
+  incidents: readonly IntegrityIncident[];
   onSelectExecution: (executionId: string) => void;
   /** Escolha feita em busca parcial: vira justificativa da revisão e exige confirmação. */
   onPartialSearchChoice: (reason: string) => void;
@@ -69,13 +74,21 @@ export function ResultStep({
         onChange={e => onSelectExecution(e.target.value)}
       >
         <option value="">Selecione uma execução</option>
-        {executions?.map(item => (
+        {executions.map(item => (
             <option key={item.id} value={item.id}>
               {methodLabel[item.method]} · revisão {item.revision} ·{' '}
               {statusLabel[item.status]}
             </option>
           ))}
       </select>
+      {incidents.map(incident => (
+        <IntegrityIncidentNote
+          key={incident.id}
+          record="Execução"
+          identity={incident.id.slice(0, 8)}
+          reason={incident.reason}
+        />
+      ))}
       {run && (
         <p>
           {statusLabel[run.status] ?? run.status} · entrada {run.inputHash.slice(0, 12)}
@@ -160,7 +173,7 @@ export function ResultStep({
             key={run.id}
             client={client}
             execution={run}
-            latest={executions?.find(
+            latest={executions.find(
               item => item.method === 'regression' && item.status === 'completed',
             )}
             result={run.result}

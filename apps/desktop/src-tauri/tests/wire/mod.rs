@@ -42,7 +42,7 @@ const UPDATE_CHECK_RULE: &str = "UpdateCheck: só o status `available` traz a ve
 /// Paths the probe leaves alone, per `clientSchemas` key (see [`probe::Pin`]).
 const PINS: &[(&str, &str, &str)] = &[
     ("execution", ".method", EXECUTION_RULE),
-    ("executions", "[].method", EXECUTION_RULE),
+    ("executions", "[].record.method", EXECUTION_RULE),
     ("history", "[].document.subjects[].dossier.inspection.status", INSPECTION_RULE),
     ("history", "[].document.subjects[].dossier.inspection.performedAt", INSPECTION_RULE),
     ("updateCheck", ".status", UPDATE_CHECK_RULE),

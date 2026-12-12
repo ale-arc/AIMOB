@@ -56,6 +56,27 @@ impl SourceRecord {
     }
 }
 
+/// Item da listagem de fontes: a fonte com todas as publicações e retiradas conferidas, ou o
+/// incidente de integridade da que tem um item divergente do selo (#75). O incidente leva só a
+/// identidade, o número da última versão publicada e o motivo; o conteúdo lido nunca sai do
+/// núcleo (ADR 0049).
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum SourceListItem {
+    Verified { record: Box<SourceRecord> },
+    IntegrityIncident { id: Uuid, version: u32, reason: String },
+}
+
+impl SourceListItem {
+    /// A fonte conferida, quando o item não é incidente.
+    pub fn verified(&self) -> Option<&SourceRecord> {
+        match self {
+            Self::Verified { record } => Some(record.as_ref()),
+            Self::IntegrityIncident { .. } => None,
+        }
+    }
+}
+
 /// New source in the library (`organization`) or study of one case (`case`).
 #[derive(Clone, Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]

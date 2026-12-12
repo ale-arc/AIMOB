@@ -5,10 +5,10 @@
 //! execução, ao cálculo congelado e ao avaliando fica com o dono do vínculo (`crate::framing`,
 //! `crate::decisions`), que recebe o ato já conferido.
 
-use super::confer;
+use super::{confer, listed_record};
 use crate::{
     Result,
-    models::{Decision, FramingReview},
+    models::{Decision, FramingReview, SealedListItem},
 };
 
 /// Registro bruto de um enquadramento profissional, como o repositório do dono o leu.
@@ -27,6 +27,12 @@ impl RawFramingReview {
         confer(&self.0.document, Some(&self.0.hash), divergent)?;
         Ok(self.0)
     }
+
+    /// Leitura selada do enquadramento **como item de lista**: a divergência do selo vira incidente com a
+    /// identidade e o motivo, sem o conteúdo lido; os demais erros sobem.
+    pub fn verify_listed(self) -> Result<SealedListItem<FramingReview>> {
+        listed_record(self.0.id, self.verify())
+    }
 }
 
 /// Registro bruto de uma decisão de adoção, como o repositório do dono o leu.
@@ -44,6 +50,12 @@ impl RawDecision {
         let divergent = "Integridade de decisão profissional divergente do selo registrado.";
         confer(&self.0.document, Some(&self.0.hash), divergent)?;
         Ok(self.0)
+    }
+
+    /// Leitura selada da decisão **como item de lista**: a divergência do selo vira incidente com a
+    /// identidade e o motivo, sem o conteúdo lido; os demais erros sobem.
+    pub fn verify_listed(self) -> Result<SealedListItem<Decision>> {
+        listed_record(self.0.id, self.verify())
     }
 }
 

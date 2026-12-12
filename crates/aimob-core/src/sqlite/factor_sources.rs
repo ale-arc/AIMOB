@@ -117,12 +117,12 @@ fn insert_source_version(conn: &Connection, version: &SourceVersion) -> Result<(
     Ok(())
 }
 
-/// Each row of a source's items, parsed, with the seal of its column; nothing is checked here.
-fn sealed_items<T: serde::de::DeserializeOwned>(
+/// Each row of a source's items, as JSON, with the seal of its column; nothing is checked here.
+fn sealed_items(
     conn: &Connection,
     sql: &str,
     id: &str,
-) -> Result<Vec<(T, String)>> {
+) -> Result<Vec<(serde_json::Value, String)>> {
     let mut stmt = conn.prepare(sql)?;
     let rows = stmt
         .query_map(params![id], |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?)))?;

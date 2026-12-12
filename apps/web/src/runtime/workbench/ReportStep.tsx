@@ -1,10 +1,13 @@
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import type { RuntimeExecution } from '@aimob/contracts';
 import {
+  integrityIncidents,
   object,
+  verifiedRecords,
   type DecisionRecord,
   type ReportKind,
   type ReportRecord,
+  type SealedListItem,
   type SubjectConclusion,
 } from '../api';
 import type { useAdoption } from '../adoption';
@@ -14,6 +17,7 @@ import { targetStep } from '../report-modality';
 import { FramingReviewSection } from './report/FramingReviewSection';
 import { RecordedDecisions } from './report/RecordedDecisions';
 import { ReportVersions } from './report/ReportVersions';
+import { IntegrityIncidentNote } from './shared/IntegrityIncidentNote';
 import { methodLabel } from './shared/labels';
 import type { StepProps } from './shared/step-props';
 import type { valueResults as projectValueResults } from './conclusion';
@@ -62,7 +66,7 @@ export function ReportStep({
   decisionReason: string;
   onDecisionReasonChange: (reason: string) => void;
   selection: ReportSelection;
-  decisions: UseQueryResult<DecisionRecord[]>;
+  decisions: UseQueryResult<SealedListItem<DecisionRecord>[]>;
   reports: UseQueryResult<ReportRecord[]>;
   refetchExecutions: () => Promise<unknown>;
   refetchConclusion: () => Promise<unknown>;
@@ -81,12 +85,12 @@ export function ReportStep({
     queryKey: ['framing-reviews', appraisal.id],
     queryFn: () => client.listFramingReviews(appraisal.id),
   });
+  const reviews = verifiedRecords(framingReviews.data ?? []);
   // Julgamentos que o núcleo vinculou a esta execução e a este avaliando.
   const bound = pair?.reviews ?? [];
-  const matchingReviews =
-    framingReviews.data?.filter(review =>
-      bound.some(item => item.framingReviewId === review.id),
-    ) ?? [];
+  const matchingReviews = reviews.filter(review =>
+    bound.some(item => item.framingReviewId === review.id),
+  );
   const selectedReview = matchingReviews.find(review => review.id === framingReviewId);
   const selectedBound = bound.find(item => item.framingReviewId === selectedReview?.id);
   const gradeIII = selectedBound?.requiresPointEstimate ?? false;
@@ -180,7 +184,7 @@ export function ReportStep({
             subjectId={subjectId}
             selection={selection}
             editable={canEdit && !dirty && !pending && run.revision === appraisal.revision}
-            reviews={framingReviews.data}
+            reviews={reviews}
             matchingReviews={matchingReviews}
             error={framingReviews.error}
             onRecord={async input => {
@@ -190,6 +194,14 @@ export function ReportStep({
             }}
           />
         )}
+        {integrityIncidents(framingReviews.data ?? []).map(incident => (
+          <IntegrityIncidentNote
+            key={incident.id}
+            record="Enquadramento"
+            identity={incident.id.slice(0, 8)}
+            reason={incident.reason}
+          />
+        ))}
         {run && pair?.refusal && <p className="runtime-notice">{pair.refusal}</p>}
         {adoptable && blocked && <p className="runtime-notice">{blocked}</p>}
         {adoptable && (
