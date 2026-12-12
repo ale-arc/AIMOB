@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { runAsync, subprocessTest } from '../testing/subprocess.mjs';
 import { createHash } from 'node:crypto';
 // Assíncrono para os testes rodarem ao mesmo tempo (`test.concurrent`): cada campanha passa quase
 // todo o tempo esperando o bun e o executor Rust, e cada uma escreve na sua pasta temporária.
-async function runCampaign(output, { args = ['--local-only'], expectedExit = 0, env = process.env } = {}) {
+async function runCampaign(output, { args = [], expectedExit = 0, env = process.env } = {}) {
     const run = await runAsync(process.execPath, ['scripts/runtime/reference-campaign.mjs', ...args, '--output', output], { env });
     assert.equal(run.status, expectedExit, run.stderr || run.stdout);
     return JSON.parse(readFileSync(join(output, 'manifest.json'), 'utf8'));
@@ -79,7 +79,7 @@ subprocessTest.concurrent('oráculo de diagnósticos alterado sem novo hash recu
     writeFileSync(policy.diagnosticOracle, JSON.stringify(oracle, null, 2) + '\n');
     const policyPath = join(output, 'policy.json');
     writeFileSync(policyPath, JSON.stringify(policy));
-    const evidence = await runCampaign(output, { args: ['--local-only', '--policy', policyPath], expectedExit: 1 });
+    const evidence = await runCampaign(output, { args: ['--policy', policyPath], expectedExit: 1 });
     assert.equal(evidence.error, 'O oráculo de diagnósticos não corresponde ao hash pré-registrado.');
 });
 subprocessTest.concurrent('campanha recusa um diagnóstico perturbado além da tolerância', async () => {
@@ -93,7 +93,7 @@ subprocessTest.concurrent('campanha recusa um diagnóstico perturbado além da t
     writeFileSync(policy.diagnosticOracle, bytes);
     const policyPath = join(output, 'policy.json');
     writeFileSync(policyPath, JSON.stringify(policy));
-    const evidence = await runCampaign(output, { args: ['--local-only', '--policy', policyPath], expectedExit: 1 });
+    const evidence = await runCampaign(output, { args: ['--policy', policyPath], expectedExit: 1 });
     const failed = evidence.cases.find(item => item.id === 'reference-original').checks.filter(check => !check.passed).map(check => check.path);
     assert.deepEqual(failed, ['result.diagnostics.homoscedasticity.details.tests.white.statistic']);
 });
@@ -120,7 +120,7 @@ subprocessTest.concurrent('campanha recusa um valor-p BG perturbado além da tol
     writeFileSync(policy.serialOracle, bytes);
     const policyPath = join(output, 'policy.json');
     writeFileSync(policyPath, JSON.stringify(policy));
-    const evidence = await runCampaign(output, { args: ['--local-only', '--policy', policyPath], expectedExit: 1 });
+    const evidence = await runCampaign(output, { args: ['--policy', policyPath], expectedExit: 1 });
     const failed = evidence.cases.find(item => item.id === 'worked-serial-diagnostics').checks.filter(check => !check.passed).map(check => check.path);
     assert.deepEqual(failed, ['result.diagnostics.autocorrelation.details.tests.breusch_godfrey.p_value']);
 });
@@ -152,7 +152,7 @@ subprocessTest.concurrent('oráculo publicado com LF mantém o hash pré-registr
     writeFileSync(policy.independentOracle, bytes);
     const policyPath = join(output, 'policy.json');
     writeFileSync(policyPath, JSON.stringify(policy));
-    await runCampaign(output, { args: ['--local-only', '--policy', policyPath] });
+    await runCampaign(output, { args: ['--policy', policyPath] });
 });
 subprocessTest.concurrent('trocar um ID da amostra não pode preservar o aceite da referência', async () => {
     const output = mkdtempSync(join(tmpdir(), 'aimob-reference-id-'));
@@ -165,7 +165,7 @@ subprocessTest.concurrent('trocar um ID da amostra não pode preservar o aceite 
     writeFileSync(policy.fixture, bytes);
     const policyPath = join(output, 'policy.json');
     writeFileSync(policyPath, JSON.stringify(policy));
-    const evidence = await runCampaign(output, { args: ['--local-only', '--policy', policyPath], expectedExit: 1 });
+    const evidence = await runCampaign(output, { args: ['--policy', policyPath], expectedExit: 1 });
     assert.ok(evidence.cases.find(item => item.id === 'reference-original').checks.some(check => check.path === 'result.observations.0.element_id' && !check.passed));
 });
 subprocessTest.concurrent('campanha recusa uma referência monetária perturbada além da tolerância', async () => {
@@ -179,7 +179,16 @@ subprocessTest.concurrent('campanha recusa uma referência monetária perturbada
     writeFileSync(policy.fixture, bytes);
     const policyPath = join(output, 'policy.json');
     writeFileSync(policyPath, JSON.stringify(policy));
-    const evidence = await runCampaign(output, { args: ['--local-only', '--policy', policyPath], expectedExit: 1 });
+    const evidence = await runCampaign(output, { args: ['--policy', policyPath], expectedExit: 1 });
     assert.equal(evidence.status, 'failed');
     assert.ok(evidence.cases[0].checks.some(check => check.path === 'result.projections.0.point_estimate' && !check.passed));
+});
+subprocessTest.concurrent('opção desconhecida, repetida ou sem valor é recusada pelo nome, sem criar manifesto', async () => {
+    const output = join(mkdtempSync(join(tmpdir(), 'aimob-reference-options-')), 'evidence');
+    for (const [args, message] of [[['--desconhecida'], /Opção desconhecida: --desconhecida/], [['--policy'], /A opção --policy exige um valor/], [['--output', 'outro'], /Opção repetida: --output/]]) {
+        const run = await runAsync(process.execPath, ['scripts/runtime/reference-campaign.mjs', '--output', output, ...args]);
+        assert.equal(run.status, 1);
+        assert.match(run.stderr, message);
+        assert.equal(existsSync(output), false);
+    }
 });
