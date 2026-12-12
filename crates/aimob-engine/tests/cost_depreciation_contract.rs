@@ -253,6 +253,58 @@ fn pending_residual_coefficient_or_memory_never_becomes_zero_or_a_complete_cb() 
     }
 }
 
+/// Orçamento com a medição pendente e a incidência dada.
+fn pending_budget(mut budget: Value, incidence: Value) -> Value {
+    budget["lines"][0]["quantityBasis"] = pending("Medição a confirmar.");
+    budget["incidence"] = incidence;
+    budget
+}
+
+#[test]
+fn a_pending_premise_names_the_role_of_the_budget_it_belongs_to() {
+    let open_rate = json!({"state":"declared","rates":[{"role":"bdi","base":"direct",
+        "term":{"state":"pending","coverageKey":"bdi","statement":"BDI a confirmar."}}]});
+    let open_coverage = json!([{"key":"bdi","treatment":"pending","statement":"BDI a confirmar."}]);
+    for (incidence, coverage, field) in [
+        (pending("Incidência a confirmar."), json!([]), "incidence"),
+        (open_rate, open_coverage, "term:bdi"),
+    ] {
+        let mut component =
+            pending_budget(budget("muro", "muro", "100", "r-muro"), incidence.clone());
+        component["coverage"] = coverage.clone();
+        let composition = composition(
+            json!([
+                row("r-alv", "alvenaria", "444"),
+                row("r-muro", "muro", "120"),
+                row("r-reboco", "reboco", "40")
+            ]),
+            json!([budget("edificacao", "alvenaria", "1000", "r-alv"), component]),
+        );
+        let mut value = wire();
+        value["recompositions"][0] = pending_budget(repair("reparo-muro", "50"), incidence);
+        value["recompositions"][0]["coverage"] = coverage;
+        let premises = run_on(&composition, value).pending_premises;
+        for item in ["component:muro", "recomposition:reparo-muro"] {
+            for field in ["line:l1:quantityBasis", field] {
+                let premise = format!("{item}:{field}");
+                assert!(premises.contains(&premise), "{premise} em {premises:?}");
+            }
+        }
+        assert!(!premises.iter().any(|path| path.starts_with("component:reparo-muro")));
+        let coverage = premises.iter().any(|path| path == "recomposition:reparo-muro:coverage");
+        assert_eq!(coverage, field == "term:bdi", "{premises:?}");
+    }
+}
+
+#[test]
+fn a_charge_outside_the_coverage_map_is_refused_naming_the_role_of_its_budget() {
+    let mut value = wire();
+    value["recompositions"][0]["incidence"] = json!({"state":"declared","rates":[{"role":"bdi",
+        "base":"direct","term":{"state":"declared","value":"0.2","coverageKey":"bdi","statement":"BDI."}}]});
+    let error = parse(value).unwrap().reedit(&case()).unwrap_err().to_string();
+    assert!(error.contains("A parcela bdi da recomposição reparo-muro"), "{error}");
+}
+
 #[test]
 fn a_pending_reproduction_price_keeps_r_and_cb_unavailable() {
     let composition = composition(

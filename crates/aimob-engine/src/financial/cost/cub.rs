@@ -7,8 +7,8 @@
 //! quando a publicação demonstra que cobre as fundações diretas.
 use super::coverage::{self, Charge, CoverageItem, Term};
 use super::{
-    ComponentReproduction, Context, Declaration, Price, PublicationState, Result, SourceData,
-    Stage, invalid, nonnegative, text,
+    ComponentReproduction, Context, Declaration, ItemRole, Price, PricedItem, PublicationState,
+    Result, SourceData, Stage, invalid, nonnegative, text,
 };
 use crate::financial::decimal;
 use crate::financial::income::{ratio, schedule::Amount, schedule::DIVISION_POLICY};
@@ -149,6 +149,11 @@ impl Cub {
         [&additions.oe, &additions.oi, &additions.ofe, &additions.ofd, &rates.a, &rates.f, &rates.l]
     }
 
+    /// O CUB só quantifica componente: a recomposição é sempre um orçamento.
+    fn item(&self) -> PricedItem<'_> {
+        PricedItem { role: ItemRole::Component, id: &self.id }
+    }
+
     /// Área equivalente S e a memória de cada área; indisponível com coeficiente pendente.
     fn equivalent_area(
         &self,
@@ -171,15 +176,13 @@ impl Cub {
             area.departure.validate()?;
             let measured = nonnegative(&area.value, "A área medida")?;
             let coefficient = area.coefficient.amount("O coeficiente de equivalência")?;
-            let component = &self.id;
+            let item = self.item();
             for (pending, field) in [
                 (coefficient.is_none(), "coefficient"),
                 (area.criterion.pending(), "criterion"),
                 (area.departure.pending(), "departure"),
             ] {
-                context.pending_if(pending, || {
-                    format!("component:{component}:area:{}:{field}", area.id)
-                });
+                context.pending_if(pending, || item.premise(&format!("area:{}:{field}", area.id)));
             }
             let equivalent = coefficient.map(|value| decimal::mul(measured, value)).transpose()?;
             sum = match (sum, equivalent) {
@@ -212,8 +215,8 @@ impl Cub {
             .iter()
             .find(|row| row.id == self.row_id)
             .ok_or_else(|| invalid("Linha CUB inexistente na fonte citada."))?;
-        let id = &self.id;
-        context.pending_if(self.matching.pending(), || format!("component:{id}:matching"));
+        let item = self.item();
+        context.pending_if(self.matching.pending(), || item.premise("matching"));
         let cub = context.price(source, &row.id, &row.unit_cost)?;
         let (area, areas) = self.equivalent_area(context)?;
         let terms = self.terms();
@@ -234,7 +237,7 @@ impl Cub {
             .iter()
             .map(|term| Charge { term, deduction: std::ptr::eq(*term, &self.additions.ofd) })
             .collect();
-        coverage::check(context, &self.id, &self.coverage, &charges, &[source])?;
+        coverage::check(context, item, &self.coverage, &charges, &[source])?;
         let ofd = &self.additions.ofd;
         if amounts[3].is_some_and(|value| !value.is_zero()) {
             match source.publication(&ofd.coverage_key) {
