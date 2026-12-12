@@ -51,7 +51,7 @@ afterAll(() => {
     assert.ok(root.startsWith(resolve(tmpdir()) + sep) && root.includes('aimob-agent-controls-'));
     rmSync(root, { recursive: true, force: true });
   }
-});
+}, SUBPROCESS_TEST_TIMEOUT);
 function trace(root) {
   return readFileSync(join(root, 'trace.txt'), 'utf8').trim().split('\n');
 }

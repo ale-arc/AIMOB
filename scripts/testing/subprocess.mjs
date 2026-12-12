@@ -1,4 +1,4 @@
-// Testes que sobem subprocesso (bun, git, o gate inteiro) não cabem no limite global do `bun test`:
+// Testes que sobem subprocesso (bun, git, o gate inteiro) não cabem no limite padrão do `bun test` (5 s):
 // sob carga, com outras worktrees compilando Rust ou num runner Windows de poucos núcleos, um gate
 // levou até 66 s (CI da main em dac8652c). Cada teste assim declara aqui o próprio limite, que vale
 // acima de qualquer `--timeout` da linha de comando, e seus subprocessos morrem antes dele: a
@@ -16,7 +16,7 @@ const deadlines = new AsyncLocalStorage();
 
 function remaining() {
   const deadline = deadlines.getStore();
-  if (deadline === undefined) throw new Error('Subprocesso fora de subprocessTest: o teste dependeria do limite global do bun test.');
+  if (deadline === undefined) throw new Error('Subprocesso fora de subprocessTest: o teste dependeria do limite padrão do bun test.');
   return Math.max(1, deadline - Date.now());
 }
 
