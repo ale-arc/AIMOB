@@ -91,8 +91,8 @@ impl<'a> Projector<'a> {
             };
             Ok(json!({"low":clean_8(low.min(high)),"high":clean_8(low.max(high))}))
         };
-        // The plug-in lognormal mean has no qualified classical CI; the conservative joint
-        // region below is complementary evidence, never a relabelled classical interval.
+        // The mean estimators have no qualified classical CI; the conservative joint region of the
+        // lognormal mean is complementary evidence, never a relabelled classical interval.
         let confidence = match super::retransformation::confidence_unavailable_reason(
             &request.retransformation_method,
         ) {
@@ -211,14 +211,21 @@ pub(crate) fn elasticities_at(
         Ok(z) => z,
         Err(reason) => return (None, all(&reason)),
     };
-    let y = match invert_transform(&[z], &request.dependent_transformation) {
-        Ok(y) => y[0],
+    let scale = request.dependent_transformation.as_str();
+    let reading = match projector.estimation.smearing(request) {
+        // Y is the average of g⁻¹(z + eᵢ), and its derivative is the average of the derivatives.
+        Some(smearing) => smearing
+            .point(z)
+            .and_then(|y| Ok((y, smearing.average(z, |z, y| dependent_derivative(scale, z, y))?))),
+        None => invert_transform(&[z], scale).map(|y| (y[0], dependent_derivative(scale, z, y[0]))),
+    };
+    let (y, dy_dz) = match reading {
+        Ok(reading) => reading,
         Err(reason) => return (None, all(&reason)),
     };
     if y == 0.0 {
         return (Some(0.0), all("Estimativa nula no ponto: a elasticidade não é definida."));
     }
-    let dy_dz = dependent_derivative(&request.dependent_transformation, z, y);
     let elasticities = request
         .independent_variables
         .iter()
@@ -339,18 +346,22 @@ pub(crate) fn estimating_function(request: &RegressionRequest, estimation: &Esti
         expression.push_str(&format!(" {sign} {}{operator}{factor}", decimal(coefficient)));
     }
     let y = dependent_label(request);
+    // Under the smearing Y is an average over the residuals, not the inverse of the equation.
+    let smearing = request.retransformation_method == "smearing";
+    let inner = if smearing { format!("{expression} + eᵢ") } else { expression.clone() };
+    let average = if smearing { "(1/n)·Σ " } else { "" };
     let (transformed_side, original_side) = match request.dependent_transformation.as_str() {
-        "log" => (format!("ln({y})"), format!("exp({expression})")),
-        "log10" => (format!("log({y})"), format!("10^({expression})")),
-        "inverse" => (format!("1/{}", grouped(&y)), format!("1/({expression})")),
-        "square" => (format!("{}²", grouped(&y)), format!("√({expression})")),
-        "sqrt" => (format!("√({y})"), format!("({expression})²")),
-        "inverse_square" => (format!("1/{}²", grouped(&y)), format!("1/√({expression})")),
-        "inverse_sqrt" => (format!("1/√({y})"), format!("1/({expression})²")),
-        _ => (y.clone(), expression.clone()),
+        "log" => (format!("ln({y})"), format!("exp({inner})")),
+        "log10" => (format!("log({y})"), format!("10^({inner})")),
+        "inverse" => (format!("1/{}", grouped(&y)), format!("1/({inner})")),
+        "square" => (format!("{}²", grouped(&y)), format!("√({inner})")),
+        "sqrt" => (format!("√({y})"), format!("({inner})²")),
+        "inverse_square" => (format!("1/{}²", grouped(&y)), format!("1/√({inner})")),
+        "inverse_sqrt" => (format!("1/√({y})"), format!("1/({inner})²")),
+        _ => (y.clone(), inner),
     };
     json!({
-        "dependent_scale": format!("{y} = {original_side}"),
+        "dependent_scale": format!("{y} = {average}{original_side}"),
         "transformed_scale": format!("{transformed_side} = {expression}"),
         "dependent_transformation": request.dependent_transformation,
     })

@@ -16,16 +16,31 @@ type EditorProps = {
 };
 
 /**
- * Estimator of Y on the original scale. The lognormal mean is offered only for Y in log or
- * log10 and requires the appraiser's justification of normal and homoscedastic errors.
+ * Estimator of Y on the original scale. The simple inverse is the default. The lognormal mean needs
+ * Y in log or log10 and justified normal and homoscedastic errors; the Duan smearing takes any
+ * transformed Y and only the constant variance.
  */
 export function RetransformationEditor(props: EditorProps) {
   const logScale = ['log', 'log10'].includes(props.dependentTransformation);
+  const transformed = props.dependentTransformation !== 'identity';
   const [normal, setNormal] = useState(props.value?.assumptions?.normalErrorJustification ?? '');
   const [variance, setVariance] = useState(
     props.value?.assumptions?.constantVarianceJustification ?? '',
   );
   const method = props.value?.method ?? 'inverse_function';
+
+  function declare(next: RuntimeRetransformation['method']) {
+    if (next === 'inverse_function') props.onRemove();
+    else
+      props.onChange({
+        method: next,
+        assumptions: {
+          ...(next === 'lognormal_mean' && { normalErrorJustification: normal }),
+          constantVarianceJustification: variance,
+        },
+      });
+  }
+
   return (
     <fieldset disabled={props.disabled} aria-label="Retransformação de Y">
       <legend>Retransformação de Y para a escala original</legend>
@@ -33,64 +48,50 @@ export function RetransformationEditor(props: EditorProps) {
         Estimador
         <select
           value={method}
-          onChange={event => {
-            if (event.target.value === 'inverse_function') props.onRemove();
-            else
-              props.onChange({
-                method: 'lognormal_mean',
-                assumptions: {
-                  normalErrorJustification: normal,
-                  constantVarianceJustification: variance,
-                },
-              });
-          }}
+          onChange={event => declare(event.target.value as RuntimeRetransformation['method'])}
         >
           <option value="inverse_function">Inversa simples</option>
           <option value="lognormal_mean" disabled={!logScale}>
             Média lognormal (Y em log)
           </option>
+          <option value="smearing" disabled={!transformed}>
+            Média por smearing de Duan (Y transformada)
+          </option>
         </select>
       </label>
       {!logScale && <p>A média lognormal exige Y transformada em log ou log10.</p>}
+      {!transformed && <p>O smearing de Duan exige Y transformada.</p>}
       {method === 'lognormal_mean' && (
-        <>
-          <label>
-            Justificativa da normalidade dos erros
-            <textarea
-              value={normal}
-              onChange={event => setNormal(event.target.value)}
-              onBlur={() =>
-                props.onChange({
-                  method: 'lognormal_mean',
-                  assumptions: {
-                    normalErrorJustification: normal,
-                    constantVarianceJustification: variance,
-                  },
-                })
-              }
-            />
-          </label>
-          <label>
-            Justificativa da variância constante dos erros
-            <textarea
-              value={variance}
-              onChange={event => setVariance(event.target.value)}
-              onBlur={() =>
-                props.onChange({
-                  method: 'lognormal_mean',
-                  assumptions: {
-                    normalErrorJustification: normal,
-                    constantVarianceJustification: variance,
-                  },
-                })
-              }
-            />
-          </label>
-          <p>
-            A média lognormal não tem IC clássico qualificado; o resultado traz uma região
-            conservadora candidata, sem habilitar precisão nem adoção.
-          </p>
-        </>
+        <label>
+          Justificativa da normalidade dos erros
+          <textarea
+            value={normal}
+            onChange={event => setNormal(event.target.value)}
+            onBlur={() => declare(method)}
+          />
+        </label>
+      )}
+      {method !== 'inverse_function' && (
+        <label>
+          Justificativa da variância constante dos erros
+          <textarea
+            value={variance}
+            onChange={event => setVariance(event.target.value)}
+            onBlur={() => declare(method)}
+          />
+        </label>
+      )}
+      {method === 'lognormal_mean' && (
+        <p>
+          A média lognormal não tem IC clássico qualificado; o resultado traz uma região
+          conservadora candidata, sem habilitar precisão nem adoção.
+        </p>
+      )}
+      {method === 'smearing' && (
+        <p>
+          O smearing de Duan não supõe erros normais. O IC da média fica indisponível, e o intervalo
+          de predição não recebe o fator de correção.
+        </p>
       )}
     </fieldset>
   );
@@ -125,6 +126,7 @@ export function RetransformationEvidence({ result }: { result: RegressionMethodR
       <h3>Retransformação de Y</h3>
       <p>{details.estimand}</p>
       <p>Fórmula: {details.formula}</p>
+      {details.pending && <p role="note">Pendência do motor: {details.pending.reason}</p>}
       <ul>
         {details.limitations.map(limitation => (
           <li key={limitation}>{limitation}</li>

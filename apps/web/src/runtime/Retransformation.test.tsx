@@ -50,6 +50,60 @@ it('só oferece a média lognormal com Y em log e registra os pressupostos', () 
   );
 });
 
+it('oferece o smearing para toda Y transformada e pede só a variância constante', () => {
+  let value: RuntimeRetransformation | undefined;
+  const editor = (scale: string) => (
+    <RetransformationEditor
+      value={value}
+      dependentTransformation={scale}
+      disabled={false}
+      onChange={next => {
+        value = next;
+      }}
+      onRemove={() => {
+        value = undefined;
+      }}
+    />
+  );
+  const smearing = () =>
+    screen.getByRole<HTMLOptionElement>('option', { name: /smearing de Duan/ });
+  const view = render(editor('identity'));
+  expect(screen.getByLabelText<HTMLSelectElement>('Estimador').value).toBe('inverse_function');
+  expect(smearing().disabled).toBe(true);
+  expect(screen.getByText('O smearing de Duan exige Y transformada.')).toBeTruthy();
+  view.rerender(editor('sqrt'));
+  expect(smearing().disabled).toBe(false);
+  fireEvent.change(screen.getByLabelText('Estimador'), { target: { value: 'smearing' } });
+  view.rerender(editor('sqrt'));
+  expect(screen.queryByLabelText('Justificativa da normalidade dos erros')).toBeNull();
+  const variance = screen.getByLabelText('Justificativa da variância constante dos erros');
+  fireEvent.change(variance, { target: { value: 'Resíduos sem tendência com o ajustado.' } });
+  fireEvent.blur(variance);
+  expect(value).toEqual({
+    method: 'smearing',
+    assumptions: { constantVarianceJustification: 'Resíduos sem tendência com o ajustado.' },
+  });
+  fireEvent.change(screen.getByLabelText('Estimador'), { target: { value: 'inverse_function' } });
+  expect(value).toBeUndefined();
+});
+
+it('mostra a pendência da retransformação que a execução congelou', () => {
+  const result = {
+    retransformation_contract: { version: '1.1.0', sha256: 'a'.repeat(64) },
+    retransformation_details: {
+      estimand: 'Média condicional de Y por smearing de Duan.',
+      formula: '(1/n) Σ g⁻¹(μ̂ + eᵢ)',
+      limitations: [],
+      memory: [],
+      pending: { key: 'run.retransformation', reason: 'White rejeita a variância constante.' },
+    },
+  } as unknown as RegressionMethodResult;
+  render(<RetransformationEvidence result={result} />);
+  expect(screen.getByRole('note').textContent).toBe(
+    'Pendência do motor: White rejeita a variância constante.',
+  );
+});
+
 it('mostra a região candidata sem apresentá-la como IC qualificado', () => {
   const result = {
     retransformation_contract: { version: '1.0.0', sha256: 'a'.repeat(64) },
