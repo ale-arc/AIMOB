@@ -297,7 +297,7 @@ fn memory(body: &mut String, support: &Value) {
         paragraph(body, &format!("Vizinhança: {}.", status(neighbors)));
     }
     let hull = &support["hull"];
-    if hull["status"] == "computed" && hull["margin"].is_null() {
+    if hull["status"] == "computed" && hull["method"] == "linear_programming" {
         paragraph(
             body,
             &format!(

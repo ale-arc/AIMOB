@@ -67,6 +67,11 @@ fn case() -> Case {
 }
 
 fn case_with(retransformation: Value, factor: fn(usize) -> f64) -> Case {
+    let subject_id = Uuid::new_v4();
+    case_from(subject_id, document(subject_id, retransformation, factor))
+}
+
+fn case_from(subject_id: Uuid, document: Document) -> Case {
     let dir = tempdir().expect("tempdir");
     let store = SqliteStore::open_in_memory().expect("sqlite");
     let blobs = LocalFsBlobStore::new(dir.path().join("blobs")).expect("blobs");
@@ -79,9 +84,7 @@ fn case_with(retransformation: Value, factor: fn(usize) -> f64) -> Case {
             city: "Brasília".into(),
         })
         .expect("local profile");
-    let subject_id = Uuid::new_v4();
-    let created =
-        service.create_appraisal(document(subject_id, retransformation, factor)).expect("create");
+    let created = service.create_appraisal(document).expect("create");
     let evidence = service
         .attach_evidence(
             created.id,
@@ -381,6 +384,67 @@ fn a_smearing_under_heteroscedasticity_takes_its_pending_to_the_report() {
         assert!(content.contains(expected), "laudo sem: {expected}");
     }
     assert!(!content.contains("Pressuposto de normalidade"));
+}
+
+/// Quatro regressoras quantitativas: a pertença sai por programação linear e chega ao laudo
+/// gerado, da execução congelada, com o motivo da margem (#38).
+#[test]
+fn a_support_beyond_three_dimensions_reaches_the_report_with_the_margin_reason() {
+    let subject_id = Uuid::new_v4();
+    let mut wire =
+        serde_json::to_value(document(subject_id, lognormal(), |_| 1.0)).expect("documento");
+    let keys = ["area", "frente", "distancia", "idade"];
+    wire["variables"] = keys
+        .map(|key| json!({"key":key,"label":key,"unit":"u","representation":"quantitative"}))
+        .into();
+    wire["independentVariables"] = json!(keys);
+    wire["transformations"] = keys.iter().map(|key| (key.to_string(), json!("identity"))).collect();
+    let row = wire["sample"][0].clone();
+    let mut totals = [0.0; 4];
+    wire["sample"] = (0..30)
+        .map(|i| {
+            let x = f64::from(i);
+            let values =
+                [60.0 + x, 8.0 + (x * 1.7).sin(), 3.0 + (x * 0.9).cos(), 10.0 + (x * 2.3).sin()];
+            totals.iter_mut().zip(values).for_each(|(total, value)| *total += value);
+            let mut row = row.clone();
+            row["id"] = json!(format!("E-{}", i + 1));
+            row["values"] =
+                keys.iter().map(|k| k.to_string()).zip(values.map(Value::from)).collect();
+            let logarithm =
+                8.0 + 0.01 * values[0] + 0.05 * values[1] - 0.02 * values[2] - 0.01 * values[3]
+                    + 0.01 * (x * 3.1).sin();
+            row["values"]["unit_price"] = json!(logarithm.exp());
+            row
+        })
+        .collect();
+    // A média da amostra é combinação convexa dela.
+    wire["subjects"][0]["values"] =
+        keys.iter().map(|k| k.to_string()).zip(totals.map(|t| Value::from(t / 30.0))).collect();
+    let case = case_from(subject_id, serde_json::from_value(wire).expect("documento"));
+    let hull = &case.result["projections"][0]["support"]["hull"];
+    assert_eq!(hull["membership"], "inside");
+    let accepted = case
+        .service
+        .record_framing_review(case.appraisal.id, review(&case, "accepted", "graphical"))
+        .expect("ato aceito");
+    let sealed = case
+        .service
+        .record_decision(case.appraisal.id, decision(&case, Some(&accepted)))
+        .expect("decisão");
+    let assembly = assembly(&case, &sealed);
+    assert_eq!(assembly["support_memory"], case.result["projections"][0]["support"]);
+    let simplified = aimob_core::report_requirements::ReportModality::Simplified;
+    let report = case
+        .service
+        .generate_report_docx(case.appraisal.id, sealed.id, simplified)
+        .expect("laudo simplificado");
+    let (report, docx) = case.service.read_report_docx(report.id).expect("laudo verificado");
+    assert_eq!(report.seal.expect("selo").assembly_version, 10);
+    let xml = String::from_utf8_lossy(&docx);
+    for expected in ["por programação linear: dentro", hull["margin_reason"].as_str().unwrap()] {
+        assert!(xml.contains(expected), "laudo sem: {expected}");
+    }
 }
 
 /// Estado de conclusão: a projeção oferece um julgamento se e somente se `record_decision`

@@ -660,7 +660,7 @@ fn read_position(
     const OUTSIDE: &str = "Fora do envoltório conjunto admitido, ainda que dentro das faixas individuais quando assim indicado.";
     match &envelope.method {
         Method::Facets(hull) => {
-            let position = hull.locate(&envelope.distinct_points, target, tolerance);
+            let position = hull.locate(target, tolerance);
             Ok(Reading {
                 method: "facets",
                 membership: position.membership.code(),
@@ -672,9 +672,9 @@ fn read_position(
                 },
             })
         }
-        Method::LinearProgramming { limits, reason } => {
+        Method::LinearProgramming { pivots, reason } => {
             let containment =
-                simplex::contains(&envelope.distinct_points, target, tolerance, limits)?;
+                simplex::contains(&envelope.distinct_points, target, tolerance, pivots)?;
             Ok(Reading {
                 method: "linear_programming",
                 membership: containment.code(),

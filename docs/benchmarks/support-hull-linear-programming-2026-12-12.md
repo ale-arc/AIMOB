@@ -12,18 +12,18 @@ Tempo por avaliando, em 20 avaliandos por linha. A admissão do estrato (pontos 
 
 | Estrato (pontos × dimensões) | Avaliandos | Admissão | Mediana | Máximo | Dentro | Fora | Indisponível |
 |---|---|---:|---:|---:|---:|---:|---:|
-| 400 × 6 | centro | 0,11 ms | 0,04 ms | 0,07 ms | 20 | 0 | 0 |
-| 400 × 6 | meio | 0,11 ms | 0,04 ms | 0,05 ms | 20 | 0 | 0 |
-| 400 × 6 | borda | 0,11 ms | 0,05 ms | 0,08 ms | 11 | 9 | 0 |
-| 1.000 × 10 | centro | 0,49 ms | 0,21 ms | 0,24 ms | 20 | 0 | 0 |
-| 1.000 × 10 | meio | 0,49 ms | 0,21 ms | 0,27 ms | 20 | 0 | 0 |
-| 1.000 × 10 | borda | 0,49 ms | 0,27 ms | 0,39 ms | 3 | 17 | 0 |
-| 6.400 × 10 | centro | 16,5 ms | 1,4 ms | 1,7 ms | 20 | 0 | 0 |
-| 6.400 × 10 | meio | 16,5 ms | 1,6 ms | 2,0 ms | 20 | 0 | 0 |
-| 6.400 × 10 | borda | 16,5 ms | 2,0 ms | 3,0 ms | 8 | 12 | 0 |
-| 6.400 × 50 | centro | 18,7 ms | 99 ms | 128 ms | 20 | 0 | 0 |
-| 6.400 × 50 | meio | 18,7 ms | 364 ms | 729 ms | 0 | 20 | 0 |
-| 6.400 × 50 | borda | 18,7 ms | 78 ms | 147 ms | 0 | 20 | 0 |
+| 400 × 6 | centro | 0,11 ms | 0,05 ms | 0,07 ms | 20 | 0 | 0 |
+| 400 × 6 | meio | 0,11 ms | 0,05 ms | 0,06 ms | 20 | 0 | 0 |
+| 400 × 6 | borda | 0,11 ms | 0,05 ms | 0,07 ms | 11 | 9 | 0 |
+| 1.000 × 10 | centro | 0,51 ms | 0,21 ms | 0,48 ms | 20 | 0 | 0 |
+| 1.000 × 10 | meio | 0,51 ms | 0,22 ms | 0,38 ms | 20 | 0 | 0 |
+| 1.000 × 10 | borda | 0,51 ms | 0,27 ms | 0,38 ms | 3 | 17 | 0 |
+| 6.400 × 10 | centro | 16,9 ms | 1,5 ms | 2,0 ms | 20 | 0 | 0 |
+| 6.400 × 10 | meio | 16,9 ms | 1,7 ms | 2,2 ms | 20 | 0 | 0 |
+| 6.400 × 10 | borda | 16,9 ms | 2,8 ms | 3,7 ms | 8 | 12 | 0 |
+| 6.400 × 50 | centro | 18,0 ms | 67 ms | 86 ms | 20 | 0 | 0 |
+| 6.400 × 50 | meio | 18,0 ms | 232 ms | 327 ms | 0 | 20 | 0 |
+| 6.400 × 50 | borda | 18,0 ms | 75 ms | 130 ms | 0 | 20 | 0 |
 
 Todo avaliando recebeu resposta certificada.
 

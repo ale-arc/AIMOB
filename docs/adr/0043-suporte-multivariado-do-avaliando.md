@@ -20,7 +20,7 @@ A #676 pede, por avaliando, evidência de que a combinação das suas caracterí
    - `facets` continua como na 1.0.0, com `interior`, `boundary` ou `exterior` e a margem com sinal;
    - `linear_programming` publica só `inside` (fronteira incluída) ou `outside`. A margem sai nula com `margin_reason_code` e `margin_reason`; nunca é aproximada.
 
-   A resposta exige certificado conferido nos pontos originais: uma combinação convexa a até a tolerância geométrica do avaliando, ou um hiperplano que o separa de todos os pontos. Sem nenhum dos dois, o bloco fica indisponível (`numerical_limit`), nunca "fora". As colunas entram na ordem da distância ao avaliando, que é fixa durante o simplex, como Bland exige, e não depende da ordem das linhas. A entrada declara o contrato em `support_contract`. Sem a declaração vale o 1.0.0, então uma entrada selada antes da 1.1.0 reproduz o mesmo bloco e o mesmo hash, e as execuções 1.0.0 são lidas como estão.
+   A resposta exige certificado conferido nos pontos originais: uma combinação convexa na tolerância geométrica do avaliando, ou um hiperplano que o separa de todos os pontos por mais que ela. Sem nenhum dos dois, o bloco fica indisponível (`numerical_limit`), nunca "fora". As colunas entram na ordem da distância ao avaliando, que é fixa durante o simplex, como Bland exige, e não depende da ordem das linhas. A entrada declara o contrato em `support_contract`. Sem a declaração vale o 1.0.0, então uma entrada selada antes da 1.1.0 reproduz o mesmo bloco e o mesmo hash, e as execuções 1.0.0 são lidas como estão.
 
 ## Consequências
 

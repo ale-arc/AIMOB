@@ -2,7 +2,7 @@
   "supports": [
     {
       "contract": {
-        "contract_hash": "2f7db718f92c684278a7d80ee94b407e9b65a118df4d5134e7e1364d4277c632",
+        "contract_hash": "5fd12132f1c1e0f0524f7130be16241d4431c2ef14f7031cf269e622aabf96bc",
         "contract_id": "multivariate-support",
         "contract_version": "1.1.0",
         "limits": {
@@ -378,11 +378,11 @@
         ]
       },
       "subject_property_id": "s0",
-      "support_hash": "3bb5b795d86fe03ce1c33aaa410285d0c681432271c4785c4646073f0b6d4c7e"
+      "support_hash": "026e695c7cff863da8c1ac8b96bc131c9c6349f4f3478bfec20d5a741fa25811"
     },
     {
       "contract": {
-        "contract_hash": "2f7db718f92c684278a7d80ee94b407e9b65a118df4d5134e7e1364d4277c632",
+        "contract_hash": "5fd12132f1c1e0f0524f7130be16241d4431c2ef14f7031cf269e622aabf96bc",
         "contract_id": "multivariate-support",
         "contract_version": "1.1.0",
         "limits": {
@@ -941,11 +941,11 @@
         ]
       },
       "subject_property_id": "s1",
-      "support_hash": "2d37c20ec7af98eccd01981f9f2e069bedf0264511f139b8b767dd9a30926b19"
+      "support_hash": "694285d1b47e0a32a6500dca9e2128f9fbab0b64d1db770d6d26c167aac48bdc"
     },
     {
       "contract": {
-        "contract_hash": "2f7db718f92c684278a7d80ee94b407e9b65a118df4d5134e7e1364d4277c632",
+        "contract_hash": "5fd12132f1c1e0f0524f7130be16241d4431c2ef14f7031cf269e622aabf96bc",
         "contract_id": "multivariate-support",
         "contract_version": "1.1.0",
         "limits": {
@@ -1270,11 +1270,11 @@
         "variables": []
       },
       "subject_property_id": "s0",
-      "support_hash": "c5dae3c75e14a333866ac46f23f592df4ab737ad148aad706d2841f0da1bd92c"
+      "support_hash": "90f8fc76b4e44264cda19a1790899c311b48dd2b528f7ac814750640c04ab057"
     },
     {
       "contract": {
-        "contract_hash": "2f7db718f92c684278a7d80ee94b407e9b65a118df4d5134e7e1364d4277c632",
+        "contract_hash": "5fd12132f1c1e0f0524f7130be16241d4431c2ef14f7031cf269e622aabf96bc",
         "contract_id": "multivariate-support",
         "contract_version": "1.1.0",
         "limits": {
@@ -1610,7 +1610,7 @@
         "variables": []
       },
       "subject_property_id": "s0",
-      "support_hash": "77dc1d38929a8d9d527ae1d24698fdbef22e8d870374b19e3d82967f3c1d0069"
+      "support_hash": "29e3ec5d699a8b5738afe21a799aa5b3dd6d31e9bac741b47b00c1db8f5b9376"
     }
   ]
 }

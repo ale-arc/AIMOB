@@ -54,9 +54,9 @@
         "problem": "Existem pesos não negativos de soma 1 cuja combinação dos pontos do estrato é o avaliando?",
         "algorithm": "dense_phase_one_simplex_bland_rule",
         "membershipStates": ["inside", "outside"],
-        "inside": "Combinação convexa explícita a até geometryAbsoluteTolerance do avaliando, em distância euclidiana padronizada; a fronteira está incluída.",
-        "outside": "Hiperplano que separa o avaliando de todos os pontos do estrato, conferido nos pontos originais.",
-        "undecided": "Sem nenhum dos dois certificados em até maximumPivots pivôs, a pertença fica indisponível (numerical_limit), nunca fora.",
+        "inside": "Combinação convexa explícita a até geometryAbsoluteTolerance do avaliando, em distância euclidiana padronizada; ou, no ótimo, a até essa tolerância vezes a raiz do número de dimensões, quando nenhum hiperplano do ótimo separa o avaliando por mais que a tolerância. A fronteira está incluída.",
+        "outside": "Hiperplano que separa o avaliando de todos os pontos do estrato por mais que geometryAbsoluteTolerance, conferido nos pontos originais.",
+        "undecided": "Sem nenhum dos certificados em até maximumPivots pivôs, a pertença fica indisponível (numerical_limit), nunca fora.",
         "margin": "unavailable",
         "marginReasonCodes": ["facet_dimension_limit", "facet_point_limit"]
       }
@@ -68,5 +68,5 @@
     "distinctFrom": "diagonal da matriz hat de um elemento do treino"
   },
   "requiredBlocks": ["ranges", "coverage", "leverage", "neighbors", "hull"],
-  "contractHash": "2f7db718f92c684278a7d80ee94b407e9b65a118df4d5134e7e1364d4277c632"
+  "contractHash": "5fd12132f1c1e0f0524f7130be16241d4431c2ef14f7031cf269e622aabf96bc"
 }

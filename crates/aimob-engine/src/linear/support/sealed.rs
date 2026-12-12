@@ -159,7 +159,7 @@ impl Sealed {
             } else {
                 facet_points
             }),
-            linear_programming: linear_programming.then(|| simplex::Limits {
+            linear_programming: linear_programming.then(|| simplex::PivotLimits {
                 reduced_cost_tolerance: self.numeric("reducedCostTolerance"),
                 pivot_tolerance: self.numeric("pivotTolerance"),
                 maximum_pivots: self.count("maximumPivots"),

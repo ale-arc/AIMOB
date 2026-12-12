@@ -8,7 +8,7 @@ use super::geometry::{Unavailable, distance, dot};
 
 /// Tolerâncias e limite do simplex, selados no contrato.
 #[derive(Clone, Debug)]
-pub struct Limits {
+pub struct PivotLimits {
     pub reduced_cost_tolerance: f64,
     pub pivot_tolerance: f64,
     pub maximum_pivots: usize,
@@ -36,7 +36,7 @@ pub fn contains(
     points: &[Vec<f64>],
     target: &[f64],
     tolerance: f64,
-    limits: &Limits,
+    limits: &PivotLimits,
 ) -> Result<Containment, Unavailable> {
     // Fora da caixa dos pontos, uma coordenada já separa. Dentro dela, o quadro fica na escala
     // dos próprios pontos, por mais longe que o avaliando esteja.
@@ -60,19 +60,30 @@ pub fn contains(
     });
     let ordered: Vec<&Vec<f64>> = ranked.into_iter().map(|(_, point)| point).collect();
     let mut tableau = Tableau::new(&ordered, target);
-    if !tableau.solve(limits) {
-        return Err(Unavailable::NumericalLimit);
-    }
-    if distance(&combination(&ordered, &tableau.weights()), target) <= tolerance {
+    let optimal = tableau.solve(tolerance, limits);
+    // Os certificados valem por si: servem mesmo quando os pivôs param antes do ótimo.
+    let residual = distance(&combination(&ordered, &tableau.weights()), target);
+    if residual <= tolerance {
         return Ok(Containment::Inside);
     }
-    let normal = tableau.separating_normal();
-    let offset = dot(&normal, target);
-    if ordered.iter().all(|p| dot(&normal, p) - offset > 0.0) {
-        Ok(Containment::Outside)
-    } else {
-        Err(Unavailable::NumericalLimit)
+    let separation = separation(&ordered, target, &tableau.separating_normal());
+    if separation > tolerance {
+        return Ok(Containment::Outside);
     }
+    // O ótimo L1 não é o ponto mais próximo em distância euclidiana: pode ficar até √d vezes mais
+    // longe que ele. Sem separação acima da tolerância, o avaliando está na fronteira.
+    if optimal && residual <= tolerance * (target.len() as f64).sqrt() {
+        return Ok(Containment::Inside);
+    }
+    Err(Unavailable::NumericalLimit)
+}
+
+/// Menor distância com sinal, ao longo da normal, entre o avaliando e os pontos: positiva quando o
+/// hiperplano os separa, e então não excede a distância euclidiana ao envoltório.
+fn separation(points: &[&Vec<f64>], target: &[f64], normal: &[f64]) -> f64 {
+    let offset = dot(normal, target);
+    let gap = points.iter().map(|p| dot(normal, p) - offset).fold(f64::INFINITY, f64::min);
+    gap / dot(normal, normal).sqrt()
 }
 
 /// Combinação convexa Σλᵢxᵢ.
@@ -122,11 +133,15 @@ impl Tableau {
         Self { rows, reduced, basis, points: n, dimensions: d }
     }
 
-    /// Itera até o ótimo. Falso quando os pivôs se esgotam ou nenhuma linha limita a coluna, o que
+    /// Itera até o ótimo, ou até a distância L1 caber na tolerância, o que já decide "dentro": a
+    /// euclidiana nunca é maior. Falso quando os pivôs se esgotam ou nenhuma linha limita a coluna, o que
     /// só o erro de arredondamento produz: o objetivo é limitado por zero e Bland não cicla.
-    fn solve(&mut self, limits: &Limits) -> bool {
+    fn solve(&mut self, tolerance: f64, limits: &PivotLimits) -> bool {
         let rhs = self.reduced.len() - 1;
         for _ in 0..limits.maximum_pivots {
+            if -self.reduced[rhs] <= tolerance {
+                return true;
+            }
             let entering =
                 self.reduced[..rhs].iter().position(|&cost| cost < -limits.reduced_cost_tolerance);
             let Some(entering) = entering else { return true };

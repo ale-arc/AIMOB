@@ -138,9 +138,9 @@ const hullSchema = Schema.Struct({
       const programmed = hull.method === 'linear_programming';
       if (hull.membership == null || programmed !== (hull.membership === 'inside' || hull.membership === 'outside'))
         return 'Envoltório calculado sem a pertença do seu método.';
-      if (programmed ? hull.margin != null || !hull.margin_reason?.trim() : hull.margin == null)
-        return 'Envoltório calculado sem margem nem o motivo de ela faltar.';
-      return undefined;
+      if (!programmed) return hull.margin == null ? 'Envoltório por facetas sem margem.' : undefined;
+      if (hull.margin != null) return 'Envoltório por programação linear com margem, que ela não calcula.';
+      return hull.margin_reason?.trim() ? undefined : 'Margem indisponível sem motivo.';
     }),
   );
 

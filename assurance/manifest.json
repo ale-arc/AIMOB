@@ -116,7 +116,7 @@
     "support-contract:multivariate_support@1.1.0": {
       "kind": "support-contract",
       "path": "contracts/multivariate_support/1.1.0.json",
-      "documentHash": "2f7db718f92c684278a7d80ee94b407e9b65a118df4d5134e7e1364d4277c632",
+      "documentHash": "5fd12132f1c1e0f0524f7130be16241d4431c2ef14f7031cf269e622aabf96bc",
       "supersedes": "support-contract:multivariate_support@1.0.0",
       "supersededBy": null
     },

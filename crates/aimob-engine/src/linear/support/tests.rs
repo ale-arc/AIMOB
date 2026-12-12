@@ -103,9 +103,9 @@ fn casos_dourados_em_quatro_e_cinco_dimensoes() {
             ("aresta", edge, Inside),
             ("faceta", oblique(0.0), Inside),
             ("dentro por pouco", oblique(-1e-7), Inside),
-            ("dentro da tolerância", oblique(1e-10), Inside),
+            ("fora por menos que a tolerância", oblique(9e-10), Inside),
             ("fora por pouco", oblique(1e-7), Outside),
-            ("fora por pouco mais que a tolerância", oblique(5e-9), Outside),
+            ("fora por pouco mais que a tolerância", oblique(1.1e-9), Outside),
             ("fora dentro das faixas", vec![0.6; d], Outside),
             ("fora das faixas", vec![1e9; d], Outside),
         ] {
@@ -157,7 +157,7 @@ fn assert_agreement(points: &[Vec<f64>], target: &[f64]) -> Membership {
     let limits = sealed_limits(target.len());
     let envelope = envelope(points, &limits).expect("estrato admitido");
     let Method::Facets(hull) = &envelope.method else { panic!("esperava facetas") };
-    let facets = hull.locate(&envelope.distinct_points, target, limits.tolerance).membership;
+    let facets = hull.locate(target, limits.tolerance).membership;
     let expected = match facets {
         Membership::Interior | Membership::Boundary => Containment::Inside,
         Membership::Exterior => Containment::Outside,
@@ -174,6 +174,32 @@ fn programacao_linear_concorda_com_as_facetas_nos_casos_dourados() {
             assert_agreement(&points, target);
         }
     }
+}
+
+/// Estratos que o motor publicou com o gráfico das facetas, já padronizados.
+#[test]
+fn programacao_linear_concorda_com_a_pertenca_publicada_na_fixture() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../../../test/fixtures/multivariate-support.json"
+    ))
+    .expect("fixture");
+    let coordinates = |value: &serde_json::Value| -> Vec<f64> {
+        value.as_array().expect("coordenadas").iter().filter_map(|x| x.as_f64()).collect()
+    };
+    let hulls = fixture["supports"].as_array().expect("suportes").iter().map(|s| &s["hull"]);
+    let mut compared = 0;
+    for hull in hulls.filter(|hull| hull["plot"].is_object()) {
+        let points: Vec<_> = hull["plot"]["points"]
+            .as_array()
+            .expect("pontos")
+            .iter()
+            .map(|point| coordinates(&point["coordinates"]))
+            .collect();
+        let target = coordinates(&hull["plot"]["subject"]);
+        assert_eq!(assert_agreement(&points, &target).code(), hull["membership"]);
+        compared += 1;
+    }
+    assert_eq!(compared, 2);
 }
 
 #[test]
@@ -199,11 +225,15 @@ fn programacao_linear_concorda_com_as_facetas_em_amostras_sinteticas() {
                 })
                 .collect();
             assert_eq!(assert_agreement(&points, &middle), Membership::Boundary);
-            for gap in [-1e-7, 1e-7] {
+            for gap in [-1e-7, 9e-10, 1e-7] {
                 let shifted: Vec<f64> =
                     middle.iter().zip(&facet.normal).map(|(x, n)| x + gap * n).collect();
                 assert!((dot(&facet.normal, &shifted) - facet.offset - gap).abs() < 1e-12);
-                let expected = if gap < 0.0 { Membership::Interior } else { Membership::Exterior };
+                let expected = match gap {
+                    g if g < 0.0 => Membership::Interior,
+                    g if g < 1e-9 => Membership::Boundary,
+                    _ => Membership::Exterior,
+                };
                 assert_eq!(assert_agreement(&points, &shifted), expected);
             }
         }
@@ -266,6 +296,27 @@ fn amostra_de_valores_inteiros_repetidos_tem_resposta_certificada() {
     }
 }
 
+/// Cauda pesada: poucos elementos concentram a escala e o resto da amostra fica quase num ponto.
+#[test]
+fn amostra_de_cauda_pesada_tem_resposta_certificada() {
+    let mut sequence = Sequence(15);
+    for (n, d) in [(300, 4), (300, 8), (1_000, 15)] {
+        let sample: Vec<Vec<f64>> =
+            (0..n).map(|_| (0..d).map(|_| (sequence.next() + 1e-3).powi(-3)).collect()).collect();
+        let columns: Vec<Vec<f64>> =
+            (0..d).map(|k| sample.iter().map(|p| p[k]).collect()).collect();
+        let scales = standardize(&columns, 1e-9).expect("padronização");
+        let points: Vec<_> =
+            sample.iter().map(|p| apply(p, &scales).expect("ponto padronizado")).collect();
+        for (index, point) in points.iter().take(40).enumerate() {
+            assert_eq!(decide(&points, point), Containment::Inside, "{n} × {d}, elemento {index}");
+            let next = &points[index + 1];
+            let middle: Vec<f64> = point.iter().zip(next).map(|(x, y)| (x + y) / 2.0).collect();
+            assert_eq!(decide(&points, &middle), Containment::Inside, "{n} × {d}, meio {index}");
+        }
+    }
+}
+
 #[test]
 fn ordem_dos_pontos_nao_muda_a_pertenca() {
     let mut sequence = Sequence(14);
@@ -306,15 +357,15 @@ fn estrato_degenerado_em_quatro_dimensoes_e_indisponivel() {
 }
 
 #[test]
-fn pivos_esgotados_sao_indisponibilidade_nunca_fora() {
+fn pivos_esgotados_sao_indisponibilidade_salvo_com_certificado() {
+    let simplex = standard_simplex(4);
     let mut limits = sealed_limits(4);
     limits.linear_programming.as_mut().expect("programação linear").maximum_pivots = 1;
-    for target in [vec![0.2; 4], vec![0.6; 4]] {
-        assert_eq!(
-            contains(&standard_simplex(4), &target, &limits),
-            Err(Unavailable::NumericalLimit)
-        );
-    }
+    // Dentro, mas sem a combinação que o prova: nunca sai "fora".
+    assert_eq!(contains(&simplex, &[0.2; 4], &limits), Err(Unavailable::NumericalLimit));
+    // Os certificados já disponíveis bastam: o próprio elemento e um hiperplano que separa.
+    assert_eq!(contains(&simplex, &unit(4, 2), &limits), Ok(Containment::Inside));
+    assert_eq!(contains(&simplex, &[0.6; 4], &limits), Ok(Containment::Outside));
 }
 
 /// Medição de `docs/benchmarks/support-hull-linear-programming-2026-12-12.md`:
