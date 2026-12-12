@@ -111,6 +111,13 @@
       "path": "contracts/multivariate_support/1.0.0.json",
       "documentHash": "efe78e83507c988dda395a9342c4a7bbf9f335f003befbd633628753284dd1c5",
       "supersedes": null,
+      "supersededBy": "support-contract:multivariate_support@1.1.0"
+    },
+    "support-contract:multivariate_support@1.1.0": {
+      "kind": "support-contract",
+      "path": "contracts/multivariate_support/1.1.0.json",
+      "documentHash": "2f7db718f92c684278a7d80ee94b407e9b65a118df4d5134e7e1364d4277c632",
+      "supersedes": "support-contract:multivariate_support@1.0.0",
       "supersededBy": null
     },
     "support-screening-policy@1.0.0": {

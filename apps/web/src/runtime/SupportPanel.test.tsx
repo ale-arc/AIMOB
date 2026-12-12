@@ -8,7 +8,7 @@ import { SupportPanel } from './SupportPanel';
 
 const EXECUTION = '6a0c1c2e-0b7b-4a59-8f5e-3c9e2b8b7a11';
 const HASH = 'a'.repeat(64);
-const [missing, observed, triangle] = fixture.supports;
+const [missing, observed, triangle, programmed] = fixture.supports;
 const SUBJECTS = ['2f0f7d4e-3c1a-4f4a-9d55-0d6f1d3e9a10', '2f0f7d4e-3c1a-4f4a-9d55-0d6f1d3e9a11'];
 
 function result(supports: unknown[]) {
@@ -80,6 +80,23 @@ it('mostra o ponto fora do envoltório dentro das faixas individuais', () => {
   const neighbors = screen.getByRole('table', { name: 'Vizinhos do avaliando' });
   expect(neighbors.textContent).toContain('(transformada)');
   expect(within(neighbors).getAllByRole('rowheader')).toHaveLength(neighbors.querySelectorAll('tbody tr').length);
+});
+
+it('mostra a pertença por programação linear e o motivo da margem indisponível', () => {
+  const outside = { ...programmed, hull: { ...programmed!.hull, membership: 'outside' } };
+  render(
+    <SupportPanel execution={execution} result={result([programmed, outside])} document={documentWith()} editable={false}
+      onSaveNotes={async () => {}} />,
+  );
+  expect(screen.getByText('Dentro (fronteira incluída)')).toBeInTheDocument();
+  expect(screen.getByText(/margem conjunta/)).toHaveTextContent(
+    `Indisponível: ${programmed!.hull.margin_reason}`,
+  );
+  expect(screen.queryByText(/Distância euclidiana em coordenadas padronizadas/)).toBeNull();
+  expect(screen.queryByRole('figure', { name: 'Envoltório conjunto padronizado' })).toBeNull();
+
+  fireEvent.change(screen.getByLabelText('Avaliando'), { target: { value: SUBJECTS[1] } });
+  expect(screen.getByText('Fora')).toBeInTheDocument();
 });
 
 it('mostra o motivo publicado quando a transformação não admite o avaliando', () => {

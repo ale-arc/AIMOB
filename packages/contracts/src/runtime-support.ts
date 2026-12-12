@@ -107,8 +107,13 @@ const neighborsSchema = Schema.Struct({
 const hullSchema = Schema.Struct({
   ...reasonFields,
   ...scopeFields,
-  membership: Schema.optional(Schema.Literals(['interior', 'boundary', 'exterior'])),
-  margin: Schema.optional(Schema.Finite),
+  // Ausente em execução sob o contrato 1.0.0, que só tinha facetas.
+  method: Schema.optional(Schema.Literals(['facets', 'linear_programming'])),
+  // As facetas distinguem a fronteira; a programação linear a inclui em `inside`.
+  membership: Schema.optional(Schema.Literals(['interior', 'boundary', 'exterior', 'inside', 'outside'])),
+  margin: Schema.optional(nullableFinite),
+  margin_reason_code: Schema.optional(Schema.String),
+  margin_reason: Schema.optional(Schema.String),
   margin_unit: Schema.optional(Schema.String),
   tolerance: Schema.optional(Schema.Finite),
   distinct_point_count: Schema.optional(Schema.Natural),
@@ -128,11 +133,15 @@ const hullSchema = Schema.Struct({
 })
   .check(explained)
   .check(
-    Schema.makeFilter(hull =>
-      hull.status !== 'computed' || (hull.membership != null && hull.margin != null)
-        ? undefined
-        : 'Envoltório calculado sem pertença ou margem.',
-    ),
+    Schema.makeFilter(hull => {
+      if (hull.status !== 'computed') return undefined;
+      const programmed = hull.method === 'linear_programming';
+      if (hull.membership == null || programmed !== (hull.membership === 'inside' || hull.membership === 'outside'))
+        return 'Envoltório calculado sem a pertença do seu método.';
+      if (programmed ? hull.margin != null || !hull.margin_reason?.trim() : hull.margin == null)
+        return 'Envoltório calculado sem margem nem o motivo de ela faltar.';
+      return undefined;
+    }),
   );
 
 const standardizationSchema = Schema.Struct({

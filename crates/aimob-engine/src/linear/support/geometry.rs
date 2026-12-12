@@ -32,10 +32,21 @@ pub enum Unavailable {
         rank: usize,
         required: usize,
     },
-    OperationalLimit {
-        points: usize,
-        limit: usize,
-    },
+    /// A programação linear não chegou a uma resposta certificada nos pontos originais.
+    NumericalLimit,
+}
+
+/// Tolerâncias e limites selados no contrato de que a pertença ao envoltório depende.
+#[derive(Clone, Debug)]
+pub struct Limits {
+    pub tolerance: f64,
+    pub rank_tolerance: f64,
+    pub reduced_cost_tolerance: f64,
+    pub pivot_tolerance: f64,
+    pub maximum_pivots: usize,
+    pub maximum_facet_dimensions: usize,
+    /// Pontos distintos que a enumeração de facetas aceita na dimensão do estrato.
+    pub maximum_facet_points: usize,
 }
 
 /// Média e desvio-padrão amostral (n − 1) por dimensão; exige desvio positivo e representável.
@@ -124,8 +135,28 @@ pub struct Facet {
 
 #[derive(Clone, Debug)]
 pub struct Hull {
-    pub distinct_points: Vec<Vec<f64>>,
     pub facets: Vec<Facet>,
+}
+
+/// Por que o estrato fica sem facetas e, com isso, sem margem.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum WithoutFacets {
+    Dimension { dimensions: usize, limit: usize },
+    Points { points: usize, limit: usize },
+}
+
+/// Como a pertença de um estrato é decidida.
+#[derive(Clone, Debug)]
+pub enum Method {
+    Facets(Hull),
+    LinearProgramming(WithoutFacets),
+}
+
+/// Envoltório de um estrato admitido: pontos distintos com posto afim pleno e o método aplicável.
+#[derive(Clone, Debug)]
+pub struct Envelope {
+    pub distinct_points: Vec<Vec<f64>>,
+    pub method: Method,
 }
 
 /// Resultado da pertença: estado e margem (positiva dentro, zero na fronteira, negativa fora).
@@ -180,7 +211,7 @@ pub fn affine_rank(points: &[Vec<f64>], relative_tolerance: f64) -> usize {
     basis.len()
 }
 
-fn dot(a: &[f64], b: &[f64]) -> f64 {
+pub fn dot(a: &[f64], b: &[f64]) -> f64 {
     a.iter().zip(b).map(|(x, y)| x * y).sum()
 }
 
@@ -228,17 +259,9 @@ fn combinations(n: usize, k: usize, mut visit: impl FnMut(&[usize])) {
     }
 }
 
-/// Envoltório convexo de 1 a 3 dimensões por enumeração das facetas de suporte.
-///
-/// Toda combinação de `d` pontos distintos cujo hiperplano deixa os demais de um só lado
-/// (dentro da tolerância) é faceta. Com pontos coplanares há facetas sobrepostas, cuja união
-/// cobre exatamente a face; isso basta para pertença e distância à fronteira.
-pub fn hull(
-    points: &[Vec<f64>],
-    tolerance: f64,
-    rank_tolerance: f64,
-    limit: usize,
-) -> Result<Hull, Unavailable> {
+/// Admite o estrato e escolhe o método: facetas dentro dos limites do contrato, programação
+/// linear além deles. Estrato degenerado é indisponibilidade nos dois.
+pub fn envelope(points: &[Vec<f64>], limits: &Limits) -> Result<Envelope, Unavailable> {
     let d = points.first().map_or(0, Vec::len);
     let distinct_points = distinct(points);
     if distinct_points.len() < d + 1 {
@@ -247,13 +270,34 @@ pub fn hull(
             available: distinct_points.len(),
         });
     }
-    if distinct_points.len() > limit {
-        return Err(Unavailable::OperationalLimit { points: distinct_points.len(), limit });
-    }
-    let rank = affine_rank(&distinct_points, rank_tolerance);
+    let rank = affine_rank(&distinct_points, limits.rank_tolerance);
     if rank < d {
         return Err(Unavailable::AffineRank { rank, required: d });
     }
+    let method = if d > limits.maximum_facet_dimensions {
+        Method::LinearProgramming(WithoutFacets::Dimension {
+            dimensions: d,
+            limit: limits.maximum_facet_dimensions,
+        })
+    } else if distinct_points.len() > limits.maximum_facet_points {
+        Method::LinearProgramming(WithoutFacets::Points {
+            points: distinct_points.len(),
+            limit: limits.maximum_facet_points,
+        })
+    } else {
+        Method::Facets(hull(&distinct_points, limits.tolerance, limits.rank_tolerance))
+    };
+    Ok(Envelope { distinct_points, method })
+}
+
+/// Envoltório convexo de 1 a 3 dimensões por enumeração das facetas de suporte, sobre pontos
+/// distintos com posto afim pleno.
+///
+/// Toda combinação de `d` pontos distintos cujo hiperplano deixa os demais de um só lado
+/// (dentro da tolerância) é faceta. Com pontos coplanares há facetas sobrepostas, cuja união
+/// cobre exatamente a face; isso basta para pertença e distância à fronteira.
+fn hull(distinct_points: &[Vec<f64>], tolerance: f64, rank_tolerance: f64) -> Hull {
+    let d = distinct_points.first().map_or(0, Vec::len);
     let spread = distinct_points.iter().map(|p| norm(p)).fold(1.0, f64::max);
     let mut facets = Vec::new();
     combinations(distinct_points.len(), d, |chosen| {
@@ -266,7 +310,7 @@ pub fn hull(
         let normal: Vec<f64> = raw.iter().map(|x| x / length).collect();
         let offset = dot(&normal, simplex[0]);
         let (mut above, mut below) = (false, false);
-        for point in &distinct_points {
+        for point in distinct_points {
             let side = dot(&normal, point) - offset;
             above |= side > tolerance;
             below |= side < -tolerance;
@@ -281,12 +325,13 @@ pub fn hull(
             vertices: chosen.to_vec(),
         });
     });
-    Ok(Hull { distinct_points, facets })
+    Hull { facets }
 }
 
 impl Hull {
-    /// Estado e margem do ponto; a resolução `tolerance` decide a fronteira.
-    pub fn locate(&self, point: &[f64], tolerance: f64) -> Position {
+    /// Estado e margem do ponto; a resolução `tolerance` decide a fronteira. `distinct_points` são
+    /// os pontos de que as facetas saíram.
+    pub fn locate(&self, distinct_points: &[Vec<f64>], point: &[f64], tolerance: f64) -> Position {
         let outside = self
             .facets
             .iter()
@@ -305,7 +350,7 @@ impl Hull {
             .iter()
             .map(|facet| {
                 let simplex: Vec<&[f64]> =
-                    facet.vertices.iter().map(|&i| self.distinct_points[i].as_slice()).collect();
+                    facet.vertices.iter().map(|&i| distinct_points[i].as_slice()).collect();
                 distance_to_simplex(point, &simplex)
             })
             .fold(f64::INFINITY, f64::min);
@@ -376,19 +421,49 @@ mod tests {
 
     const TOL: f64 = 1e-9;
 
+    /// Estrato admitido no caminho das facetas.
+    struct Located {
+        points: Vec<Vec<f64>>,
+        hull: Hull,
+    }
+
+    impl Located {
+        fn new(points: &[Vec<f64>]) -> Self {
+            let envelope = envelope(points, &limits(400)).expect("envoltório");
+            let Method::Facets(hull) = envelope.method else { panic!("esperava facetas") };
+            Self { points: envelope.distinct_points, hull }
+        }
+
+        fn locate(&self, point: &[f64]) -> Position {
+            self.hull.locate(&self.points, point, TOL)
+        }
+    }
+
+    fn limits(maximum_facet_points: usize) -> Limits {
+        Limits {
+            tolerance: TOL,
+            rank_tolerance: 1e-10,
+            reduced_cost_tolerance: 1e-12,
+            pivot_tolerance: 1e-11,
+            maximum_pivots: 1000,
+            maximum_facet_dimensions: 3,
+            maximum_facet_points,
+        }
+    }
+
     fn triangle() -> Vec<Vec<f64>> {
         vec![vec![0.0, 0.0], vec![2.0, 0.0], vec![0.0, 2.0], vec![0.5, 0.5], vec![0.4, 0.3]]
     }
 
     #[test]
     fn triangulo_distingue_interior_fronteira_e_exterior_dentro_das_faixas() {
-        let hull = hull(&triangle(), TOL, 1e-10, 400).expect("hull");
-        let inside = hull.locate(&[0.5, 0.5], TOL);
+        let hull = Located::new(&triangle());
+        let inside = hull.locate(&[0.5, 0.5]);
         assert_eq!(inside.membership, Membership::Interior);
         // Distância à hipotenusa x + y = 2: (2 - 1) / √2; aos catetos: 0,5.
         assert!((inside.margin - 0.5).abs() < 1e-12);
-        assert_eq!(hull.locate(&[1.0, 1.0], TOL).membership, Membership::Boundary);
-        let outside = hull.locate(&[1.5, 1.5], TOL);
+        assert_eq!(hull.locate(&[1.0, 1.0]).membership, Membership::Boundary);
+        let outside = hull.locate(&[1.5, 1.5]);
         assert_eq!(outside.membership, Membership::Exterior);
         assert!((outside.margin + 1.0 / 2f64.sqrt()).abs() < 1e-12);
     }
@@ -402,16 +477,16 @@ mod tests {
             vec![0.0, 0.0, 1.0],
             vec![0.1, 0.1, 0.1],
         ];
-        let hull = hull(&points, TOL, 1e-10, 150).expect("hull");
-        let outside = hull.locate(&[0.6, 0.6, 0.6], TOL);
+        let hull = Located::new(&points);
+        let outside = hull.locate(&[0.6, 0.6, 0.6]);
         assert_eq!(outside.membership, Membership::Exterior);
         // Distância ao plano x + y + z = 1, cuja projeção cai dentro da face.
         assert!((outside.margin + 0.8 / 3f64.sqrt()).abs() < 1e-12);
-        let inside = hull.locate(&[0.1, 0.2, 0.3], TOL);
+        let inside = hull.locate(&[0.1, 0.2, 0.3]);
         assert_eq!(inside.membership, Membership::Interior);
         assert!((inside.margin - 0.1).abs() < 1e-12);
         // Exterior cuja projeção cai fora da face: o ponto mais próximo é o vértice (1,0,0).
-        let corner = hull.locate(&[2.0, -1.0, -1.0], TOL);
+        let corner = hull.locate(&[2.0, -1.0, -1.0]);
         assert!((corner.margin + 3f64.sqrt()).abs() < 1e-12);
     }
 
@@ -419,17 +494,18 @@ mod tests {
     fn degeneracao_e_insuficiencia_viram_indisponibilidade() {
         let collinear = vec![vec![0.0, 0.0], vec![1.0, 1.0], vec![2.0, 2.0], vec![3.0, 3.0]];
         assert!(matches!(
-            hull(&collinear, TOL, 1e-10, 400),
+            envelope(&collinear, &limits(400)),
             Err(Unavailable::AffineRank { rank: 1, required: 2 })
         ));
         let duplicated = vec![vec![0.0, 0.0], vec![0.0, 0.0], vec![1.0, 0.0], vec![1.0, 0.0]];
         assert!(matches!(
-            hull(&duplicated, TOL, 1e-10, 400),
+            envelope(&duplicated, &limits(400)),
             Err(Unavailable::InsufficientPoints { required: 3, available: 2 })
         ));
+        // Muitos pontos não são indisponibilidade: só as facetas param.
         assert!(matches!(
-            hull(&triangle(), TOL, 1e-10, 3),
-            Err(Unavailable::OperationalLimit { points: 5, limit: 3 })
+            envelope(&triangle(), &limits(3)).expect("envoltório").method,
+            Method::LinearProgramming(WithoutFacets::Points { points: 5, limit: 3 })
         ));
         assert!(matches!(
             standardize(&[vec![2.0, 2.0, 2.0]], TOL),
@@ -439,14 +515,11 @@ mod tests {
 
     #[test]
     fn uma_dimensao_usa_o_intervalo_fechado() {
-        let hull = hull(&[vec![1.0], vec![4.0], vec![2.0]], TOL, 1e-10, 400).expect("hull");
+        let hull = Located::new(&[vec![1.0], vec![4.0], vec![2.0]]);
+        assert_eq!(hull.locate(&[3.0]), Position { membership: Membership::Interior, margin: 1.0 });
+        assert_eq!(hull.locate(&[4.0]).membership, Membership::Boundary);
         assert_eq!(
-            hull.locate(&[3.0], TOL),
-            Position { membership: Membership::Interior, margin: 1.0 }
-        );
-        assert_eq!(hull.locate(&[4.0], TOL).membership, Membership::Boundary);
-        assert_eq!(
-            hull.locate(&[6.0], TOL),
+            hull.locate(&[6.0]),
             Position { membership: Membership::Exterior, margin: -2.0 }
         );
     }

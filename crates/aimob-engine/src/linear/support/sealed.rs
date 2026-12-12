@@ -2,11 +2,12 @@
 //!
 //! O multiplicador de triagem da alavancagem pertence à política; a tolerância geométrica e os
 //! limites de dimensão pertencem ao contrato. Nenhum dos dois reaproveita o perfil normativo.
+use super::geometry::Limits;
 use crate::assurance::assurance_hash;
 use serde_json::{Value, json};
 
 const CONTRACT: &str =
-    include_str!("../../../../../assurance/contracts/multivariate_support/1.0.0.json");
+    include_str!("../../../../../assurance/contracts/multivariate_support/1.1.0.json");
 const POLICY: &str =
     include_str!("../../../../../assurance/policies/support-screening-policy/1.0.0.json");
 const MANIFEST: &str = include_str!("../../../../../assurance/manifest.json");
@@ -36,7 +37,7 @@ fn verify(text: &str, field: &str, entry: &str) -> Result<Value, String> {
 impl Sealed {
     pub fn load() -> Result<Self, String> {
         let contract =
-            verify(CONTRACT, "contractHash", "support-contract:multivariate_support@1.0.0")?;
+            verify(CONTRACT, "contractHash", "support-contract:multivariate_support@1.1.0")?;
         let policy = verify(POLICY, "policyHash", "support-screening-policy@1.0.0")?;
         let sealed = Self { contract, policy };
         if sealed.leverage_comparison() != "greater_than"
@@ -81,40 +82,41 @@ impl Sealed {
         self.policy["thresholds"]["leverageReference"]["comparison"].as_str().unwrap_or_default()
     }
 
-    fn number(&self, section: &str, key: &str) -> f64 {
-        self.contract[section][key].as_f64().unwrap_or(f64::NAN)
-    }
-
     fn count(&self, key: &str) -> usize {
         self.contract["limits"][key].as_u64().unwrap_or(0) as usize
     }
 
-    pub fn tolerance(&self) -> f64 {
-        self.number("numeric", "geometryAbsoluteTolerance")
+    fn numeric(&self, key: &str) -> f64 {
+        self.contract["numeric"][key].as_f64().unwrap_or(f64::NAN)
     }
 
-    pub fn rank_tolerance(&self) -> f64 {
-        self.number("numeric", "affineRankRelativeTolerance")
+    pub fn tolerance(&self) -> f64 {
+        self.numeric("geometryAbsoluteTolerance")
     }
 
     pub fn maximum_neighbor_dimensions(&self) -> usize {
         self.count("maximumNeighborDimensions")
     }
 
-    pub fn maximum_hull_dimensions(&self) -> usize {
-        // A geometria do envoltório só é implementada até três dimensões, seja qual for o contrato.
-        self.count("maximumHullDimensions").min(3)
-    }
-
     pub fn neighbor_count(&self) -> usize {
         self.count("neighborCount")
     }
 
-    pub fn maximum_hull_points(&self, dimensions: usize) -> usize {
-        if dimensions >= 3 {
-            self.count("maximumHullPoints3d")
-        } else {
-            self.count("maximumHullPoints")
+    /// Tolerâncias e limites do envoltório num estrato de `dimensions` dimensões numéricas.
+    pub fn limits(&self, dimensions: usize) -> Limits {
+        Limits {
+            tolerance: self.tolerance(),
+            rank_tolerance: self.numeric("affineRankRelativeTolerance"),
+            reduced_cost_tolerance: self.numeric("reducedCostTolerance"),
+            pivot_tolerance: self.numeric("pivotTolerance"),
+            maximum_pivots: self.count("maximumPivots"),
+            // As facetas só são implementadas até três dimensões, seja qual for o contrato.
+            maximum_facet_dimensions: self.count("maximumFacetDimensions").min(3),
+            maximum_facet_points: self.count(if dimensions >= 3 {
+                "maximumFacetPoints3d"
+            } else {
+                "maximumFacetPoints"
+            }),
         }
     }
 }
