@@ -3,6 +3,7 @@ import { reviewContractSchema,runtimeReviewRequirementsSchema } from './framing-
 import { lognormalIntervalContractSchema,lognormalIntervalEvidenceSchema } from './lognormal-interval.js';
 import { retransformationContractSchema,regressionRetransformationDetailsSchema } from './runtime-retransformation.js';
 import { diagnosticsContractSchema,diagnosticsMarkersPresent,diagnosticsResultError } from './runtime-diagnostics.js';
+import { numericAvailabilitySchema } from './numeric-availability.js';
 import { inferenceContractSchema,inferenceEvidenceSchema,inferencePolicyDocumentSchema } from './runtime-inference-scope.js';
 import { factorAssignmentSchema,factorReferenceKindSchema,factorSourceVersionSchema,factorSourcesContractSchema } from './runtime-factor-sources.js';
 
@@ -138,7 +139,8 @@ const regressionFields={
   coefficients:finiteRecord,standard_errors:nullableFiniteRecord,p_values:nullableFiniteRecord,
   r_squared:Schema.Finite,multiple_correlation_coefficient:Schema.Finite,adjusted_r_squared:Schema.Finite,
   f_statistic:nullableFinite,model_p_value:nullableFinite,
-  fitted_values:Schema.Array(Schema.Finite),residuals:Schema.Array(Schema.Finite),diagnostics:jsonRecord,
+  fitted_values:Schema.Array(Schema.Finite),residuals:Schema.Array(Schema.Finite),
+  diagnostics:openStruct({numeric_availability:Schema.optional(numericAvailabilitySchema)}),
   dependent_transformation:Schema.String,retransformation_method:Schema.String,retransformation_details:optionalJson,
   transformed_fitted_values:Schema.Array(Schema.Finite),transformed_residuals:Schema.Array(Schema.Finite),
   transformations:Schema.Record(Schema.String,Schema.String),descriptive_statistics:jsonRecord,
@@ -192,7 +194,7 @@ export const regressionMethodResultSchema=openStruct(regressionFields).check(
     }else if(diagnosticsMarkersPresent(result))return 'Diagnósticos complementares sem contrato próprio congelado.';
     return undefined;
   }));
-/** Sinal de cada regressora na escala original, lido sobre a amostra (model-search-table@1.0.0). */
+/** Sinal de cada regressora na escala original, lido sobre a amostra (model-search-table). */
 const searchSignReadingSchema=openStruct({
   sign:Schema.NullOr(Schema.Literals(['positive','negative','zero'])),
   contrary_to_expected:Schema.Boolean,unavailable_reason:optionalString,
@@ -207,8 +209,17 @@ const searchProjectionSchema=Schema.Union([
     unavailable_reason:Schema.String.check(Schema.isNonEmpty()),
   }),
 ]);
+/** Intercepto do candidato (model-search-table@1.1.0): sem sinal na escala original, com o motivo. */
+const searchInterceptSchema=openStruct({
+  coefficient:Schema.Finite,sign_not_applicable_reason:Schema.String.check(Schema.isPattern(/\S/)),
+});
+/** O que cada versão do contrato da mesa publica, e o produtor dela. */
+const searchTableVersions={
+  '1.0.0':{producer:'2.12.0',publishesIntercept:false},
+  '1.1.0':{producer:'2.13.0',publishesIntercept:true},
+} as const;
 const searchTableContractSchema=Schema.Struct({
-  version:Schema.Literal('1.0.0'),sha256:Schema.String.check(Schema.isPattern(/^[a-f0-9]{64}$/)),
+  version:Schema.Literals(['1.0.0','1.1.0']),sha256:Schema.String.check(Schema.isPattern(/^[a-f0-9]{64}$/)),
 });
 export const rankedModelSchema=openStruct({
   rank:Schema.Natural,dependent_transform:Schema.String,
@@ -218,6 +229,7 @@ export const rankedModelSchema=openStruct({
   maximum_regressor_p_value:Schema.Finite,model_p_value:Schema.Finite,
   global_significance_at_5_percent:Schema.Boolean,regressors_significant_at_10_percent:Schema.Boolean,
   coefficients:finiteRecord,candidate_hash:Schema.String,
+  intercept:Schema.optional(searchInterceptSchema),
   original_scale_signs:Schema.optional(Schema.Record(Schema.String,searchSignReadingSchema)),
   projections:Schema.optional(Schema.Array(searchProjectionSchema)),
 });
@@ -237,8 +249,10 @@ export const modelSearchMethodResultSchema=openStruct({
   rejected_by_sign:Schema.Natural,truncated:Schema.Boolean,candidates:Schema.Array(rankedModelSchema),
   table_contract:Schema.optional(searchTableContractSchema),
 }).check(Schema.makeFilter(result=>{
-  const table=result.engine_version==='2.12.0';
-  if(table!==(result.table_contract!=null))return 'Produtor 2.12 e contrato da mesa andam juntos.';
+  const table=result.table_contract&&searchTableVersions[result.table_contract.version];
+  if(table?table.producer!==result.engine_version:Object.values(searchTableVersions).some(({producer})=>producer===result.engine_version))return 'Produtor e contrato da mesa andam juntos.';
+  const publishesIntercept=table?.publishesIntercept??false;
+  if(result.candidates.some(c=>(c.intercept!=null)!==publishesIntercept))return 'O intercepto do candidato só existe no contrato da mesa que o publica (1.1.0).';
   if(!table&&result.candidates.some(c=>c.original_scale_signs||c.projections))return 'Mesa completa sem contrato próprio.';
   return undefined;
 }));
@@ -432,13 +446,14 @@ export const factorMeanIntervalNumberSchema=Schema.Union([
   openStruct({state:Schema.Literal('computed'),value:Schema.Finite,reason:Schema.Null}),
   openStruct({state:Schema.Literal('unavailable'),value:Schema.Null,reason:Schema.String.check(Schema.isNonEmpty())}),
 ]);
-const meanIntervalFields={state:computedState,lower:nullableFinite,upper:nullableFinite,reason:nullableString};
-function meanIntervalState(component:{state:'computed'|'unavailable';lower:number|null;upper:number|null;reason:string|null}){
-  if(component.state==='computed'&&(component.lower===null||component.upper===null||component.reason!==null))return 'Intervalo computado exige os limites publicados e motivo nulo.';
-  if(component.state==='unavailable'&&(component.lower!==null||component.upper!==null||!component.reason))return 'Intervalo indisponível exige motivo e nenhum limite imputado.';
-  return undefined;
-}
-export const factorMeanIntervalIntervalSchema=openStruct(meanIntervalFields).check(Schema.makeFilter(meanIntervalState));
+/** Os dois limites faltam juntos, e o motivo do intervalo explica ambos. */
+const meanIntervalSchema=<const F extends Schema.Struct.Fields>(fields:F)=>Schema.Union([
+  openStruct({state:Schema.Literal('computed'),lower:Schema.Finite,upper:Schema.Finite,reason:Schema.Null,...fields}),
+  openStruct({state:Schema.Literal('unavailable'),lower:Schema.Null,upper:Schema.Null,reason:Schema.String.check(Schema.isNonEmpty()),...fields}),
+]);
+export const factorMeanIntervalIntervalSchema=meanIntervalSchema({});
+export const factorMeanIntervalCandidateSchema=meanIntervalSchema({nominalConfidence:Schema.Literal(0.8),estimand:Schema.Literal('arithmetic_mean_in_declared_reference')});
+export const factorMeanIntervalIntersectionSchema=meanIntervalSchema({inheritsCoverage:Schema.Literal(false)});
 const factRefSchema=openStruct({id:Schema.String,hash:Schema.String});
 const contractOf=(contract:{version:string;sha256:string})=>openStruct({version:Schema.Literal(contract.version),sha256:Schema.Literal(contract.sha256)});
 const familyOf=(family:{familyId:string;familyVersion:string;familyHash:string})=>openStruct({familyId:Schema.Literal(family.familyId),familyVersion:Schema.Literal(family.familyVersion),familyHash:Schema.Literal(family.familyHash)});
@@ -460,9 +475,9 @@ export const factorMeanIntervalResultSchema=openStruct({
   meanInterval:openStruct({
     state:Schema.Literals(['computed_limited','input_unavailable','insufficient','degenerate','numerically_unavailable']),count:Schema.Natural,activeIds:ids,
     center:factorMeanIntervalNumberSchema,sampleVariance:factorMeanIntervalNumberSchema,sampleStandardDeviation:factorMeanIntervalNumberSchema,degreesOfFreedom:factorMeanIntervalNumberSchema,quantile:factorMeanIntervalNumberSchema,halfWidth:factorMeanIntervalNumberSchema,
-    candidateInterval:openStruct({...meanIntervalFields,nominalConfidence:Schema.Literal(0.8),estimand:Schema.Literal('arithmetic_mean_in_declared_reference')}).check(Schema.makeFilter(meanIntervalState)),
+    candidateInterval:factorMeanIntervalCandidateSchema,
     profileBand:factorMeanIntervalIntervalSchema,
-    intersection:openStruct({...meanIntervalFields,inheritsCoverage:Schema.Literal(false)}).check(Schema.makeFilter(meanIntervalState)),
+    intersection:factorMeanIntervalIntersectionSchema,
     originalRelativeWidthPercent:factorMeanIntervalNumberSchema,
     precision:openStruct({state:Schema.Literals(['not_qualified','qualified']),candidateGrade:Schema.NullOr(precisionGrade),qualifiedGrade:Schema.NullOr(precisionGrade),referenceId:Schema.String,reason:Schema.String}),
     foundation:openStruct({state:Schema.Literal('pending'),actualGrade:Schema.Null,favorableCeiling:Schema.Null,documentaryEvidence:Schema.Literal('not_resolved_by_engine'),reason:Schema.String}),

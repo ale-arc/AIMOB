@@ -167,8 +167,8 @@ it('mostra a mesa completa com sinal na escala original e projeção do avaliand
   const sha256 = 'a'.repeat(64);
   const table = (patch: Record<string, unknown>) =>
     historical({
-      engine_version: '2.12.0',
-      table_contract: { version: '1.0.0', sha256 },
+      engine_version: '2.13.0',
+      table_contract: { version: '1.1.0', sha256 },
       candidates: [{ ...first, ...patch }],
     });
   expect(() => historical({ table_contract: { version: '1.0.0', sha256 } })).toThrow();
@@ -181,7 +181,8 @@ it('mostra a mesa completa com sinal na escala original e projeção do avaliand
         delta_aicc: 1.5,
         akaike_weight: 0.25,
         evidence_classification: 'competitive',
-        coefficients: { intercept: 3, x: -2 },
+        intercept: { coefficient: 3, sign_not_applicable_reason: 'não multiplica regressora.' },
+        coefficients: { x: -2 },
         original_scale_signs: {
           x: { sign: null, contrary_to_expected: false, unavailable_reason: 'não monótona' },
         },
@@ -211,13 +212,22 @@ it('mostra a mesa completa com sinal na escala original e projeção do avaliand
   expect(screen.getByText('Competitivo (ΔAICc ≤ 2)')).toBeInTheDocument();
   expect(screen.getByText('0,25')).toBeInTheDocument();
   expect(screen.getByText('indeterminado: não monótona')).toBeInTheDocument();
-  // The engine reads signs only for the regressors: the intercept row says so instead of "—".
-  const intercept = screen.getByRole('rowheader', { name: 'intercept' }).closest('tr')!;
-  expect(intercept).toHaveTextContent('Sinal não publicado pelo motor para este termo');
-  expect(intercept).not.toHaveTextContent('—');
+  const intercept = screen.getByRole('rowheader', { name: 'Intercepto' }).closest('tr')!;
+  expect(intercept).toHaveTextContent('não se aplica: não multiplica regressora.');
+  expect(screen.queryByText(/não lido/)).toBeNull();
   const projections = screen.getByRole('list', { name: 'Projeção por avaliando' });
   expect(projections).toHaveTextContent('Lote 7: 1.250,5 · IC 1.100 a 1.400');
   expect(projections).toHaveTextContent('Lote 8: indisponível (fora do domínio)');
+});
+
+it('a busca sem o contrato da mesa diz por que não há sinal nem linha de intercepto', () => {
+  render(
+    <ModelSearchPanel result={historical()} revision={3} executionId="legacy" editable onSelect={() => {}} />,
+  );
+  expect(
+    screen.getByText('não lido: a busca é anterior ao contrato da mesa completa'),
+  ).toBeInTheDocument();
+  expect(screen.queryByRole('rowheader', { name: 'Intercepto' })).toBeNull();
 });
 
 it('labels a search ordered by adjusted R² and keeps the AICc column and the selection', () => {
