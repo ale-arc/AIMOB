@@ -2,7 +2,7 @@ import { afterAll, spyOn, test } from 'bun:test';
 import assert from 'node:assert/strict';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve, sep } from 'node:path';
+import { basename, dirname, join, resolve, sep } from 'node:path';
 import { DEFAULT_LIMIT, gateLimit } from './gate-slot.mjs';
 import { runAsync, runSync, SUBPROCESS_TEST_TIMEOUT, subprocessTest } from '../testing/subprocess.mjs';
 
@@ -219,6 +219,11 @@ for (const until = Date.now() + ${SUBPROCESS_TEST_TIMEOUT}; !existsSync('solte')
   await Promise.race([finished, until(() => existsSync(join(root, 'ocupada')))]);
   return { root, finished, release: () => writeFileSync(join(root, 'solte'), '') };
 }
+// O gate já disse que espera por `holder`? Confere só o nome da pasta: no runner da CI, `TEMP` vem no
+// formato curto (`RUNNER~1`) e o gate mostra o caminho longo.
+function waitsFor(text, holder) {
+  return text.includes('Esperando vaga') && text.includes(`${basename(holder.root)}${sep} (PID `);
+}
 async function until(condition) {
   while (!condition()) await Bun.sleep(50);
 }
@@ -231,7 +236,7 @@ subprocessTest.concurrent('com a vaga ocupada, o segundo gate diz por quem esper
   const second = await runGate(root, [], {
     slots,
     onStdout: text => {
-      if (stepsWhileWaiting || !text.includes(`- ${first.root}`)) return;
+      if (stepsWhileWaiting || !waitsFor(text, first)) return;
       stepsWhileWaiting = trace(root);
       first.release();
     },
@@ -250,7 +255,7 @@ subprocessTest.concurrent('a vaga de um gate morto é retomada, mesmo com um pas
   const slots = slotsOf(root);
   const death = new AbortController();
   const first = await holdingGate(slots, { signal: death.signal });
-  const second = runGate(root, [], { slots, onStdout: text => text.includes(`- ${first.root}`) && death.abort() });
+  const second = runGate(root, [], { slots, onStdout: text => waitsFor(text, first) && death.abort() });
   await assert.rejects(first.finished, { name: 'AbortError' });
   const result = await second;
   first.release();
@@ -264,7 +269,7 @@ subprocessTest.concurrent('um arquivo mudado durante a espera entra no escopo do
   const second = await runGate(root, [], {
     slots,
     onStdout: text => {
-      if (!text.includes(`- ${first.root}`)) return;
+      if (!waitsFor(text, first)) return;
       write(root, 'apps/web/src/novo.ts', 'mudança\n');
       first.release();
     },
