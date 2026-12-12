@@ -113,10 +113,11 @@ fn tamper_to(case: &Case, column: &str, body: &str) -> Uuid {
             input_hash, snapshot_hash, engine_version, status,
             result, result_hash, error, created_at, completed_at
         )
-        SELECT ?1, appraisal_id, revision, method, {input}, {snapshot},
+        SELECT ?1, appraisal_id, revision, {method}, {input}, {snapshot},
                input_hash, snapshot_hash, engine_version, status,
                {result}, result_hash, error, created_at, completed_at
         FROM executions WHERE id = ?2",
+        method = changed("method"),
         input = changed("input"),
         snapshot = changed("snapshot"),
         result = changed("result"),
@@ -546,7 +547,7 @@ fn listing_shows_the_executions_of_a_tampered_revision_as_incidents() {
 #[test]
 fn a_tampered_execution_row_is_an_incident_and_is_named() {
     let case = case(ExecutionMethod::Regression);
-    let tampered = tamper_to(&case, "method", "'model-search'");
+    let tampered = tamper_to(&case, "method", "'factors'");
     let listed = case.service.list_executions(case.appraisal.id).expect("a lista sobrevive");
     let (verified, incidents) = split(&listed, |execution| execution.id);
     assert_eq!(verified, [case.source]);
