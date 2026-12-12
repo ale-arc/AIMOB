@@ -58,6 +58,7 @@ import {
   type ExportBackupResult,
   type ExportDiagnosticResult,
   type ExportReportResult,
+  type FactorSourceListItem,
   type FramingReviewInput,
   type InspectBackupResult,
   type InstallUpdateResult,
@@ -73,6 +74,7 @@ import {
   type RestoreBackupResult,
   type UpdateCheck,
   type UpdatePreferences,
+  type SealedListItem,
   type SearchProgress,
   type UploadEvidenceInput,
 } from './types';
@@ -309,7 +311,7 @@ export class TauriClient implements AimobClient {
     return this.callVoid('delete_import_mapping', { signature });
   }
 
-  listFactorSources(): Promise<FactorSourceRecord[]> {
+  listFactorSources(): Promise<FactorSourceListItem[]> {
     return this.call('list_factor_sources');
   }
 
@@ -451,7 +453,7 @@ export class TauriClient implements AimobClient {
     });
   }
 
-  listExecutions(appraisalId: string): Promise<RuntimeExecution[]> {
+  listExecutions(appraisalId: string): Promise<SealedListItem<RuntimeExecution>[]> {
     return this.call('list_executions', { appraisalId });
   }
 
@@ -529,7 +531,7 @@ export class TauriClient implements AimobClient {
     return this.call('conclusion_state', { appraisalId });
   }
 
-  listFramingReviews(appraisalId: string): Promise<FramingReview[]> {
+  listFramingReviews(appraisalId: string): Promise<SealedListItem<FramingReview>[]> {
     return this.call('list_framing_reviews', { appraisalId });
   }
 
@@ -540,7 +542,7 @@ export class TauriClient implements AimobClient {
     });
   }
 
-  listDecisions(appraisalId: string): Promise<DecisionRecord[]> {
+  listDecisions(appraisalId: string): Promise<SealedListItem<DecisionRecord>[]> {
     return this.call('list_decisions', { appraisalId });
   }
 

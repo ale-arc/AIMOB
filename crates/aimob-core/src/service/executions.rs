@@ -316,39 +316,46 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
     }
 
     /// The executions of an appraisal through the sealed read, without the derived annotations:
-    /// any tampered result refuses the whole list.
+    /// any tampered result refuses them all, because what reads them derives a rule from the set.
     pub(crate) fn sealed_executions(&self, appraisal_id: Uuid) -> Result<Vec<Execution>> {
         self.store.list_executions(appraisal_id)?.into_iter().map(RawExecution::verify).collect()
     }
 
-    /// Lists executions for an appraisal, rejecting tampered completed calculations on read.
-    pub fn list_executions(&self, appraisal_id: Uuid) -> Result<Vec<Execution>> {
+    /// Lists executions for an appraisal. An execution `get_execution` would refuse, for its own
+    /// result or for the revision it ran over, is listed as an integrity incident; the others stay
+    /// available.
+    pub fn list_executions(&self, appraisal_id: Uuid) -> Result<Vec<SealedListItem<Execution>>> {
         let mut documents = BTreeMap::new();
-        self.sealed_executions(appraisal_id)?
+        self.store
+            .list_executions(appraisal_id)?
             .into_iter()
-            .map(|execution| {
-                if !variables::estimates_subjects(&execution) {
-                    return Ok(execution);
-                }
-                let document = match documents.entry(execution.revision) {
-                    Entry::Occupied(entry) => entry.into_mut(),
-                    Entry::Vacant(entry) => {
-                        entry.insert(self.load_sealed_document(appraisal_id, execution.revision)?)
-                    }
-                };
-                Ok(variables::annotate(execution, document))
-            })
+            .map(|raw| raw.verify_listed(|execution| self.annotated(execution, &mut documents)))
             .collect()
     }
 
     /// Loads a single execution record and verifies its sealed result hash if completed.
     pub fn get_execution(&self, execution_id: Uuid) -> Result<Execution> {
         let execution = self.store.get_execution(execution_id)?.verify()?;
+        self.annotated(execution, &mut BTreeMap::new())
+    }
+
+    /// The execution with the annotations derived from the sealed revision it ran over.
+    /// `documents` keeps the revisions already read, so a list confers each one once.
+    fn annotated(
+        &self,
+        execution: Execution,
+        documents: &mut BTreeMap<i32, Document>,
+    ) -> Result<Execution> {
         if !variables::estimates_subjects(&execution) {
             return Ok(execution);
         }
-        let document = self.load_sealed_document(execution.appraisal_id, execution.revision)?;
-        Ok(variables::annotate(execution, &document))
+        let document = match documents.entry(execution.revision) {
+            Entry::Occupied(entry) => entry.into_mut(),
+            Entry::Vacant(entry) => {
+                entry.insert(self.load_sealed_document(execution.appraisal_id, execution.revision)?)
+            }
+        };
+        Ok(variables::annotate(execution, document))
     }
 
     /// Published frozen read: the sealed read of the execution with its input, snapshot and

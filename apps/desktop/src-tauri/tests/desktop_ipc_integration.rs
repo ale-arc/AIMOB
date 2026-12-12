@@ -1,7 +1,7 @@
 use aimob_core::models::{ExecutionMethod, ExecutionStatus};
 use aimob_core::{
-    AppraisalHistoryItem, AppraisalListItem, AppraisalRevision, BACKUP_FORMAT_VERSION,
-    DecisionInput, FramingReviewInput, LocalProfileInput,
+    AppraisalHistoryItem, AppraisalListItem, AppraisalRevision, BACKUP_FORMAT_VERSION, Decision,
+    DecisionInput, Execution, FramingReview, FramingReviewInput, LocalProfileInput, SealedListItem,
     backup::BackupEntryKind,
     domain::Document,
     dossier::{Inspection, InspectionStatus},
@@ -595,7 +595,7 @@ async fn evidence_upload_open_and_run_method_enforce_validation_and_integrity() 
     assert_eq!(execution.method, ExecutionMethod::Regression);
     let executions = ops::list_executions(&state, &appraisal_id).await.expect("list executions");
     assert_eq!(executions.len(), 1);
-    assert_eq!(executions[0].id, execution.id);
+    assert_eq!(executions[0].verified().expect("verified").id, execution.id);
 
     let curve =
         ops::response_curve(&state, &execution.id.to_string(), &subject_id.to_string(), "area")
@@ -806,7 +806,7 @@ async fn framing_decision_and_docx_report_export_and_open_end_to_end() {
 
     let reviews = ops::list_framing_reviews(&state, &appraisal_id).await.expect("list reviews");
     assert_eq!(reviews.len(), 1);
-    assert_eq!(reviews[0].id, review.id);
+    assert_eq!(reviews[0].verified().expect("verified").id, review.id);
 
     let basis = ops::adoption_basis(
         &state,
@@ -842,7 +842,7 @@ async fn framing_decision_and_docx_report_export_and_open_end_to_end() {
 
     let decisions = ops::list_decisions(&state, &appraisal_id).await.expect("list decisions");
     assert_eq!(decisions.len(), 1);
-    assert_eq!(decisions[0].id, decision.id);
+    assert_eq!(decisions[0].verified().expect("verified").id, decision.id);
 
     let report = ops::generate_report_docx(&state, &appraisal_id, &decision.id.to_string(), Full)
         .await
@@ -900,6 +900,16 @@ async fn framing_decision_and_docx_report_export_and_open_end_to_end() {
         .await
         .expect_err("tampered docx blob fails integrity");
     assert_eq!(tampered_docx_err.code, ErrorCode::Integrity);
+}
+
+/// The record of a list item; the journeys never tamper with what they list.
+fn verified<T>(item: &SealedListItem<T>) -> &T {
+    item.verified().expect("the journey never tampers with a record")
+}
+
+/// The core's own list item for a record diverging from its seal.
+fn divergent_item<T>(id: Uuid, reason: &str) -> SealedListItem<T> {
+    SealedListItem::IntegrityIncident { id, reason: reason.into() }
 }
 
 #[tokio::test]
@@ -1600,39 +1610,41 @@ async fn full_offline_journey_through_backup_and_clean_directory_restore() {
     let revisions: Vec<AppraisalRevision> =
         history.iter().filter_map(AppraisalHistoryItem::verified).cloned().collect();
     assert_eq!(revisions.len(), history.len(), "the journey never tampers with a revision");
-    let verified = |revisions: Vec<AppraisalRevision>| -> Vec<AppraisalHistoryItem> {
+    let listed = |revisions: Vec<AppraisalRevision>| -> Vec<AppraisalHistoryItem> {
         revisions
             .into_iter()
             .map(|revision| AppraisalHistoryItem::Verified(Box::new(revision)))
             .collect()
     };
-    wire.add_variants("history", &verified(without_inspection(&revisions)));
+    wire.add_variants("history", &listed(without_inspection(&revisions)));
     for revision in with_other_closings(&revisions) {
-        wire.add_variants("history", &verified(vec![revision]));
+        wire.add_variants("history", &listed(vec![revision]));
     }
     for variant in with_budget_cost(&revisions) {
-        wire.add_variants("history", &verified(vec![variant]));
+        wire.add_variants("history", &listed(vec![variant]));
     }
     for revision in with_other_scenario_families(&revisions) {
-        wire.add_variants("history", &verified(vec![revision]));
+        wire.add_variants("history", &listed(vec![revision]));
     }
     for variant in with_analytical_depreciation(&revisions) {
-        wire.add_variants("history", &verified(vec![variant]));
+        wire.add_variants("history", &listed(vec![variant]));
     }
     // The incident is the core's own item for a revision diverging from its seal, listed beside
     // the verified ones (#74). Incident first: the probe reads the first element of a list.
-    let incident = AppraisalHistoryItem::IntegrityIncident {
+    let divergent_revision = AppraisalHistoryItem::IntegrityIncident {
         revision: 1,
         reason: "Integridade da revisão 1 divergente do selo.".into(),
     };
-    wire.add_variants("history", &vec![incident, history[0].clone()]);
+    wire.add_variants("history", &vec![divergent_revision, history[0].clone()]);
     // Lists reuse the single-record schemas; only the model-search run adds a shape of its own.
     let listed_runs = ops::list_executions(&state, &appraisal_id).await.expect("executions");
     wire.command("list_executions", json!({ "appraisalId": appraisal_id }), "executions");
     let (search_runs, other_runs): (Vec<_>, Vec<_>) =
-        listed_runs.into_iter().partition(|run| run.id == search_exec.id);
+        listed_runs.into_iter().partition(|run| verified(run).id == search_exec.id);
     wire.record_probed("executions", &search_runs);
     wire.add_variants("executions", &other_runs[..1].to_vec());
+    let divergent = "O resultado não corresponde ao hash da execução.";
+    wire.add_variants("executions", &vec![divergent_item::<Execution>(search_exec.id, divergent)]);
     let report_id = report.id.to_string();
     let exported_docx = source_dir.path().join("laudo-exportado.docx");
     let exported_report = ops::export_report_docx_to_path(&state, &report_id, &exported_docx)
@@ -1810,6 +1822,7 @@ async fn full_offline_journey_through_backup_and_clean_directory_restore() {
     let restored_execs =
         ops::list_executions(&clean_state, &appraisal_id).await.expect("restored execs");
     assert_eq!(restored_execs.len(), 3);
+    let restored_execs: Vec<_> = restored_execs.iter().map(verified).collect();
     let restored_reg =
         restored_execs.iter().find(|e| e.id == regression_exec.id).expect("restored regression");
     assert_eq!(restored_reg.input_hash, regression_exec.input_hash);
@@ -1822,18 +1835,25 @@ async fn full_offline_journey_through_backup_and_clean_directory_restore() {
     let restored_reviews =
         ops::list_framing_reviews(&clean_state, &appraisal_id).await.expect("restored reviews");
     assert_eq!(restored_reviews.len(), 1);
-    assert_eq!(restored_reviews[0].id, review.id);
-    assert_eq!(restored_reviews[0].hash, review.hash);
+    assert_eq!(verified(&restored_reviews[0]).id, review.id);
+    assert_eq!(verified(&restored_reviews[0]).hash, review.hash);
     wire.command("list_framing_reviews", json!({ "appraisalId": appraisal_id }), "framingReviews");
     wire.record_probed("framingReviews", &restored_reviews);
+    let divergent = "Integridade de enquadramento profissional divergente do selo registrado.";
+    wire.add_variants(
+        "framingReviews",
+        &vec![divergent_item::<FramingReview>(review.id, divergent)],
+    );
 
     let restored_decisions =
         ops::list_decisions(&clean_state, &appraisal_id).await.expect("restored decisions");
     assert_eq!(restored_decisions.len(), 1);
-    assert_eq!(restored_decisions[0].id, decision.id);
-    assert_eq!(restored_decisions[0].hash, decision.hash);
+    assert_eq!(verified(&restored_decisions[0]).id, decision.id);
+    assert_eq!(verified(&restored_decisions[0]).hash, decision.hash);
     wire.command("list_decisions", json!({ "appraisalId": appraisal_id }), "decisions");
     wire.record_probed("decisions", &restored_decisions);
+    let divergent = "Integridade de decisão profissional divergente do selo registrado.";
+    wire.add_variants("decisions", &vec![divergent_item::<Decision>(decision.id, divergent)]);
 
     let restored_reports =
         ops::list_reports(&clean_state, &appraisal_id).await.expect("restored reports");

@@ -2,7 +2,9 @@
 
 use super::parse_uuid;
 use crate::{diagnostics::traced, error::DesktopResult, state::DesktopState};
-use aimob_core::{Decision, DecisionInput, adoption::AdoptionView, conclusion::ConclusionState};
+use aimob_core::{
+    Decision, DecisionInput, SealedListItem, adoption::AdoptionView, conclusion::ConclusionState,
+};
 use tauri::State;
 
 /// Decision operations underlying the thin `#[tauri::command]` boundary.
@@ -13,7 +15,7 @@ pub mod ops {
     pub async fn list_decisions(
         state: &DesktopState,
         appraisal_id: &str,
-    ) -> DesktopResult<Vec<Decision>> {
+    ) -> DesktopResult<Vec<SealedListItem<Decision>>> {
         let id = parse_uuid(appraisal_id, "avaliação")?;
         state.run_blocking(move |service| service.list_decisions(id)).await
     }
@@ -57,7 +59,7 @@ pub mod ops {
 pub async fn list_decisions(
     state: State<'_, DesktopState>,
     appraisal_id: String,
-) -> DesktopResult<Vec<Decision>> {
+) -> DesktopResult<Vec<SealedListItem<Decision>>> {
     traced("list_decisions", Some(&appraisal_id), async {
         ops::list_decisions(&state, &appraisal_id).await
     })

@@ -7,10 +7,10 @@
 
 use crate::wire::WireFixtures;
 use aimob_core::{
-    LocalProfileInput,
+    LocalProfileInput, SealedListItem,
     domain::Document,
     factor_documents::AdoptionIntent,
-    factor_sources::{CreateSource, NewVersion},
+    factor_sources::{CreateSource, NewVersion, SourceListItem},
 };
 use aimob_desktop::{
     commands::{UploadEvidenceRequest, ops},
@@ -163,6 +163,13 @@ pub async fn record(wire: &mut WireFixtures, dir: &Path) {
     wire.command("list_factor_sources", json!({}), "factorSources");
     wire.record_probed("factorSources", &sources);
     wire.add_variants("factorSources", &with_text_field(&sources));
+    // The incident is the core's own item for a source with a divergent publication (#75).
+    let divergent = SourceListItem::IntegrityIncident {
+        id: study.id,
+        version: 1,
+        reason: "Publicação da fonte diverge do seu selo.".into(),
+    };
+    wire.add_variants("factorSources", &vec![divergent]);
 
     // The case uses the current library version.
     for assignment in &mut preparation.assignments {
@@ -190,7 +197,10 @@ pub async fn record(wire: &mut WireFixtures, dir: &Path) {
         .expect("homogeneização");
     wire.command("run_factor_homogenization", args, "execution");
     wire.add_variants("execution", &homogenization);
-    wire.add_variants("executions", &vec![homogenization]);
+    wire.add_variants(
+        "executions",
+        &vec![SealedListItem::Verified { record: Box::new(homogenization) }],
+    );
 
     let args = json!({
         "appraisalId": appraisal_id,

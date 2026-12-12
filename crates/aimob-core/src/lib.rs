@@ -74,7 +74,7 @@ pub use framing::ReviewInput as FramingReviewInput;
 pub use models::{
     Appraisal, AppraisalDeletionImpact, AppraisalHistoryItem, AppraisalListItem, AppraisalRevision,
     Artifact, AttachEvidenceInput, Decision, Execution, FramingReview, FrozenCalculation,
-    LocalProfile, LocalProfileInput, NewExecutionRecord, Report,
+    LocalProfile, LocalProfileInput, NewExecutionRecord, Report, SealedListItem,
 };
 pub use ports::{
     AppraisalCaseRepo, AppraisalStore, BlobKey, BlobReferenceIndex, BlobStore, DecisionRepo,

@@ -11,10 +11,10 @@
 use crate::{
     CoreError, Result,
     domain::Document,
-    factor_sources::{SourceRecord, Withdrawal},
+    factor_sources::{SourceListItem, SourceRecord, Withdrawal},
     models::{
         Appraisal, AppraisalHistoryItem, AppraisalListItem, AppraisalRevision, Execution,
-        ExecutionStatus, FrozenCalculation,
+        ExecutionStatus, FrozenCalculation, SealedListItem,
     },
 };
 use aimob_engine::{canonical::canonical_hash, factors::source_contract::SourceVersion};
@@ -127,6 +127,15 @@ fn listed<T, Item>(
     }
 }
 
+/// Item de lista de um registro identificado só pelo `id`: o conferido ou o incidente dele.
+fn listed_record<T>(id: Uuid, read: Result<T>) -> Result<SealedListItem<T>> {
+    listed(
+        read,
+        |record| SealedListItem::Verified { record: Box::new(record) },
+        |reason| SealedListItem::IntegrityIncident { id, reason },
+    )
+}
+
 /// Registro bruto de uma revisão imutável da avaliação, com o documento como foi gravado.
 #[derive(Debug)]
 pub struct RawAppraisalRevision {
@@ -195,6 +204,16 @@ impl RawExecution {
         }
         Ok(self.0)
     }
+
+    /// Leitura selada da execução **como item de lista**. `complete` é o resto da leitura, que
+    /// pode abrir outro registro selado (a revisão em que a execução rodou): a divergência de
+    /// qualquer dos dois vira incidente desta execução; os demais erros sobem.
+    pub fn verify_listed(
+        self,
+        complete: impl FnOnce(Execution) -> Result<Execution>,
+    ) -> Result<SealedListItem<Execution>> {
+        listed_record(self.0.id, self.verify().and_then(complete))
+    }
 }
 
 /// Registro bruto de uma execução com a entrada e o snapshot gravados.
@@ -229,13 +248,13 @@ impl RawExecutionPayload {
     }
 }
 
-/// Registro bruto de uma fonte de fator: o cabeçalho e cada publicação e retirada com o selo
-/// gravado ao lado do corpo, como o repositório do dono os leu.
+/// Registro bruto de uma fonte de fator: o cabeçalho e cada publicação e retirada, ainda em JSON,
+/// com o selo gravado ao lado do corpo, como o repositório do dono os leu.
 #[derive(Debug)]
 pub struct RawFactorSource {
     source: SourceRecord,
-    versions: Vec<(SourceVersion, String)>,
-    withdrawals: Vec<(Withdrawal, String)>,
+    versions: Vec<(Value, String)>,
+    withdrawals: Vec<(Value, String)>,
 }
 
 impl RawFactorSource {
@@ -243,8 +262,8 @@ impl RawFactorSource {
     /// da sua coluna. O adapter não confere nada.
     pub fn new(
         source: SourceRecord,
-        versions: Vec<(SourceVersion, String)>,
-        withdrawals: Vec<(Withdrawal, String)>,
+        versions: Vec<(Value, String)>,
+        withdrawals: Vec<(Value, String)>,
     ) -> Self {
         Self { source, versions, withdrawals }
     }
@@ -255,22 +274,44 @@ impl RawFactorSource {
         let Self { mut source, versions, withdrawals } = self;
         source.versions = versions
             .into_iter()
-            .map(|(publication, recorded)| {
+            .map(|(body, recorded)| {
                 let divergent = "Publicação da fonte diverge do seu selo.";
+                let publication: SourceVersion = decode_item(body, divergent)?;
                 confer_item(&publication.publication(), &publication.hash, &recorded, divergent)?;
                 Ok(publication)
             })
             .collect::<Result<_>>()?;
         source.withdrawals = withdrawals
             .into_iter()
-            .map(|(act, recorded)| {
+            .map(|(body, recorded)| {
                 let divergent = "Retirada da fonte diverge do seu selo.";
+                let act: Withdrawal = decode_item(body, divergent)?;
                 confer_item(&act.body(), &act.hash, &recorded, divergent)?;
                 Ok(act)
             })
             .collect::<Result<_>>()?;
         Ok(source)
     }
+
+    /// Leitura selada da fonte **como item de lista**: a divergência de um item vira incidente
+    /// com a identidade, a última versão e o motivo, sem o conteúdo lido; os demais erros sobem.
+    /// A versão é a contagem das publicações, numeradas em sequência a partir de 1: o número
+    /// gravado no corpo pode ser justamente o que foi adulterado.
+    pub fn verify_listed(self) -> Result<SourceListItem> {
+        let id = self.source.id;
+        let version = u32::try_from(self.versions.len())
+            .map_err(|_| CoreError::invalid("Fonte com versões demais."))?;
+        listed(
+            self.verify(),
+            |record| SourceListItem::Verified { record: Box::new(record) },
+            |reason| SourceListItem::IntegrityIncident { id, version, reason },
+        )
+    }
+}
+
+/// Decodifica o corpo de um item; forma que o tipo não reconhece é divergência, não outro erro.
+fn decode_item<T: serde::de::DeserializeOwned>(body: Value, divergent: &str) -> Result<T> {
+    serde_json::from_value(body).map_err(|_| CoreError::integrity(divergent))
 }
 
 /// Confere um item que carrega o selo no próprio corpo e na coluna ao lado: os dois precisam
@@ -343,10 +384,11 @@ mod tests {
         ));
     }
 
-    fn source(
-        versions: Vec<(SourceVersion, String)>,
-        acts: Vec<(Withdrawal, String)>,
-    ) -> Result<SourceRecord> {
+    fn source(acts: Vec<(Withdrawal, String)>) -> Result<SourceRecord> {
+        let acts = acts
+            .into_iter()
+            .map(|(act, seal)| (serde_json::to_value(act).expect("ato em JSON"), seal))
+            .collect();
         use aimob_engine::factors::source_contract::Scope;
         let header = SourceRecord {
             id: Uuid::nil(),
@@ -356,7 +398,7 @@ mod tests {
             versions: Vec::new(),
             withdrawals: Vec::new(),
         };
-        RawFactorSource::new(header, versions, acts).verify()
+        RawFactorSource::new(header, vec![], acts).verify()
     }
 
     #[test]
@@ -365,19 +407,13 @@ mod tests {
             .expect("ato selado");
         // Selo gravado antes da leitura selada continua conferindo.
         assert_eq!(act.hash, canonical_hash(&act.body()).unwrap());
-        assert!(source(vec![], vec![(act.clone(), act.hash.clone())]).is_ok());
+        assert!(source(vec![(act.clone(), act.hash.clone())]).is_ok());
 
         let column = "0".repeat(64);
-        assert!(matches!(
-            source(vec![], vec![(act.clone(), column)]),
-            Err(CoreError::Integrity(_))
-        ));
+        assert!(matches!(source(vec![(act.clone(), column)]), Err(CoreError::Integrity(_))));
         let mut changed = act.clone();
         changed.actor_id = "outro".into();
-        assert!(matches!(
-            source(vec![], vec![(changed, act.hash.clone())]),
-            Err(CoreError::Integrity(_))
-        ));
+        assert!(matches!(source(vec![(changed, act.hash.clone())]), Err(CoreError::Integrity(_))));
     }
 
     #[test]

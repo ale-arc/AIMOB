@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import type { StepProps } from './shared/step-props';
 import { PublishedFields } from '../PublishedFields';
+import { IntegrityIncidentNote } from './shared/IntegrityIncidentNote';
 
 /** Etapa Histórico: revisões confirmadas e preparo de restauração como nova revisão. */
 export function HistoryStep({
@@ -20,16 +21,12 @@ export function HistoryStep({
       <h2>Revisões confirmadas</h2>
       {history.data?.map(revision =>
         revision.kind === 'integrityIncident' ? (
-          // Só o número e o motivo chegam do núcleo: o incidente é mostrado, não aberto.
-          <div
-            className="runtime-case-incident runtime-history-incident"
+          <IntegrityIncidentNote
             key={String(revision.revision)}
-            role="note"
-            aria-label={`Incidente de integridade da revisão ${String(revision.revision)}`}
-          >
-            <strong>Revisão {String(revision.revision)} · Incidente de integridade</strong>
-            <small>{revision.reason}</small>
-          </div>
+            record="Revisão"
+            identity={String(revision.revision)}
+            reason={revision.reason}
+          />
         ) : (
           <details key={String(revision.revision)}>
             <summary>

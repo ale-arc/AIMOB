@@ -2,7 +2,6 @@ import {
   fireEvent,
   render,
   screen,
-  waitFor,
   within,
 } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -13,7 +12,7 @@ import type {
   RuntimeDocument,
 } from "@aimob/contracts";
 import { expect, it, vi } from "#test";
-import { createMemoryClient } from "../client";
+import { createMemoryClient, verifiedRecords } from "../client";
 import { newDocument } from "./document";
 import { FactorPreparationEditor, FactorPreparationView } from "./FactorPreparation";
 import { FactorSourceLibrary } from "./FactorSources";
@@ -267,8 +266,8 @@ it("publica e retira fonte da biblioteca sem apagar a versão", async () => {
   );
   fireEvent.click(screen.getByRole("button", { name: "Retirar" }));
   await screen.findByText("Retirada de novo uso");
-  const [record] = await client.listFactorSources();
-  await waitFor(() => expect(record?.versions).toHaveLength(1));
+  const [record] = verifiedRecords(await client.listFactorSources());
+  expect(record?.versions).toHaveLength(1);
 });
 
 it("fonte sem pendência diz que não há pendência em vez de \"—\"", async () => {
@@ -276,12 +275,15 @@ it("fonte sem pendência diz que não há pendência em vez de \"—\"", async (
   const list = client.listFactorSources.bind(client);
   Object.assign(client, {
     listFactorSources: async (...args: Parameters<typeof list>) =>
-      (await list(...args)).map((record) => ({
-        ...record,
-        versions: record.versions.map((version) => ({
-          ...version,
-          application: { ...version.application, reasons: [] },
-        })),
+      verifiedRecords(await list(...args)).map((record) => ({
+        kind: "verified" as const,
+        record: {
+          ...record,
+          versions: record.versions.map((version) => ({
+            ...version,
+            application: { ...version.application, reasons: [] },
+          })),
+        },
       })),
   });
   render(
@@ -310,6 +312,45 @@ it("fonte sem pendência diz que não há pendência em vez de \"—\"", async (
   const row = title.closest("tr")!;
   expect(row).toHaveTextContent("Sem pendências");
   expect(row).not.toHaveTextContent("—");
+});
+
+it("marca a fonte divergente do selo como incidente, sem ação, e mantém as outras", async () => {
+  const divergent: FactorSourceRecord = {
+    ...source,
+    id: "0b6f1c52-5a1c-4c0e-9d0a-3f7e2b1a9c11",
+    versions: source.versions.map((version) => ({
+      ...version,
+      document: { ...version.document, title: "Estudo adulterado" },
+    })),
+  };
+  const client = createMemoryClient({
+    factorSources: [source, divergent],
+    integrityIncidents: [divergent.id],
+  });
+  render(
+    <QueryClientProvider
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
+    >
+      <FactorSourceLibrary
+        client={client}
+        appraisalId="case-1"
+        evidence={[]}
+        disabled={false}
+      />
+    </QueryClientProvider>,
+  );
+  const incident = await screen.findByRole("note", {
+    name: "Incidente de integridade da fonte 0b6f1c52, versão 1",
+  });
+  expect(incident).toHaveTextContent("Publicação da fonte diverge do seu selo.");
+  expect(within(incident).queryByRole("button")).toBeNull();
+  expect(screen.queryByText(/Estudo adulterado/)).toBeNull();
+  // Só a fonte conferida continua com as ações.
+  expect(screen.getByText("Estudo DEMO")).toBeInTheDocument();
+  expect(screen.getAllByRole("button", { name: "Nova versão" })).toHaveLength(1);
+  expect(screen.getAllByRole("button", { name: "Retirar" })).toHaveLength(1);
 });
 
 it("mostra a preparação congelada sem estimativa adotável", () => {

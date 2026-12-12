@@ -166,6 +166,26 @@ impl AppraisalHistoryItem {
     }
 }
 
+/// Item das listas de execuções, enquadramentos e decisões: o registro conferido contra o seu selo,
+/// ou o incidente de integridade do que diverge dele (#115). O incidente leva só a identidade e o
+/// motivo; o conteúdo lido nunca sai do núcleo (ADR 0049).
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum SealedListItem<T> {
+    Verified { record: Box<T> },
+    IntegrityIncident { id: Uuid, reason: String },
+}
+
+impl<T> SealedListItem<T> {
+    /// O registro conferido, quando o item não é incidente.
+    pub fn verified(&self) -> Option<&T> {
+        match self {
+            Self::Verified { record } => Some(record.as_ref()),
+            Self::IntegrityIncident { .. } => None,
+        }
+    }
+}
+
 /// Input payload to stage and store an evidence file locally.
 #[derive(Clone, Debug)]
 pub struct AttachEvidenceInput {

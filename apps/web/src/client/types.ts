@@ -152,6 +152,54 @@ export const appraisalHistoryItemSchema = Schema.Union([
 export type AppraisalHistoryItem = typeof appraisalHistoryItemSchema.Type;
 export type VerifiedAppraisalRevision = Extract<AppraisalHistoryItem, { kind: 'verified' }>;
 
+/**
+ * Item de lista de um registro selado: o registro conferido, ou o incidente de integridade do que
+ * diverge do selo. O incidente leva só a identidade e o motivo; o conteúdo lido nunca sai do
+ * núcleo (ADR 0049).
+ */
+function sealedListItemSchema<const R extends Schema.Top>(record: R) {
+  return Schema.Union([
+    Schema.Struct({ kind: Schema.Literal('verified'), record }),
+    Schema.Struct({ kind: Schema.Literal('integrityIncident'), id: uuid, reason: Schema.String }),
+  ]);
+}
+
+/** Incidente de integridade de um registro listado pelo `id`. */
+export interface IntegrityIncident {
+  readonly kind: 'integrityIncident';
+  readonly id: string;
+  readonly reason: string;
+}
+export type SealedListItem<T, I extends IntegrityIncident = IntegrityIncident> =
+  | { readonly kind: 'verified'; readonly record: T }
+  | I;
+
+/** Os registros conferidos da lista, na ordem dela; o incidente não tem conteúdo a oferecer. */
+export function verifiedRecords<T, I extends IntegrityIncident>(
+  items: readonly SealedListItem<T, I>[],
+): T[] {
+  return items.flatMap(item => (item.kind === 'verified' ? [item.record] : []));
+}
+
+/** Os incidentes de integridade da lista, na ordem dela. */
+export function integrityIncidents<T, I extends IntegrityIncident>(
+  items: readonly SealedListItem<T, I>[],
+): I[] {
+  return items.flatMap(item => (item.kind === 'verified' ? [] : [item]));
+}
+
+/** Fonte de fator na listagem; o incidente diz também o número da última versão publicada. */
+export const factorSourceListItemSchema = Schema.Union([
+  Schema.Struct({ kind: Schema.Literal('verified'), record: factorSourceRecordSchema }),
+  Schema.Struct({
+    kind: Schema.Literal('integrityIncident'),
+    id: uuid,
+    version: Schema.Int,
+    reason: Schema.String,
+  }),
+]);
+export type FactorSourceListItem = typeof factorSourceListItemSchema.Type;
+
 export const uploadEvidenceInputSchema = Schema.Struct({
   appraisalId: uuid,
   expectedRevision: Schema.Int,
@@ -547,13 +595,13 @@ export const clientSchemas = {
   workbook: runtimeWorkbookSchema,
   importMapping: Schema.NullOr(runtimeImportMappingProfileSchema),
   factorSource: factorSourceRecordSchema,
-  factorSources: Schema.Array(factorSourceRecordSchema).pipe(Schema.mutable),
+  factorSources: Schema.Array(factorSourceListItemSchema).pipe(Schema.mutable),
   factorSourceVersion: factorSourceVersionSchema,
   factorSourceWithdrawal: factorSourceWithdrawalSchema,
   evidence: runtimeEvidenceSchema,
   openedFile: openedFileSchema,
   execution: runtimeExecutionSchema,
-  executions: Schema.Array(runtimeExecutionSchema).pipe(Schema.mutable),
+  executions: Schema.Array(sealedListItemSchema(runtimeExecutionSchema)).pipe(Schema.mutable),
   factorProfessionalDeclaration: factorProfessionalDeclarationSchema,
   factorSampleOutcome: factorSampleJudgmentOutcomeSchema,
   factorSampleActs: Schema.Array(factorSampleActFactSchema).pipe(Schema.mutable),
@@ -577,9 +625,9 @@ export const clientSchemas = {
   adoptionBasis: adoptionBasisSchema,
   conclusionState: conclusionStateSchema,
   framingReview: runtimeFramingReviewSchema,
-  framingReviews: Schema.Array(runtimeFramingReviewSchema).pipe(Schema.mutable),
+  framingReviews: Schema.Array(sealedListItemSchema(runtimeFramingReviewSchema)).pipe(Schema.mutable),
   decision: decisionRecordSchema,
-  decisions: Schema.Array(decisionRecordSchema).pipe(Schema.mutable),
+  decisions: Schema.Array(sealedListItemSchema(decisionRecordSchema)).pipe(Schema.mutable),
   report: reportRecordSchema,
   reports: Schema.Array(reportRecordSchema).pipe(Schema.mutable),
   reportReadiness: reportReadinessSchema,
@@ -711,7 +759,7 @@ export interface AimobClient {
   deleteImportMapping(signature: string): Promise<void>;
 
   /** Biblioteca de fatores e estudos do caso, com versões e retiradas. */
-  listFactorSources(): Promise<FactorSourceRecord[]>;
+  listFactorSources(): Promise<FactorSourceListItem[]>;
   createFactorSource(input: CreateFactorSourceInput): Promise<FactorSourceRecord>;
   addFactorSourceVersion(
     sourceId: string,
@@ -758,7 +806,7 @@ export interface AimobClient {
     expectedRevision: number,
     selection: FactorMeanIntervalSelection,
   ): Promise<RuntimeExecution>;
-  listExecutions(appraisalId: string): Promise<RuntimeExecution[]>;
+  listExecutions(appraisalId: string): Promise<SealedListItem<RuntimeExecution>[]>;
   /** Declaração do perfil local que assina os atos individuais da amostra (F4). */
   factorProfessionalDeclaration(): Promise<FactorProfessionalDeclaration>;
   /** Confirma atos individuais: atos, recibo e revisão gravados de uma vez; repete por chave. */
@@ -792,14 +840,14 @@ export interface AimobClient {
     intent: FactorAdoptionIntent,
   ): Promise<FactorAdoptionDomain>;
 
-  listFramingReviews(appraisalId: string): Promise<FramingReview[]>;
+  listFramingReviews(appraisalId: string): Promise<SealedListItem<FramingReview>[]>;
   recordFramingReview(appraisalId: string, input: FramingReviewInput): Promise<FramingReview>;
 
   /** Base para adoção do avaliando na execução; só lê, nunca registra decisão. */
   adoptionBasis(appraisalId: string, executionId: string, subjectId: string): Promise<AdoptionBasis>;
   /** Estado de conclusão projetado pelo núcleo; só lê. */
   conclusionState(appraisalId: string): Promise<ConclusionState>;
-  listDecisions(appraisalId: string): Promise<DecisionRecord[]>;
+  listDecisions(appraisalId: string): Promise<SealedListItem<DecisionRecord>[]>;
   recordDecision(appraisalId: string, input: DecisionInput): Promise<DecisionRecord>;
 
   listReports(appraisalId: string): Promise<ReportRecord[]>;

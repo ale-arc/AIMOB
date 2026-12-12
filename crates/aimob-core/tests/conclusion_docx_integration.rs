@@ -567,7 +567,8 @@ fn framing_review_records_with_local_profile_fallback_and_rejects_mismatches() {
         )
         .expect("insert tampered row");
     }
-    assert!(matches!(service.list_framing_reviews(updated.id), Err(CoreError::Integrity(_))));
+    let listed = service.list_framing_reviews(updated.id).expect("a lista sobrevive");
+    assert_eq!(listed.iter().filter(|item| item.verified().is_none()).count(), 1);
 }
 
 #[test]
@@ -808,7 +809,7 @@ fn decision_validates_decimal_precision_grade_iii_central_tendency_and_immutabil
     let listed = service.list_decisions(rev3.id).expect("list decisions");
     assert_eq!(listed.len(), 2);
 
-    // 7. SQLite trigger forbids UPDATE on decisions; tampered row fails list_decisions with Integrity.
+    // 7. SQLite trigger forbids UPDATE on decisions; a tampered row is listed as an incident.
     {
         let conn = service.store().connection().expect("conn");
         let trigger_err = conn
@@ -828,7 +829,9 @@ fn decision_validates_decimal_precision_grade_iii_central_tendency_and_immutabil
         )
         .expect("insert tampered decision row");
     }
-    assert!(matches!(service.list_decisions(rev3.id), Err(CoreError::Integrity(_))));
+    let listed = service.list_decisions(rev3.id).expect("a lista sobrevive");
+    assert_eq!(listed.len(), 3);
+    assert_eq!(listed.iter().filter(|item| item.verified().is_none()).count(), 1);
 }
 
 #[test]
@@ -1027,7 +1030,8 @@ fn end_to_end_appraisal_to_verified_docx_report_and_tamper_detection() {
     assert!(refused.to_string().contains("Grau III"), "{refused}");
     assert!(service.list_reports(updated.id).expect("sem laudos").is_empty());
     let kept = service.list_decisions(updated.id).expect("decisões");
-    assert_eq!(kept[0].document["framingReview"]["document"]["framing"]["final_grade"], "III");
+    let kept = kept[0].verified().expect("decisão conferida");
+    assert_eq!(kept.document["framingReview"]["document"]["framing"]["final_grade"], "III");
 
     let xml_text = String::from_utf8_lossy(&docx_a);
     assert!(xml_text.contains("LAUDO DE AVALIAÇÃO COMPLETO"));

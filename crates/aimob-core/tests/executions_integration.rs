@@ -91,7 +91,7 @@ fn regression_executes_deterministically_and_verifies_frozen_read() {
 
     let listed = service.list_executions(appraisal.id).expect("list executions");
     assert_eq!(listed.len(), 1);
-    assert_eq!(listed[0].id, first.id);
+    assert_eq!(listed[0].verified().expect("conferida").id, first.id);
 
     let fetched = service.get_execution(first.id).expect("get execution");
     assert_eq!(fetched.result_hash, first.result_hash);
@@ -213,7 +213,8 @@ fn execution_immutability_and_tamper_detection_fail_closed() {
         assert!(err.to_string().contains("immutable"));
     }
 
-    // 2. Tampering result_hash on disk/DB is rejected by get_execution, list_executions, and frozen_calculation.
+    // 2. Tampering result_hash on disk/DB is rejected by get_execution and frozen_calculation,
+    //    and listed as an incident.
     let tampered_result_id = Uuid::new_v4();
     {
         let conn = service.store().connection().expect("conn");
@@ -233,7 +234,8 @@ fn execution_immutability_and_tamper_detection_fail_closed() {
         .expect("insert tampered result hash row");
     }
     assert!(matches!(service.get_execution(tampered_result_id), Err(CoreError::Integrity(_))));
-    assert!(matches!(service.list_executions(appraisal.id), Err(CoreError::Integrity(_))));
+    let listed = service.list_executions(appraisal.id).expect("a lista sobrevive");
+    assert_eq!(listed.iter().filter(|item| item.verified().is_none()).count(), 1);
     assert!(matches!(service.frozen_calculation(tampered_result_id), Err(CoreError::Integrity(_))));
 
     // 3. Remove the bad result row and insert a row with tampered snapshot_hash -> frozen_calculation must fail.

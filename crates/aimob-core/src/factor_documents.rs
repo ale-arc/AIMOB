@@ -242,7 +242,7 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
         let frozen = self.frozen_calculation(document.execution_id)?;
         let evidence = evidence(&frozen, document.subject_id)?;
         let current = self.get_appraisal(document.appraisal_id)?;
-        let decision = self.list_decisions(document.appraisal_id)?.into_iter().find(|decision| {
+        let decision = self.sealed_decisions(document.appraisal_id)?.into_iter().find(|decision| {
             decision.execution_id == document.execution_id
                 && decision.subject_id == document.subject_id
         });

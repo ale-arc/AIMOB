@@ -28,9 +28,10 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
         )
     }
 
-    /// Lists the factor library and case studies with every version and withdrawal.
-    pub fn list_factor_sources(&self) -> Result<Vec<SourceRecord>> {
-        self.store.list_factor_sources()?.into_iter().map(RawFactorSource::verify).collect()
+    /// Lists the factor library and case studies with every version and withdrawal: a source with
+    /// a divergent item is listed as an integrity incident and the others stay available.
+    pub fn list_factor_sources(&self) -> Result<Vec<SourceListItem>> {
+        self.store.list_factor_sources()?.into_iter().map(RawFactorSource::verify_listed).collect()
     }
 
     /// One factor source through the sealed read: every publication and withdrawal conferred.

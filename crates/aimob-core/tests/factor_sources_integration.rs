@@ -450,7 +450,8 @@ fn a_withdrawn_source_keeps_its_history_but_refuses_new_use() {
     // The execution sealed before the withdrawal stays reproducible.
     assert!(service.frozen_calculation(before.id).is_ok());
     let listed = service.list_factor_sources().unwrap();
-    assert!(listed[0].withdrawn() && listed[0].versions.len() == 1);
+    let listed = listed[0].verified().expect("fonte conferida");
+    assert!(listed.withdrawn() && listed.versions.len() == 1);
 }
 
 #[test]

@@ -1,7 +1,9 @@
 //! Factor library commands: listing, publishing, versioning and withdrawing factor sources.
 
 use crate::{diagnostics::traced, error::DesktopResult, state::DesktopState};
-use aimob_core::factor_sources::{CreateSource, NewVersion, Publication, SourceRecord, Withdrawal};
+use aimob_core::factor_sources::{
+    CreateSource, NewVersion, Publication, SourceListItem, SourceRecord, Withdrawal,
+};
 use tauri::State;
 use uuid::Uuid;
 
@@ -10,7 +12,7 @@ pub mod ops {
     use super::*;
 
     /// Lists the factor library and case studies.
-    pub async fn list_factor_sources(state: &DesktopState) -> DesktopResult<Vec<SourceRecord>> {
+    pub async fn list_factor_sources(state: &DesktopState) -> DesktopResult<Vec<SourceListItem>> {
         state.run_blocking(move |service| service.list_factor_sources()).await
     }
 
@@ -44,7 +46,7 @@ pub mod ops {
 #[tauri::command]
 pub async fn list_factor_sources(
     state: State<'_, DesktopState>,
-) -> DesktopResult<Vec<SourceRecord>> {
+) -> DesktopResult<Vec<SourceListItem>> {
     traced("list_factor_sources", None, async { ops::list_factor_sources(&state).await }).await
 }
 

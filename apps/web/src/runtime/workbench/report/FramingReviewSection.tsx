@@ -47,7 +47,7 @@ export function FramingReviewSection({
   subjectId: string;
   selection: ReportSelection;
   editable: boolean;
-  reviews: FramingReview[] | undefined;
+  reviews: readonly FramingReview[];
   matchingReviews: FramingReview[];
   error: Error | null;
   onRecord: ComponentProps<typeof FramingPanel>['onRecord'];
@@ -73,7 +73,7 @@ export function FramingReviewSection({
         evidenceFiles={document.evidence ?? []}
         sample={document.sample}
         diagnostics={result.diagnostics}
-        previousReviews={reviews ?? []}
+        previousReviews={reviews}
         onRecord={onRecord}
       />
       <label>
@@ -100,7 +100,7 @@ export function FramingReviewSection({
           ))}
         </select>
       </label>
-      <FramingReviewHistory reviews={reviews ?? []} />
+      <FramingReviewHistory reviews={reviews} />
       {error && (
         <p role="alert" className="runtime-error">
           {error.message}
