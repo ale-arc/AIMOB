@@ -54,8 +54,12 @@ pub fn analyze(document: &Document, scenarios: &Scenarios) -> Result<Analysis> {
     bind_to_case(
         document,
         base.monetary_basis(),
-        base.sources().into_iter().chain(scenarios.sources()),
+        base.sources().into_iter().chain([&scenarios.economic_nature.source]),
     )?;
+    for (label, premises) in scenarios.labeled_premises() {
+        bind_to_case(document, base.monetary_basis(), premises.sources())
+            .map_err(|error| CoreError::invalid(format!("{label}: {error}")))?;
+    }
     scenarios.analyze(&base).map_err(|error| CoreError::invalid(error.to_string()))
 }
 

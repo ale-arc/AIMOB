@@ -19,6 +19,7 @@ import { PanelDraftContext, panelDraftPending, usePanelDraftRegistry } from './p
 import { CaseStep } from './workbench/CaseStep';
 import { DossierStep } from './workbench/DossierStep';
 import { HistoryStep } from './workbench/HistoryStep';
+import { useScenarioReferences } from './useScenarioReferences';
 import { ModelsStep } from './workbench/ModelsStep';
 import { ReportStep } from './workbench/ReportStep';
 import { ResultStep } from './workbench/ResultStep';
@@ -61,6 +62,7 @@ export function Workbench({
   const draft = useDocumentDraft(appraisal);
   const { document, setDocument, reason, setReason, selectionPending, setSelectionPending, dirty } =
     draft;
+  const scenarioReferences = useScenarioReferences(appraisal.document);
   const [tab, setTab] = useState<JourneyStep>('Caso');
   const { error, pending, act, whilePending } = useAsyncAction();
   const [executionId, setExecutionId] = useState('');
@@ -262,6 +264,7 @@ export function Workbench({
       {tab === 'Modelos' && (
         <ModelsStep
           {...step}
+          scenarioReferences={scenarioReferences}
           onExecuted={async id => {
             setExecutionId(id);
             setTab('Resultado');

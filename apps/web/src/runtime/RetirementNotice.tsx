@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-/** Aviso de uma retirada automática, com a opção de desfazer. */
+/** Aviso de uma mudança em cascata (retirada ou readoção), com a opção de desfazer. */
 export function RetirementNotice({
   children,
   undo,

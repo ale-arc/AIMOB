@@ -91,6 +91,11 @@ export function sumDecimals(values: readonly string[]): string {
   return `${total < 0n ? '-' : ''}${digits.slice(0, point)}${fraction && `.${fraction}`}`;
 }
 
+/** Diferença exata `a − b` de decimais canônicos. */
+export function subtractDecimals(a: string, b: string): string {
+  return sumDecimals([a, b.startsWith('-') ? b.slice(1) : `-${b}`]);
+}
+
 /** Igualdade numérica de decimais canônicos ("6500" e "6500.00000000" são iguais). */
 export function sameDecimal(a: string, b: string): boolean {
   return scaled(a) === scaled(b);

@@ -9,6 +9,7 @@ import type {
   RuntimeDocument,
 } from '@aimob/contracts';
 import { pendingSource } from './income-schedule';
+import { dimensionPremises } from './scenario-premises';
 
 export const familyLabels: Record<IncomeScenarioFamily, string> = {
   capitalization: 'Capitalização direta da renda',
@@ -42,11 +43,15 @@ export const dimensionLabels: Record<IncomeScenarioDimension, string> = {
   acquisition: 'Aquisição',
 };
 
+const dimensionsOf = (family: IncomeScenarioFamily) => [
+  ...new Set(dimensionPremises[family].map(premise => premise.dimension)),
+];
+
 /** Dimensões que o contrato sabe isolar em cada família (`urban-income-scenarios@1.0.0`). */
 export const familyDimensions: Record<IncomeScenarioFamily, readonly IncomeScenarioDimension[]> = {
-  capitalization: ['rate', 'rent_or_price', 'vacancy', 'default', 'cost', 'recovery'],
-  dcf: ['rate', 'cash_flows', 'residual'],
-  involutive: ['rate', 'rent_or_price', 'cost', 'absorption', 'timing', 'residual', 'acquisition'],
+  capitalization: dimensionsOf('capitalization'),
+  dcf: dimensionsOf('dcf'),
+  involutive: dimensionsOf('involutive'),
 };
 
 export const adoptionRefusalLabels: Record<IncomeAdoptionRefusal, string> = {

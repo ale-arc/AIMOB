@@ -271,6 +271,41 @@ fn alternatives_share_family_and_monetary_basis_and_differ_from_the_base() {
     assert!(analyze(&declared, &base).is_err());
 }
 
+/// A família mudou depois de declarados os cenários: cada recusa diz qual deles ficou para trás.
+#[test]
+fn an_outdated_premise_is_refused_by_the_name_of_its_scenario() {
+    let nominal = |mut premises: Value| {
+        premises["capitalization"]["monetaryBasis"]["regime"] = json!("nominal");
+        premises["capitalization"]["capitalizationRate"]["regime"] = json!("nominal");
+        premises
+    };
+    // O base passou a nominal; o primeiro que ficou em regime real é o citado.
+    let base = nominal(capitalization("1000", "0", "0.06"));
+    let mut declared = cap_case();
+    declared["adverse"]["name"] = json!("Retração forte");
+    let error = analyze(&declared, &base).unwrap_err();
+    assert!(error.contains("Cenário adverso “Retração forte”"), "{error}");
+    declared["adverse"]["premises"] = nominal(declared["adverse"]["premises"].clone());
+    let error = analyze(&declared, &base).unwrap_err();
+    assert!(error.contains("Cenário favorável “Favorável”"), "{error}");
+    declared["favorable"]["premises"] = nominal(declared["favorable"]["premises"].clone());
+    let error = analyze(&declared, &base).unwrap_err();
+    assert!(error.contains("Sensibilidade “taxa”"), "{error}");
+
+    // O base mudou a base do aluguel: a sensibilidade passa a diferir fora da sua dimensão.
+    let mut contract = capitalization("1000", "0", "0.06");
+    contract["capitalization"]["income"]["rentalBasis"] = json!("contract");
+    let error = analyze(&cap_case(), &contract).unwrap_err();
+    assert!(error.contains("Sensibilidade “taxa”") && error.contains("rentalBasis"), "{error}");
+
+    // Recusa da própria família dentro do cenário.
+    let mut declared = cap_case();
+    declared["favorable"]["premises"] = capitalization("1100", "2", "0.05");
+    let error = analyze(&declared, &capitalization("1000", "0", "0.06")).unwrap_err();
+    assert!(error.contains("Cenário favorável “Favorável”: "), "{error}");
+    assert_eq!(error.matches("Erro de domínio").count(), 1, "{error}");
+}
+
 #[test]
 fn involutive_zero_land_stays_visible_and_blocks_the_choice() {
     let base = involutive("1070", "0.0505");

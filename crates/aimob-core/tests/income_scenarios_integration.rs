@@ -126,9 +126,18 @@ fn scenario_sources_must_cite_evidence_of_the_case_and_its_base_date() {
     wire["incomeScenarios"] = scenarios();
     wire["incomeScenarios"]["adverse"]["premises"]["capitalization"]["monetaryBasis"]["baseDate"] =
         json!("2026-11-10");
-    assert!(
-        service
-            .update_appraisal(created.id, 1, parse(wire), "Declara os cenários da renda.")
-            .is_err()
-    );
+    let error = service
+        .update_appraisal(created.id, 1, parse(wire.clone()), "Declara os cenários da renda.")
+        .unwrap_err();
+    assert!(error.to_string().contains("Cenário adverso “Adverso”"), "{error}");
+
+    // Evidência retirada do caso que só um cenário ainda cita.
+    wire["incomeScenarios"] = scenarios();
+    wire["incomeScenarios"]["favorable"]["premises"]["capitalization"]["stabilization"]["evidenceIds"] =
+        json!([Uuid::new_v4().to_string()]);
+    let error = service
+        .update_appraisal(created.id, 1, parse(wire), "Declara os cenários da renda.")
+        .unwrap_err();
+    assert!(error.to_string().contains("Cenário favorável “Favorável”"), "{error}");
+    assert!(error.to_string().contains("evidência"), "{error}");
 }

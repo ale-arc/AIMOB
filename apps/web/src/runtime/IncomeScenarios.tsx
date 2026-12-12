@@ -13,7 +13,7 @@ import type {
   ScenarioDifference,
   ScenarioPublished,
 } from '@aimob/contracts';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { AimobClient } from './api';
 import { IncomeCapitalizationEditor } from './IncomeCapitalization';
 import { IncomeDcfEditor } from './IncomeDcf';
@@ -21,6 +21,12 @@ import { DocxExport } from './DocxExport';
 import { SourceFields, TextField } from './IncomeFields';
 import { IncomeScheduleEditor } from './IncomeSchedule';
 import { InvolutiveEditor } from './Involutive';
+import {
+  OutdatedMark,
+  OutdatedNotice,
+  ReadoptedNotice,
+  ScenarioDifferences,
+} from './ScenarioAlignment';
 import { ScenarioChoiceFields } from './ScenarioChoiceFields';
 import {
   adoptionRefusalLabels,
@@ -36,10 +42,24 @@ import {
   roleLabels,
 } from './income-scenarios';
 import { formatExact } from './income-schedule';
+import {
+  nextReferences,
+  outdatedScenarios,
+  pendingReadoptions,
+  readopt,
+  sensitivitySlot,
+  undoReadoption,
+  type Outdated,
+  type ScenarioSlot,
+} from './scenario-alignment';
+import { useRetirements } from './useRetirements';
+import type { ScenarioReferenceLog } from './useScenarioReferences';
 
 type EditorProps = {
   value: IncomeScenarios | undefined;
   document: RuntimeDocument;
+  /** Família de origem com que cada cenário estava em dia. */
+  references: ScenarioReferenceLog;
   disabled: boolean;
   onChange: (value: IncomeScenarios) => void;
   onRemove: () => void;
@@ -60,9 +80,10 @@ function PremisesEditor({
   base: IncomeScenarioPremises;
   document: RuntimeDocument;
   disabled: boolean;
-  onChange: (premises: IncomeScenarioPremises) => void;
+  /** `replaced` diz que as premissas foram trocadas por inteiro, não editadas campo a campo. */
+  onChange: (premises: IncomeScenarioPremises, replaced?: boolean) => void;
 }) {
-  const reset = () => onChange(copyPremises(base));
+  const reset = () => onChange(copyPremises(base), true);
   switch (premises.family) {
     case 'capitalization':
       return (
@@ -112,6 +133,8 @@ function SensitivityFields({
   base,
   document,
   disabled,
+  alignment,
+  replacements,
   onChange,
   onRemove,
 }: {
@@ -120,12 +143,16 @@ function SensitivityFields({
   base: IncomeScenarioPremises;
   document: RuntimeDocument;
   disabled: boolean;
-  onChange: (sensitivity: IncomeSensitivity) => void;
+  /** Marca e desfazer do acompanhamento da família de origem. */
+  alignment: ReactNode;
+  replacements: number;
+  onChange: (sensitivity: IncomeSensitivity, replaced?: boolean) => void;
   onRemove: () => void;
 }) {
   return (
     <fieldset aria-label={`Sensibilidade ${sensitivity.id}`}>
       <legend>Sensibilidade {sensitivity.id}</legend>
+      {alignment}
       <label>
         Dimensão
         <select
@@ -150,13 +177,19 @@ function SensitivityFields({
       <details>
         <summary>Premissas da sensibilidade (altere só a dimensão escolhida)</summary>
         <PremisesEditor
+          key={replacements}
           premises={sensitivity.premises}
           base={base}
           document={document}
           disabled={disabled}
-          onChange={premises => onChange({ ...sensitivity, premises })}
+          onChange={(premises, replaced) => onChange({ ...sensitivity, premises }, replaced)}
         />
       </details>
+      <ScenarioDifferences
+        name={`sensibilidade ${sensitivity.id}`}
+        base={base}
+        premises={sensitivity.premises}
+      />
       <button type="button" onClick={onRemove}>
         Retirar sensibilidade
       </button>
@@ -171,10 +204,14 @@ function SensitivityFields({
 export function IncomeScenariosEditor({
   value,
   document,
+  references,
   disabled,
   onChange,
   onRemove,
 }: EditorProps) {
+  const [readoptions, recordEmitted] = useRetirements<IncomeScenarios, Outdated>(value);
+  // Os editores das famílias guardam texto em edição: premissas trocadas por inteiro os remontam.
+  const [replacements, setReplacements] = useState(0);
   const families = declaredFamilies(document);
   const [family, setFamily] = useState<IncomeScenarioFamily | undefined>(families[0]);
   if (!value) {
@@ -202,7 +239,10 @@ export function IncomeScenariosEditor({
               type="button"
               onClick={() => {
                 const scenarios = family && newIncomeScenarios(document, family);
-                if (scenarios) onChange(scenarios);
+                const declared = scenarios && declaredPremises(document, scenarios.family);
+                if (!scenarios || !declared) return;
+                references.record(scenarios, nextReferences(scenarios, declared, new Map()));
+                onChange(scenarios);
               }}
             >
               Declarar cenários
@@ -214,15 +254,48 @@ export function IncomeScenariosEditor({
   }
   const base = declaredPremises(document, value.family);
   const evidence = document.evidence ?? [];
-  const update = (patch: Partial<IncomeScenarios>) => onChange({ ...value, ...patch });
+  const current = references.of(value);
+  const outdated = base ? outdatedScenarios(value, base, current) : [];
+  const emit = (next: IncomeScenarios, pending = readoptions, from = current) => {
+    references.record(next, base ? nextReferences(next, base, from) : from);
+    recordEmitted(next, pendingReadoptions(next, pending));
+    onChange(next);
+  };
+  const replace = (...change: Parameters<typeof emit>) => {
+    setReplacements(count => count + 1);
+    emit(...change);
+  };
+  const update = (patch: Partial<IncomeScenarios>, replaced = false) =>
+    (replaced ? replace : emit)({ ...value, ...patch });
+  const readoptBase = (items: readonly Outdated[]) =>
+    replace(readopt(value, items), [...readoptions, ...items]);
+  const undo = (item: Outdated) =>
+    replace(
+      undoReadoption(value, item),
+      readoptions.filter(other => other !== item),
+      new Map(current).set(item.slot, item.reference),
+    );
+  const alignment = (slot: ScenarioSlot) => {
+    const behind = outdated.find(item => item.slot === slot);
+    const done = readoptions.find(item => item.slot === slot);
+    return (
+      <>
+        {behind && <OutdatedMark outdated={behind} onReadopt={() => readoptBase([behind])} />}
+        {done && <ReadoptedNotice item={done} onUndo={() => undo(done)} />}
+      </>
+    );
+  };
   const setChoice = (choice: IncomeScenarioChoice | undefined) => {
     const { choice: _, ...rest } = value;
-    onChange(choice ? { ...rest, choice } : rest);
+    emit(choice ? { ...rest, choice } : rest);
   };
-  const setSensitivity = (index: number, sensitivity: IncomeSensitivity) =>
-    update({
-      sensitivities: value.sensitivities.map((item, at) => (at === index ? sensitivity : item)),
-    });
+  const setSensitivity = (index: number, sensitivity: IncomeSensitivity, replaced?: boolean) =>
+    update(
+      {
+        sensitivities: value.sensitivities.map((item, at) => (at === index ? sensitivity : item)),
+      },
+      replaced,
+    );
   return (
     <fieldset disabled={disabled} aria-label="Cenários da renda">
       <legend>Cenários da renda e do involutivo — {familyLabels[value.family]}</legend>
@@ -235,6 +308,7 @@ export function IncomeScenariosEditor({
           A família dos cenários não está declarada no caso; declare-a ou retire os cenários.
         </p>
       )}
+      <OutdatedNotice outdated={outdated} onReadopt={() => readoptBase(outdated)} />
       <fieldset aria-label="Natureza econômica">
         <legend>Natureza econômica do objeto</legend>
         <label>
@@ -284,6 +358,7 @@ export function IncomeScenariosEditor({
         return (
           <fieldset key={role} aria-label={`Cenário ${label.toLowerCase()}`}>
             <legend>Cenário {label.toLowerCase()}</legend>
+            {alignment(role)}
             <TextField
               label={`Nome do ${label.toLowerCase()}`}
               value={scenario.name}
@@ -299,20 +374,30 @@ export function IncomeScenariosEditor({
               <>
                 <button
                   type="button"
-                  onClick={() => update({ [role]: { ...scenario, premises: copyPremises(base) } })}
+                  onClick={() =>
+                    update({ [role]: { ...scenario, premises: copyPremises(base) } }, true)
+                  }
                 >
                   Partir do base ({label.toLowerCase()})
                 </button>
                 <details>
                   <summary>Premissas do {label.toLowerCase()}</summary>
                   <PremisesEditor
+                    key={replacements}
                     premises={scenario.premises}
                     base={base}
                     document={document}
                     disabled={disabled}
-                    onChange={premises => update({ [role]: { ...scenario, premises } })}
+                    onChange={(premises, replaced) =>
+                      update({ [role]: { ...scenario, premises } }, replaced)
+                    }
                   />
                 </details>
+                <ScenarioDifferences
+                  name={`cenário ${label.toLowerCase()}`}
+                  base={base}
+                  premises={scenario.premises}
+                />
               </>
             )}
           </fieldset>
@@ -329,7 +414,9 @@ export function IncomeScenariosEditor({
               base={base}
               document={document}
               disabled={disabled}
-              onChange={next => setSensitivity(index, next)}
+              alignment={alignment(sensitivitySlot(sensitivity.id))}
+              replacements={replacements}
+              onChange={(next, replaced) => setSensitivity(index, next, replaced)}
               onRemove={() =>
                 update({ sensitivities: value.sensitivities.filter((_, at) => at !== index) })
               }

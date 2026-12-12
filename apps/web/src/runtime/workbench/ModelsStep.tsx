@@ -15,6 +15,7 @@ import { IncomeDcfEditor, IncomeDcfRead } from '../IncomeDcf';
 import { IncomeScenariosEditor, IncomeScenariosRead } from '../IncomeScenarios';
 import { IncomeScheduleEditor, IncomeScheduleRead } from '../IncomeSchedule';
 import { InvolutiveEditor, InvolutiveRead } from '../Involutive';
+import type { ScenarioReferenceLog } from '../useScenarioReferences';
 import { InferenceScopeEditor } from '../InferenceScope';
 import { ModelSearchConfigEditor } from '../ModelSearchConfig';
 import { ModelSearchRun } from '../ModelSearchRun';
@@ -33,11 +34,14 @@ export function ModelsStep({
   pending,
   change,
   act,
+  scenarioReferences,
   onExecuted,
 }: Pick<
   StepProps,
   'client' | 'appraisal' | 'document' | 'canEdit' | 'dirty' | 'pending' | 'change' | 'act'
 > & {
+  /** Família de origem com que cada cenário de renda estava em dia. */
+  scenarioReferences: ScenarioReferenceLog;
   /** Execução criada: a bancada a seleciona e recarrega a lista. */
   onExecuted: (executionId: string) => Promise<void>;
 }) {
@@ -299,6 +303,7 @@ export function ModelsStep({
           key={`scenarios:${appraisal.id}:${appraisal.revision}`}
           value={document.incomeScenarios}
           document={document}
+          references={scenarioReferences}
           disabled={!canEdit}
           onChange={incomeScenarios => change({ incomeScenarios })}
           onRemove={() => change({}, 'incomeScenarios')}
