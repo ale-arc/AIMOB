@@ -12,7 +12,7 @@ use crate::{
             DIAGNOSTICS_PRODUCER, INFERENCE_PRODUCER, RETRANSFORMATION_PRODUCER, REVIEW_PRODUCER,
             fit_linear_regression, validate_contracts,
         },
-        retransformation, review_requirements,
+        retransformation, review_requirements, sanitation,
     },
 };
 use serde::Deserialize;
@@ -29,6 +29,7 @@ pub(super) fn prepare(wire: &Value) -> Result<RegressionRequest, EngineError> {
         "retransformation_assumptions",
         "retransformation_contract",
         "review_contract",
+        "sanitation_contract",
         "selection_provenance",
         "serial_scope",
         "support_contract",
@@ -252,6 +253,7 @@ pub(super) fn recognize(wire: &Value) -> Result<ResultMeaning, EngineError> {
     recognize_diagnostics(wire, &calculation)?;
     recognize_retransformation(&calculation)?;
     review_requirements::verify_wire(wire).map_err(EngineError::Domain)?;
+    sanitation::verify_wire(wire).map_err(EngineError::Domain)?;
     for observation in &calculation.observations {
         serde_json::from_value::<Observation>(observation.clone())?.validate()?;
     }

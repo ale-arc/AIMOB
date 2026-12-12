@@ -11464,10 +11464,16 @@
           }
         },
         "sanitation_suggestions": {
+          "contract": {
+            "sha256": "04d97de212fb8c464a64b5724bf54956d52f76eae211ad191f2a5ccfb58d9b95",
+            "version": "1.0.0"
+          },
           "families": [
             {
+              "absolute": true,
               "criterion": "studentized_residual",
               "label": "Resíduo studentizado",
+              "operator": ">=",
               "status": "examined",
               "suggestions": [],
               "threshold": 2.0
@@ -44008,10 +44014,16 @@
                 }
               },
               "sanitation_suggestions": {
+                "contract": {
+                  "sha256": "04d97de212fb8c464a64b5724bf54956d52f76eae211ad191f2a5ccfb58d9b95",
+                  "version": "1.0.0"
+                },
                 "families": [
                   {
+                    "absolute": true,
                     "criterion": "studentized_residual",
                     "label": "Resíduo studentizado",
+                    "operator": ">=",
                     "status": "examined",
                     "suggestions": [],
                     "threshold": 2.0
