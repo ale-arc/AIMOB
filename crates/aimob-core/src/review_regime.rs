@@ -3,6 +3,7 @@
 //! such, without a positive grade, and never qualifies a statistical family.
 
 use crate::{CoreError, Result};
+pub use aimob_engine::linear::review_requirements::applies;
 use aimob_engine::linear::{
     framing,
     review_requirements::{
@@ -61,11 +62,6 @@ impl Outcome {
     pub fn to_json(&self) -> Value {
         json!({"status": self.status(), "blockingReasons": self.blocking_reasons})
     }
-}
-
-/// Whether the result was produced under the current review regime.
-pub fn applies(result: &Value) -> bool {
-    result.get("review_contract").is_some()
 }
 
 fn frozen(result: &Value, profile: &Value) -> Result<Requirements> {

@@ -363,7 +363,7 @@ impl RecognizedResult {
     /// place; `None` for a regression prior to the regime and for any other method.
     pub fn regression_review_requirements(&self) -> Option<&Value> {
         match &self.meaning {
-            Meaning::Regression(_) if self.wire.get("review_contract").is_some() => {
+            Meaning::Regression(_) if crate::linear::review_requirements::applies(&self.wire) => {
                 Some(&self.wire["review_requirements"])
             }
             _ => None,

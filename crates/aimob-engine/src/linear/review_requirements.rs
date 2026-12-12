@@ -300,8 +300,13 @@ pub fn build(result: &super::RegressionResult, profile: &Value) -> Result<Requir
     Ok(requirements)
 }
 
+/// Whether the result was produced under the current review regime.
+pub fn applies(wire: &Value) -> bool {
+    wire.get("review_contract").is_some()
+}
+
 pub fn verify_wire(wire: &Value) -> Result<(), String> {
-    let present = wire.get("review_contract").is_some();
+    let present = applies(wire);
     if wire["engine_version"] == super::regression::REVIEW_PRODUCER && !present {
         return Err("Produtor 2.11 exige regime de revisão congelado.".into());
     }
