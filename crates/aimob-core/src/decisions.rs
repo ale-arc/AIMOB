@@ -1,6 +1,5 @@
 //! Professional value adoption with `rust_decimal` precision and Grade III 9.2.1.1 guards.
 
-use crate::models::ExecutionMethod;
 use crate::{
     CoreError, Result,
     adoption::engine_decimal as decimal,
@@ -85,13 +84,13 @@ pub fn require_framing_regime(
     frozen: &FrozenCalculation,
     framing_review: Option<&FramingReview>,
 ) -> Result<()> {
-    if frozen.execution.method == ExecutionMethod::Regression {
-        crate::review_regime::require_accepted(
-            &frozen.recognized.clone().into_wire(),
+    match frozen.recognized.regression_review_requirements() {
+        Some(requirements) => crate::review_regime::require_accepted(
+            requirements,
             framing_review.map(|review| &review.document),
-        )?;
+        ),
+        None => Ok(()),
     }
-    Ok(())
 }
 
 /// A basis that opens only central adoption (qualified factor IC80, #47): the adopted value is

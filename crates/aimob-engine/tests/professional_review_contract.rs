@@ -24,7 +24,9 @@ fn reviewed(contract: review_requirements::Contract, serial: bool) -> Value {
         wire["serial_scope"] = serial_scope();
     }
     let result = Command::decode(Method::Regression, wire).unwrap().execute().unwrap().into_wire();
-    RecognizedResult::decode(Method::Regression, result.clone()).expect("reconhecido");
+    let recognized =
+        RecognizedResult::decode(Method::Regression, result.clone()).expect("reconhecido");
+    assert_eq!(recognized.regression_review_requirements(), Some(&result["review_requirements"]));
     result
 }
 
