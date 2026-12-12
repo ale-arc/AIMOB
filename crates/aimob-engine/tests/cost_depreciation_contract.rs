@@ -253,7 +253,7 @@ fn pending_residual_coefficient_or_memory_never_becomes_zero_or_a_complete_cb() 
     }
 }
 
-/// Deixa pendentes a medição, a incidência ou a taxa de um orçamento.
+/// Orçamento com a medição pendente e a incidência dada.
 fn pending_budget(mut budget: Value, incidence: Value) -> Value {
     budget["lines"][0]["quantityBasis"] = pending("Medição a confirmar.");
     budget["incidence"] = incidence;
@@ -291,6 +291,8 @@ fn a_pending_premise_names_the_role_of_the_budget_it_belongs_to() {
             }
         }
         assert!(!premises.iter().any(|path| path.starts_with("component:reparo-muro")));
+        let coverage = premises.iter().any(|path| path == "recomposition:reparo-muro:coverage");
+        assert_eq!(coverage, field == "term:bdi", "{premises:?}");
     }
 }
 
