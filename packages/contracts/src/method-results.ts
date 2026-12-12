@@ -60,18 +60,30 @@ const sanitationSuggestionSchema=openStruct({
 });
 const familyIdentity={criterion:Schema.String,label:Schema.String,threshold:Schema.Finite};
 /** Família de critério: examinou a amostra ou declara cada elemento como valor não examinável. */
-export const sanitationFamilySchema=Schema.Union([
-  openStruct({...familyIdentity,status:Schema.Literal('examined'),suggestions:Schema.Array(sanitationSuggestionSchema),
+const sanitationFamily=<const F extends Schema.Struct.Fields>(comparison:F)=>Schema.Union([
+  openStruct({...familyIdentity,...comparison,status:Schema.Literal('examined'),suggestions:Schema.Array(sanitationSuggestionSchema),
     not_examined:Schema.optional(notExaminedSchema)}),
-  openStruct({...familyIdentity,status:Schema.Literal('not_examinable'),reason:Schema.String.check(Schema.isNonEmpty()),
+  openStruct({...familyIdentity,...comparison,status:Schema.Literal('not_examinable'),reason:Schema.String.check(Schema.isNonEmpty()),
     not_examined:notExaminedSchema.check(Schema.isMinLength(1))}),
 ]);
+/** Contrato das sugestões (urban-linear-sanitation@1.0.0): a família publica o operador do limiar. */
+export const SANITATION_CONTRACT={version:'1.0.0',sha256:'04d97de212fb8c464a64b5724bf54956d52f76eae211ad191f2a5ccfb58d9b95'} as const;
+const sampleHash=Schema.String.check(Schema.isPattern(/^[0-9a-f]{64}$/));
 const currentSanitationSchema=openStruct({
-  sample_hash:Schema.String.check(Schema.isPattern(/^[0-9a-f]{64}$/)),families:Schema.Array(sanitationFamilySchema),
+  contract:Schema.Struct({version:Schema.Literal(SANITATION_CONTRACT.version),sha256:Schema.Literal(SANITATION_CONTRACT.sha256)}),
+  sample_hash:sampleHash,
+  families:Schema.Array(sanitationFamily({operator:Schema.Literals(['>=','>','<']),absolute:Schema.Boolean}).check(
+    Schema.makeFilter(({criterion,operator,absolute})=>operator==='>'||absolute===(operator==='>=')
+      ?undefined:`Família ${criterion}: operador fora do contrato das sugestões.`))),
+});
+/** Forma anterior ao contrato: a família traz só o limiar. */
+const undeclaredOperatorSanitationSchema=openStruct({
+  contract:Schema.optionalKey(Schema.Never),sample_hash:sampleHash,
+  families:Schema.Array(sanitationFamily({operator:Schema.optionalKey(Schema.Never),absolute:Schema.optionalKey(Schema.Never)})),
 });
 /** Forma anterior ao saneamento guiado, mantida para ler execuções históricas. */
 const legacySanitationSchema=openStruct({criteria:Schema.String,suggestions:Schema.Array(sanitationSuggestionSchema),families:Schema.optionalKey(Schema.Never)});
-export const sanitationSuggestionsSchema=Schema.Union([currentSanitationSchema,legacySanitationSchema]);
+export const sanitationSuggestionsSchema=Schema.Union([currentSanitationSchema,undeclaredOperatorSanitationSchema,legacySanitationSchema]);
 const plotPoint={position,element_id:elementId};
 const currentPlotsSchema=openStruct({
   residual_vs_fitted:Schema.Array(openStruct({...plotPoint,fitted:Schema.Finite,residual:Schema.Finite,studentized_internal:nullableFinite})),
@@ -89,8 +101,8 @@ const legacyPlotsSchema=openStruct({
 });
 export const diagnosticPlotsSchema=Schema.Union([currentPlotsSchema,legacyPlotsSchema]);
 export type RegressionDiagnosticPlots=typeof currentPlotsSchema.Type;
-export type RegressionSanitation=typeof currentSanitationSchema.Type;
-export type SanitationFamily=typeof sanitationFamilySchema.Type;
+export type RegressionSanitation=typeof currentSanitationSchema.Type|typeof undeclaredOperatorSanitationSchema.Type;
+export type SanitationFamily=RegressionSanitation['families'][number];
 export type RegressionObservation=typeof regressionObservationSchema.Type;
 /** Séries e sugestões por elemento; execuções anteriores ao saneamento guiado devolvem null. */
 export function elementExamination(result:{diagnostic_plots:typeof diagnosticPlotsSchema.Type;sanitation_suggestions:typeof sanitationSuggestionsSchema.Type}){

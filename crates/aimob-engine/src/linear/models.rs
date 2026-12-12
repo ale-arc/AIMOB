@@ -65,6 +65,9 @@ pub struct RegressionRequest {
     /// Ausente nas entradas seladas sob o contrato de suporte 1.0.0.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub support_contract: Option<super::support::Contract>,
+    /// Ausente nas entradas seladas antes de as sugestões publicarem o operador.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sanitation_contract: Option<super::sanitation::Contract>,
 }
 
 fn default_identity() -> String {

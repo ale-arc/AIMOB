@@ -1,7 +1,8 @@
 //! Regra de empate nos limites (#53, ADR 0053): o valor que cai no limite, dentro de
 //! 64·ε·max(|valor|, |limite|), fica do lado inclusivo, com ou sem política efetiva.
 
-use aimob_engine::methods::{Command, Method};
+use aimob_engine::linear::sanitation::contract;
+use aimob_engine::methods::{Command, Method, RecognizedResult};
 use serde_json::{Value, json};
 
 /// O elemento 3 tem resíduo studentizado interno igual a 2 na aritmética exata.
@@ -26,6 +27,11 @@ fn with_case_policy(mut wire: Value, limit: f64, comparison: &str) -> Value {
     policy.as_object_mut().unwrap().remove("policyHash");
     policy["policyHash"] = json!(aimob_engine::assurance::assurance_hash(&policy).unwrap());
     wire["policy_document"] = policy;
+    wire
+}
+
+fn with_sanitation_contract(mut wire: Value) -> Value {
+    wire["sanitation_contract"] = json!(contract());
     wire
 }
 
@@ -77,6 +83,56 @@ fn suggestions_and_plot_band_follow_the_effective_policy() {
     assert_eq!(outliers(&loose), ["A", "B", "C"]);
     let strict = run(with_case_policy(request(), 2.0, "absolute_greater_than"));
     assert!(outliers(&strict).is_empty());
+}
+
+#[test]
+fn a_declared_contract_publishes_the_effective_operator() {
+    let without_policy = with_sanitation_contract(request());
+    let family = |wire| run(wire)["sanitation_suggestions"]["families"][0].clone();
+    assert_eq!(family(without_policy)["operator"], ">=");
+    for (comparison, operator, absolute) in [
+        ("absolute_at_least", ">=", true),
+        ("absolute_greater_than", ">", true),
+        ("greater_than", ">", false),
+        ("less_than", "<", false),
+    ] {
+        let wire = with_sanitation_contract(with_case_policy(request(), 2.0, comparison));
+        let family = family(wire);
+        assert_eq!(family["operator"], operator, "{comparison}");
+        assert_eq!(family["absolute"], absolute, "{comparison}");
+    }
+}
+
+#[test]
+fn an_input_sealed_before_the_contract_reproduces_the_block_without_the_operator() {
+    let before = run(request());
+    let mut after = run(with_sanitation_contract(request()));
+    assert!(before["sanitation_suggestions"].get("contract").is_none());
+    let block = after["sanitation_suggestions"].as_object_mut().unwrap();
+    assert_eq!(block.remove("contract"), Some(json!(contract())));
+    let family = block["families"][0].as_object_mut().unwrap();
+    assert!(family.remove("operator").is_some() && family.remove("absolute").is_some());
+    assert_eq!(before["sanitation_suggestions"], after["sanitation_suggestions"]);
+}
+
+#[test]
+fn the_contract_and_the_operator_are_recognized_only_together() {
+    let recognize = |wire| RecognizedResult::decode(Method::Regression, wire);
+    let valid = run(with_sanitation_contract(request()));
+    assert!(recognize(valid.clone()).is_ok());
+    let mut silent = valid.clone();
+    silent["sanitation_suggestions"]["families"][0].as_object_mut().unwrap().remove("operator");
+    assert!(recognize(silent).is_err());
+    let mut mismatched = valid.clone();
+    mismatched["sanitation_suggestions"]["families"][0]["absolute"] = json!(false);
+    let error = recognize(mismatched).unwrap_err().to_string();
+    assert!(error.contains("studentized_residual"), "{error}");
+    let mut undeclared = valid;
+    undeclared["sanitation_suggestions"].as_object_mut().unwrap().remove("contract");
+    assert!(recognize(undeclared).is_err());
+    let mut tampered = with_sanitation_contract(request());
+    tampered["sanitation_contract"]["sha256"] = json!("a".repeat(64));
+    assert!(Command::decode(Method::Regression, tampered).is_err());
 }
 
 #[test]

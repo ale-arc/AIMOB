@@ -12,6 +12,7 @@ import { formatNumeric, formatOrReason, unavailable } from './numeric-format';
 import { ElementScatter } from './ElementScatter';
 import { ExclusionDialog } from './ExclusionDialog';
 import {
+  criterionText,
   isStale,
   studentizedGuides,
   suggestedJustification,
@@ -49,7 +50,7 @@ function familyVerdict(family: SanitationFamily, elementId: string) {
   const suggestion = family.suggestions.find(item => item.element_id === elementId) ?? null;
   return {
     text: suggestion
-      ? `Sugerido: ${formatNumeric(suggestion.statistic, 4)} além de ±${formatNumeric(family.threshold, 4)}`
+      ? `Sugerido: ${formatNumeric(suggestion.statistic, 4)} (${criterionText(family)})`
       : 'Examinado, sem sugestão',
     suggestion,
   };

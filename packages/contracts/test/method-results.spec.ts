@@ -1,7 +1,7 @@
 import {describe,expect,it} from 'bun:test';
 import {Schema} from 'effect';
 import vectors from '../../../protocols/method-execution/runtime-0.1.0/result-conformance.json';
-import {regressionMethodResultSchema,modelSearchMethodResultSchema,factorsMethodResultSchema,regressionPresentation} from '../src/method-results.js';
+import {regressionMethodResultSchema,modelSearchMethodResultSchema,factorsMethodResultSchema,regressionPresentation,SANITATION_CONTRACT} from '../src/method-results.js';
 import {runtimeRetransformationSchema} from '../src/runtime-retransformation.js';
 const schemas={regression:regressionMethodResultSchema,'model-search':modelSearchMethodResultSchema,factors:factorsMethodResultSchema};
 const decode=(method:keyof typeof schemas,value:unknown)=>Schema.decodeUnknownSync(schemas[method])(value);
@@ -62,6 +62,18 @@ describe('Method result seam',()=>{
     expect(()=>decode('regression',generic)).toThrow();
     const anonymousRow=regression() as {observations:{element_id?:string}[]};delete anonymousRow.observations[0]!.element_id;
     expect(()=>decode('regression',anonymousRow)).toThrow();
+  });
+  it('ties the sanitation operator to its sealed contract and still reads families without it',()=>{
+    const family={criterion:'studentized_residual',label:'Resíduo studentizado',threshold:2,status:'examined',suggestions:[]};
+    const withBlock=(block:object)=>({...regression(),sanitation_suggestions:{sample_hash:'a'.repeat(64),...block}});
+    const operator={operator:'>=',absolute:true};
+    expect(()=>decode('regression',withBlock({contract:SANITATION_CONTRACT,families:[{...family,...operator}]}))).not.toThrow();
+    expect(()=>decode('regression',withBlock({families:[family]}))).not.toThrow();
+    expect(()=>decode('regression',withBlock({contract:SANITATION_CONTRACT,families:[family]}))).toThrow();
+    expect(()=>decode('regression',withBlock({families:[{...family,...operator}]}))).toThrow();
+    expect(()=>decode('regression',withBlock({contract:SANITATION_CONTRACT,families:[{...family,...operator,operator:'~'}]}))).toThrow();
+    expect(()=>decode('regression',withBlock({contract:SANITATION_CONTRACT,families:[{...family,...operator,absolute:false}]}))).toThrow();
+    expect(()=>decode('regression',withBlock({contract:{...SANITATION_CONTRACT,sha256:'b'.repeat(64)},families:[{...family,...operator}]}))).toThrow();
   });
   it('decodes the complementary diagnostics and refuses missing or unexplained fields',()=>{
     const block={

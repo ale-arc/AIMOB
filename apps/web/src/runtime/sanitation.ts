@@ -1,4 +1,4 @@
-import type { RuntimeDocument } from '@aimob/contracts';
+import type { RuntimeDocument, SanitationFamily } from '@aimob/contracts';
 import { formatNumeric } from './numeric-format';
 
 /** Mínimo de caracteres não brancos da justificativa profissional (`domain::justification`). */
@@ -13,6 +13,19 @@ export interface ElementDecision {
   elementId: string;
   justification: string;
   origin?: SanitationOrigin | undefined;
+}
+
+const OPERATORS = { '>=': '≥', '>': '>', '<': '<' } as const;
+
+/**
+ * Critério da família com o operador que o motor aplicou, como `|r| ≥ 2`. Execução anterior à
+ * publicação do operador mostra só o limiar.
+ */
+export function criterionText(family: SanitationFamily): string {
+  const threshold = formatNumeric(family.threshold, 4);
+  if (family.operator === undefined) return `limiar ${threshold}`;
+  const symbol = family.criterion === 'studentized_residual' ? 'r' : family.label;
+  return `${family.absolute ? `|${symbol}|` : symbol} ${OPERATORS[family.operator]} ${threshold}`;
 }
 
 /** Linhas da faixa do resíduo studentizado, rotuladas pelo limiar efetivo que o motor publica. */

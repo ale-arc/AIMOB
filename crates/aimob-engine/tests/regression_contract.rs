@@ -186,6 +186,7 @@ fn rejects_zero_variance_dependent_variable() {
         lognormal_interval_contract: None,
         review_contract: None,
         support_contract: None,
+        sanitation_contract: None,
     };
 
     let payload = serde_json::to_value(&req).unwrap();

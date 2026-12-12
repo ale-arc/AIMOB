@@ -19,6 +19,47 @@ pub fn absolute_at_most(value: f64, limit: f64) -> bool {
     value.abs() <= limit || on_boundary(value, limit)
 }
 
+/// Comparison a policy declares between a statistic and its limit.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Comparison {
+    AbsoluteAtLeast,
+    AbsoluteGreaterThan,
+    GreaterThan,
+    LessThan,
+}
+impl Comparison {
+    pub const ALL: [Self; 4] =
+        [Self::AbsoluteAtLeast, Self::AbsoluteGreaterThan, Self::GreaterThan, Self::LessThan];
+    fn parse(declared: &str) -> Option<Self> {
+        Some(match declared {
+            "absolute_at_least" => Self::AbsoluteAtLeast,
+            "absolute_greater_than" => Self::AbsoluteGreaterThan,
+            "greater_than" => Self::GreaterThan,
+            "less_than" => Self::LessThan,
+            _ => return None,
+        })
+    }
+    fn holds(self, value: f64, limit: f64) -> bool {
+        match self {
+            Self::AbsoluteAtLeast => absolute_at_least(value, limit),
+            Self::AbsoluteGreaterThan => value.abs() > limit,
+            Self::GreaterThan => value > limit,
+            Self::LessThan => value < limit,
+        }
+    }
+    pub fn operator(self) -> &'static str {
+        match self {
+            Self::AbsoluteAtLeast => ">=",
+            Self::AbsoluteGreaterThan | Self::GreaterThan => ">",
+            Self::LessThan => "<",
+        }
+    }
+    /// Whether the comparison reads the absolute value of the statistic.
+    pub fn absolute(self) -> bool {
+        matches!(self, Self::AbsoluteAtLeast | Self::AbsoluteGreaterThan)
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct Policy {
     pub document: Value,
@@ -159,7 +200,7 @@ impl Policy {
         }
         for key in ["residualOutlier", "influentialPoint", "multicollinearity", "correlationAlert"]
         {
-            self.compare(key, 0., 0.)?;
+            self.comparison(key)?;
         }
         if self.diagnostic_alpha() <= 0.
             || self.diagnostic_alpha() >= 1.
@@ -196,18 +237,17 @@ impl Policy {
     pub fn value(&self, key: &str, field: &str) -> f64 {
         self.number(key, field).expect("validated threshold")
     }
-    fn compare(&self, key: &str, value: f64, limit: f64) -> Result<bool, String> {
-        Ok(match self.document["thresholds"][key]["comparison"].as_str() {
-            Some("absolute_at_least") => absolute_at_least(value, limit),
-            Some("absolute_greater_than") => value.abs() > limit,
-            Some("greater_than") => value > limit,
-            Some("less_than") => value < limit,
-            _ => return Err(format!("Operador da política não suportado: {key}.")),
-        })
+    fn comparison(&self, key: &str) -> Result<Comparison, String> {
+        self.document["thresholds"][key]["comparison"]
+            .as_str()
+            .and_then(Comparison::parse)
+            .ok_or_else(|| format!("Operador da política não suportado: {key}."))
     }
-    pub fn outlier(&self, value: f64) -> bool {
-        self.compare("residualOutlier", value, self.value("residualOutlier", "value"))
-            .expect("validated operator")
+    fn compare(&self, key: &str, value: f64, limit: f64) -> bool {
+        self.comparison(key).expect("validated operator").holds(value, limit)
+    }
+    pub fn outlier_comparison(&self) -> Comparison {
+        self.comparison("residualOutlier").expect("validated operator")
     }
     pub fn influential(&self, value: f64, observations: usize) -> bool {
         self.compare(
@@ -215,11 +255,9 @@ impl Policy {
             value,
             self.value("influentialPoint", "numerator") / observations as f64,
         )
-        .expect("validated operator")
     }
     pub fn acceptable_vif(&self, value: f64) -> bool {
         self.compare("multicollinearity", value, self.value("multicollinearity", "value"))
-            .expect("validated operator")
     }
     pub fn diagnostic_alpha(&self) -> f64 {
         self.value("diagnosticSignificanceLevel", "value")
@@ -249,8 +287,11 @@ impl Screening<'_> {
     pub fn outlier_limit(&self) -> f64 {
         self.0.map_or(2.0, |policy| policy.value("residualOutlier", "value"))
     }
+    pub fn outlier_comparison(&self) -> Comparison {
+        self.0.map_or(Comparison::AbsoluteAtLeast, Policy::outlier_comparison)
+    }
     pub fn outlier(&self, value: f64) -> bool {
-        self.0.map_or(absolute_at_least(value, 2.0), |policy| policy.outlier(value))
+        self.outlier_comparison().holds(value, self.outlier_limit())
     }
     pub fn influence_numerator(&self) -> f64 {
         self.0.map_or(4.0, |policy| policy.value("influentialPoint", "numerator"))

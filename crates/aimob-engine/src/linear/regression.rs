@@ -312,6 +312,7 @@ pub fn validate_contracts(request: &RegressionRequest) -> Result<(), String> {
     }
     super::lognormal_interval::validate(request)?;
     super::support::validate(request.support_contract.as_ref())?;
+    super::sanitation::validate(request.sanitation_contract.as_ref())?;
     super::review_requirements::validate(
         request.review_contract.as_ref(),
         request.inference_contract.is_some(),
@@ -674,8 +675,10 @@ pub fn fit_linear_regression(request: &RegressionRequest) -> Result<RegressionRe
     // Exame por elemento: tabela, séries gráficas e sugestões, todos pelo element_id.
     let observations = evidence.observations();
     let diagnostic_plots = evidence.plots();
-    let sanitation_suggestions =
-        evidence.suggestions(&super::sanitation::sample_hash(&element_ids, &request.rows));
+    let sanitation_suggestions = evidence.suggestions(
+        &super::sanitation::sample_hash(&element_ids, &request.rows),
+        request.sanitation_contract.as_ref(),
+    );
 
     let projector = super::behavior::Projector::new(request, &estimation);
     // Legacy field: elasticity at the primary subject, or at the mean raw covariates.
