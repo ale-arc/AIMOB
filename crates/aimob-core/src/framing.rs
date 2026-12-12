@@ -448,7 +448,9 @@ fn validate_diagnostic_reviews(
                 "Não aplicabilidade exige decisão manual fundamentada, sem declarar teste executado.",
             ));
         }
-        if review.procedure == "statistical"
+        // Under the review regime the frozen evidence decides which procedure it admits.
+        if !current
+            && review.procedure == "statistical"
             && (review.key == "robust_comparison"
                 || result_wire["diagnostics"][&review.key]["execution_status"] != "completed")
         {

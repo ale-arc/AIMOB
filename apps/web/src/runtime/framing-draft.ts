@@ -54,6 +54,16 @@ export const diagnosticStatusLabel = (status: unknown) => statusLabels[text(stat
 export const engineExecuted = (key: string, diagnostic: unknown) =>
   key !== 'robust_comparison' && record(diagnostic).execution_status === 'completed';
 
+/**
+ * The test a statistical answer relies on: the diagnostic itself or, in autocorrelation, whose
+ * diagnostic is never executed as a whole, the qualified Breusch-Godfrey LM(1) inside it.
+ */
+function answeredTest(key: string, diagnostic: unknown): Json | undefined {
+  if (key !== 'autocorrelation') return engineExecuted(key, diagnostic) ? record(diagnostic) : undefined;
+  const bg = record(record(record(record(diagnostic).details).tests).breusch_godfrey);
+  return bg.execution_status === 'completed' && number(bg.p_value) != null ? bg : undefined;
+}
+
 /** Facts of the executed test in pt-BR, declaring the execution of origin. Never a conclusion. */
 export function engineAnalysis(diagnostic: unknown, executionId: string): string {
   const d = record(diagnostic);
@@ -140,9 +150,10 @@ export function draftFromReview(
     copyStatement(key, reviewed);
     let procedure = text(reviewed.procedure);
     let changed = elementsChanged || diagnosticChanged(sealed, now);
-    if (procedure === 'statistical' && !engineExecuted(key, now)) {
-      procedure = 'manual';
-      changed = true;
+    if (procedure === 'statistical') {
+      const test = answeredTest(key, now);
+      if (!test) procedure = 'manual';
+      changed ||= !test || answeredTest(key, sealed)?.conditional_hypothesis_result !== test.conditional_hypothesis_result;
     }
     draft.procedures[key] = procedure;
     draft.conclusions[key] = changed ? '' : text(reviewed.conclusion);

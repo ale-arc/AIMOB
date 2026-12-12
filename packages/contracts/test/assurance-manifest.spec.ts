@@ -7,13 +7,16 @@ import {assuranceDocumentHash,canonicalJson,sealField,verifyAssuranceTree} from 
 const repository=join(import.meta.dir,'..','..','..');
 const tree=join(repository,'assurance');
 const fixtures=join(repository,'test','fixtures','assurance');
-// Os arquivos fora da árvore que os contratos vigentes selam, com o contrato e a regra de cada um.
+// Os arquivos fora da árvore que os contratos selam com regra declarada, com a regra e os contratos de
+// cada um. Contrato superado que declara a regra continua conferido.
 const factors='method-contract:direct_comparative_factors@1.2.0';
-const linear='method-contract:direct_comparative_linear@1.3.0';
+const supersededLinear='method-contract:direct_comparative_linear@1.3.0';
+const linear='method-contract:direct_comparative_linear@1.4.0';
 const external=[
-  [factors,'protocols/method-execution/1.0.0/methods/direct_comparative_factors/result.schema.json','bytes'],
-  [linear,'protocols/urban-linear-diagnostics/1.1.0.json','canonical'],
-  [linear,'test/reference/serial.v1.json','bytes'],
+  [[factors],'protocols/method-execution/1.0.0/methods/direct_comparative_factors/result.schema.json','bytes'],
+  [[supersededLinear,linear],'protocols/urban-linear-diagnostics/1.1.0.json','canonical'],
+  [[linear],'protocols/urban-inference-review/1.1.0.json','canonical'],
+  [[supersededLinear,linear],'test/reference/serial.v1.json','bytes'],
 ] as const;
 // Copiar a árvore passa dos 5 s padrão quando o gate roda as trilhas Rust ao lado.
 const diskTimeout=30_000;
@@ -108,24 +111,24 @@ describe('Árvore de assurance (recálculo em TypeScript)',()=>{
     ]);
   },diskTimeout);
 
-  it.each(external)('%s: alterar %s reprova pela regra %s',(key,ref,rule)=>{
+  it.each(external)('%j: alterar %s reprova pela regra %s',(keys,ref,rule)=>{
     const root=copy();
     const path=join(root,'..',ref);
     writeJson(path,{...readJson(path),alterado:true});
-    expect(verifyAssuranceTree(root)).toEqual([`${key}: referência ${ref} com hash divergente do arquivo pela regra ${rule}`]);
+    expect(verifyAssuranceTree(root)).toEqual(keys.map(key=>`${key}: referência ${ref} com hash divergente do arquivo pela regra ${rule}`));
   },diskTimeout);
 
   it('a regra bytes sela o texto e a canonical só o conteúdo',()=>{
     const root=copy();
     for(const [,ref] of external) appendFileSync(join(root,'..',ref),'\n');
     expect(verifyAssuranceTree(root)).toEqual(external.filter(([,,rule])=>rule==='bytes')
-      .map(([key,ref])=>`${key}: referência ${ref} com hash divergente do arquivo pela regra bytes`));
+      .flatMap(([keys,ref])=>keys.map(key=>`${key}: referência ${ref} com hash divergente do arquivo pela regra bytes`)));
   },diskTimeout);
 
-  it.each(external)('%s: %s ausente reprova',(key,ref,rule)=>{
+  it.each(external)('%j: %s ausente reprova',(keys,ref,rule)=>{
     const root=copy();
     rmSync(join(root,'..',ref));
-    expect(verifyAssuranceTree(root)).toEqual([`${key}: referência ${ref} não recalculável pela regra ${rule}`]);
+    expect(verifyAssuranceTree(root)).toEqual(keys.map(key=>`${key}: referência ${ref} não recalculável pela regra ${rule}`));
   },diskTimeout);
 
   it.each([[undefined,true],[undefined,false],['sha1',true],['toString',true]] as const)('contrato vigente com regra de hash %p em referência externa (hash presente: %p) reprova',(rule,hash)=>{

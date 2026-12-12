@@ -1,6 +1,6 @@
 # ADR 0052: Breusch–Godfrey LM(1) qualificado pela campanha de referência
 
-- Status: Accepted
+- Status: Accepted; item 4 substituído em parte pela [ADR 0055](0055-procedimento-estatistico-na-revisao-da-autocorrelacao.md), que admite o procedimento estatístico na revisão da autocorrelação
 - Data: 2026-12-11
 - Escopo: AIMOB Urbano, contrato de diagnósticos complementares, contrato de assurance do método comparativo linear e campanha de referência
 

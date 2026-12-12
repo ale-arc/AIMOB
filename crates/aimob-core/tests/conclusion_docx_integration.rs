@@ -1115,7 +1115,7 @@ fn end_to_end_appraisal_to_verified_docx_report_and_tamper_detection() {
     assert!(xml_text.contains("Local de elaboração: Brasília."));
     assert!(xml_text.contains("Data de elaboração: 2026-11-21."));
     assert!(xml_text.contains("Memória do estimando (contrato de retransformação"));
-    assert!(xml_text.contains("Requisitos de revisão da inferência (urban-inference-review 1.0.0"));
+    assert!(xml_text.contains("Requisitos de revisão da inferência (urban-inference-review 1.1.0"));
     assert!(xml_text.contains("Desfecho do ato profissional: aceito."));
     assert!(xml_text.contains("E-12"));
     assert!(xml_text.contains("word/media/grafico1.png"));
