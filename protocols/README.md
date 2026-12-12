@@ -6,7 +6,7 @@ Esta pasta guarda contratos versionados e vetores de teste do aplicativo offline
 
 | Diretório | O que fixa | Quem lê |
 | --- | --- | --- |
-| `ipc/` | Formato de fio entre `apps/web` e o núcleo Tauri (`wire-fixtures.json`) | testes do `apps/desktop` e do cliente em `apps/web` |
+| `ipc/` | Formato de fio entre `apps/web` e o núcleo Tauri (`wire-fixtures.json`) e variantes cobertas (`wire-coverage.json`) | testes do `apps/desktop` e do cliente em `apps/web` |
 | `method-execution/` | Interface de execução de métodos: entradas, resultados e conformidade do runtime | `crates/aimob-engine`, `crates/aimob-core` e `packages/contracts` |
 
 ## Vetores dos métodos

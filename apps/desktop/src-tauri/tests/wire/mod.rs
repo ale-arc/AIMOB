@@ -5,17 +5,22 @@
 //!   and the `clientSchemas` key that decodes its response;
 //! - `responses`: one real response per key, recorded from the offline journey;
 //! - `variants`: the same responses varied by their own serde type (see [`probe`]), so optional
-//!   fields go `null` and enums show every variant;
+//!   fields go `null` and enums show every variant, each reduced to what it adds (see [`minimal`]);
 //! - `exceptions`: commands left without fixtures, each with its reason.
 //!
 //! Identity values are replaced by deterministic stand-ins of the same form (UUID, SHA-256,
 //! RFC 3339 timestamp, temporary path), so the committed file changes only when the wire shape or
-//! the calculated content changes. A divergence fails the test; regenerate with
+//! the calculated content changes. A second file lists the enum variants and `null`s the fixtures
+//! show; one that stops showing fails the test. So does any divergence; regenerate with
 //! `AIMOB_UPDATE_WIRE_FIXTURES=1 cargo test -p aimob-desktop --test integration full_offline_journey`.
 #![allow(dead_code)]
 
+pub mod coverage;
+pub mod minimal;
 pub mod probe;
+pub mod shape;
 
+use coverage::Coverage;
 use serde::{Serialize, de::DeserializeOwned};
 use serde_json::{Map, Value, json};
 use std::{
@@ -55,13 +60,18 @@ fn pins_for(schema_key: &str) -> Vec<probe::Pin> {
         .collect()
 }
 
+struct ProbedType {
+    shapes: shape::Shapes,
+    roundtrip: minimal::Roundtrip,
+}
+
 /// Records the wire fixtures of a journey; see the module documentation for the file layout.
 pub struct WireFixtures {
     commands: BTreeMap<&'static str, (Value, &'static str)>,
     responses: BTreeMap<&'static str, Value>,
     variants: BTreeMap<&'static str, Vec<Value>>,
-    /// Per `key.path` of an enum: the variants its type lists and those some fixture shows.
-    enums: BTreeMap<String, (Vec<String>, BTreeSet<String>)>,
+    /// What the probes learned about the type of each probed key.
+    probed: BTreeMap<&'static str, ProbedType>,
     /// `key.path` of every pin some sample matched; a pin nothing matches is stale.
     used_pins: BTreeSet<String>,
     temp_roots: Vec<String>,
@@ -82,7 +92,7 @@ impl WireFixtures {
             commands: BTreeMap::new(),
             responses: BTreeMap::new(),
             variants: BTreeMap::new(),
-            enums: BTreeMap::new(),
+            probed: BTreeMap::new(),
             used_pins: BTreeSet::new(),
             temp_roots,
         }
@@ -130,28 +140,71 @@ impl WireFixtures {
         if self.responses.get(schema_key) != Some(&sample) {
             variants.push(sample);
         }
+        self.probed
+            .entry(schema_key)
+            .or_insert_with(|| ProbedType {
+                shapes: shape::Shapes::default(),
+                roundtrip: probe::roundtrip::<T>,
+            })
+            .shapes
+            .learn(&probed);
         variants.extend(probed.variants);
-        for coverage in probed.enums {
-            let (_, covered) = self
-                .enums
-                .entry(format!("{schema_key}{}", coverage.path))
-                .or_insert_with(|| (coverage.listed, BTreeSet::new()));
-            covered.extend(coverage.covered);
-        }
         self.used_pins
             .extend(probed.used_pins.into_iter().map(|path| format!("{schema_key}{path}")));
     }
 
-    /// Compares the normalized fixtures with the committed file, or rewrites it on request.
-    pub fn verify_or_update(self) {
-        let unshown: Vec<String> = self
-            .enums
+    /// Reduces the variants of each key to what they add to its response. Only now: a sample
+    /// recorded late may be the one that tells an enum from free text.
+    fn minimize(&mut self) {
+        for (key, variants) in &mut self.variants {
+            let ProbedType { shapes, roundtrip } = &self.probed[key];
+            *variants = minimal::minimize(
+                self.responses.get(key),
+                std::mem::take(variants),
+                shapes,
+                &pins_for(key),
+                *roundtrip,
+            );
+        }
+    }
+
+    fn protocol_hashes(&self) -> HashSet<String> {
+        let mut constants = HashSet::new();
+        self.responses
+            .values()
+            .chain(self.variants.values().flatten())
+            .chain(self.commands.values().map(|(args, _)| args))
+            .for_each(|value| collect_protocol_hashes(value, &mut constants));
+        constants
+    }
+
+    /// The response and the variants recorded for `key`.
+    fn values(&self, key: &str) -> impl Iterator<Item = &Value> {
+        self.responses.get(key).into_iter().chain(self.variants.get(key).into_iter().flatten())
+    }
+
+    /// What the fixtures of each probed key show of its type.
+    fn coverage(&self) -> Coverage {
+        self.probed
             .iter()
-            .flat_map(|(path, (listed, covered))| {
-                listed
-                    .iter()
-                    .filter(|variant| !covered.contains(*variant))
-                    .map(move |variant| format!("{path} = {variant}"))
+            .map(|(key, probed)| ((*key).to_owned(), probed.shapes.shown(self.values(key))))
+            .filter(|(_, shown)| !shown.is_empty())
+            .collect()
+    }
+
+    /// Compares the normalized fixtures with the committed files, or rewrites them on request.
+    pub fn verify_or_update(mut self) {
+        // Before reducing: a record left with only scalars would read as a protocol reference.
+        let constants = self.protocol_hashes();
+        self.minimize();
+        let coverage = self.coverage();
+        let nothing = shape::Shown::new();
+        let unshown: Vec<String> = self
+            .probed
+            .iter()
+            .flat_map(|(key, ProbedType { shapes, .. })| {
+                let missing = shapes.missing_from(coverage.get(*key).unwrap_or(&nothing));
+                missing.into_iter().map(move |variant| format!("{key}{variant}"))
             })
             .collect();
         assert!(
@@ -171,15 +224,7 @@ impl WireFixtures {
                 "{name} responde com {key}, que não tem resposta registrada"
             );
         }
-        let mut constants = HashSet::new();
-        let everything = self
-            .responses
-            .values()
-            .chain(self.variants.values().flatten())
-            .chain(self.commands.values().map(|(args, _)| args));
-        for value in everything {
-            collect_protocol_hashes(value, &mut constants);
-        }
+        coverage::refuse_lost(&coverage, &read_committed(coverage::RELATIVE_PATH));
         let mut normalizer =
             Normalizer { temp_roots: self.temp_roots, constants, ..Normalizer::default() };
         let mut responses = Map::new();
@@ -213,28 +258,42 @@ impl WireFixtures {
         let rendered =
             format!("{}\n", serde_json::to_string_pretty(&root).expect("render fixtures"));
 
-        let path = fixture_path();
+        let files = [
+            (FIXTURE_RELATIVE_PATH, rendered),
+            (coverage::RELATIVE_PATH, coverage::render(&coverage)),
+        ];
         if std::env::var_os("AIMOB_UPDATE_WIRE_FIXTURES").is_some() {
-            fs::create_dir_all(path.parent().expect("fixture dir")).expect("create fixture dir");
-            fs::write(&path, rendered).expect("write wire fixtures");
+            for (relative, rendered) in files {
+                fs::write(repository_path(relative), rendered).expect("write wire fixtures");
+            }
             return;
         }
-        let committed = fs::read_to_string(&path).unwrap_or_default().replace("\r\n", "\n");
-        if committed != rendered {
-            let actual = std::env::temp_dir().join("aimob-wire-fixtures.actual.json");
-            fs::write(&actual, &rendered).expect("write actual wire fixtures");
-            panic!(
-                "O contrato de fio do IPC mudou e {FIXTURE_RELATIVE_PATH} está desatualizado \
-                 (saída atual em {}). Regenere com AIMOB_UPDATE_WIRE_FIXTURES=1 e confira o \
-                 diff: o cliente TypeScript decodifica esse arquivo.",
-                actual.display()
-            );
-        }
+        let outdated: Vec<String> = files
+            .iter()
+            .filter(|(relative, rendered)| read_committed(relative) != *rendered)
+            .map(|(relative, rendered)| {
+                let name = relative.rsplit('/').next().expect("file name");
+                let actual =
+                    std::env::temp_dir().join(format!("aimob-{}", name.replace(".", ".actual.")));
+                fs::write(&actual, rendered).expect("write actual wire fixtures");
+                format!("{relative} (saída atual em {})", actual.display())
+            })
+            .collect();
+        assert!(
+            outdated.is_empty(),
+            "O contrato de fio do IPC mudou e está desatualizado: {outdated:#?}. Regenere com \
+             AIMOB_UPDATE_WIRE_FIXTURES=1 e confira o diff: o cliente TypeScript decodifica as \
+             fixtures."
+        );
     }
 }
 
-fn fixture_path() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..").join(FIXTURE_RELATIVE_PATH)
+fn read_committed(relative: &str) -> String {
+    fs::read_to_string(repository_path(relative)).unwrap_or_default().replace("\r\n", "\n")
+}
+
+fn repository_path(relative: &str) -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..").join(relative)
 }
 
 /// Hashes of versioned protocol references: a flat object with a version and a hash, such as

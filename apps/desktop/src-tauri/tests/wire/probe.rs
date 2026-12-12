@@ -19,12 +19,12 @@ use std::collections::BTreeSet;
 const SENTINEL: &str = "__wireProbe__";
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
-enum Segment {
+pub enum Segment {
     Key(String),
     Index(usize),
 }
 
-type Path = Vec<Segment>;
+pub type Path = Vec<Segment>;
 
 /// A path the probe must not vary, written as [`render`] prints it (`.document.sample[].id`),
 /// with the domain rule that ties it to another field.
@@ -33,35 +33,45 @@ pub struct Pin {
     pub reason: &'static str,
 }
 
-/// An enum field: the variants its type lists and those this sample and its variants show. A
-/// variant may stay uncovered: one that carries fields (an internally tagged enum) cannot be
-/// reached by swapping a string, and a pinned enum is never swapped; another sample covers it.
-pub struct EnumCoverage {
+/// An enum field and the variants its type lists. The probe may not reach all of them: one that
+/// carries fields (an internally tagged enum) cannot be placed by swapping a string, and a pinned
+/// enum is never swapped; another sample shows it.
+pub struct EnumField {
     pub path: String,
     pub listed: Vec<String>,
-    pub covered: BTreeSet<String>,
+    /// Whether the variant decides the other fields of its object (an internally tagged enum):
+    /// the type refuses some variant swapped alone, or writes other fields with it.
+    pub tag: bool,
 }
 
 pub struct Probed {
     pub variants: Vec<Value>,
-    pub enums: Vec<EnumCoverage>,
+    pub enums: Vec<EnumField>,
     /// Pins that matched a path of this sample.
     pub used_pins: BTreeSet<String>,
+    /// Every path visited.
+    pub known: BTreeSet<String>,
+    /// Paths the type keeps as raw JSON; nothing below them is visited.
+    pub opaque: BTreeSet<String>,
+}
+
+/// `value` as `T` reads it and writes it back, or `None` when `T` refuses it.
+pub fn roundtrip<T: Serialize + DeserializeOwned>(value: &Value) -> Option<Value> {
+    serde_json::from_value::<T>(value.clone())
+        .ok()
+        .map(|typed| serde_json::to_value(typed).expect("reserialize probe variant"))
 }
 
 pub fn probe<T: Serialize + DeserializeOwned>(sample: &T, pins: &[Pin]) -> Probed {
     let base = serde_json::to_value(sample).expect("serialize probe sample");
-    let accepts = |value: &Value| -> Option<Value> {
-        serde_json::from_value::<T>(value.clone())
-            .ok()
-            .map(|typed| serde_json::to_value(typed).expect("reserialize probe variant"))
-    };
+    let accepts = roundtrip::<T>;
     let rejection = |value: &Value| serde_json::from_value::<T>(value.clone()).err();
 
     let mut nullable: Vec<Path> = Vec::new();
     let mut enums: Vec<(Path, Vec<String>)> = Vec::new();
-    let mut coverage = Vec::new();
+    let mut enum_fields = Vec::new();
     let mut used_pins = BTreeSet::new();
+    let mut known = BTreeSet::new();
     let mut paths = Vec::new();
     collect_paths(&base, &mut Vec::new(), &mut paths);
     let mut opaque: Vec<Path> = Vec::new();
@@ -77,6 +87,7 @@ pub fn probe<T: Serialize + DeserializeOwned>(sample: &T, pins: &[Pin]) -> Probe
             continue;
         }
         let rendered = render(&path);
+        known.insert(rendered.clone());
         let pinned = pins.iter().any(|pin| pin.path == rendered);
         if pinned {
             used_pins.insert(rendered.clone());
@@ -84,31 +95,40 @@ pub fn probe<T: Serialize + DeserializeOwned>(sample: &T, pins: &[Pin]) -> Probe
         if !pinned && !current.is_null() && accepts(&with(&base, &path, Value::Null)).is_some() {
             nullable.push(path.clone());
         }
-        if let Some(shown) = current.as_str()
+        if current.is_string()
             && let Some(error) = rejection(&with(&base, &path, json!(SENTINEL)))
             && let Some(listed) = listed_variants(&error.to_string())
         {
-            coverage.push(EnumCoverage {
-                path: rendered,
-                listed: listed.clone(),
-                covered: BTreeSet::from([shown.to_owned()]),
-            });
+            let tag = is_tag(&base, &path, &listed, &accepts);
+            enum_fields.push(EnumField { path: rendered, listed: listed.clone(), tag });
             if !pinned {
                 enums.push((path, listed));
             }
         }
     }
     let mut variants = null_variants(&base, nullable, &accepts);
-    let (enum_variants, placed) = enum_variants(&base, &enums, &accepts);
-    variants.extend(enum_variants);
-    for (path, variant) in placed {
-        let rendered = render(&path);
-        let entry = coverage.iter_mut().find(|entry| entry.path == rendered).expect("enum path");
-        entry.covered.insert(variant);
-    }
+    variants.extend(enum_variants(&base, &enums, &accepts));
     let mut seen = BTreeSet::from([base.to_string()]);
     variants.retain(|variant| seen.insert(variant.to_string()));
-    Probed { variants, enums: coverage, used_pins }
+    let opaque = opaque.iter().map(|path| render(path)).collect();
+    Probed { variants, enums: enum_fields, used_pins, known, opaque }
+}
+
+fn is_tag(
+    base: &Value,
+    path: &[Segment],
+    listed: &[String],
+    accepts: &impl Fn(&Value) -> Option<Value>,
+) -> bool {
+    let object = &path[..path.len() - 1];
+    let fields = |value: &Value| -> Vec<String> {
+        let fields = get(value, object).and_then(Value::as_object);
+        fields.map(|fields| fields.keys().cloned().collect()).unwrap_or_default()
+    };
+    listed.iter().any(|variant| {
+        accepts(&with(base, path, json!(variant)))
+            .is_none_or(|swapped| fields(&swapped) != fields(base))
+    })
 }
 
 /// Rounds of variants that null as many fields as can be nulled together. A field and one of its
@@ -150,12 +170,12 @@ fn null_variants(
 }
 
 /// Rounds that move every enum field to a variant it has not shown yet, until each listed variant
-/// appears once or proves unreachable by itself. Returns the variants and what they placed.
+/// appears once or proves unreachable by itself.
 fn enum_variants(
     base: &Value,
     enums: &[(Path, Vec<String>)],
     accepts: &impl Fn(&Value) -> Option<Value>,
-) -> (Vec<Value>, Vec<(Path, String)>) {
+) -> Vec<Value> {
     let mut pending: Vec<(usize, String)> = enums
         .iter()
         .enumerate()
@@ -168,28 +188,34 @@ fn enum_variants(
         })
         .collect();
     let mut variants = Vec::new();
-    let mut placed = Vec::new();
     while !pending.is_empty() {
         let mut current = base.clone();
         let mut moved = BTreeSet::new();
         let mut left = Vec::new();
         for (index, variant) in pending {
-            let candidate = with(&current, &enums[index].0, json!(variant));
-            if !moved.contains(&index) && accepts(&candidate).is_some() {
-                current = candidate;
+            let path = &enums[index].0;
+            // A tag swapped to a variant without fields takes the enums below it along; those
+            // moved in this round must come out of it.
+            let placed = (!moved.contains(&index) && get(&current, path).is_some())
+                .then(|| accepts(&with(&current, path, json!(variant))))
+                .flatten()
+                .filter(|typed| {
+                    moved.iter().all(|&other: &usize| get(typed, &enums[other].0).is_some())
+                });
+            if let Some(typed) = placed {
+                current = typed;
                 moved.insert(index);
-                placed.push((enums[index].0.clone(), variant));
-            } else if accepts(&with(base, &enums[index].0, json!(variant))).is_some() {
+            } else if accepts(&with(base, path, json!(variant))).is_some() {
                 left.push((index, variant));
             }
         }
         if moved.is_empty() {
             break;
         }
-        variants.extend(accepts(&current));
+        variants.push(current);
         pending = left;
     }
-    (variants, placed)
+    variants
 }
 
 /// `unknown variant `x`, expected one of `a`, `b`` (or `expected `a` or `b``) lists the
@@ -223,29 +249,78 @@ fn collect_paths(value: &Value, prefix: &mut Path, out: &mut Vec<Path>) {
     }
 }
 
-fn get<'a>(value: &'a Value, path: &[Segment]) -> Option<&'a Value> {
+pub fn get<'a>(value: &'a Value, path: &[Segment]) -> Option<&'a Value> {
     path.iter().try_fold(value, |node, segment| match segment {
         Segment::Key(key) => node.get(key),
         Segment::Index(index) => node.get(index),
     })
 }
 
-fn with(value: &Value, path: &[Segment], replacement: Value) -> Value {
+fn get_mut<'a>(value: &'a mut Value, path: &[Segment]) -> &'a mut Value {
+    path.iter()
+        .try_fold(value, |node, segment| match segment {
+            Segment::Key(key) => node.get_mut(key),
+            Segment::Index(index) => node.get_mut(index),
+        })
+        .expect("probe path exists")
+}
+
+pub fn with(value: &Value, path: &[Segment], replacement: Value) -> Value {
     let mut copy = value.clone();
-    let slot = path.iter().try_fold(&mut copy, |node, segment| match segment {
-        Segment::Key(key) => node.get_mut(key),
-        Segment::Index(index) => node.get_mut(index),
-    });
-    *slot.expect("probe path exists") = replacement;
+    *get_mut(&mut copy, path) = replacement;
     copy
 }
 
-fn render(path: &[Segment]) -> String {
+/// `value` without the field or list item at `path`.
+pub fn remove(value: &Value, path: &[Segment]) -> Value {
+    let mut copy = value.clone();
+    let (last, parent) = path.split_last().expect("a path below the root");
+    match (get_mut(&mut copy, parent), last) {
+        (Value::Object(fields), Segment::Key(key)) => drop(fields.remove(key)),
+        (Value::Array(items), Segment::Index(index)) => drop(items.remove(*index)),
+        _ => unreachable!("a path segment matches its container"),
+    }
+    copy
+}
+
+pub fn render(path: &[Segment]) -> String {
     path.iter()
         .map(|segment| match segment {
             Segment::Key(key) => format!(".{key}"),
-            // Only the first element is probed; `[]` reads as "every element".
+            // Every element of a list shares its type, so they all share one path.
             Segment::Index(_) => "[]".to_owned(),
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde::Deserialize;
+
+    #[derive(Serialize, Deserialize)]
+    #[serde(rename_all = "snake_case")]
+    enum Color {
+        Red,
+        Green,
+    }
+
+    #[derive(Serialize, Deserialize)]
+    #[serde(tag = "kind", rename_all = "snake_case")]
+    enum Choice {
+        Case,
+        Own { color: Color },
+    }
+
+    /// `own` becomes `case` by swapping the tag, which drops `color`: the round that shows the
+    /// other color must not be the one that drops it.
+    #[test]
+    fn an_enum_below_a_tag_shows_its_variants_before_the_tag_drops_it() {
+        let probed = probe(&vec![Choice::Own { color: Color::Red }], &[]);
+        assert!(probed.variants.contains(&json!([{"kind": "own", "color": "green"}])));
+        assert!(probed.variants.contains(&json!([{"kind": "case"}])));
+        let tags: Vec<_> =
+            probed.enums.iter().map(|field| (field.path.as_str(), field.tag)).collect();
+        assert_eq!(tags, [("[].color", false), ("[].kind", true)]);
+    }
 }

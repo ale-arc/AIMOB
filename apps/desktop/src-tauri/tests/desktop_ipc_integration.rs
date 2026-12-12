@@ -1891,8 +1891,6 @@ async fn full_offline_journey_through_backup_and_clean_directory_restore() {
     wire.verify_or_update();
 }
 
-/// The `not_performed` inspection the journey never reaches, built over the latest revision:
-/// the inspection's status and date are pinned together (see `wire::PINS`).
 /// The two closings the journey does not declare, so every residual kind has a wire sample.
 fn other_closings() -> Vec<aimob_core::income_dcf::Dcf> {
     let source = json!({"state": "pending", "statement": "Fonte a apurar."});
@@ -2005,10 +2003,7 @@ fn with_other_closings(
     history: &[aimob_core::AppraisalRevision],
 ) -> Vec<aimob_core::AppraisalRevision> {
     let latest = history.iter().find(|revision| revision.document.income_dcf.is_some());
-    let mut latest = latest.expect("revision with a DCF").clone();
-    // Os cenários já foram sondados na amostra principal; cada amostra extra os repetiria.
-    latest.document.income_scenarios = None;
-    let latest = &latest;
+    let latest = latest.expect("revision with a DCF");
     other_closings()
         .into_iter()
         .map(|dcf| {
@@ -2032,40 +2027,14 @@ fn with_other_scenario_families(
 ) -> Vec<aimob_core::AppraisalRevision> {
     let latest = history.iter().find(|revision| revision.document.income_scenarios.is_some());
     let latest = latest.expect("revision with scenarios");
-    // Cada amostra é sondada inteira; o resto do documento já foi sondado nas outras, e repeti-lo
-    // em cada variante só incharia o arquivo de fio.
-    let mut minimal = latest.clone();
-    minimal.document = scenarios_only(&latest.document);
     other_scenario_families(&latest.document)
         .into_iter()
         .map(|scenarios| {
-            let mut revision = minimal.clone();
+            let mut revision = latest.clone();
             revision.document.income_scenarios = Some(scenarios);
             revision
         })
         .collect()
-}
-
-/// O documento sem amostra, avaliandos, evidências nem as declarações das famílias: só o que o
-/// tipo exige e os cenários.
-fn scenarios_only(doc: &Document) -> Document {
-    let mut wire = serde_json::to_value(doc).expect("document wire");
-    let fields = wire.as_object_mut().expect("document object");
-    let keep = [
-        "title",
-        "purpose",
-        "objective",
-        "baseDate",
-        "dependent",
-        "variables",
-        "independentVariables",
-        "factors",
-        "incomeScenarios",
-    ];
-    fields.retain(|key, _| keep.contains(&key.as_str()));
-    fields.insert("subjects".into(), json!([]));
-    fields.insert("sample".into(), json!([]));
-    serde_json::from_value(wire).expect("scenarios-only document")
 }
 
 /// Cenários das duas famílias que a jornada não compara, DCF e involutivo, com as premissas da
@@ -2097,6 +2066,8 @@ fn other_scenario_families(doc: &Document) -> Vec<aimob_core::income_scenarios::
         .collect()
 }
 
+/// The `not_performed` inspection the journey never reaches, built over the latest revision:
+/// the inspection's status and date are pinned together (see `wire::PINS`).
 fn without_inspection(
     history: &[aimob_core::AppraisalRevision],
 ) -> Vec<aimob_core::AppraisalRevision> {
@@ -2127,7 +2098,6 @@ fn with_budget_cost(
         .find(|revision| revision.document.cost_composition.is_some())
         .expect("revision with cost")
         .clone();
-    revision.document.income_scenarios = None;
     let composition = revision.document.cost_composition.as_mut().expect("cost");
     let mut cub = serde_json::to_value(&composition.components[0]).expect("cub component");
     cub["areas"][0]["coefficient"] =
@@ -2239,8 +2209,6 @@ fn with_analytical_depreciation(
         .find(|revision| revision.document.cost_depreciation.is_some())
         .expect("revision with depreciation")
         .clone();
-    // Scenarios already have their own samples; dropping them keeps the fixtures small.
-    revision.document.income_scenarios = None;
     let mut pending = revision.clone();
     let (composition, depreciation) = analytical_cost();
     revision.document.cost_composition = Some(composition);
