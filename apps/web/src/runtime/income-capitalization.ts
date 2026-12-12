@@ -62,6 +62,71 @@ export function newRecovery(
   };
 }
 
+/** Só a despesa do proprietário que já abate a renda líquida admite recuperação. */
+export const admitsRecovery = (expense: IncomeExpense): boolean =>
+  expense.payer === 'owner' && expense.includedInNetIncome;
+
+/** Recuperações retiradas por uma mudança na despesa, com a despesa como era antes dela. */
+export type RetiredRecoveries = {
+  expense: IncomeExpense;
+  recoveries: readonly IncomeRecovery[];
+};
+
+export type Formation = IncomeCapitalization['income'];
+
+/** Troca a despesa e retira as recuperações que ela deixa de admitir. */
+export function changeExpense(
+  income: Formation,
+  next: IncomeExpense,
+): { income: Formation; retired?: RetiredRecoveries } {
+  const changed = {
+    ...income,
+    expenses: income.expenses.map(item => (item.id === next.id ? next : item)),
+  };
+  const expense = income.expenses.find(item => item.id === next.id);
+  const recoveries = income.recoveries.filter(item => item.expenseId === next.id);
+  if (!expense || admitsRecovery(next) || !recoveries.length) return { income: changed };
+  return {
+    income: {
+      ...changed,
+      recoveries: income.recoveries.filter(item => item.expenseId !== next.id),
+    },
+    retired: { expense, recoveries },
+  };
+}
+
+/** Retiradas que ainda se podem desfazer: a despesa segue na lista e sem outra recuperação. */
+export const pendingRetirements = (
+  income: Formation,
+  retirements: readonly RetiredRecoveries[],
+): readonly RetiredRecoveries[] =>
+  retirements.filter(
+    ({ expense }) =>
+      income.expenses.some(item => item.id === expense.id) &&
+      !income.recoveries.some(item => item.expenseId === expense.id),
+  );
+
+/**
+ * Desfaz a retirada: a despesa volta ao pagador e à dedução de antes, e as recuperações voltam à
+ * lista. O que foi editado depois permanece, e uma recuperação cujo identificador foi reusado
+ * recebe outro.
+ */
+export function restoreRecoveries(income: Formation, retired: RetiredRecoveries): Formation {
+  const { id, payer, includedInNetIncome } = retired.expense;
+  const recoveries = [...income.recoveries];
+  for (const recovery of retired.recoveries) {
+    const taken = recoveries.some(item => item.id === recovery.id);
+    recoveries.push(taken ? { ...recovery, id: nextId('recuperacao', recoveries) } : recovery);
+  }
+  return {
+    ...income,
+    expenses: income.expenses.map(item =>
+      item.id === id ? { ...item, payer, includedInNetIncome } : item,
+    ),
+    recoveries,
+  };
+}
+
 export const expenseKindLabels = {
   owner_expense: 'Despesa do proprietário',
   operation_tax: 'Tributo da operação',
