@@ -39,7 +39,9 @@ pub fn build_app() -> tauri::Builder<tauri::Wry> {
             app.manage(state);
             Ok(())
         })
-        // `setup` can run before the window shows; the opening sweep waits for the page (#110).
+        // `setup` runs before the page loads, and the opening sweep waits for it (#110). Tauri
+        // creates the window before `setup`, but delivers this event from the event loop, on the
+        // same thread and after `setup` returns: the state is already managed here.
         .on_page_load(|webview, payload| {
             if let Some(state) = webview.try_state::<DesktopState>() {
                 on_window_page_load(&state, payload.event());
