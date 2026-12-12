@@ -6685,8 +6685,8 @@
               "retransformation_details": {
                 "confidence_interval_label": "IC da média condicional de Y",
                 "contract": {
-                  "sha256": "98a9d99336fd9dc8523039d80dedae753b3ffa227fe7a6dde2b5ea29ee9b517f",
-                  "version": "1.0.0"
+                  "sha256": "0f51eaec0bd5031588557f0556ab55508e4e02d478b918239ff1cb0c1dfc7705",
+                  "version": "1.1.0"
                 },
                 "dependent_scale": "identity",
                 "estimand": "Média condicional de Y estimada pelo modelo linear.",
@@ -9887,8 +9887,8 @@
           "retransformation_details": {
             "confidence_interval_label": "IC da média condicional de Y",
             "contract": {
-              "sha256": "98a9d99336fd9dc8523039d80dedae753b3ffa227fe7a6dde2b5ea29ee9b517f",
-              "version": "1.0.0"
+              "sha256": "0f51eaec0bd5031588557f0556ab55508e4e02d478b918239ff1cb0c1dfc7705",
+              "version": "1.1.0"
             },
             "dependent_scale": "identity",
             "estimand": "Média condicional de Y estimada pelo modelo linear.",
@@ -10327,8 +10327,8 @@
             "retransformation_details": {
               "confidence_interval_label": "IC da média condicional de Y",
               "contract": {
-                "sha256": "98a9d99336fd9dc8523039d80dedae753b3ffa227fe7a6dde2b5ea29ee9b517f",
-                "version": "1.0.0"
+                "sha256": "0f51eaec0bd5031588557f0556ab55508e4e02d478b918239ff1cb0c1dfc7705",
+                "version": "1.1.0"
               },
               "dependent_scale": "identity",
               "estimand": "Média condicional de Y estimada pelo modelo linear.",
@@ -10720,14 +10720,14 @@
           -6.68131868
         ],
         "retransformation_contract": {
-          "sha256": "98a9d99336fd9dc8523039d80dedae753b3ffa227fe7a6dde2b5ea29ee9b517f",
-          "version": "1.0.0"
+          "sha256": "0f51eaec0bd5031588557f0556ab55508e4e02d478b918239ff1cb0c1dfc7705",
+          "version": "1.1.0"
         },
         "retransformation_details": {
           "confidence_interval_label": "IC da média condicional de Y",
           "contract": {
-            "sha256": "98a9d99336fd9dc8523039d80dedae753b3ffa227fe7a6dde2b5ea29ee9b517f",
-            "version": "1.0.0"
+            "sha256": "0f51eaec0bd5031588557f0556ab55508e4e02d478b918239ff1cb0c1dfc7705",
+            "version": "1.1.0"
           },
           "dependent_scale": "identity",
           "estimand": "Média condicional de Y estimada pelo modelo linear.",
@@ -14871,8 +14871,8 @@
           "retransformation_details": {
             "confidence_interval_label": "IC da média condicional de Y",
             "contract": {
-              "sha256": "98a9d99336fd9dc8523039d80dedae753b3ffa227fe7a6dde2b5ea29ee9b517f",
-              "version": "1.0.0"
+              "sha256": "0f51eaec0bd5031588557f0556ab55508e4e02d478b918239ff1cb0c1dfc7705",
+              "version": "1.1.0"
             },
             "dependent_scale": "identity",
             "estimand": "Média condicional de Y estimada pelo modelo linear.",
@@ -16733,8 +16733,8 @@
               "retransformation_details": {
                 "confidence_interval_label": "IC da média condicional de Y",
                 "contract": {
-                  "sha256": "98a9d99336fd9dc8523039d80dedae753b3ffa227fe7a6dde2b5ea29ee9b517f",
-                  "version": "1.0.0"
+                  "sha256": "0f51eaec0bd5031588557f0556ab55508e4e02d478b918239ff1cb0c1dfc7705",
+                  "version": "1.1.0"
                 },
                 "dependent_scale": "identity",
                 "estimand": "Média condicional de Y estimada pelo modelo linear.",
@@ -22136,7 +22136,7 @@
       "executionId": "845e9183-0000-4000-8000-000000000002",
       "id": "845e9183-0000-4000-8000-000000000003",
       "seal": {
-        "assemblyVersion": 8,
+        "assemblyVersion": 9,
         "modality": "full"
       },
       "status": "ready"
@@ -22549,7 +22549,7 @@
         "executionId": "7f26104f-0000-4000-8000-000000000002",
         "id": "7f26104f-0000-4000-8000-000000000003",
         "seal": {
-          "assemblyVersion": 8,
+          "assemblyVersion": 9,
           "modality": "full"
         },
         "status": "ready"
@@ -42385,8 +42385,8 @@
                 "retransformation_details": {
                   "confidence_interval_label": "IC da média condicional de Y",
                   "contract": {
-                    "sha256": "98a9d99336fd9dc8523039d80dedae753b3ffa227fe7a6dde2b5ea29ee9b517f",
-                    "version": "1.0.0"
+                    "sha256": "0f51eaec0bd5031588557f0556ab55508e4e02d478b918239ff1cb0c1dfc7705",
+                    "version": "1.1.0"
                   },
                   "dependent_scale": "identity",
                   "estimand": "Média condicional de Y estimada pelo modelo linear.",
@@ -42825,8 +42825,8 @@
                   "retransformation_details": {
                     "confidence_interval_label": "IC da média condicional de Y",
                     "contract": {
-                      "sha256": "98a9d99336fd9dc8523039d80dedae753b3ffa227fe7a6dde2b5ea29ee9b517f",
-                      "version": "1.0.0"
+                      "sha256": "0f51eaec0bd5031588557f0556ab55508e4e02d478b918239ff1cb0c1dfc7705",
+                      "version": "1.1.0"
                     },
                     "dependent_scale": "identity",
                     "estimand": "Média condicional de Y estimada pelo modelo linear.",
@@ -43218,14 +43218,14 @@
                 -6.68131868
               ],
               "retransformation_contract": {
-                "sha256": "98a9d99336fd9dc8523039d80dedae753b3ffa227fe7a6dde2b5ea29ee9b517f",
-                "version": "1.0.0"
+                "sha256": "0f51eaec0bd5031588557f0556ab55508e4e02d478b918239ff1cb0c1dfc7705",
+                "version": "1.1.0"
               },
               "retransformation_details": {
                 "confidence_interval_label": "IC da média condicional de Y",
                 "contract": {
-                  "sha256": "98a9d99336fd9dc8523039d80dedae753b3ffa227fe7a6dde2b5ea29ee9b517f",
-                  "version": "1.0.0"
+                  "sha256": "0f51eaec0bd5031588557f0556ab55508e4e02d478b918239ff1cb0c1dfc7705",
+                  "version": "1.1.0"
                 },
                 "dependent_scale": "identity",
                 "estimand": "Média condicional de Y estimada pelo modelo linear.",
@@ -78945,7 +78945,7 @@
         "executionId": "845e9183-0000-4000-8000-000000000002",
         "id": "845e9183-0000-4000-8000-000000000003",
         "seal": {
-          "assemblyVersion": 8
+          "assemblyVersion": 9
         },
         "status": "ready"
       },
@@ -78970,7 +78970,7 @@
         "executionId": "845e9183-0000-4000-8000-000000000002",
         "id": "845e9183-0000-4000-8000-000000000003",
         "seal": {
-          "assemblyVersion": 8,
+          "assemblyVersion": 9,
           "modality": "simplified"
         },
         "status": "ready"
@@ -79106,7 +79106,7 @@
           "executionId": "7f26104f-0000-4000-8000-000000000002",
           "id": "7f26104f-0000-4000-8000-000000000003",
           "seal": {
-            "assemblyVersion": 8
+            "assemblyVersion": 9
           },
           "status": "ready"
         }
@@ -79135,7 +79135,7 @@
           "executionId": "7f26104f-0000-4000-8000-000000000002",
           "id": "7f26104f-0000-4000-8000-000000000003",
           "seal": {
-            "assemblyVersion": 8,
+            "assemblyVersion": 9,
             "modality": "simplified"
           },
           "status": "ready"

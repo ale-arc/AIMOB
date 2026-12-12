@@ -57,12 +57,9 @@ fn recognize_retransformation(calculation: &RegressionResult) -> Result<(), Engi
     }
     least_squares::validate(calculation.numerical_contract.as_ref())
         .map_err(EngineError::Domain)?;
-    if calculation
-        .retransformation_contract
-        .as_ref()
-        .is_some_and(|reference| *reference != retransformation::contract())
-    {
-        return Err(EngineError::Domain("Versão ou hash de retransformação divergente.".into()));
+    if let Some(reference) = &calculation.retransformation_contract {
+        retransformation::admit(Some(reference), &calculation.retransformation_method)
+            .map_err(EngineError::Domain)?;
     }
     if calculation.lognormal_interval_contract.as_ref().is_some_and(|reference| {
         *reference != lognormal_interval::contract()
@@ -86,17 +83,21 @@ fn recognize_retransformation(calculation: &RegressionResult) -> Result<(), Engi
                 "Estimando da projeção diverge do estimando congelado da execução.".into(),
             ));
         }
+        if calculation.retransformation_contract.is_some()
+            && retransformation::confidence_unavailable_reason(&calculation.retransformation_method)
+                .is_some()
+            && !projection["confidence_interval"].is_null()
+        {
+            return Err(EngineError::Domain(
+                "Estimador da média publicado com IC clássico, que ele não qualifica.".into(),
+            ));
+        }
         let evidence = projection.get("lognormal_mean_interval");
         match (&calculation.lognormal_interval_contract, evidence) {
             (Some(_), Some(evidence)) => {
                 let evidence: lognormal_interval::Evidence =
                     serde_json::from_value(evidence.clone())?;
                 evidence.validate().map_err(EngineError::Domain)?;
-                if !projection["confidence_interval"].is_null() {
-                    return Err(EngineError::Domain(
-                        "Região lognormal candidata publicada como IC qualificado.".into(),
-                    ));
-                }
             }
             (None, Some(_)) => {
                 return Err(EngineError::Domain(

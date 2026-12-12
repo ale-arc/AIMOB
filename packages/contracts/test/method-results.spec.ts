@@ -2,6 +2,7 @@ import {describe,expect,it} from 'bun:test';
 import {Schema} from 'effect';
 import vectors from '../../../protocols/method-execution/runtime-0.1.0/result-conformance.json';
 import {regressionMethodResultSchema,modelSearchMethodResultSchema,factorsMethodResultSchema,regressionPresentation} from '../src/method-results.js';
+import {runtimeRetransformationSchema} from '../src/runtime-retransformation.js';
 const schemas={regression:regressionMethodResultSchema,'model-search':modelSearchMethodResultSchema,factors:factorsMethodResultSchema};
 const decode=(method:keyof typeof schemas,value:unknown)=>Schema.decodeUnknownSync(schemas[method])(value);
 const regression=()=>structuredClone(vectors.cases.find(case_=>case_.method==='regression')!.result);
@@ -108,5 +109,27 @@ describe('Method result seam',()=>{
     expect(()=>decode('regression',{...regression(),engine_version:'2.10.0'})).toThrow();
     const leaf={...regression(),lognormal_interval_contract:{version:'1.0.0',sha256:'5e2f16ef654e73fae5b199dfdf1b018dc83c047bbc702bc5444c42be901ed3f3'}};
     expect(()=>decode('regression',leaf)).toThrow();
+  });
+  it('decodes a Duan smearing only under its contract and without a classical interval',()=>{
+    const contract=(version:string)=>({version,sha256:'a'.repeat(64)});
+    const smearing=(version:string,interval:unknown=null)=>{
+      const wire=regression() as Record<string,unknown>&{projections:Record<string,unknown>[]};
+      const projections=wire.projections.map(projection=>({...projection,confidence_interval:interval,interval_unavailable_reason:'IC da média por smearing indisponível.'}));
+      return {...wire,dependent_transformation:'sqrt',retransformation_method:'smearing',numerical_contract:contract('1.0.0'),retransformation_contract:contract(version),projection:null,projections};
+    };
+    expect(decode('regression',smearing('1.1.0')).retransformation_method).toBe('smearing');
+    expect(()=>decode('regression',smearing('1.0.0'))).toThrow();
+    expect(()=>decode('regression',smearing('1.1.0',{low:1,high:2}))).toThrow();
+  });
+  it('asks the smearing only for the constant variance',()=>{
+    const accepts=Schema.is(runtimeRetransformationSchema);
+    const variance='Resíduos sem tendência com o valor ajustado.';
+    const normal='Resíduos examinados no gráfico normal.';
+    expect(accepts({method:'smearing',assumptions:{constantVarianceJustification:variance}})).toBe(true);
+    expect(accepts({method:'smearing'})).toBe(false);
+    expect(accepts({method:'smearing',assumptions:{constantVarianceJustification:'curta'}})).toBe(false);
+    expect(accepts({method:'smearing',assumptions:{constantVarianceJustification:variance,normalErrorJustification:normal}})).toBe(false);
+    expect(accepts({method:'lognormal_mean',assumptions:{constantVarianceJustification:variance}})).toBe(false);
+    expect(accepts({method:'lognormal_mean',assumptions:{constantVarianceJustification:variance,normalErrorJustification:normal}})).toBe(true);
   });
 });
