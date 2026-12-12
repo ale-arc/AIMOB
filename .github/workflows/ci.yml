@@ -34,8 +34,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      # Node puro: o escopo e a conferência de versão não precisam de `bun install`.
+      # Node puro: o escopo e as conferências de versão e de numeração não precisam de `bun install`.
       - run: node scripts/release/version.mjs check
+      - run: node scripts/agents/numbering.mjs
       - id: scope
         run: node scripts/agents/ci-scope.mjs
 

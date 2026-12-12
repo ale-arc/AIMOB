@@ -8,6 +8,10 @@ Closes #
 
 <!-- Testes novos ou alterados e o que mais você conferiu. -->
 
+## Revisão
+
+<!-- Resultado da skill code-review contra origin/main: achados por eixo (padrões e issue) e o destino de cada um. -->
+
 ## Checklist
 
 - [ ] `bun run verify:local` passou (com `--release` se a mudança mexe em perfil, `cfg` ou build).
