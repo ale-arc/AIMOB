@@ -82,6 +82,7 @@ fn sem_o_contrato_a_busca_historica_nao_muda() {
     for candidate in result["candidates"].as_array().unwrap() {
         assert!(candidate.get("projections").is_none());
         assert!(candidate.get("original_scale_signs").is_none());
+        assert!(candidate.get("intercept").is_none());
     }
 }
 
@@ -126,6 +127,38 @@ fn cada_candidato_da_mesa_traz_a_projecao_da_regressao_do_mesmo_modelo() {
             assert_eq!(reading["contrary_to_expected"], false);
         }
     }
+}
+
+#[test]
+fn o_intercepto_e_publicado_com_o_motivo_de_nao_ter_sinal() {
+    let result = search(true, json!({}));
+    for candidate in result["candidates"].as_array().unwrap() {
+        let intercept = &candidate["intercept"];
+        close(&intercept["coefficient"], &regression(candidate)["coefficients"]["intercept"]);
+        let reason = intercept["sign_not_applicable_reason"].as_str().unwrap();
+        assert!(reason.contains("não multiplica regressora"), "{reason}");
+        // Fora dos coeficientes e dos sinais das regressoras: o `candidate_hash` não muda.
+        assert!(candidate["coefficients"].get("intercept").is_none());
+        assert!(candidate["original_scale_signs"].get("intercept").is_none());
+    }
+}
+
+#[test]
+fn o_contrato_1_0_0_se_reproduz_sem_o_intercepto() {
+    let historical = search(true, json!({"table_contract": search_table::contract_1_0_0()}));
+    assert_eq!(historical["engine_version"], "2.12.0");
+    assert_eq!(historical["table_contract"], json!(search_table::contract_1_0_0()));
+    assert!(
+        aimob_engine::methods::RecognizedResult::decode(Method::ModelSearch, historical.clone())
+            .is_ok()
+    );
+    let mut current = search(true, json!({}));
+    current["engine_version"] = historical["engine_version"].clone();
+    current["table_contract"] = historical["table_contract"].clone();
+    for candidate in current["candidates"].as_array_mut().unwrap() {
+        candidate.as_object_mut().unwrap().remove("intercept").expect("intercepto da 1.1.0");
+    }
+    assert_eq!(current, historical);
 }
 
 #[test]

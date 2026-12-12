@@ -2,12 +2,12 @@ import { useState } from 'react';
 import {
   diagnosticOccurrences,
   elementExamination,
+  numericUnavailableReason,
   regressionCoherence,
   type RegressionMethodResult,
   type RegressionObservation,
   type SanitationFamily,
 } from '@aimob/contracts';
-import { numericUnavailableReason } from './numeric-availability';
 import { formatNumeric, formatOrReason, unavailable } from './numeric-format';
 import { ElementScatter } from './ElementScatter';
 import { ExclusionDialog } from './ExclusionDialog';

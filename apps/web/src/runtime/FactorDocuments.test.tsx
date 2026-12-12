@@ -96,18 +96,28 @@ it('o domínio de adoção central qualificado mostra C e I, B e I∩B separados
   expect(screen.getByText(adoption.reasons[0]!)).toBeVisible();
 });
 
-it('limite de intervalo ausente mostra o motivo em vez de "—"', async () => {
-  const evaluation = adoption.evaluationInterval!;
-  const partial = {
-    ...adoption,
-    evaluationInterval: { ...evaluation, confidenceInterval: { state: 'computed', lower: null, upper: 2 } },
-  } as unknown as typeof adoption;
-  mount({ listFactorDocuments: async () => [], factorAdoptionDomain: async () => partial });
+it('limites ausentes mostram o motivo publicado pelo motor, e só os ausentes', async () => {
+  const reason = 'Preços constantes/s0; IC elegível não estabelecido, sem intervalo zero fabricado.';
+  const absent = { state: 'unavailable', lower: null, upper: null, reason };
+  const blocked = Schema.decodeUnknownSync(factorAdoptionDomainSchema)({
+    ...wire.adoption,
+    regime: 'factor-central-evidence-only',
+    state: 'blocked',
+    eligible: false,
+    adoptedValue: null,
+    evaluationInterval: null,
+    evidence: {
+      ...wire.adoption.evidence,
+      candidateInterval: { ...wire.adoption.evidence.candidateInterval, ...absent },
+      intersection: { ...wire.adoption.evidence.intersection, ...absent },
+    },
+  });
+  mount({ listFactorDocuments: async () => [], factorAdoptionDomain: async () => blocked });
   fireEvent.click(screen.getByRole('button', { name: 'Consultar domínio de adoção central' }));
-  const list = await screen.findByRole('list', { name: 'Avaliação intervalar' });
-  const interval = within(list).getByText(/IC80 da média \(I\)/);
-  expect(interval).toHaveTextContent('[Indisponível: limite não publicado pelo motor; 2]');
-  expect(list).not.toHaveTextContent('—');
+  const list = await screen.findByRole('list', { name: 'Limites ausentes' });
+  expect(within(list).getAllByRole('listitem')).toHaveLength(2);
+  expect(within(list).getByText(/IC80 da média \(I\)/)).toHaveTextContent(`Indisponível: ${reason}`);
+  expect(within(list).getByText(/I∩B/)).toHaveTextContent(`Indisponível: ${reason}`);
 });
 
 it('o domínio de adoção fora do escopo fica bloqueado com motivos', async () => {
@@ -125,5 +135,6 @@ it('o domínio de adoção fora do escopo fica bloqueado com motivos', async () 
   fireEvent.click(screen.getByRole('button', { name: 'Consultar domínio de adoção central' }));
   expect(await screen.findByText(/Adoção central bloqueada/)).toBeVisible();
   expect(screen.queryByRole('list', { name: 'Avaliação intervalar' })).toBeNull();
+  expect(screen.queryByRole('list', { name: 'Limites ausentes' })).toBeNull();
   expect(screen.getByText('Prévia obsoleta.')).toBeVisible();
 });

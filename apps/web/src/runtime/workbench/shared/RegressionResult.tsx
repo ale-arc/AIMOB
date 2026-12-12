@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { RegressionMethodResult, RuntimeDocument, RuntimeExecution } from '@aimob/contracts';
-import { regressionPresentation } from '@aimob/contracts';
+import { numericUnavailableReason, regressionPresentation } from '@aimob/contracts';
 import { signLabel } from '../../variable-catalog';
 import { ComplementaryDiagnostics } from '../../ComplementaryDiagnostics';
 import { ConversionList } from './ConversionList';
@@ -8,7 +8,6 @@ import { DiagnosticOccurrences } from './DiagnosticOccurrences';
 import { displayDigits } from './format';
 import { diagnosticLabel, diagnosticStatus } from './labels';
 import { PublishedFields } from '../../PublishedFields';
-import { numericUnavailableReason } from '../../numeric-availability';
 import { formatNumeric, formatOrReason } from '../../numeric-format';
 
 const MODEL_P_UNPUBLISHED = 'valor-p global não publicado pelo motor';

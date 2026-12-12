@@ -348,6 +348,7 @@ pub fn search_linear_models_observed(
         f_stat: f64,
         max_p: f64,
         mod_p: f64,
+        intercept: f64,
         coefficients: BTreeMap<String, f64>,
     }
 
@@ -566,6 +567,7 @@ pub fn search_linear_models_observed(
                         f_stat: clean_10(f_stat),
                         max_p: clean_10(max_p),
                         mod_p: clean_10(mod_p),
+                        intercept: clean_10(beta[0]),
                         coefficients,
                     });
                 }
@@ -639,6 +641,10 @@ pub fn search_linear_models_observed(
                 regressors_significant_at_10_percent: item.max_p <= 0.10,
                 coefficients: item.coefficients.clone(),
                 candidate_hash: cand_hash,
+                intercept: search_table::Intercept::publish(
+                    request.table_contract.as_ref(),
+                    item.intercept,
+                ),
                 original_scale_signs: request.table_contract.as_ref().map(|_| {
                     item.variables
                         .iter()
@@ -686,12 +692,11 @@ pub fn search_linear_models_observed(
     });
 
     Ok(ModelSearchResult {
-        engine_version: if request.table_contract.is_some() {
-            search_table::PRODUCER
-        } else {
-            "2.7.0"
-        }
-        .to_string(),
+        engine_version: request
+            .table_contract
+            .as_ref()
+            .map_or("2.7.0", search_table::producer)
+            .to_string(),
         profile,
         dependent_transform: request.dependent_transformation.clone(),
         dependent_transforms: searched_scales,

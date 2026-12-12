@@ -1,6 +1,7 @@
-//! Mesa da busca de modelos (`model-search-table@1.0.0`, #717): por candidato da mesa, o
-//! sinal de cada coeficiente na escala original lido sobre a amostra (#799) e a projeção de
-//! cada avaliando pela rotina da regressão do mesmo modelo.
+//! Mesa da busca de modelos (`model-search-table`, #717): por candidato da mesa, o sinal de
+//! cada regressora na escala original lido sobre a amostra (#799), o intercepto com o motivo
+//! de não ter esse sinal (1.1.0, #122) e a projeção de cada avaliando pela rotina da
+//! regressão do mesmo modelo.
 
 use super::behavior::Projector;
 use super::models::{ModelSearchRequest, NamedProjection, RegressionRequest};
@@ -10,9 +11,6 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
-/// Producer of searches published under this contract.
-pub const PRODUCER: &str = "2.12.0";
-
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Contract {
@@ -20,18 +18,63 @@ pub struct Contract {
     pub sha256: String,
 }
 
-pub fn contract() -> Contract {
-    Contract {
-        version: "1.0.0".into(),
-        sha256: crate::canonical::sha256_hex(include_bytes!(
-            "../../../../protocols/model-search-table/1.0.0.json"
-        )),
+/// A published version of the contract: who produces it and what it adds to the table.
+struct Edition {
+    version: &'static str,
+    document: &'static [u8],
+    producer: &'static str,
+    publishes_intercept: bool,
+}
+
+const EDITION_1_0_0: Edition = Edition {
+    version: "1.0.0",
+    document: include_bytes!("../../../../protocols/model-search-table/1.0.0.json"),
+    producer: "2.12.0",
+    publishes_intercept: false,
+};
+const EDITION_1_1_0: Edition = Edition {
+    version: "1.1.0",
+    document: include_bytes!("../../../../protocols/model-search-table/1.1.0.json"),
+    producer: PRODUCER,
+    publishes_intercept: true,
+};
+
+/// Producer of searches published under the current contract.
+pub const PRODUCER: &str = "2.13.0";
+
+impl Edition {
+    fn contract(&self) -> Contract {
+        Contract {
+            version: self.version.into(),
+            sha256: crate::canonical::sha256_hex(self.document),
+        }
     }
+    fn of(reference: &Contract) -> Option<&'static Self> {
+        [&EDITION_1_0_0, &EDITION_1_1_0]
+            .into_iter()
+            .find(|edition| edition.contract() == *reference)
+    }
+}
+
+/// Current contract: every candidate also publishes its intercept.
+pub fn contract() -> Contract {
+    EDITION_1_1_0.contract()
+}
+
+/// Contract of searches sealed before that; they are recognized and replayed as they were,
+/// without the intercept.
+pub fn contract_1_0_0() -> Contract {
+    EDITION_1_0_0.contract()
+}
+
+/// Producer of a search published under a validated reference.
+pub fn producer(reference: &Contract) -> &'static str {
+    Edition::of(reference).map_or(PRODUCER, |edition| edition.producer)
 }
 
 pub fn validate(reference: Option<&Contract>) -> Result<(), String> {
     match reference {
-        Some(reference) if *reference != contract() => {
+        Some(reference) if Edition::of(reference).is_none() => {
             Err("Versão ou hash do contrato da mesa da busca divergente.".into())
         }
         _ => Ok(()),
@@ -106,6 +149,25 @@ impl SignReading {
                 unavailable_reason: Some(reason.clone()),
             },
         }
+    }
+}
+
+const INTERCEPT_WITHOUT_SIGN: &str = "o sinal na escala original é o do efeito de uma regressora sobre Y, e o intercepto não multiplica regressora.";
+
+/// Intercept of a candidate as published in the table: its coefficient, and why the
+/// original-scale sign does not apply to it.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Intercept {
+    pub coefficient: f64,
+    pub sign_not_applicable_reason: String,
+}
+
+impl Intercept {
+    /// `None` under the contracts that do not publish it.
+    pub fn publish(reference: Option<&Contract>, coefficient: f64) -> Option<Self> {
+        reference.and_then(Edition::of).filter(|edition| edition.publishes_intercept).map(|_| {
+            Self { coefficient, sign_not_applicable_reason: INTERCEPT_WITHOUT_SIGN.into() }
+        })
     }
 }
 
