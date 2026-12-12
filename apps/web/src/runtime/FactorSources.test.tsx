@@ -186,6 +186,20 @@ it("só oferece a situação paradigma quando declarada no dossiê", () => {
   expect(declared.disabled).toBe(false);
 });
 
+it("a tabela de atribuições tem o elemento ativo como cabeçalho da linha", () => {
+  const preparation: FactorPreparation = {
+    subjectId,
+    reference: { kind: "appraised_property", justification: "" },
+    contextKeys: { typologyKey: "typology", regionKey: "region" },
+    assignments: [],
+  };
+  editor({ ...document(), factorPreparation: preparation }, []);
+  const table = screen.getByRole("table", { name: "Atribuições por elemento" });
+  expect(
+    within(table).getAllByRole("rowheader").map((cell) => cell.textContent),
+  ).toEqual(["A"]);
+});
+
 it("cita a versão aberta da fonte por versão e hash, e não oferece fonte retirada", () => {
   const preparation: FactorPreparation = {
     subjectId,
@@ -348,7 +362,7 @@ it("marca a fonte divergente do selo como incidente, sem ação, e mantém as ou
   expect(within(incident).queryByRole("button")).toBeNull();
   expect(screen.queryByText(/Estudo adulterado/)).toBeNull();
   // Só a fonte conferida continua com as ações.
-  expect(screen.getByText("Estudo DEMO")).toBeInTheDocument();
+  expect(screen.getByRole("rowheader", { name: "Estudo DEMO" })).toBeInTheDocument();
   expect(screen.getAllByRole("button", { name: "Nova versão" })).toHaveLength(1);
   expect(screen.getAllByRole("button", { name: "Retirar" })).toHaveLength(1);
 });

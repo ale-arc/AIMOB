@@ -185,7 +185,7 @@ function SupportView({
           <tbody>
             {support.ranges.variables.map(range => (
               <tr key={range.variable}>
-                <td>{label(range.variable)}</td>
+                <th scope="row" className="runtime-row-header">{label(range.variable)}</th>
                 <td>{roleLabel[range.role]}</td>
                 <td>
                   {formatNumeric(range.original.minimum, 4)} a {formatNumeric(range.original.maximum, 4)}
@@ -292,7 +292,7 @@ function SupportView({
             <tbody>
               {standardization.parameters.map(item => (
                 <tr key={item.variable}>
-                  <td>{label(item.variable)}</td>
+                  <th scope="row" className="runtime-row-header">{label(item.variable)}</th>
                   <td>{item.transformation}</td>
                   <td>{formatSignificant(item.mean)}</td>
                   <td>{formatSignificant(item.standard_deviation)}</td>
@@ -329,9 +329,9 @@ function SupportView({
               <tbody>
                 {neighbors.items.map(item => (
                   <tr key={item.element_id}>
-                    <td>
+                    <th scope="row" className="runtime-row-header">
                       <ElementLink id={item.element_id} />
-                    </td>
+                    </th>
                     <td>{formatSignificant(item.distance)}</td>
                     {Object.entries(item.original).map(([key, value]) => (
                       <td key={key}>{formatNumeric(value, 4)}</td>

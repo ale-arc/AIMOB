@@ -342,7 +342,7 @@ it('na aba Laudo, cada decisão mostra valor adotado, estimativa, campo de arbí
   fireEvent.click(screen.getByRole('button', { name: 'Laudo' }));
   const table = await screen.findByRole('table', { name: 'Decisões e base para adoção' });
   await waitFor(() => expect(table).toHaveTextContent('6.000,00 (+10%)'));
-  const row = within(table).getByText('Apartamento 101').closest('tr')!;
+  const row = within(table).getByRole('rowheader', { name: 'Apartamento 101' }).closest('tr')!;
   expect(row).toHaveTextContent('6.600,00 R$/m²');
   expect(row).toHaveTextContent('5.100,00 a 6.900,00');
   expect(row).toHaveTextContent('Arbitrado pela vista permanente do avaliando.');

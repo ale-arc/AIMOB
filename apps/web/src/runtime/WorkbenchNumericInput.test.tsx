@@ -39,6 +39,7 @@ async function editAndSave(document: RuntimeDocument, edit: () => void): Promise
 it('apagar um valor da amostra deixa o valor ausente em vez de gravar zero', async () => {
   const saved = await editAndSave(newDocument(true), () => {
     fireEvent.click(screen.getByRole('button', { name: 'Amostra' }));
+    expect(screen.getByRole('rowheader', { name: 'E-1' })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('E-1 Valor unitário'), { target: { value: '' } });
   });
   expect(saved.sample[0]?.values).toEqual({ area: 60 });

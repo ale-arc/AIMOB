@@ -163,6 +163,7 @@ it('lê a elasticidade em porcentagem e mostra indisponível com motivo, nunca 0
   expect(
     screen.getByText('Indisponível: Derivada indefinida no ponto.'),
   ).toBeInTheDocument();
+  expect(screen.getByRole('rowheader', { name: 'Área' }).closest('tr')).toHaveTextContent('1,0718');
   expect(elasticityReading('Distância', -0.25)).toBe('+1 % em Distância → −0,25 % no valor');
 });
 
@@ -174,6 +175,7 @@ it('calcula a curva da variável escolhida e destaca o avaliando', async () => {
   expect(calls).toEqual([[EXECUTION, SUBJECT, 'area']]);
   const subjectRow = screen.getByText(/^Avaliando · Extrapolação \(codigo\)$/).closest('tr')!;
   expect(subjectRow.className).toBe('runtime-highlight');
+  expect(within(subjectRow).getByRole('rowheader', { name: '471,79' })).toBeInTheDocument();
   expect(within(subjectRow).getByText('3.008.481,90')).toBeInTheDocument();
   expect(screen.getByText(/A transformação inversa não admite zero/)).toBeInTheDocument();
 });
