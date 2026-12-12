@@ -11,7 +11,6 @@ import type {
   CostDepreciation,
   CostDepreciationMemory,
   CostDepreciationTreatment,
-  CostFoundationItem,
   CostReedition,
   CostTechnicalDatum,
   RuntimeAppraisal,
@@ -20,13 +19,13 @@ import type {
 import { useState } from 'react';
 import type { AimobClient } from './api';
 import { BudgetFields } from './CostComposition';
-import { CoverageMapFields, DeclarationFields, PriceField } from './CostFields';
+import { CoverageMapFields, DeclarationFields, FoundationItemFields, PriceField } from './CostFields';
+import { DocxExport } from './DocxExport';
 import {
   analyticalApproach,
   coefficientApproach,
   coefficientKindLabels,
   foundationItemLabels,
-  foundationStateLabels,
   framingStateLabels,
   inclusionLabels,
   newCostDepreciation,
@@ -38,10 +37,8 @@ import {
 } from './cost-depreciation';
 import { DecimalField, type Evidence } from './IncomeFields';
 import { formatExact } from './income-schedule';
+import { replaceAt, withoutAt } from './lists';
 
-const replaceAt = <T,>(items: readonly T[], index: number, next: T) =>
-  items.map((item, at) => (at === index ? next : item));
-const withoutAt = <T,>(items: readonly T[], index: number) => items.filter((_, at) => at !== index);
 const toggled = (items: readonly string[], id: string, on: boolean) =>
   on ? [...items, id] : items.filter(item => item !== id);
 
@@ -353,66 +350,6 @@ function TreatmentFields({
   );
 }
 
-function FoundationItemFields({
-  item,
-  composition,
-  onChange,
-}: {
-  item: CostFoundationItem;
-  composition: CostComposition;
-  onChange: (item: CostFoundationItem) => void;
-}) {
-  return (
-    <fieldset aria-label={`Item ${item.item}`}>
-      <legend>
-        Item {item.item}: {foundationItemLabels[item.item]}
-      </legend>
-      <label>
-        Julgamento
-        <select
-          value={item.state}
-          onChange={event => {
-            const state = event.target.value as CostFoundationItem['state'];
-            onChange({ ...item, state, proposedGrade: state === 'declared' ? (item.proposedGrade ?? 1) : null });
-          }}
-        >
-          {Object.entries(foundationStateLabels).map(([state, label]) => (
-            <option key={state} value={state}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </label>
-      {item.state === 'declared' && (
-        <label>
-          Nível proposto
-          <select
-            value={item.proposedGrade ?? 1}
-            onChange={event => onChange({ ...item, proposedGrade: Number(event.target.value) as 1 | 2 | 3 })}
-          >
-            <option value={1}>I</option>
-            <option value={2}>II</option>
-            <option value={3}>III</option>
-          </select>
-        </label>
-      )}
-      <Choices
-        label="Escopo julgado"
-        options={composition.components.map(component => ({
-          id: component.id,
-          label: component.designation || component.id,
-        }))}
-        chosen={item.componentIds}
-        onChange={componentIds => onChange({ ...item, componentIds })}
-      />
-      <label>
-        Motivo
-        <input value={item.statement} onChange={event => onChange({ ...item, statement: event.target.value })} />
-      </label>
-    </fieldset>
-  );
-}
-
 /** Editor da depreciação no rascunho do caso, sobre a composição do custo declarada. */
 export function CostDepreciationEditor({
   value,
@@ -528,9 +465,26 @@ export function CostDepreciationEditor({
         <FoundationItemFields
           key={item.item}
           item={item}
-          composition={composition}
+          topic={foundationItemLabels[item.item]}
           onChange={next => update({ foundation: { ...foundation, items: replaceAt(foundation.items, index, next) } })}
-        />
+        >
+          <Choices
+            label="Escopo julgado"
+            options={composition.components.map(component => ({
+              id: component.id,
+              label: component.designation || component.id,
+            }))}
+            chosen={item.componentIds}
+            onChange={componentIds =>
+              update({
+                foundation: {
+                  ...foundation,
+                  items: replaceAt(foundation.items, index, { ...item, componentIds }),
+                },
+              })
+            }
+          />
+        </FoundationItemFields>
       ))}
       <DeclarationFields
         legend="Laudo completo"
@@ -647,7 +601,12 @@ export function CostReeditionRead({
         onClick={() => (requested ? void query.refetch() : setRequested(true))}
       >
         Compor o custo de reedição da revisão {appraisal.revision}
-      </button>
+      </button>{' '}
+      <DocxExport
+        label="Exportar a memória de reedição (DOCX)"
+        exported="Memória de reedição exportada"
+        run={() => client.exportCostReeditionDocx(appraisal.id, appraisal.revision)}
+      />
       {dirty && <p>Há alterações não confirmadas; o custo de reedição usa a revisão confirmada.</p>}
       {query.error && <p role="alert">{query.error.message}</p>}
       {query.data && !query.error && <CostReeditionView reedition={query.data} />}

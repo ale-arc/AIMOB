@@ -121,10 +121,10 @@ export function FactorSampleJudgments(props: Props) {
           <caption>Atos individuais registrados</caption>
           <thead>
             <tr>
-              <th>Elemento e ação</th>
-              <th>Motivo individual</th>
-              <th>Autor e data</th>
-              <th>Selo</th>
+              <th scope="col">Elemento e ação</th>
+              <th scope="col">Motivo individual</th>
+              <th scope="col">Autor e data</th>
+              <th scope="col">Selo</th>
             </tr>
           </thead>
           <tbody>

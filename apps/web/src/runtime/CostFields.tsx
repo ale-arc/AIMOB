@@ -2,13 +2,16 @@
 import type {
   CostCoverageItem,
   CostDeclaration,
+  CostFoundationItem,
   CostPrice,
   CostTerm,
 } from '@aimob/contracts';
+import type { ReactNode } from 'react';
 import { DecimalField, type Evidence } from './IncomeFields';
 import { coverageKeyLabels, declarationStateLabels, treatmentLabels } from './cost-composition';
+import { foundationStateLabels } from './cost-depreciation';
 
-function EvidenceChoices({
+export function EvidenceChoices({
   cited,
   evidence,
   onChange,
@@ -34,6 +37,63 @@ function EvidenceChoices({
         </label>
       ))}
     </>
+  );
+}
+
+/** Julgamento de um item das tabelas de fundamentação; só o item declarado leva nível. */
+export function FoundationItemFields<
+  T extends Pick<CostFoundationItem, 'item' | 'state' | 'proposedGrade' | 'statement'>,
+>({
+  item,
+  topic,
+  children,
+  onChange,
+}: {
+  item: T;
+  topic: string;
+  children?: ReactNode;
+  onChange: (item: T) => void;
+}) {
+  return (
+    <fieldset aria-label={`Item ${item.item}`}>
+      <legend>
+        Item {item.item}: {topic}
+      </legend>
+      <label>
+        Julgamento
+        <select
+          value={item.state}
+          onChange={event => {
+            const state = event.target.value as CostFoundationItem['state'];
+            onChange({ ...item, state, proposedGrade: state === 'declared' ? (item.proposedGrade ?? 1) : null });
+          }}
+        >
+          {Object.entries(foundationStateLabels).map(([state, label]) => (
+            <option key={state} value={state}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </label>
+      {item.state === 'declared' && (
+        <label>
+          Nível proposto
+          <select
+            value={item.proposedGrade ?? 1}
+            onChange={event => onChange({ ...item, proposedGrade: Number(event.target.value) as 1 | 2 | 3 })}
+          >
+            <option value={1}>I</option>
+            <option value={2}>II</option>
+            <option value={3}>III</option>
+          </select>
+        </label>
+      )}
+      {children}
+      <label>
+        Motivo
+        <input value={item.statement} onChange={event => onChange({ ...item, statement: event.target.value })} />
+      </label>
+    </fieldset>
   );
 }
 

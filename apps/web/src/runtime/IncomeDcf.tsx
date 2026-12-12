@@ -318,11 +318,11 @@ export function IncomeDcfView({ valuation }: { valuation: IncomeDcfValuation }) 
           <caption>Fluxos descontados</caption>
           <thead>
             <tr>
-              <th>Mês</th>
-              <th>Instante</th>
-              <th>Fluxo</th>
-              <th>Fator de desconto</th>
-              <th>Valor presente</th>
+              <th scope="col">Mês</th>
+              <th scope="col">Instante</th>
+              <th scope="col">Fluxo</th>
+              <th scope="col">Fator de desconto</th>
+              <th scope="col">Valor presente</th>
             </tr>
           </thead>
           <tbody>

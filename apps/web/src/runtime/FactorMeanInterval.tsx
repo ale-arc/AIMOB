@@ -64,51 +64,51 @@ export function FactorMeanIntervalEvidence({ result }: { result: FactorMeanInter
           <caption>Componentes do IC80 candidato</caption>
           <thead>
             <tr>
-              <th>Componente</th>
-              <th>Valor ou motivo</th>
+              <th scope="col">Componente</th>
+              <th scope="col">Valor ou motivo</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <th>Elementos ativos n</th>
+              <th scope="row">Elementos ativos n</th>
               <td>
                 {mean.count} · {mean.activeIds.join(', ')}
               </td>
             </tr>
             <tr>
-              <th>Média C ({unit})</th>
+              <th scope="row">Média C ({unit})</th>
               <td>{numeric(mean.center)}</td>
             </tr>
             <tr>
-              <th>Desvio-padrão amostral s</th>
+              <th scope="row">Desvio-padrão amostral s</th>
               <td>{numeric(mean.sampleStandardDeviation)}</td>
             </tr>
             <tr>
-              <th>Graus de liberdade</th>
+              <th scope="row">Graus de liberdade</th>
               <td>{numeric(mean.degreesOfFreedom)}</td>
             </tr>
             <tr>
-              <th>Quantil t em 0,90</th>
+              <th scope="row">Quantil t em 0,90</th>
               <td>{numeric(mean.quantile)}</td>
             </tr>
             <tr>
-              <th>Semiamplitude h</th>
+              <th scope="row">Semiamplitude h</th>
               <td>{numeric(mean.halfWidth)}</td>
             </tr>
             <tr>
-              <th>IC80 candidato I</th>
+              <th scope="row">IC80 candidato I</th>
               <td>{interval(mean.candidateInterval)}</td>
             </tr>
             <tr>
-              <th>Campo B</th>
+              <th scope="row">Campo B</th>
               <td>{interval(mean.profileBand)}</td>
             </tr>
             <tr>
-              <th>Interseção I∩B</th>
+              <th scope="row">Interseção I∩B</th>
               <td>{interval(mean.intersection)}</td>
             </tr>
             <tr>
-              <th>Amplitude relativa original do IC</th>
+              <th scope="row">Amplitude relativa original do IC</th>
               <td>
                 {numeric(mean.originalRelativeWidthPercent)}
                 {mean.originalRelativeWidthPercent.state === 'computed' ? '%' : ''}

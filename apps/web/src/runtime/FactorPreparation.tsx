@@ -185,11 +185,11 @@ export function FactorPreparationEditor({
       <table aria-label="Atribuições por elemento">
         <thead>
           <tr>
-            <th>Elemento</th>
-            <th>Natureza do dado</th>
-            <th>Fator de oferta</th>
-            <th>Justificativa da oferta</th>
-            <th>Fatores por fonte</th>
+            <th scope="col">Elemento</th>
+            <th scope="col">Natureza do dado</th>
+            <th scope="col">Fator de oferta</th>
+            <th scope="col">Justificativa da oferta</th>
+            <th scope="col">Fatores por fonte</th>
           </tr>
         </thead>
         <tbody>

@@ -21,7 +21,7 @@ fn declared(statement: &str) -> Value {
 }
 
 /// R = 1000 × 444 = 444 000, sem incidência.
-fn document() -> Value {
+pub fn document() -> Value {
     json!({
         "title": "Casa térrea", "purpose": "Valor de mercado",
         "objective": "Avaliação urbana", "baseDate": "2026-12-10",
@@ -54,7 +54,7 @@ fn document() -> Value {
     })
 }
 
-fn depreciation(rate: &str) -> Value {
+pub fn depreciation(rate: &str) -> Value {
     let item = |item: u8, grade: u8| {
         json!({"item": item, "state": "declared", "proposedGrade": grade,
             "componentIds": ["casa"], "statement": "Julgamento sobre o escopo."})

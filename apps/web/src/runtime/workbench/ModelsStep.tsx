@@ -7,6 +7,7 @@ import { formatNumeric } from '../numeric-format';
 import { verifiedRecords, type ExecutionMethod } from '../api';
 import { CostCompositionEditor, CostReproductionRead } from '../CostComposition';
 import { CostDepreciationEditor, CostReeditionRead } from '../CostDepreciation';
+import { CostEvolutiveEditor, CostEvolutiveRead } from '../CostEvolutive';
 import { FactorPreparationEditor } from '../FactorPreparation';
 import { FactorSourceLibrary } from '../FactorSources';
 import { IncomeCapitalizationEditor, IncomeCapitalizationRead } from '../IncomeCapitalization';
@@ -325,6 +326,19 @@ export function ModelsStep({
           onRemove={() => change({}, 'costDepreciation')}
         />
         <CostReeditionRead client={client} appraisal={appraisal} dirty={dirty} />
+      </section>
+      <section className="runtime-card">
+        <h2>Método evolutivo</h2>
+        <CostEvolutiveEditor
+          key={`evolutive:${appraisal.id}:${appraisal.revision}`}
+          value={document.costEvolutive}
+          document={document}
+          client={client}
+          disabled={!canEdit}
+          onChange={costEvolutive => change({ costEvolutive })}
+          onRemove={() => change({}, 'costEvolutive')}
+        />
+        <CostEvolutiveRead client={client} appraisal={appraisal} dirty={dirty} />
       </section>
     </>
   );

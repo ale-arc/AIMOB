@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import type {
   EconomicNatureKind,
   IncomeScenarioChoice,
@@ -6,7 +6,6 @@ import type {
   IncomeScenarioFamily,
   IncomeScenarioPremises,
   IncomeScenarioReport,
-  IncomeScenarioRole,
   IncomeScenarios,
   IncomeSensitivity,
   RuntimeAppraisal,
@@ -18,9 +17,11 @@ import { useState } from 'react';
 import type { AimobClient } from './api';
 import { IncomeCapitalizationEditor } from './IncomeCapitalization';
 import { IncomeDcfEditor } from './IncomeDcf';
-import { SourceFields } from './IncomeFields';
+import { DocxExport } from './DocxExport';
+import { SourceFields, TextField } from './IncomeFields';
 import { IncomeScheduleEditor } from './IncomeSchedule';
 import { InvolutiveEditor } from './Involutive';
+import { ScenarioChoiceFields } from './ScenarioChoiceFields';
 import {
   adoptionRefusalLabels,
   copyPremises,
@@ -105,29 +106,6 @@ function PremisesEditor({
   }
 }
 
-function TextField({
-  label,
-  value,
-  multiline,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  multiline?: boolean;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <label>
-      {label}
-      {multiline ? (
-        <textarea value={value} onChange={event => onChange(event.target.value)} />
-      ) : (
-        <input value={value} onChange={event => onChange(event.target.value)} />
-      )}
-    </label>
-  );
-}
-
 function SensitivityFields({
   sensitivity,
   family,
@@ -182,66 +160,6 @@ function SensitivityFields({
       <button type="button" onClick={onRemove}>
         Retirar sensibilidade
       </button>
-    </fieldset>
-  );
-}
-
-function ChoiceFields({
-  choice,
-  onChange,
-}: {
-  choice: IncomeScenarioChoice | undefined;
-  onChange: (choice: IncomeScenarioChoice | undefined) => void;
-}) {
-  return (
-    <fieldset aria-label="Escolha do cenário">
-      <legend>Escolha e responsabilidade</legend>
-      <label>
-        Cenário escolhido
-        <select
-          value={choice?.scenario ?? ''}
-          onChange={event => {
-            const scenario = event.target.value as IncomeScenarioRole | '';
-            onChange(
-              scenario
-                ? {
-                    scenario,
-                    justification: choice?.justification ?? '',
-                    professionalName: choice?.professionalName ?? '',
-                    professionalRegistration: choice?.professionalRegistration ?? '',
-                  }
-                : undefined,
-            );
-          }}
-        >
-          <option value="">Sem escolha</option>
-          {(['base', 'adverse', 'favorable'] as const).map(role => (
-            <option key={role} value={role}>
-              {roleLabels[role]}
-            </option>
-          ))}
-        </select>
-      </label>
-      {choice && (
-        <>
-          <TextField
-            label="Justificativa da escolha"
-            value={choice.justification}
-            multiline
-            onChange={justification => onChange({ ...choice, justification })}
-          />
-          <TextField
-            label="Profissional responsável"
-            value={choice.professionalName}
-            onChange={professionalName => onChange({ ...choice, professionalName })}
-          />
-          <TextField
-            label="Registro profissional"
-            value={choice.professionalRegistration}
-            onChange={professionalRegistration => onChange({ ...choice, professionalRegistration })}
-          />
-        </>
-      )}
     </fieldset>
   );
 }
@@ -438,7 +356,11 @@ export function IncomeScenariosEditor({
           </button>
         )}
       </fieldset>
-      <ChoiceFields choice={value.choice} onChange={setChoice} />
+      <ScenarioChoiceFields
+        options={(['base', 'adverse', 'favorable'] as const).map(id => ({ id, label: roleLabels[id] }))}
+        choice={value.choice}
+        onChange={setChoice}
+      />
       <button type="button" onClick={onRemove}>
         Retirar cenários
       </button>
@@ -472,11 +394,11 @@ export function IncomeScenariosView({ report }: { report: IncomeScenarioReport }
       <table aria-label="Cenários">
         <thead>
           <tr>
-            <th>Cenário</th>
-            <th>Valor</th>
-            <th>Diferença para o base</th>
-            <th>Premissas alteradas</th>
-            <th>Recusas</th>
+            <th scope="col">Cenário</th>
+            <th scope="col">Valor</th>
+            <th scope="col">Diferença para o base</th>
+            <th scope="col">Premissas alteradas</th>
+            <th scope="col">Recusas</th>
           </tr>
         </thead>
         <tbody>
@@ -497,10 +419,10 @@ export function IncomeScenariosView({ report }: { report: IncomeScenarioReport }
         <table aria-label="Sensibilidades">
           <thead>
             <tr>
-              <th>Sensibilidade</th>
-              <th>Valor</th>
-              <th>Diferença para o base</th>
-              <th>Premissas alteradas</th>
+              <th scope="col">Sensibilidade</th>
+              <th scope="col">Valor</th>
+              <th scope="col">Diferença para o base</th>
+              <th scope="col">Premissas alteradas</th>
             </tr>
           </thead>
           <tbody>
@@ -563,9 +485,6 @@ export function IncomeScenariosRead({
     enabled: requested,
     retry: false,
   });
-  const exported = useMutation({
-    mutationFn: () => client.exportIncomeScenariosDocx(appraisal.id, appraisal.revision),
-  });
   if (!appraisal.document.incomeScenarios) return null;
   return (
     <>
@@ -576,12 +495,12 @@ export function IncomeScenariosRead({
       >
         Analisar os cenários da revisão {appraisal.revision}
       </button>{' '}
-      <button type="button" disabled={exported.isPending} onClick={() => exported.mutate()}>
-        Exportar o laudo de cenários (DOCX)
-      </button>
+      <DocxExport
+        label="Exportar o laudo de cenários (DOCX)"
+        exported="Laudo de cenários exportado"
+        run={() => client.exportIncomeScenariosDocx(appraisal.id, appraisal.revision)}
+      />
       {dirty && <p>Há alterações não confirmadas; a análise usa a revisão confirmada.</p>}
-      {exported.data?.exported && <p>Laudo de cenários exportado para {exported.data.path}.</p>}
-      {exported.error && <p role="alert">{exported.error.message}</p>}
       {query.error && <p role="alert">{query.error.message}</p>}
       {query.data && !query.error && <IncomeScenariosView report={query.data} />}
     </>

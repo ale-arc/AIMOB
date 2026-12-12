@@ -23,6 +23,10 @@ import {
   costReproductionSchema,
   costReeditionSchema,
   type CostReedition,
+  evolutiveAdoptedDecisionSchema,
+  evolutiveReportSchema,
+  type EvolutiveAdoptedDecision,
+  type EvolutiveReport,
   type CostImportPreview,
   type CostImportRequest,
   type CostReproduction,
@@ -611,6 +615,8 @@ export const clientSchemas = {
   incomeScenarios: incomeScenarioReportSchema,
   costReproduction: costReproductionSchema,
   costReedition: costReeditionSchema,
+  costEvolutive: evolutiveReportSchema,
+  landDecisions: Schema.Array(evolutiveAdoptedDecisionSchema).pipe(Schema.mutable),
   costImportPreview: costImportPreviewSchema,
   factorDocument: factorDocumentSchema,
   factorDocuments: Schema.Array(factorDocumentSchema).pipe(Schema.mutable),
@@ -712,6 +718,22 @@ export interface AimobClient {
   costReproduction(appraisalId: string, revision: number): Promise<CostReproduction>;
   /** Custo de reedição de uma revisão selada (C2): reprodução menos depreciação; nada é gravado. */
   costReedition(appraisalId: string, revision: number): Promise<CostReedition>;
+  /** Exporta a memória de custo de reedição (DOCX) de uma revisão selada. */
+  exportCostReeditionDocx(
+    appraisalId: string,
+    revision: number,
+    destinationPath?: string | null,
+  ): Promise<ExportReportResult>;
+  /** Cenários do método evolutivo de uma revisão selada, com os selos do laudo (C3). */
+  costEvolutive(appraisalId: string, revision: number): Promise<EvolutiveReport>;
+  /** Exporta o laudo do método evolutivo (DOCX) de uma revisão selada. */
+  exportCostEvolutiveDocx(
+    appraisalId: string,
+    revision: number,
+    destinationPath?: string | null,
+  ): Promise<ExportReportResult>;
+  /** Valores totais adotados nesta base que podem ser o terreno interno de um evolutivo. */
+  listLandDecisions(): Promise<EvolutiveAdoptedDecision[]>;
   /** Prévia das linhas que a planilha mapeada poria numa fonte de custo; o caso não muda. */
   previewCostSourceImport(request: CostImportRequest): Promise<CostImportPreview>;
 

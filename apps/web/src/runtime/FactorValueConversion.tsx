@@ -104,15 +104,15 @@ export function FactorValueConversion({ conversion }: { conversion: Conversion }
           <caption>Componentes originais e convertidos</caption>
           <thead>
             <tr>
-              <th>Componente</th>
-              <th>Original ({conversion.originalMagnitude.unit})</th>
-              <th>Convertido ({conversion.complementaryMagnitude.unit})</th>
+              <th scope="col">Componente</th>
+              <th scope="col">Original ({conversion.originalMagnitude.unit})</th>
+              <th scope="col">Convertido ({conversion.complementaryMagnitude.unit})</th>
             </tr>
           </thead>
           <tbody>
             {rows.map(([key, label, kind]) => (
               <tr key={key}>
-                <th>{label}</th>
+                <th scope="row">{label}</th>
                 <td>{cell(original, key, kind)}</td>
                 <td>{cell(converted, key, kind)}</td>
               </tr>

@@ -81,6 +81,9 @@ describe('memory client diante de uma revisão divergente do selo', () => {
       (revision: number) => client.exportIncomeScenariosDocx(appraisal.id, revision),
       (revision: number) => client.costReproduction(appraisal.id, revision),
       (revision: number) => client.costReedition(appraisal.id, revision),
+      (revision: number) => client.exportCostReeditionDocx(appraisal.id, revision),
+      (revision: number) => client.costEvolutive(appraisal.id, revision),
+      (revision: number) => client.exportCostEvolutiveDocx(appraisal.id, revision),
     ];
     for (const read of reads) {
       await expect(read(1)).rejects.toMatchObject(refused);

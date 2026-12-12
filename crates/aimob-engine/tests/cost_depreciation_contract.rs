@@ -3,10 +3,12 @@
 //! d=0,20 → P=80.000 e CB=364.000), nunca do próprio motor. Os casos de recusa seguem os de
 //! `aimob-privado@85cf6cf5` (`cost_depreciation_contract.rs`), refeitos sobre a composição do
 //! próprio caso em vez de registros de execução.
+use aimob_engine::canonical::canonical_hash;
 use aimob_engine::financial::cost::Composition;
 use aimob_engine::financial::cost::depreciation::{
     CandidateGrade, Depreciation, FramingState, Reedition, Refusal, contract,
 };
+use aimob_engine::report::{cost_depreciation_document as document, validate_docx_invariants};
 use serde_json::{Value, json};
 
 fn declared(statement: &str) -> Value {
@@ -480,4 +482,71 @@ fn evidence_ids_cover_every_declaration() {
     for id in ["ev-causa", "ev-item", "ev-reparo"] {
         assert!(ids.iter().any(|known| known == id), "{id}");
     }
+}
+
+/// Montagem da memória de reedição sobre a depreciação declarada.
+fn envelope(depreciation: Value) -> Value {
+    let composition = case();
+    let reedition = run_on(&composition, depreciation.clone());
+    let typed = parse(depreciation).unwrap();
+    seal(json!({"composition":composition,"depreciation":typed,"reedition":reedition}))
+}
+
+fn seal(analysis: Value) -> Value {
+    json!({
+        "assemblyVersion":"cost-reedition:1.0.0","state":"evidence_draft",
+        "appraisalId":"0b6c2a4e-8f6d-4c1e-9a3b-2d5f7e9c1a20","revision":3,
+        "documentHash":"a".repeat(64),"engineVersion":"5.0.0",
+        "resultHash":canonical_hash(&analysis).unwrap(),"analysis":analysis
+    })
+}
+
+#[test]
+fn the_reedition_memory_presents_every_part_and_never_a_conclusion() {
+    let wire = envelope(wire());
+    let bytes = document::render(&wire).unwrap();
+    validate_docx_invariants(&bytes).unwrap();
+    assert_eq!(bytes, document::render(&wire).unwrap(), "mesmos fatos, mesmos bytes");
+    let text = String::from_utf8_lossy(&bytes);
+    for expected in [
+        "Memória de custo de reedição",
+        "Rascunho de evidências",
+        "Reedição (CB): R$ 364.000,00 (exato: 364.000)",
+        "Residual (VR): R$ 44.000,00",
+        "Recomposições deduzidas: R$ 2.000,00",
+        // 364.000 + (12.000 − 2.000).
+        "Custo de reedição total: R$ 374.000,00",
+        "Tabela 7: grau candidato declarado; grau candidato III; pontos 7",
+        "Grau qualificado indisponível",
+        "Depreciação / treatments / 1 / memory / cause / statement: Desgaste físico.",
+        "Composição / sources / 1 / issuer: Emissor sintético",
+    ] {
+        assert!(text.contains(expected), "falta na memória: {expected}");
+    }
+}
+
+#[test]
+fn the_reedition_memory_refuses_forged_math_even_when_resealed() {
+    let wire = envelope(wire());
+    let mut analysis = wire["analysis"].clone();
+    analysis["reedition"]["total"] = json!({"exact":"1","display2":"1.00"});
+    assert!(document::render(&seal(analysis)).is_err(), "selo novo não torna a conta verdadeira");
+    let mut promoted = wire["analysis"].clone();
+    promoted["reedition"]["adoptionEligible"] = json!(true);
+    assert!(document::render(&seal(promoted)).is_err());
+    let mut tampered = wire;
+    tampered["revision"] = json!(0);
+    assert!(document::render(&tampered).is_err());
+}
+
+#[test]
+fn a_pending_residual_is_unavailable_in_the_memory_and_never_zero() {
+    let mut declared = wire();
+    declared["treatments"][0]["approach"]["residual"]["amount"] =
+        json!({"state":"pending","reason":"Medição em curso."});
+    let bytes = document::render(&envelope(declared)).unwrap();
+    let text = String::from_utf8_lossy(&bytes);
+    assert!(text.contains("Residual (VR): indisponível"));
+    assert!(text.contains("Custo de reedição total: indisponível"));
+    assert!(text.contains("VR, D e taxa não se aplicam e não valem zero"));
 }

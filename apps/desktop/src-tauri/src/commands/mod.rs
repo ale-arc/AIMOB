@@ -10,9 +10,11 @@ use tauri_plugin_opener::OpenerExt;
 use uuid::Uuid;
 
 pub mod about;
+pub mod analysis_docx;
 pub mod appraisals;
 pub mod backup;
 pub mod cost;
+pub mod cost_evolutive;
 pub mod decisions;
 pub mod diagnostics;
 pub mod evidence;
@@ -31,9 +33,11 @@ pub mod updates;
 /// Testable application-layer operations underlying the thin `#[tauri::command]` boundary.
 pub mod ops {
     pub use super::about::ops::*;
+    pub use super::analysis_docx::ops::*;
     pub use super::appraisals::ops::*;
     pub use super::backup::ops::*;
     pub use super::cost::ops::*;
+    pub use super::cost_evolutive::ops::*;
     pub use super::decisions::ops::*;
     pub use super::diagnostics::ops::*;
     pub use super::evidence::ops::*;

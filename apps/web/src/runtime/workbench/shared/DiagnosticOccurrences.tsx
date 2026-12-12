@@ -20,9 +20,9 @@ export function DiagnosticOccurrences({
     <table>
       <thead>
         <tr>
-          <th>Elemento</th>
-          <th>Estatística</th>
-          <th>Limiar</th>
+          <th scope="col">Elemento</th>
+          <th scope="col">Estatística</th>
+          <th scope="col">Limiar</th>
         </tr>
       </thead>
       <tbody>

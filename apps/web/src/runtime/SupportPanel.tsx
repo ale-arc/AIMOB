@@ -181,14 +181,14 @@ function SupportView({
         <table aria-label="Faixas do avaliando">
           <thead>
             <tr>
-              <th>Variável</th>
-              <th>Papel</th>
-              <th>Faixa original</th>
-              <th>Avaliando</th>
-              <th>Transformação</th>
-              <th>Faixa transformada</th>
-              <th>Avaliando transformado</th>
-              <th>Na faixa individual</th>
+              <th scope="col">Variável</th>
+              <th scope="col">Papel</th>
+              <th scope="col">Faixa original</th>
+              <th scope="col">Avaliando</th>
+              <th scope="col">Transformação</th>
+              <th scope="col">Faixa transformada</th>
+              <th scope="col">Avaliando transformado</th>
+              <th scope="col">Na faixa individual</th>
             </tr>
           </thead>
           <tbody>
@@ -293,11 +293,11 @@ function SupportView({
           <table aria-label="Padronização do estrato">
             <thead>
               <tr>
-                <th>Variável</th>
-                <th>Transformação</th>
-                <th>Média no estrato</th>
-                <th>Desvio-padrão (n − 1)</th>
-                <th>Avaliando padronizado</th>
+                <th scope="col">Variável</th>
+                <th scope="col">Transformação</th>
+                <th scope="col">Média no estrato</th>
+                <th scope="col">Desvio-padrão (n − 1)</th>
+                <th scope="col">Avaliando padronizado</th>
               </tr>
             </thead>
             <tbody>
@@ -327,13 +327,13 @@ function SupportView({
             <table aria-label="Vizinhos do avaliando">
               <thead>
                 <tr>
-                  <th>Elemento</th>
-                  <th>Distância</th>
+                  <th scope="col">Elemento</th>
+                  <th scope="col">Distância</th>
                   {Object.keys(neighbors.items[0]?.original ?? {}).map(key => (
-                    <th key={key}>{label(key)}</th>
+                    <th scope="col" key={key}>{label(key)}</th>
                   ))}
                   {Object.keys(neighbors.items[0]?.transformed ?? {}).map(key => (
-                    <th key={`t-${key}`}>{label(key)} (transformada)</th>
+                    <th scope="col" key={`t-${key}`}>{label(key)} (transformada)</th>
                   ))}
                 </tr>
               </thead>
