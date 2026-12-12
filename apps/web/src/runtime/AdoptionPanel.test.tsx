@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { expect, it, vi } from '#test';
 import type { RuntimeAppraisal, RuntimeExecution } from '@aimob/contracts';
@@ -6,7 +6,7 @@ import { createMemoryClient, type AdoptionBasis, type AimobClient } from '../cli
 import { useAdoption } from './adoption';
 import { AdoptionPanel } from './AdoptionPanel';
 import { newDocument } from './document';
-import { recoveryDraft, webRecoveryStore } from './recovery';
+import { RECOVERY_DEBOUNCE_MS, recoveryDraft, webRecoveryStore } from './recovery';
 import { unwrittenReason } from './workbench/revision-reason';
 import { Workbench } from './Workbench';
 
@@ -228,17 +228,22 @@ it('valor e insuficiência em redação entram na recuperação e na jornada at�
   const { recordDecision } = setup({ [FIRST]: regressionBasis(FIRST, '6000.00000000') });
   await openAdoption();
   await waitFor(() => expect(valueField()).toHaveValue('6000,00000000'));
+  // Relógio simulado só da edição à gravação: a pausa do rascunho passa sem espera real.
+  vi.useFakeTimers();
   fireEvent.change(valueField(), { target: { value: '8.000' } });
   fireEvent.change(screen.getByLabelText(/Insuficiência do campo de arbítrio/), {
     target: { value: 'Mercado sem paradigma para o padrão construtivo.' },
   });
+  act(() => {
+    vi.advanceTimersByTime(RECOVERY_DEBOUNCE_MS);
+  });
+  vi.useRealTimers();
 
   const pending = screen.getByRole('list', { name: 'Pendências da avaliação' });
   expect(pending).toHaveTextContent(
     'Laudo: Valor adotado e justificativa de arbítrio em redação, ainda não registrados.',
   );
-  await waitFor(() => expect(store.list(APPRAISAL)[0]?.panels).toBeDefined());
-  expect(store.list(APPRAISAL)[0]!.panels).toEqual({
+  expect(store.list(APPRAISAL)[0]?.panels).toEqual({
     adoption: {
       key: `${EXECUTION}/${FIRST}`,
       text: '8.000',
