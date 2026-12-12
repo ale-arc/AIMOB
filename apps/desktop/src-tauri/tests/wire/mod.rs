@@ -208,7 +208,7 @@ impl WireFixtures {
         let mut variants = Map::new();
         let keys: BTreeSet<_> = self.responses.keys().chain(self.variants.keys()).collect();
         for key in keys {
-            let mut normalizer = self.identities.for_key(key);
+            let mut normalizer = self.identities.for_response(key);
             if let Some(response) = self.responses.get(key) {
                 responses.insert((*key).into(), normalizer.normalize(response.clone()));
             }
@@ -225,7 +225,7 @@ impl WireFixtures {
         }
         let mut commands = Map::new();
         for (name, (args, key)) in &self.commands {
-            let args = self.identities.for_key(&format!("commands.{name}")).normalize(args.clone());
+            let args = self.identities.for_command(name).normalize(args.clone());
             commands.insert((*name).into(), json!({ "args": args, "response": key }));
         }
         let exceptions: Map<String, Value> =

@@ -46,7 +46,7 @@ A sonda só gera o que o tipo Rust aceita de volta, mas o tipo não conhece regr
 A identidade de cada execução é trocada por substitutos estáveis da mesma forma, para o arquivo mudar só quando o contrato muda:
 
 - Cada chave do arquivo numera os seus substitutos: um valor novo numa chave não muda os das outras, e dois PRs que mexem em chaves diferentes não conflitam por numeração. `responses` e `variants` da mesma chave seguem uma numeração só, primeiro a resposta; os `args` de cada comando têm a sua.
-- UUIDs viram `<prefixo>-0000-4000-8000-…`, e hashes SHA-256 viram o prefixo seguido de uma sequência, inclusive dentro de caminhos. O prefixo são oito dígitos derivados do nome da chave. Dentro da chave, um mesmo valor recebe sempre o mesmo substituto; entre chaves, o mesmo valor recebe substitutos diferentes.
+- UUIDs viram `<prefixo>-0000-4000-8000-…`, e hashes SHA-256 viram o prefixo seguido de uma sequência, inclusive dentro de caminhos. O prefixo são oito dígitos derivados do nome da chave. Dentro da chave, um mesmo valor recebe sempre o mesmo substituto; entre chaves, recebe substitutos diferentes, salvo os ids ligados e os hashes de protocolo abaixo.
 - Um id que um teste precise reconhecer em duas chaves é ligado na jornada com `wire.link("nome", id)` e fica igual em todo o arquivo. Hoje são o da avaliação e o do avaliando: `FramingPanel.test.tsx` abre `execution` dentro de `appraisal`.
 - Datas-hora RFC 3339 viram `2026-01-01T…`, numeradas por chave e sem prefixo: duas chaves podem mostrar a mesma. Caminhos temporários viram `<tmp>/…`, e o teste de argumentos os troca por um diretório temporário real.
 - `sizeBytes` vira `1`: DOCX e ZIP gerados variam alguns bytes entre execuções.

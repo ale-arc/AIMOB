@@ -7,7 +7,7 @@
 
 use crate::wire::WireFixtures;
 use aimob_core::{
-    LocalProfileInput, SealedListItem,
+    Decision, LocalProfileInput, SealedListItem,
     decisions::DecisionInput,
     domain::Document,
     factor_documents::AdoptionIntent,
@@ -325,7 +325,13 @@ pub async fn record(wire: &mut WireFixtures, dir: &Path) {
         panic!("a lista precisa trazer só a decisão conferida")
     };
     assert_eq!(record.id, decision.id);
+    wire.command("list_decisions", json!({ "appraisalId": appraisal_id }), "decisions");
     wire.record_probed("decisions", &decisions);
+    let divergent = SealedListItem::<Decision>::IntegrityIncident {
+        id: decision.id,
+        reason: "Integridade de decisão profissional divergente do selo registrado.".into(),
+    };
+    wire.add_variants("decisions", &vec![divergent]);
 
     // F4: exclude the outlier the preview recognized, in one act.
     let professional =

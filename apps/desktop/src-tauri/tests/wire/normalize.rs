@@ -2,8 +2,9 @@
 //! fixtures change only when the contract does.
 //!
 //! Each key of the file numbers its own stand-ins, inside a namespace derived from its name: a
-//! value recorded in one key never renumbers another, and two keys never show the same stand-in by
-//! accident. Only a linked id (see [`Identities::link`]) keeps one stand-in across the keys.
+//! value recorded in one key never renumbers another, and two keys never show the same UUID or hash
+//! by accident (timestamps carry no namespace). Only a linked id (see [`Identities::link`]) keeps
+//! one stand-in across the keys.
 
 use super::TEMP_ROOT;
 use aimob_core::sha256_hex;
@@ -43,11 +44,20 @@ impl Identities {
         );
     }
 
-    /// A normalizer that numbers the stand-ins of `key` alone.
-    pub fn for_key(&self, key: &str) -> Normalizer<'_> {
+    /// Numbers the response and the variants of the `clientSchemas` key `key`.
+    pub fn for_response(&self, key: &str) -> Normalizer<'_> {
+        self.numbering(key)
+    }
+
+    /// Numbers the arguments of the command `name`.
+    pub fn for_command(&self, name: &str) -> Normalizer<'_> {
+        self.numbering(&format!("commands.{name}"))
+    }
+
+    fn numbering(&self, name: &str) -> Normalizer<'_> {
         Normalizer {
             identities: self,
-            namespace: namespace(key),
+            namespace: namespace(name),
             uuids: HashMap::new(),
             hashes: HashMap::new(),
             timestamps: HashMap::new(),

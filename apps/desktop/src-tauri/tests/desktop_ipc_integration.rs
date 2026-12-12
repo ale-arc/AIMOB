@@ -1,6 +1,6 @@
 use aimob_core::models::{ExecutionMethod, ExecutionStatus};
 use aimob_core::{
-    AppraisalHistoryItem, AppraisalListItem, AppraisalRevision, BACKUP_FORMAT_VERSION, Decision,
+    AppraisalHistoryItem, AppraisalListItem, AppraisalRevision, BACKUP_FORMAT_VERSION,
     DecisionInput, Execution, FramingReview, FramingReviewInput, LocalProfileInput, SealedListItem,
     backup::BackupEntryKind,
     domain::Document,
@@ -1853,10 +1853,7 @@ async fn full_offline_journey_through_backup_and_clean_directory_restore() {
     assert_eq!(restored_decisions.len(), 1);
     assert_eq!(verified(&restored_decisions[0]).id, decision.id);
     assert_eq!(verified(&restored_decisions[0]).hash, decision.hash);
-    wire.command("list_decisions", json!({ "appraisalId": appraisal_id }), "decisions");
-    // The response is the smaller list of `journey::factors`: `decision` already records this one.
-    let divergent = "Integridade de decisão profissional divergente do selo registrado.";
-    wire.add_variants("decisions", &vec![divergent_item::<Decision>(decision.id, divergent)]);
+    // `list_decisions` is recorded over the smaller case of `journey::factors`.
 
     let restored_reports =
         ops::list_reports(&clean_state, &appraisal_id).await.expect("restored reports");
