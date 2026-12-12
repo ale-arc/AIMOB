@@ -4,7 +4,7 @@
 //! mapa do componente, de tratamento coerente com o estado da parcela. O mapa não esconde
 //! parcela cobrada nem declara adicional sem parcela, e o que a publicação já inclui não é
 //! cobrado de novo.
-use super::{Context, PublicationState, Result, Source, invalid, nonnegative, text};
+use super::{Context, PricedItem, PublicationState, Result, Source, invalid, nonnegative, text};
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -80,7 +80,7 @@ pub(super) struct Charge<'a> {
 /// Confere o mapa contra as parcelas do componente e as publicações das fontes usadas.
 pub(super) fn check(
     context: &mut Context<'_>,
-    component: &str,
+    owner: PricedItem<'_>,
     map: &[CoverageItem],
     charges: &[Charge<'_>],
     sources: &[&Source],
@@ -113,12 +113,13 @@ pub(super) fn check(
             ));
         }
         context.pending_if(term.state == TermState::Pending, || {
-            format!("component:{component}:term:{}", term.coverage_key)
+            owner.premise(&format!("term:{}", term.coverage_key))
         });
         let item = items.get(term.coverage_key.as_str()).ok_or_else(|| {
             invalid(&format!(
-                "A parcela {} do componente {component} não está no mapa de cobertura.",
-                term.coverage_key
+                "A parcela {} {} não está no mapa de cobertura.",
+                term.coverage_key,
+                owner.possessive()
             ))
         })?;
         let coherent = match term.state {

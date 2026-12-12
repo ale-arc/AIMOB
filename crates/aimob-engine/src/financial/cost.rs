@@ -434,6 +434,39 @@ pub struct Reproduction {
     pub adoption_eligible: bool,
 }
 
+/// Papel do item precificado: componente da reprodução ou orçamento de recomposição (C2).
+#[derive(Clone, Copy)]
+enum ItemRole {
+    Component,
+    Recomposition,
+}
+
+/// Item precificado, que nomeia as próprias premissas pendentes e recusas.
+#[derive(Clone, Copy)]
+struct PricedItem<'a> {
+    role: ItemRole,
+    id: &'a str,
+}
+
+impl PricedItem<'_> {
+    /// Caminho de uma premissa do item: `component:{id}:…` ou `recomposition:{id}:…`.
+    fn premise(self, field: &str) -> String {
+        let role = match self.role {
+            ItemRole::Component => "component",
+            ItemRole::Recomposition => "recomposition",
+        };
+        format!("{role}:{}:{field}", self.id)
+    }
+
+    /// Complemento do item numa mensagem de recusa.
+    fn possessive(self) -> String {
+        match self.role {
+            ItemRole::Component => format!("do componente {}", self.id),
+            ItemRole::Recomposition => format!("da recomposição {}", self.id),
+        }
+    }
+}
+
 /// Estado compartilhado na conferência: fontes do caso e pendências encontradas.
 pub(crate) struct Context<'a> {
     sources: BTreeMap<&'a str, &'a Source>,
@@ -542,7 +575,7 @@ impl Composition {
         let mut components = Vec::with_capacity(self.components.len());
         for component in &self.components {
             components.push(match component {
-                Component::Budget(budget) => budget.reproduce(&mut context)?,
+                Component::Budget(budget) => budget.reproduce(ItemRole::Component, &mut context)?,
                 Component::Cub(cub) => cub.reproduce(&mut context)?,
             });
         }

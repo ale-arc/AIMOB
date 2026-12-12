@@ -2,8 +2,8 @@
 //! explícita (taxas ordenadas sobre a base direta ou a anterior, nunca uma soma de percentuais).
 use super::coverage::{self, Charge, CoverageItem, Term};
 use super::{
-    ComponentReproduction, Context, Declaration, Result, SourceData, Stage, invalid, nonnegative,
-    text, total,
+    ComponentReproduction, Context, Declaration, ItemRole, PricedItem, Result, SourceData, Stage,
+    invalid, nonnegative, text, total,
 };
 use crate::financial::decimal;
 use crate::financial::income::schedule::Amount;
@@ -121,7 +121,13 @@ impl Budget {
         Box::new(lines.chain(terms).chain(coverage))
     }
 
-    pub(super) fn reproduce(&self, context: &mut Context<'_>) -> Result<ComponentReproduction> {
+    /// Precifica o orçamento; `role` diz se ele é componente ou recomposição.
+    pub(super) fn reproduce(
+        &self,
+        role: ItemRole,
+        context: &mut Context<'_>,
+    ) -> Result<ComponentReproduction> {
+        let item = PricedItem { role, id: &self.id };
         text(&self.designation, "Componente exige designação.")?;
         if self.lines.is_empty() {
             return Err(invalid("Orçamento exige linhas de serviço identificadas."));
@@ -158,9 +164,8 @@ impl Budget {
                 sources.push(source);
             }
             let price = context.price(source, &row.id, &row.unit_cost)?;
-            let component = &self.id;
             context.pending_if(line.quantity_basis.pending(), || {
-                format!("component:{component}:line:{}:quantityBasis", line.id)
+                item.premise(&format!("line:{}:quantityBasis", line.id))
             });
             let amount = price.map(|price| decimal::mul(quantity, price)).transpose()?;
             lines.push((line, price, amount));
@@ -183,9 +188,8 @@ impl Budget {
                 rates
             }
         };
-        let id = &self.id;
         context.pending_if(matches!(self.incidence, Incidence::Pending { .. }), || {
-            format!("component:{id}:incidence")
+            item.premise("incidence")
         });
         let mut roles = BTreeSet::new();
         let mut values = Vec::with_capacity(rates.len());
@@ -197,7 +201,7 @@ impl Budget {
         }
         let charges: Vec<_> =
             rates.iter().map(|rate| Charge { term: &rate.term, deduction: false }).collect();
-        coverage::check(context, &self.id, &self.coverage, &charges, &sources)?;
+        coverage::check(context, item, &self.coverage, &charges, &sources)?;
         let mut stages = Vec::new();
         let mut running = match self.incidence {
             Incidence::Pending { .. } => None,
