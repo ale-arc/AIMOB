@@ -29,7 +29,7 @@ export const runtimeSampleImportPreviewSchema = Schema.Struct({
   newIds:Schema.Array(Schema.String),changedIds:Schema.Array(Schema.String),removedIds:Schema.Array(Schema.String),
   missingOriginalReasonIds:Schema.Array(Schema.String),
 });
-/** Abas lidas de um XLSX (na interface) ou de um `.xls` (no núcleo), com a mesma estrutura. */
+/** Abas lidas no núcleo de uma planilha XLSX ou `.xls`, com a mesma estrutura. */
 export const runtimeWorkbookSchema = Schema.Struct({
   sheets:Schema.Array(Schema.Struct({name:Schema.String,rows:Schema.Array(Schema.Array(Schema.String))})),
 });
