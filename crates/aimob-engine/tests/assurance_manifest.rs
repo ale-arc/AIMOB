@@ -2,7 +2,7 @@
 //! o TypeScript (`packages/contracts/test/assurance-manifest.ts`); os dois aplicam as mesmas regras e
 //! devolvem as mesmas mensagens, para uma divergência entre eles aparecer como diferença de texto e
 //! não de semântica.
-use aimob_engine::assurance::{canonical_hash, canonical_json};
+use aimob_engine::assurance::{assurance_hash, assurance_json};
 use aimob_engine::canonical::sha256_hex;
 use aimob_engine::linear::policy::Policy;
 use serde_json::{Map, Value};
@@ -32,7 +32,7 @@ fn unsealed(document: &Map<String, Value>) -> Value {
 }
 
 fn document_hash(document: &Map<String, Value>) -> String {
-    canonical_hash(&unsealed(document)).expect("números finitos")
+    assurance_hash(&unsealed(document)).expect("números finitos")
 }
 
 #[test]
@@ -45,7 +45,7 @@ fn numbers_take_the_canonical_form_shared_with_typescript() {
     for case in cases {
         let literal = case["literal"].as_str().expect("literal");
         let value: Value = serde_json::from_str(literal).expect("número");
-        assert_eq!(canonical_json(&value).expect("finito"), case["canonical"], "{literal}");
+        assert_eq!(assurance_json(&value).expect("finito"), case["canonical"], "{literal}");
     }
 }
 
@@ -83,7 +83,7 @@ fn external_defect(
             "canonical",
             bytes()
                 .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
-                .and_then(|document| canonical_hash(&document).ok()),
+                .and_then(|document| assurance_hash(&document).ok()),
         ),
         _ => return Some("sem regra de hash (bytes ou canonical)".into()),
     };
@@ -119,12 +119,13 @@ fn references(
             if let Some(reference) = object.get("ref").and_then(Value::as_str) {
                 let (hash, rule) = (object.get("hash"), object.get("hashRule"));
                 // Versão superada anterior à ADR 0054 não declara a regra, e documento selado não é
-                // reescrito.
+                // reescrito. Sem hash, só passa o arquivo vivo que o contrato identifica por `version`.
                 let superseded = !entries[key]["supersededBy"].is_null();
                 if ENTRY_FOLDERS.iter().any(|folder| reference.starts_with(folder)) {
                     let entry = entries.values().find(|entry| entry["path"] == reference);
                     check(reference, entry, hash.unwrap_or(&Value::Null), errors);
-                } else if (rule.is_some() || (hash.is_some() && !superseded))
+                } else if (hash.is_some() || rule.is_some() || object.get("version").is_none())
+                    && (rule.is_some() || !superseded)
                     && let Some(defect) = external_defect(repository, reference, hash, rule)
                 {
                     errors.push(format!("{key}: referência {reference} {defect}"));
@@ -435,10 +436,13 @@ fn a_missing_file_outside_the_tree_fails() {
 
 #[test]
 fn a_current_contract_without_a_known_hash_rule_for_an_external_reference_fails() {
-    for rule in [None, Some("sha1")] {
+    for (rule, hash) in [(None, true), (None, false), (Some("sha1"), true)] {
         let copy = Copy::new();
         copy.reseal(FACTORS, |document| {
             let reference = document["resultSchemaRef"].as_object_mut().expect("referência");
+            if !hash {
+                reference.remove("hash");
+            }
             match rule {
                 None => drop(reference.remove("hashRule")),
                 Some(rule) => drop(reference.insert("hashRule".into(), rule.into())),

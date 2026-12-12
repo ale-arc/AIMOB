@@ -7,13 +7,13 @@ use crate::canonical::{CanonicalizationError, canonical_json_with, sha256_hex};
 use serde_json::{Number, Value};
 
 /// JSON compacto, chaves em ordem de bytes UTF-8 e números na forma do ECMAScript.
-pub fn canonical_json(value: &Value) -> Result<String, CanonicalizationError> {
+pub fn assurance_json(value: &Value) -> Result<String, CanonicalizationError> {
     canonical_json_with(value, ecmascript_number)
 }
 
 /// SHA-256 da forma canônica da árvore. Quem confere um selo remove antes o campo que o guarda.
-pub fn canonical_hash(value: &Value) -> Result<String, CanonicalizationError> {
-    Ok(sha256_hex(canonical_json(value)?.as_bytes()))
+pub fn assurance_hash(value: &Value) -> Result<String, CanonicalizationError> {
+    Ok(sha256_hex(assurance_json(value)?.as_bytes()))
 }
 
 /// Todo número é lido como `f64`, inclusive o inteiro, porque é assim que o `JSON.parse` o lê.
@@ -25,22 +25,33 @@ fn ecmascript_number(number: &Number) -> Result<String, CanonicalizationError> {
     if value == 0.0 {
         return Ok("0".into());
     }
-    // `{:e}` dá os dígitos mais curtos que voltam ao mesmo f64, como o algoritmo do ECMAScript. Os
-    // nomes `digits` e `point` são o `s` e o `n` de lá: o valor é 0,digits × 10^point.
-    let scientific = format!("{:e}", value.abs());
-    let (mantissa, exponent) =
-        scientific.split_once('e').ok_or(CanonicalizationError::SerializationFailure)?;
-    let exponent: i32 =
-        exponent.parse().map_err(|_| CanonicalizationError::SerializationFailure)?;
-    let digits = mantissa.replace('.', "");
-    let point = exponent + 1;
+    let (digits, point) = shortest_digits(value.abs())?;
     let body = match usize::try_from(point) {
         Ok(point @ 1..=21) if digits.len() <= point => format!("{digits:0<point$}"),
         Ok(point @ 1..=21) => format!("{}.{}", &digits[..point], &digits[point..]),
         _ if (-5..=0).contains(&point) => {
             format!("0.{}{digits}", "0".repeat(point.unsigned_abs() as usize))
         }
-        _ => format!("{mantissa}e{exponent:+}"),
+        _ => {
+            let (first, rest) = digits.split_at(1);
+            let dot = if rest.is_empty() { "" } else { "." };
+            format!("{first}{dot}{rest}e{:+}", point - 1)
+        }
     };
     Ok(if value < 0.0 { format!("-{body}") } else { body })
+}
+
+/// Os dígitos mais curtos que voltam ao mesmo `f64` positivo e a posição da vírgula: o valor é
+/// 0,dígitos × 10^posição. Vêm do serde, que no empate entre dois candidatos fica com o dígito par,
+/// como o ECMAScript. O `{:e}` do Rust arredonda o empate para cima (`1000000000000000.3`, não `.2`).
+fn shortest_digits(value: f64) -> Result<(String, i32), CanonicalizationError> {
+    let failure = || CanonicalizationError::SerializationFailure;
+    let text = Number::from_f64(value).ok_or_else(failure)?.to_string();
+    let (mantissa, exponent) = text.split_once('e').unwrap_or((&text, "0"));
+    let (integer, fraction) = mantissa.split_once('.').unwrap_or((mantissa, ""));
+    let exponent: i32 = exponent.parse().map_err(|_| failure())?;
+    let all = format!("{integer}{fraction}");
+    let significant = all.trim_start_matches('0');
+    let offset = integer.len() as i32 - (all.len() - significant.len()) as i32;
+    Ok((significant.trim_end_matches('0').to_owned(), offset + exponent))
 }

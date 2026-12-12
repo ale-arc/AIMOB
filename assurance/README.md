@@ -61,7 +61,7 @@ O hash cobre o documento inteiro **menos** o próprio campo de selo
 compacto, chaves em ordem de bytes e números na forma do ECMAScript, a do
 RFC 8785 (`5000.0` vira `5000`, `1e-09` vira `1e-9`), como decidiu a
 [ADR 0054](../docs/adr/0054-forma-canonica-da-arvore-de-assurance.md). No motor, é
-`aimob_engine::assurance::canonical_hash`; o `canonical::canonical_hash` escreve
+`aimob_engine::assurance::assurance_hash`; o `canonical::canonical_hash` escreve
 `5000.0`, sela os registros gravados e não serve para esta árvore. Ao editar um documento, recalcule com `assuranceDocumentHash`
 (`packages/contracts/test/assurance-manifest.ts`) e atualize o selo do arquivo,
 a entrada do manifesto e as referências de quem aponta para ele — os testes dos
@@ -72,12 +72,14 @@ Os testes também conferem a cadeia: toda `ref` para `contracts/`, `golden/`,
 hash certo, todo `extends` nomeia uma política registrada, e `supersedes` e
 `supersededBy` são recíprocos.
 
-Referência com hash para fora da árvore (`protocols/`, `test/`) leva `ref`,
+Referência para fora da árvore (`protocols/`, `test/`) leva `ref`,
 relativa à raiz do repositório, `hash` e a regra do hash em `hashRule`:
 
 - `bytes`: SHA-256 dos bytes do arquivo. Reformatar o arquivo já o quebra.
 - `canonical`: SHA-256 da forma canônica desta árvore. Só o conteúdo conta.
 
 Os testes recalculam cada uma pela regra declarada, e contrato vigente sem regra
-conhecida reprova. Versão superada anterior à ADR 0054 não declara a regra e não é
+conhecida reprova. A exceção é o arquivo vivo que o contrato identifica por
+`version`, sem hash: hoje, só a política da campanha de referência
+(`referenceCampaign`), cujo conteúdo não é conferido. Versão superada anterior à ADR 0054 não declara a regra e não é
 conferida.

@@ -128,10 +128,11 @@ describe('Árvore de assurance (recálculo em TypeScript)',()=>{
     expect(verifyAssuranceTree(root)).toEqual([`${key}: referência ${ref} não recalculável pela regra ${rule}`]);
   },diskTimeout);
 
-  it.each([undefined,'sha1','toString'])('contrato vigente com regra de hash %p em referência externa reprova',rule=>{
+  it.each([[undefined,true],[undefined,false],['sha1',true],['toString',true]] as const)('contrato vigente com regra de hash %p em referência externa (hash presente: %p) reprova',(rule,hash)=>{
     const root=copy();
     reseal(root,factors,document=>{
-      const reference=document['resultSchemaRef'] as {hashRule?:string};
+      const reference=document['resultSchemaRef'] as {hash?:string;hashRule?:string};
+      if(!hash) delete reference.hash;
       if(rule===undefined) delete reference.hashRule;
       else reference.hashRule=rule;
     });

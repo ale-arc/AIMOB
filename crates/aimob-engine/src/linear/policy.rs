@@ -1,5 +1,5 @@
 //! Sealed statistical policy. Values and comparison operators govern the calculation.
-use crate::assurance::canonical_hash;
+use crate::assurance::assurance_hash;
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 
@@ -42,7 +42,7 @@ impl Policy {
         }
         let mut unsigned = document.clone();
         unsigned.as_object_mut().ok_or("Política deve ser objeto.")?.remove("policyHash");
-        let hash = canonical_hash(&unsigned).map_err(|e| e.to_string())?;
+        let hash = assurance_hash(&unsigned).map_err(|e| e.to_string())?;
         if document["policyHash"].as_str() != Some(&hash) {
             return Err("Hash da política estatística divergente.".into());
         }

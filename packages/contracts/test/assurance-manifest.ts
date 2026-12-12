@@ -64,11 +64,12 @@ function references(document:Json,entries:Record<string,Entry>,errors:string[],k
   const walk=(value:Json)=>{
     if(Array.isArray(value)){value.forEach(walk);return;}
     if(value===null||typeof value!=='object') return;
-    const {ref,hash,hashRule,policyId,policyVersion,policyHash}=value;
+    const {ref,hash,hashRule,version,policyId,policyVersion,policyHash}=value;
     if(typeof ref==='string'){
       if(entryFolders.some(folder=>ref.startsWith(folder))) check(ref,byPath.get(ref),hash);
       // Versão superada anterior à ADR 0054 não declara a regra, e documento selado não é reescrito.
-      else if(hashRule!==undefined||(hash!==undefined&&!superseded)){
+      // Sem hash, só passa o arquivo vivo que o contrato identifica por `version`.
+      else if((hash!==undefined||hashRule!==undefined||version===undefined)&&(hashRule!==undefined||!superseded)){
         const defect=externalDefect(repository,ref,hash,hashRule);
         if(defect) errors.push(`${key}: referência ${ref} ${defect}`);
       }
