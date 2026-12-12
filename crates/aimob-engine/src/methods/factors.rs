@@ -20,7 +20,7 @@ pub(super) fn prepare(wire: &Value) -> Result<Input, EngineError> {
         EngineError::Domain(format!("Violação de guarda CG-WORKER-FACTORS-COMPAT: {message}"))
     })?;
     let payload = verify_method_envelope(wire)?;
-    let request: FactorTreatmentRequest = serde_json::from_value(payload.clone())?;
+    let request = FactorTreatmentRequest::deserialize(&payload)?;
     validate_request(&request).map_err(|error| EngineError::Domain(error.to_string()))?;
     Ok(Input { request, payload })
 }
@@ -42,7 +42,7 @@ pub(super) struct ResultMeaning {
     subject_property_id: Option<String>,
 }
 pub(super) fn recognize(wire: &Value) -> Result<ResultMeaning, EngineError> {
-    let result: ResultMeaning = serde_json::from_value(wire.clone())?;
+    let result = ResultMeaning::deserialize(wire)?;
     if !result.calculation.central_estimate.is_finite() {
         return Err(EngineError::Domain("Estimativa não finita.".into()));
     }

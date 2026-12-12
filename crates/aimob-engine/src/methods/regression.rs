@@ -38,7 +38,7 @@ pub(super) fn prepare(wire: &Value) -> Result<RegressionRequest, EngineError> {
             return Err(EngineError::Domain(format!("Declaração {key} não pode ser nula.")));
         }
     }
-    let request: RegressionRequest = serde_json::from_value(wire.clone())?;
+    let request = RegressionRequest::deserialize(wire)?;
     inference_scope::admit(&request).map_err(EngineError::Domain)?;
     diagnostics::admit(&request).map_err(EngineError::Domain)?;
     validate_contracts(&request).map_err(EngineError::Domain)?;
@@ -97,9 +97,9 @@ fn recognize_retransformation(calculation: &RegressionResult) -> Result<(), Engi
         let evidence = projection.get("lognormal_mean_interval");
         match (&calculation.lognormal_interval_contract, evidence) {
             (Some(_), Some(evidence)) => {
-                let evidence: lognormal_interval::Evidence =
-                    serde_json::from_value(evidence.clone())?;
-                evidence.validate().map_err(EngineError::Domain)?;
+                lognormal_interval::Evidence::deserialize(evidence)?
+                    .validate()
+                    .map_err(EngineError::Domain)?;
             }
             (None, Some(_)) => {
                 return Err(EngineError::Domain(
@@ -248,23 +248,20 @@ pub(super) struct ResultMeaning {
     projections: Vec<Projection>,
 }
 pub(super) fn recognize(wire: &Value) -> Result<ResultMeaning, EngineError> {
-    let calculation: RegressionResult = serde_json::from_value(wire.clone())?;
+    let calculation = RegressionResult::deserialize(wire)?;
     recognize_inference(&calculation)?;
     recognize_diagnostics(wire, &calculation)?;
     recognize_retransformation(&calculation)?;
     review_requirements::verify_wire(wire).map_err(EngineError::Domain)?;
     sanitation::verify_wire(wire).map_err(EngineError::Domain)?;
     for observation in &calculation.observations {
-        serde_json::from_value::<Observation>(observation.clone())?.validate()?;
+        Observation::deserialize(observation)?.validate()?;
     }
     if let Some(projection) = &calculation.projection {
-        serde_json::from_value::<Projection>(projection.clone())?.validate()?;
+        Projection::deserialize(projection)?.validate()?;
     }
-    let projections: Vec<Projection> = calculation
-        .projections
-        .iter()
-        .map(|projection| serde_json::from_value(projection.clone()))
-        .collect::<Result<_, _>>()?;
+    let projections: Vec<Projection> =
+        calculation.projections.iter().map(Projection::deserialize).collect::<Result<_, _>>()?;
     let mut identities = BTreeSet::new();
     for projection in &projections {
         projection.validate()?;
