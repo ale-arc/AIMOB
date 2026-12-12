@@ -10,9 +10,10 @@ use crate::{
     CoreError, Result,
     decisions::verify_decision_against_frozen,
     factor_documentary_framing, factor_framing, factor_value_conversion,
-    models::{Artifact, Decision, ExecutionMethod, FrozenCalculation},
+    models::{Artifact, Decision, ExecutionMethod, FrozenCalculation, SealedListItem},
     ports::{AppraisalStore, BlobStore},
     reports::{DOCX_EXTENSION, DOCX_MEDIA_TYPE},
+    sealed_read::sealed_basis,
     service::AppraisalService,
 };
 use aimob_engine::{
@@ -224,12 +225,16 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
         })
     }
 
-    /// The memories of a case, newest first, each re-verified against its seal.
-    pub fn list_factor_documents(&self, appraisal_id: Uuid) -> Result<Vec<FactorDocument>> {
+    /// The memories of a case, newest first. A memory that diverges from its seal, its execution or
+    /// its artifact is listed as an integrity incident and the others stay available.
+    pub fn list_factor_documents(
+        &self,
+        appraisal_id: Uuid,
+    ) -> Result<Vec<SealedListItem<FactorDocument>>> {
         self.store
             .list_factor_documents(appraisal_id)?
             .into_iter()
-            .map(|raw| self.verify_factor_document(raw.verify()?))
+            .map(|raw| raw.verify_listed(|document| self.verify_factor_document(document)))
             .collect()
     }
 
@@ -249,7 +254,10 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
     /// Binding of a memory whose assembly the sealed read already conferred: the assembly names
     /// the stored identity, case, subject and sealed execution, and renders the stored bytes.
     fn verify_factor_document(&self, document: FactorDocument) -> Result<FactorDocument> {
-        let frozen = self.frozen_calculation(document.execution_id)?;
+        let frozen = sealed_basis(
+            "A execução da memória não confere com o registro.",
+            self.frozen_calculation(document.execution_id),
+        )?;
         let assembly = &document.assembly;
         let rendered = factor_document::render(assembly).map_err(|_| {
             CoreError::integrity("Montagem da memória de fatores diverge dos selos registrados.")

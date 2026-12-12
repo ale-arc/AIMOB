@@ -14,7 +14,7 @@ use crate::{
     factor_sources::{SourceListItem, SourceRecord, Withdrawal},
     models::{
         Appraisal, AppraisalHistoryItem, AppraisalListItem, AppraisalRevision, Execution,
-        ExecutionStatus, FrozenCalculation, SealedListItem,
+        ExecutionMethod, ExecutionStatus, FrozenCalculation, SealedListItem,
     },
 };
 use aimob_engine::{canonical::canonical_hash, factors::source_contract::SourceVersion};
@@ -128,12 +128,39 @@ fn listed<T, Item>(
 }
 
 /// Item de lista de um registro identificado só pelo `id`: o conferido ou o incidente dele.
-fn listed_record<T>(id: Uuid, read: Result<T>) -> Result<SealedListItem<T>> {
+pub(crate) fn listed_record<T>(id: Uuid, read: Result<T>) -> Result<SealedListItem<T>> {
     listed(
         read,
         |record| SealedListItem::Verified { record: Box::new(record) },
         |reason| SealedListItem::IntegrityIncident { id, reason },
     )
+}
+
+/// Leitura da base de um registro já gravado (a decisão do laudo, o cálculo da memória, a revisão da
+/// execução). O registro só foi gravado sobre uma base que existia e era válida, então a que hoje
+/// falta ou é recusada como inválida diverge dele; `divergent` diz qual é a base.
+pub(crate) fn sealed_basis<T>(divergent: &str, read: Result<T>) -> Result<T> {
+    read.map_err(|error| match error {
+        CoreError::Invalid(reason) | CoreError::NotFound(reason) => {
+            CoreError::Integrity(format!("{divergent} {reason}"))
+        }
+        other => other,
+    })
+}
+
+/// Nomeia a execução na recusa por divergência, para quem lê várias saber qual é a divergente.
+pub(crate) fn naming_execution<T>(id: Uuid, method: ExecutionMethod, read: Result<T>) -> Result<T> {
+    let kind = match method {
+        ExecutionMethod::Regression => "regressão",
+        ExecutionMethod::ModelSearch => "busca de modelos",
+        ExecutionMethod::Factors => "fatores",
+    };
+    read.map_err(|error| match error {
+        CoreError::Integrity(reason) => {
+            CoreError::Integrity(format!("Execução {id} ({kind}) divergente do selo. {reason}"))
+        }
+        other => other,
+    })
 }
 
 /// Registro bruto de uma revisão imutável da avaliação, com o documento como foi gravado.
@@ -200,9 +227,16 @@ impl RawExecution {
     /// snapshot não são lidos aqui; quem precisa deles lê o cálculo congelado.
     pub fn verify(self) -> Result<Execution> {
         if self.0.status == ExecutionStatus::Completed {
-            self.0.method_result()?;
+            let divergent = "O resultado selado não corresponde ao método da execução.";
+            sealed_basis(divergent, self.0.method_result())?;
         }
         Ok(self.0)
+    }
+
+    /// Leitura selada da execução **como parte de um conjunto** do qual se deriva uma regra: a
+    /// recusa nomeia a execução divergente.
+    pub fn verify_named(self) -> Result<Execution> {
+        naming_execution(self.0.id, self.0.method, self.verify())
     }
 
     /// Leitura selada da execução **como item de lista**. `complete` é o resto da leitura, que
@@ -326,7 +360,6 @@ fn confer_item(body: &Value, carried: &str, recorded: &str, divergent: &str) -> 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::models::ExecutionMethod;
     use serde_json::json;
     use uuid::Uuid;
 

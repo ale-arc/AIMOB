@@ -18,7 +18,7 @@ import { targetStep } from '../report-modality';
 import { FramingReviewChoice, FramingReviewSection } from './report/FramingReviewSection';
 import { RecordedDecisions } from './report/RecordedDecisions';
 import { ReportVersions } from './report/ReportVersions';
-import { IntegrityIncidentNote } from './shared/IntegrityIncidentNote';
+import { IntegrityIncidentNotes } from './shared/IntegrityIncidentNote';
 import { methodLabel } from './shared/labels';
 import type { StepProps } from './shared/step-props';
 import type { valueResults as projectValueResults } from './conclusion';
@@ -68,7 +68,7 @@ export function ReportStep({
   onDecisionReasonChange: (reason: string) => void;
   selection: ReportSelection;
   decisions: UseQueryResult<SealedListItem<DecisionRecord>[]>;
-  reports: UseQueryResult<ReportRecord[]>;
+  reports: UseQueryResult<SealedListItem<ReportRecord>[]>;
   refetchExecutions: () => Promise<unknown>;
   refetchConclusion: () => Promise<unknown>;
 }) {
@@ -224,14 +224,7 @@ export function ReportStep({
               />
             </>
           )}
-        {integrityIncidents(framingReviews.data ?? []).map(incident => (
-          <IntegrityIncidentNote
-            key={incident.id}
-            record="Enquadramento"
-            identity={incident.id.slice(0, 8)}
-            reason={incident.reason}
-          />
-        ))}
+        <IntegrityIncidentNotes record="Enquadramento" incidents={integrityIncidents(framingReviews.data ?? [])} />
         {run && pair?.refusal && <p className="runtime-notice">{pair.refusal}</p>}
         {adoptable && blocked && <p className="runtime-notice">{blocked}</p>}
         {adoptable && (

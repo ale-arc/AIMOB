@@ -81,8 +81,8 @@ export interface MemoryClientOptions {
   profile?: LocalProfile;
   appraisals?: readonly RuntimeAppraisal[];
   /**
-   * Identidades dos registros semeados (avaliações, execuções, enquadramentos, decisões e fontes
-   * de fator) cujo conteúdo gravado diverge do selo, como o núcleo os vê: a lista de cada um os
+   * Identidades dos registros semeados (avaliações, execuções, enquadramentos, decisões, laudos e
+   * fontes de fator) cujo conteúdo gravado diverge do selo, como o núcleo os vê: a lista de cada um os
    * mostra como incidente de integridade, e toda operação que parte deles é recusada.
    */
   integrityIncidents?: readonly string[];
@@ -113,6 +113,7 @@ const EXECUTION_SEAL_DIVERGENT = 'O resultado não corresponde ao hash da execu�
 const REVIEW_SEAL_DIVERGENT =
   'Integridade de enquadramento profissional divergente do selo registrado.';
 const DECISION_SEAL_DIVERGENT = 'Integridade de decisão profissional divergente do selo registrado.';
+const REPORT_SEAL_DIVERGENT = 'Integridade da montagem do laudo divergente do selo registrado.';
 const SOURCE_SEAL_DIVERGENT = 'Publicação da fonte diverge do seu selo.';
 /** Versões que a bancada em memória declara no lugar das do binário. */
 const MEMORY_APP_INFO: AppInfo = {
@@ -979,7 +980,7 @@ export class MemoryAimobClient implements AimobClient {
     );
   }
 
-  async listFactorDocuments(appraisalId: string): Promise<FactorDocument[]> {
+  async listFactorDocuments(appraisalId: string): Promise<SealedListItem<FactorDocument>[]> {
     if (this.overrides.listFactorDocuments) {
       return this.overrides.listFactorDocuments(appraisalId);
     }
@@ -1188,11 +1189,11 @@ export class MemoryAimobClient implements AimobClient {
     return clone(decision);
   }
 
-  async listReports(appraisalId: string): Promise<ReportRecord[]> {
+  async listReports(appraisalId: string): Promise<SealedListItem<ReportRecord>[]> {
     if (this.overrides.listReports) {
       return this.overrides.listReports(appraisalId);
     }
-    return clone(this.reports.get(appraisalId) ?? []);
+    return this.listed(this.reports.get(appraisalId), REPORT_SEAL_DIVERGENT);
   }
 
   /**
@@ -1264,18 +1265,18 @@ export class MemoryAimobClient implements AimobClient {
     };
   }
 
-  openReportDocx(reportId: string): Promise<OpenedFile> {
+  async openReportDocx(reportId: string): Promise<OpenedFile> {
     if (this.overrides.openReportDocx) {
       return this.overrides.openReportDocx(reportId);
     }
     const report = this.findReport(reportId);
-    return Promise.resolve({
+    return {
       path: `preview/reports/aimob-laudo-${reportId.slice(0, 8)}.docx`,
       fileName: `aimob-laudo-${reportId.slice(0, 8)}.docx`,
       mediaType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
       sha256: report?.artifact?.sha256 ?? ZERO_SHA256,
       sizeBytes: report?.artifact?.sizeBytes ?? 4096,
-    });
+    };
   }
 
   async reportPdfConverters(): Promise<ReportPdfConverters> {
@@ -1480,6 +1481,7 @@ export class MemoryAimobClient implements AimobClient {
   }
 
   private findReport(reportId: string): ReportRecord | undefined {
+    this.assertSealed(reportId, REPORT_SEAL_DIVERGENT);
     for (const entries of this.reports.values()) {
       const found = entries.find(item => item.id === reportId);
       if (found) {

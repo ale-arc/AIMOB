@@ -274,7 +274,9 @@ export async function runJourney(session, { fixturesDir, dialogDir, log = consol
   assert(restored.documentHash === caseState.documentHash, 'o documento restaurado difere do exportado');
   const reports = await call('list_reports', { appraisalId: created.id });
   assert(
-    reports.some(item => item.id === report.id && item.artifact?.sha256 === report.artifact.sha256),
+    reports.some(
+      ({ record }) => record?.id === report.id && record.artifact?.sha256 === report.artifact.sha256,
+    ),
     'o laudo não sobreviveu à restauração',
   );
 

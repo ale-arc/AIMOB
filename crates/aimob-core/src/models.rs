@@ -166,8 +166,8 @@ impl AppraisalHistoryItem {
     }
 }
 
-/// Item das listas de execuções, enquadramentos e decisões: o registro conferido contra o seu selo,
-/// ou o incidente de integridade do que diverge dele (#115). O incidente leva só a identidade e o
+/// Item das listas de execuções, enquadramentos, decisões, laudos e memórias de fatores: o registro
+/// conferido contra o seu selo, ou o incidente de integridade do que diverge dele (#115, #132). O incidente leva só a identidade e o
 /// motivo; o conteúdo lido nunca sai do núcleo (ADR 0049).
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]

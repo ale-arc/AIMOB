@@ -1,6 +1,13 @@
-import type { AimobClient, ReportRecord } from '../../api';
+import {
+  integrityIncidents,
+  verifiedRecords,
+  type AimobClient,
+  type ReportRecord,
+  type SealedListItem,
+} from '../../api';
 import { reportModalityLabel } from '../../report-modality';
 import { reportStatusLabel } from '../shared/labels';
+import { IntegrityIncidentNotes } from '../shared/IntegrityIncidentNote';
 import type { Act } from '../shared/step-props';
 import { ReportPdfs } from './ReportPdfs';
 
@@ -11,13 +18,13 @@ export function ReportVersions({
   act,
 }: {
   client: AimobClient;
-  reports: ReportRecord[] | undefined;
+  reports: SealedListItem<ReportRecord>[] | undefined;
   act: Act;
 }) {
   return (
     <section className="runtime-card">
       <h2>Versões do laudo</h2>
-      {reports?.map(report => (
+      {verifiedRecords(reports ?? []).map(report => (
         <div key={report.id} className="runtime-report">
           <strong>Laudo {report.id.slice(0, 8)}</strong>
           <span>{reportStatusLabel[report.status] ?? report.status}</span>
@@ -52,6 +59,7 @@ export function ReportVersions({
           {report.artifact && <ReportPdfs client={client} report={report} act={act} />}
         </div>
       ))}
+      <IntegrityIncidentNotes record="Laudo" incidents={integrityIncidents(reports ?? [])} />
       {reports?.length === 0 && (
         <p>Nenhum laudo gerado para esta avaliação.</p>
       )}

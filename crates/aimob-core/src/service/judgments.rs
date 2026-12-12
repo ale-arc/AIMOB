@@ -31,13 +31,13 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
             &frozen.document,
         )?;
         if let Some(source_id) = input.source_review_id {
-            let source = self.sealed_framing_reviews(appraisal_id)?;
-            framing::validate_source_review(
-                &input,
-                appraisal_id,
-                factors,
-                source.iter().find(|review| review.id == source_id),
-            )?;
+            // Só a origem é lida: outro enquadramento divergente do caso não impede a cópia.
+            let source = match self.store.get_framing_review(source_id) {
+                Ok(raw) => Some(raw.verify()?),
+                Err(CoreError::NotFound(_)) => None,
+                Err(error) => return Err(error),
+            };
+            framing::validate_source_review(&input, appraisal_id, factors, source.as_ref())?;
         }
         let local_profile = self.store.get_local_profile()?;
         let recorded_at = crate::calendar::now_rfc3339();
@@ -163,7 +163,7 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
             if execution.status != ExecutionStatus::Completed {
                 continue;
             }
-            let frozen = self.frozen_calculation(execution.id)?;
+            let frozen = self.named_frozen_calculation(&execution)?;
             let published =
                 conclusion::refusal(self.require_published_result(appraisal_id, &frozen))?;
             let subjects = frozen
