@@ -111,9 +111,11 @@ fn post_horizon_income_capitalizes_only_the_retained_stock() {
     input["residual"]["retainedProductIds"] = json!(["unit", "unit"]);
     assert!(value(&input).unwrap_err().contains("produto unit aparece mais de uma vez"));
     input["residual"]["retainedProductIds"] = json!(["unit", "retirado"]);
-    assert!(value(&input).unwrap_err().contains("produto retirado não tem estoque"));
+    assert!(value(&input).unwrap_err().contains("produto retirado não está declarado"));
     input["project"]["products"][0]["totalQuantity"] = json!("1");
     input["residual"]["retainedProductIds"] = json!(["unit"]);
+    assert!(value(&input).unwrap_err().contains("produto unit não tem estoque"));
+    input["residual"]["retainedProductIds"] = json!([]);
     assert!(value(&input).unwrap_err().contains("nenhum produto tem estoque"));
 }
 

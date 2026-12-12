@@ -280,16 +280,23 @@ fn unique<'a>(ids: impl IntoIterator<Item = &'a String>, message: &str) -> Resul
     Ok(())
 }
 
+/// Produtos do projeto por identificador, com estoque e preço unitário.
+type Products<'a> = BTreeMap<&'a str, (&'a Product, Decimal, Decimal)>;
+
 /// O estoque declarado na renda posterior a H é exatamente o que sobra das vendas.
-fn retained_stock(declared: &[String], remaining: &BTreeSet<&String>) -> Result<()> {
+fn retained_stock(
+    declared: &[String],
+    products: &Products,
+    remaining: &BTreeSet<&String>,
+) -> Result<()> {
     let refuse = |reason: &str| {
         Err(invalid(&format!("A renda posterior a H é só do estoque ainda mantido: {reason}.")))
     };
-    if remaining.is_empty() {
-        return refuse("nenhum produto tem estoque no fim do horizonte");
-    }
     let mut selected = BTreeSet::new();
     for id in declared {
+        if !products.contains_key(id.as_str()) {
+            return refuse(&format!("o produto {id} não está declarado no projeto"));
+        }
         if !remaining.contains(id) {
             return refuse(&format!(
                 "o produto {id} não tem estoque no fim do horizonte, e o vendido não volta como ativo terminal"
@@ -299,10 +306,13 @@ fn retained_stock(declared: &[String], remaining: &BTreeSet<&String>) -> Result<
             return refuse(&format!("o produto {id} aparece mais de uma vez"));
         }
     }
-    match remaining.difference(&selected).next() {
-        Some(id) => refuse(&format!("falta o produto {id}, que tem estoque no fim do horizonte")),
-        None => Ok(()),
+    if let Some(id) = remaining.difference(&selected).next() {
+        return refuse(&format!("falta o produto {id}, que tem estoque no fim do horizonte"));
     }
+    if remaining.is_empty() {
+        return refuse("nenhum produto tem estoque no fim do horizonte");
+    }
+    Ok(())
 }
 
 impl Residual {
@@ -373,7 +383,7 @@ impl Involutive {
     }
 
     /// Confere o projeto e devolve os produtos por identificador.
-    fn products(&self) -> Result<BTreeMap<&str, (&Product, Decimal, Decimal)>> {
+    fn products(&self) -> Result<Products<'_>> {
         let project = &self.project;
         text(&project.declaration, "Declare o aproveitamento hipotético do projeto.")?;
         if project.products.is_empty() || project.products.len() > MAX_ITEMS {
@@ -527,7 +537,7 @@ impl Involutive {
                 exit_capitalization_rate,
                 ..
             } => {
-                retained_stock(retained_product_ids, &retained)?;
+                retained_stock(retained_product_ids, &products, &retained)?;
                 dcf::post_horizon(monthly_net_income, exit_capitalization_rate, basis, horizon)?
             }
             Residual::NoneJustified { justification } => dcf::none_justified(justification),

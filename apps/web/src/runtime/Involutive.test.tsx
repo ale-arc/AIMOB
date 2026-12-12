@@ -199,7 +199,7 @@ it('retirar o produto leva vendas e estoque mantido com aviso, e desfazer restau
   expect(ids(value().sales)).toEqual(['venda-1']);
   expect(retained(value())).toEqual([]);
   expect(screen.getByRole('status')).toHaveTextContent(
-    'Com o produto produto-1, saíram também: venda venda-2, marca de estoque mantido de produto-1.',
+    'Retirado o produto produto-1, com venda venda-2, marca de estoque mantido de produto-1.',
   );
 
   // O que mudou depois da retirada permanece, e a venda de identificador reusado recebe outro.
@@ -221,7 +221,7 @@ it('retirar o orçamento leva os desembolsos com aviso, e desfazer restaura', ()
   expect(ids(value().project.budgets)).toEqual(['orcamento-1']);
   expect(ids(value().payments)).toEqual(['desembolso-1']);
   expect(screen.getByRole('status')).toHaveTextContent(
-    'Com o orçamento orcamento-2, saíram também: desembolso desembolso-2.',
+    'Retirado o orçamento orcamento-2, com desembolso desembolso-2.',
   );
   click('Desfazer a retirada do orçamento orcamento-2');
   expect(value()).toEqual(initial);
@@ -248,18 +248,25 @@ it('reduzir o horizonte destaca as linhas de fora, que saem a pedido e podem vol
   expect(value()).toEqual(initial);
 });
 
-it('não oferece desfazer que deixaria linha órfã, duplicaria item ou mexeria noutro rascunho', () => {
-  renderLinked();
+it('a retirada que depende de outra espera por ela, sem se prender a um item novo', () => {
+  const { initial, value } = renderLinked();
   setHorizon('8');
   click('Retirar as linhas fora do horizonte');
   click('Retirar orçamento orcamento-2');
   expect(undo('das linhas fora do horizonte')).toBeNull();
+  click('Acrescentar orçamento');
+  expect(ids(value().project.budgets)).toEqual(['orcamento-1', 'orcamento-3']);
+  expect(undo('das linhas fora do horizonte')).toBeNull();
 
-  click('Retirar produto produto-2');
-  expect(undo('do produto produto-2')).not.toBeNull();
-  click('Acrescentar produto');
-  expect(undo('do produto produto-2')).toBeNull();
+  click('Desfazer a retirada do orçamento orcamento-2');
+  click('Desfazer a retirada das linhas fora do horizonte');
+  expect(ids(value().project.budgets)).toEqual(['orcamento-1', 'orcamento-3', 'orcamento-2']);
+  expect(value().payments).toEqual(initial.payments);
+  expect(value().acquisitionCharges).toEqual(initial.acquisitionCharges);
+});
 
+it('o rascunho trocado por fora encerra o aviso e o desfazer', () => {
+  renderLinked();
   click('Retirar produto produto-1');
   expect(undo('do produto produto-1')).not.toBeNull();
   click('Trocar o rascunho por fora');

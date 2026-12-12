@@ -25,10 +25,10 @@ import {
   type InvolutiveRetirement,
   linkedItems,
   outsideHorizon,
-  pendingRetirements,
   productRetirement,
   restore,
   retire,
+  undoable,
 } from './involutive-draft';
 import {
   aligned,
@@ -84,25 +84,25 @@ function BalanceLine({
   used,
   declared,
   parts,
-  exact,
+  mustMatch,
 }: {
   label: string;
   used: string;
   declared: string;
   parts: readonly string[];
   /** O acumulado precisa igualar o declarado; senão, só não pode excedê-lo. */
-  exact: boolean;
+  mustMatch: boolean;
 }) {
   const balance = balanceOf(declared, parts);
   if (!balance) return <p>{label}: indisponível, há valor fora do formato decimal.</p>;
   const { remaining } = balance;
   const excess = remaining.startsWith('-');
-  const divergent = excess || (exact && remaining !== '0');
+  const divergent = excess || (mustMatch && remaining !== '0');
   const difference = excess
     ? `excede em ${formatExact(remaining.slice(1))}`
     : remaining === '0'
       ? 'sem saldo'
-      : `${exact ? 'faltam' : 'restam'} ${formatExact(remaining)}`;
+      : `${mustMatch ? 'faltam' : 'restam'} ${formatExact(remaining)}`;
   return (
     <p role={divergent ? 'status' : undefined} className={divergent ? 'runtime-error' : undefined}>
       {divergent && <strong>Divergência. </strong>}
@@ -119,17 +119,20 @@ function InvolutiveRetirementNotice({
   retired: InvolutiveRetirement;
   onUndo: () => void;
 }) {
-  const [product] = retired.products;
-  const [budget] = retired.budgets;
   const items = linkedItems(retired).join(', ');
-  const item = product ? `produto ${product.id}` : budget && `orçamento ${budget.id}`;
-  return item ? (
+  if (retired.cause === 'horizon') {
+    return (
+      <RetirementNotice undo="Desfazer a retirada das linhas fora do horizonte" onUndo={onUndo}>
+        Linhas fora do horizonte retiradas: {items}.
+      </RetirementNotice>
+    );
+  }
+  const noun = retired.cause === 'product' ? 'produto' : 'orçamento';
+  const item = [...retired.products, ...retired.budgets].map(({ id }) => `${noun} ${id}`).join();
+  return (
     <RetirementNotice undo={`Desfazer a retirada do ${item}`} onUndo={onUndo}>
-      Com o {item}, saíram também: {items}.
-    </RetirementNotice>
-  ) : (
-    <RetirementNotice undo="Desfazer a retirada das linhas fora do horizonte" onUndo={onUndo}>
-      Linhas fora do horizonte retiradas: {items}.
+      Retirado o {item}
+      {items && `, com ${items}`}.
     </RetirementNotice>
   );
 }
@@ -332,7 +335,7 @@ type EditorProps = {
  * confirmar a revisão.
  */
 export function InvolutiveEditor({ value, document, disabled, onChange, onRemove }: EditorProps) {
-  const [retirements, emitted] = useRetirements<Involutive, InvolutiveRetirement>(value);
+  const [retirements, recordEmitted] = useRetirements<Involutive, InvolutiveRetirement>(value);
   const evidence = document.evidence ?? [];
   if (!value) {
     return (
@@ -345,19 +348,17 @@ export function InvolutiveEditor({ value, document, disabled, onChange, onRemove
       </fieldset>
     );
   }
+  const { project, discountRate } = value;
   const emit = (changed: Involutive, pending = retirements) => {
     const next = aligned(changed, document.baseDate);
-    emitted(next, pendingRetirements(next, pending));
+    recordEmitted(next, pending);
     onChange(next);
   };
   const update = (patch: Partial<Involutive>) => emit({ ...value, ...patch });
   const withdraw = (retired: InvolutiveRetirement) =>
-    emit(
-      retire(value, retired),
-      linkedItems(retired).length ? [...retirements, retired] : retirements,
-    );
+    emit(retire(value, retired), [...retirements, retired]);
   const notices = (cause: InvolutiveRetirement['cause']) =>
-    retirements.map(
+    undoable(value, retirements).map(
       (retired, index) =>
         retired.cause === cause && (
           <InvolutiveRetirementNotice
@@ -372,9 +373,13 @@ export function InvolutiveEditor({ value, document, disabled, onChange, onRemove
           />
         ),
     );
+  // O identificador de um item retirado fica reservado enquanto a retirada se pode desfazer.
+  const reserved = {
+    products: [...project.products, ...retirements.flatMap(retired => retired.products)],
+    budgets: [...project.budgets, ...retirements.flatMap(retired => retired.budgets)],
+  };
   const outside = horizonRetirement(value);
   const outsideItems = linkedItems(outside);
-  const { project, discountRate } = value;
   const horizon = value.horizonMonths;
   const regime = value.monetaryBasis.regime;
   const products = project.products.map(item => ({ id: item.id, label: item.designation }));
@@ -466,7 +471,7 @@ export function InvolutiveEditor({ value, document, disabled, onChange, onRemove
         noun="Produto"
         rows={project.products}
         onChange={rows => update({ project: { ...project, products: rows } })}
-        create={() => newProduct(project.products)}
+        create={() => newProduct(reserved.products)}
         onRetire={row => withdraw(productRetirement(value, row))}
         render={(row, change) => (
           <>
@@ -476,7 +481,7 @@ export function InvolutiveEditor({ value, document, disabled, onChange, onRemove
               used="vendidos"
               declared={row.totalQuantity}
               parts={value.sales.filter(sale => sale.productId === row.id).map(sale => sale.quantity)}
-              exact={false}
+              mustMatch={false}
             />
           </>
         )}
@@ -487,7 +492,7 @@ export function InvolutiveEditor({ value, document, disabled, onChange, onRemove
         noun="Orçamento"
         rows={project.budgets}
         onChange={rows => update({ project: { ...project, budgets: rows } })}
-        create={() => newBudget(project.budgets)}
+        create={() => newBudget(reserved.budgets)}
         onRetire={row => withdraw(budgetRetirement(value, row))}
         render={(row, change) => (
           <>
@@ -499,7 +504,7 @@ export function InvolutiveEditor({ value, document, disabled, onChange, onRemove
               parts={value.payments
                 .filter(payment => payment.budgetId === row.id)
                 .map(payment => payment.amount)}
-              exact
+              mustMatch
             />
           </>
         )}

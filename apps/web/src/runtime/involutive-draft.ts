@@ -132,22 +132,20 @@ export function restore(value: Involutive, retired: InvolutiveRetirement): Invol
 }
 
 /**
- * Retiradas que ainda se podem desfazer: nenhum outro item tomou o identificador do que saiu, e
- * cada linha que voltaria encontra o seu produto ou orçamento.
+ * Retiradas que se podem desfazer agora: cada linha que voltaria encontra o seu produto ou
+ * orçamento. As demais esperam que o item de que dependem seja restaurado.
  */
-export function pendingRetirements(
+export function undoable(
   { project }: Involutive,
   retirements: readonly InvolutiveRetirement[],
 ): readonly InvolutiveRetirement[] {
-  const products = new Set(project.products.map(item => item.id));
-  const budgets = new Set(project.budgets.map(item => item.id));
+  const ids = (items: readonly { id: string }[]) => new Set(items.map(item => item.id));
   return retirements.filter(retired => {
-    const own = new Set([...retired.products, ...retired.budgets].map(item => item.id));
+    const products = ids([...project.products, ...retired.products]);
+    const budgets = ids([...project.budgets, ...retired.budgets]);
     return (
-      !retired.products.some(item => products.has(item.id)) &&
-      !retired.budgets.some(item => budgets.has(item.id)) &&
-      retired.sales.every(sale => own.has(sale.productId) || products.has(sale.productId)) &&
-      retired.payments.every(payment => own.has(payment.budgetId) || budgets.has(payment.budgetId))
+      retired.sales.every(sale => products.has(sale.productId)) &&
+      retired.payments.every(payment => budgets.has(payment.budgetId))
     );
   });
 }

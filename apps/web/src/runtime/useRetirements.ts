@@ -7,7 +7,7 @@ import { useState } from 'react';
 export function useRetirements<Value extends object, Retired>(value: Value | undefined) {
   const [last, setLast] = useState<{ value: Value; retirements: readonly Retired[] }>();
   const retirements = last && last.value === value ? last.retirements : [];
-  const emitted = (next: Value, pending: readonly Retired[]) =>
+  const recordEmitted = (next: Value, pending: readonly Retired[]) =>
     setLast({ value: next, retirements: pending });
-  return [retirements, emitted] as const;
+  return [retirements, recordEmitted] as const;
 }

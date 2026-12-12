@@ -187,7 +187,9 @@ export function IncomeCapitalizationEditor({
   onChange,
   onRemove,
 }: EditorProps) {
-  const [retirements, emitted] = useRetirements<IncomeCapitalization, RetiredRecoveries>(value);
+  const [retirements, recordEmitted] = useRetirements<IncomeCapitalization, RetiredRecoveries>(
+    value,
+  );
   const evidence = document.evidence ?? [];
   if (!value) {
     return (
@@ -210,7 +212,7 @@ export function IncomeCapitalizationEditor({
       ...patch,
       monetaryBasis: { ...value.monetaryBasis, ...patch.monetaryBasis, baseDate: document.baseDate },
     };
-    emitted(
+    recordEmitted(
       next,
       pendingRetirements(next.income, retired ? [...retirements, retired] : retirements),
     );
