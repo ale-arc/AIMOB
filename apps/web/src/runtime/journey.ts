@@ -84,11 +84,11 @@ export type Journey = {
   editedSteps: JourneyStep[];
 };
 
-/** Seções do documento por etapa: a base da comparação de rascunhos e do indicador de edição. */
-export const documentSections: Record<
-  Exclude<JourneyStep, 'Laudo' | 'Histórico'>,
-  readonly (keyof RuntimeDocument)[]
-> = {
+/**
+ * Seções do documento por etapa: a base da comparação de rascunhos, do indicador de edição e do
+ * motivo sugerido. Toda seção pertence a uma etapa; `UnassignedSection` confere isso no tipo.
+ */
+export const documentSections = {
   Caso: ['title', 'purpose', 'objective', 'baseDate'],
   Variáveis: [
     'dependent',
@@ -109,16 +109,41 @@ export const documentSections: Record<
     'factors',
     'factorPreparation',
     'modelSearch',
+    'searchSelection',
+    'methodJustification',
+    'inferenceScope',
+    'retransformation',
+    'incomeSchedule',
+    'incomeCapitalization',
+    'incomeDcf',
+    'involutive',
+    'incomeScenarios',
+    'costComposition',
+    'costDepreciation',
+    'costEvolutive',
   ],
-  Resultado: ['modelCoherence'],
-};
+  Resultado: ['modelCoherence', 'supportNotes'],
+} as const satisfies Record<
+  Exclude<JourneyStep, 'Laudo' | 'Histórico'>,
+  readonly (keyof RuntimeDocument)[]
+>;
+
+type DocumentStep = keyof typeof documentSections;
+type UnassignedSection = Exclude<
+  keyof RuntimeDocument,
+  (typeof documentSections)[DocumentStep][number]
+>;
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 /** Etapas cujas seções diferem entre dois documentos, na ordem da jornada. */
 export function changedSteps(from: RuntimeDocument, to: RuntimeDocument): JourneyStep[] {
-  return (Object.keys(documentSections) as (keyof typeof documentSections)[]).filter(step =>
-    documentSections[step].some(key => !same(from[key], to[key])),
+  // Uma seção nova no contrato sem etapa deixa de compilar aqui, em vez de mudar sem ser notada.
+  const sections: [UnassignedSection] extends [never]
+    ? Record<DocumentStep, readonly (keyof RuntimeDocument)[]>
+    : never = documentSections;
+  return (Object.keys(sections) as DocumentStep[]).filter(step =>
+    sections[step].some(key => !same(from[key], to[key])),
   );
 }
 

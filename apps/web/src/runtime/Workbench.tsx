@@ -30,7 +30,8 @@ import { WorkbenchHeading } from './workbench/WorkbenchHeading';
 import { conclusionPair, valueResults } from './workbench/conclusion';
 import type { StepProps } from './workbench/shared/step-props';
 import { useAsyncAction } from './workbench/useAsyncAction';
-import { defaultRevisionReason, useDocumentDraft } from './workbench/useDocumentDraft';
+import { unwrittenReason } from './workbench/revision-reason';
+import { useDocumentDraft } from './workbench/useDocumentDraft';
 import { usePendingChangesBridge } from './workbench/usePendingChangesBridge';
 import { useReportSelection } from './workbench/useReportSelection';
 
@@ -60,8 +61,8 @@ export function Workbench({
   const [ownSession] = useState(newEditSessionId);
   const instanceId = givenInstanceId ?? ownSession;
   const draft = useDocumentDraft(appraisal);
-  const { document, setDocument, reason, setReason, selectionPending, setSelectionPending, dirty } =
-    draft;
+  const { document, setDocument, reason, reasonDraft, setReasonDraft } = draft;
+  const { selectionPending, setSelectionPending, dirty } = draft;
   const scenarioReferences = useScenarioReferences(appraisal.document);
   const [tab, setTab] = useState<JourneyStep>('Caso');
   const { error, pending, act, whilePending } = useAsyncAction();
@@ -132,7 +133,13 @@ export function Workbench({
     store: recoveryStore,
     appraisal,
     instanceId,
-    content: { document, revisionReason: reason, decisionReason, panels: panels.drafts },
+    content: {
+      document,
+      revisionReason: reasonDraft.written,
+      restoring: reasonDraft.restoring,
+      decisionReason,
+      panels: panels.drafts,
+    },
     active: localWork,
     ...(recoveryDebounceMs === undefined ? {} : { debounceMs: recoveryDebounceMs }),
   });
@@ -162,7 +169,7 @@ export function Workbench({
       }
       const content = recovery.take(draft);
       setDocument(content.document);
-      setReason(content.revisionReason || defaultRevisionReason);
+      setReasonDraft({ written: content.revisionReason, restoring: content.restoring });
       setDecisionReason(content.decisionReason);
       panels.replace(content.panels);
       setTab('Caso');
@@ -179,7 +186,7 @@ export function Workbench({
   function discardLocalWork() {
     recovery.discard();
     setDocument(appraisal.document);
-    setReason(defaultRevisionReason);
+    setReasonDraft(unwrittenReason);
     setDecisionReason('');
     setSelectionPending(false);
     adoption.restore();
@@ -256,7 +263,14 @@ export function Workbench({
         </p>
       )}
 
-      {tab === 'Caso' && <CaseStep {...step} reason={reason} onReasonChange={setReason} />}
+      {tab === 'Caso' && (
+        <CaseStep
+          {...step}
+          reason={reason}
+          restoring={reasonDraft.restoring}
+          onReasonChange={draft.writeReason}
+        />
+      )}
       {tab === 'Variáveis' && <VariablesStep {...step} />}
       {tab === 'Avaliandos' && <SubjectsStep {...step} />}
       {tab === 'Dossiê' && <DossierStep {...step} />}
@@ -279,10 +293,7 @@ export function Workbench({
           executions={executions}
           incidents={integrityIncidents(runs.data ?? [])}
           onSelectExecution={setExecutionId}
-          onPartialSearchChoice={partialReason => {
-            setReason(partialReason);
-            setSelectionPending(true);
-          }}
+          onPartialSearchChoice={draft.choosePartialSearch}
         />
       )}
       {tab === 'Laudo' && (
@@ -305,7 +316,7 @@ export function Workbench({
           refetchConclusion={() => conclusion.refetch()}
         />
       )}
-      {tab === 'Histórico' && <HistoryStep {...step} />}
+      {tab === 'Histórico' && <HistoryStep {...step} onRestore={draft.restore} />}
     </PanelDraftContext.Provider>
   );
 }

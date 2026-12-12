@@ -147,6 +147,7 @@ export function useRecovery({
       const taken: RecoveryContent = {
         document: draft.document,
         revisionReason: draft.revisionReason,
+        restoring: draft.restoring,
         decisionReason: draft.decisionReason,
         panels: draft.panels,
       };

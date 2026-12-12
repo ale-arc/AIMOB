@@ -21,7 +21,10 @@ const PREFIX = `aimob.recovery.v${RECOVERY_CONTRACT_VERSION}:`;
 /** Conteúdo em edição: somente dados do documento e textos de justificativa. */
 export type RecoveryContent = {
   document: RuntimeDocument;
-  revisionReason: string;
+  /** Motivo escrito pelo avaliador; nulo enquanto vale a sugestão, que se refaz na retomada. */
+  revisionReason: string | null;
+  /** A edição parte da restauração de uma revisão anterior: nada é sugerido no lugar do texto. */
+  restoring: boolean;
   decisionReason: string;
   /** Rascunhos dos painéis, por chave da referência imutável do ato (ver panel-drafts.ts). */
   panels: Readonly<Record<string, unknown>>;
@@ -74,6 +77,7 @@ export function recoveryDraft(
     savedAt: now.toISOString(),
     document: content.document,
     revisionReason: content.revisionReason,
+    restoring: content.restoring,
     decisionReason: content.decisionReason,
     panels: content.panels,
   };
@@ -97,7 +101,8 @@ function parse(raw: string | null): RecoveryDraft | null {
     }
     return {
       ...(value as RecoveryDraft),
-      revisionReason: typeof value.revisionReason === 'string' ? value.revisionReason : '',
+      revisionReason: typeof value.revisionReason === 'string' ? value.revisionReason : null,
+      restoring: value.restoring === true,
       decisionReason: typeof value.decisionReason === 'string' ? value.decisionReason : '',
       panels: value.panels && typeof value.panels === 'object' && !Array.isArray(value.panels) ? value.panels : {},
     };

@@ -77,7 +77,7 @@ describe('fluxo guiado com rascunho recuperável', () => {
       baseRevision: 2,
       baseHash: 'hash-revisao-2',
       instanceId: 'janela-a',
-      revisionReason: 'Atualização dos dados da avaliação.',
+      revisionReason: null,
     });
     expect(draft!.document.title).toBe('Casa Lago Sul — vistoria');
     for (const act of Object.values(acts)) expect(act).not.toHaveBeenCalled();
@@ -93,7 +93,8 @@ describe('fluxo guiado com rascunho recuperável', () => {
         { appraisalId: base.id, instanceId: 'janela-anterior', baseRevision: 2, baseHash: 'hash-revisao-2' },
         {
           document: { ...base.document, title: 'Título recuperado' },
-          revisionReason: 'Justificativa recuperada.',
+          revisionReason: 'Motivo recuperado.',
+          restoring: false,
           decisionReason: 'Fundamento da adoção em redação.',
           panels: {},
         },
@@ -113,7 +114,7 @@ describe('fluxo guiado com rascunho recuperável', () => {
 
     fireEvent.click(within(offers).getByRole('button', { name: 'Retomar rascunho' }));
     await waitFor(() => expect(titleInput().value).toBe('Título recuperado'));
-    expect(screen.getByLabelText('Justificativa da revisão')).toHaveValue('Justificativa recuperada.');
+    expect(screen.getByLabelText('Motivo da revisão')).toHaveValue('Motivo recuperado.');
     expect(screen.getByRole('button', { name: 'Confirmar alterações' })).toBeEnabled();
     expect(screen.queryByRole('region', { name: 'Rascunhos recuperáveis' })).toBeNull();
     // A cópia passou para esta janela antes de a de origem sair.
@@ -126,7 +127,7 @@ describe('fluxo guiado com rascunho recuperável', () => {
     store.save(
       recoveryDraft(
         { appraisalId: base.id, instanceId: 'janela-b', baseRevision: 1, baseHash: 'hash-revisao-1' },
-        { document: { ...base.document, title: 'Sobre base antiga' }, revisionReason: '', decisionReason: '', panels: {} },
+        { document: { ...base.document, title: 'Sobre base antiga' }, revisionReason: null, restoring: false, decisionReason: '', panels: {} },
         new Date(),
       ),
     );
@@ -152,7 +153,7 @@ describe('fluxo guiado com rascunho recuperável', () => {
     store.save(
       recoveryDraft(
         { appraisalId: base.id, instanceId: 'janela-b', baseRevision: 1, baseHash: 'hash-revisao-1' },
-        { document: { ...base.document, title: 'Sobre base antiga' }, revisionReason: '', decisionReason: '', panels: {} },
+        { document: { ...base.document, title: 'Sobre base antiga' }, revisionReason: null, restoring: false, decisionReason: '', panels: {} },
         new Date(),
       ),
     );
@@ -299,7 +300,7 @@ describe('fluxo guiado com rascunho recuperável', () => {
     store.save(
       recoveryDraft(
         { appraisalId: base.id, instanceId: 'janela-b', baseRevision: 2, baseHash: 'hash-revisao-2' },
-        { document: { ...base.document, title: 'Edição da outra janela' }, revisionReason: '', decisionReason: '', panels: {} },
+        { document: { ...base.document, title: 'Edição da outra janela' }, revisionReason: null, restoring: false, decisionReason: '', panels: {} },
         new Date(),
       ),
     );

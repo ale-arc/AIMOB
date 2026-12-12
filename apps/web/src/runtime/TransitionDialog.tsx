@@ -5,7 +5,7 @@ import { recoveryFailureMessage, type RecoveryResult } from './recovery';
 export type PendingChanges = {
   /** Há alterações do documento que podem virar uma revisão. */
   canConfirm: boolean;
-  /** Confirma a revisão com a justificativa em edição; falso quando o núcleo recusa. */
+  /** Confirma a revisão com o motivo em edição; falso quando o núcleo recusa. */
   confirm: () => Promise<boolean>;
   /** Grava a recuperação local agora. */
   preserve: () => RecoveryResult;

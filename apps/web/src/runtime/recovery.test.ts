@@ -13,7 +13,7 @@ const now = new Date('2026-12-10T12:00:00Z');
 function draft(instanceId: string, at = now): RecoveryDraft {
   return recoveryDraft(
     { appraisalId, instanceId, baseRevision: 2, baseHash: 'hash-2' },
-    { document: newDocument(true), revisionReason: 'Ajuste.', decisionReason: 'Fundamento.', panels: {} },
+    { document: newDocument(true), revisionReason: 'Ajuste.', restoring: false, decisionReason: 'Fundamento.', panels: {} },
     at,
   );
 }
@@ -58,6 +58,7 @@ describe('recuperação local', () => {
         'document',
         'instanceId',
         'panels',
+        'restoring',
         'revisionReason',
         'savedAt',
       ].sort(),

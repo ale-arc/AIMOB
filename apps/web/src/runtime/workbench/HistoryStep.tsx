@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import type { RuntimeDocument } from '@aimob/contracts';
 import type { VerifiedAppraisalRevision } from '../../client';
 import type { StepProps } from './shared/step-props';
 import { PublishedFields } from '../PublishedFields';
@@ -42,9 +43,11 @@ export function HistoryStep({
   client,
   appraisal,
   canEdit,
-  setDocument,
   openStep,
-}: Pick<StepProps, 'client' | 'appraisal' | 'canEdit' | 'setDocument' | 'openStep'>) {
+  onRestore,
+}: Pick<StepProps, 'client' | 'appraisal' | 'canEdit' | 'openStep'> & {
+  onRestore: (document: RuntimeDocument) => void;
+}) {
   const history = useQuery({
     queryKey: ['history', appraisal.id, appraisal.revision],
     queryFn: () => client.listAppraisalHistory(appraisal.id),
@@ -67,7 +70,7 @@ export function HistoryStep({
             revision={revision}
             canEdit={canEdit}
             onRestore={() => {
-              setDocument(structuredClone(revision.document));
+              onRestore(revision.document);
               openStep('Caso');
             }}
           />

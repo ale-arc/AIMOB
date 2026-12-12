@@ -62,7 +62,7 @@ export function ResultStep({
   /** Execuções que divergem do selo: mostradas, fora da escolha. */
   incidents: readonly IntegrityIncident[];
   onSelectExecution: (executionId: string) => void;
-  /** Escolha feita em busca parcial: vira justificativa da revisão e exige confirmação. */
+  /** Escolha feita em busca parcial: entra no motivo da revisão e exige confirmação. */
   onPartialSearchChoice: (reason: string) => void;
 }) {
   return (
