@@ -3,8 +3,8 @@
 //! O DCF desconta o cronograma de renda do próprio caso (R1) e declara só o encerramento do
 //! horizonte. As premissas são parte do documento: cada alteração é uma nova revisão selada, e as
 //! revisões e execuções anteriores ficam como estão. O núcleo confere a data-base do caso e as
-//! evidências citadas; o motor confere as premissas e desconta. A conferência de gravação deste
-//! módulo não desconta; a dos cenários da família DCF (`income_scenarios`) ainda calcula a análise.
+//! evidências citadas; o motor confere as premissas e desconta. A gravação só confere; quem
+//! desconta é a consulta.
 
 use crate::{
     CoreError, Result,
