@@ -4,7 +4,15 @@
 //! λ, p, q ≥ 0, minimizando Σ(p + q): o ótimo é a distância L1 de x0 ao envoltório. O quadro só
 //! propõe a resposta. Quem decide é um certificado conferido nos pontos originais, para que o erro
 //! acumulado nos pivôs nunca vire um "fora" sem prova.
-use super::geometry::{Limits, Unavailable, distance, dot};
+use super::geometry::{Unavailable, distance, dot};
+
+/// Tolerâncias e limite do simplex, selados no contrato.
+#[derive(Clone, Debug)]
+pub struct Limits {
+    pub reduced_cost_tolerance: f64,
+    pub pivot_tolerance: f64,
+    pub maximum_pivots: usize,
+}
 
 /// Decisão sobre o envoltório fechado: a fronteira está dentro.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -22,10 +30,12 @@ impl Containment {
     }
 }
 
-/// Decide se `target` pertence ao envoltório de `points`, que deve ter ao menos um ponto.
+/// Decide se `target` pertence ao envoltório de `points`, que deve ter ao menos um ponto, na
+/// resolução geométrica `tolerance`.
 pub fn contains(
     points: &[Vec<f64>],
     target: &[f64],
+    tolerance: f64,
     limits: &Limits,
 ) -> Result<Containment, Unavailable> {
     // Fora da caixa dos pontos, uma coordenada já separa. Dentro dela, o quadro fica na escala
@@ -33,7 +43,7 @@ pub fn contains(
     let outside_box = target.iter().enumerate().any(|(k, &x)| {
         let low = points.iter().map(|p| p[k]).fold(f64::INFINITY, f64::min);
         let high = points.iter().map(|p| p[k]).fold(f64::NEG_INFINITY, f64::max);
-        x < low - limits.tolerance || x > high + limits.tolerance
+        x < low - tolerance || x > high + tolerance
     });
     if outside_box {
         return Ok(Containment::Outside);
@@ -49,11 +59,11 @@ pub fn contains(
             .then_with(|| coordinates.find(|o| o.is_ne()).unwrap_or(std::cmp::Ordering::Equal))
     });
     let ordered: Vec<&Vec<f64>> = ranked.into_iter().map(|(_, point)| point).collect();
-    let mut tableau = Tableau::new(&ordered, target, limits);
-    if !tableau.solve(limits.maximum_pivots) {
+    let mut tableau = Tableau::new(&ordered, target);
+    if !tableau.solve(limits) {
         return Err(Unavailable::NumericalLimit);
     }
-    if distance(&combination(&ordered, &tableau.weights()), target) <= limits.tolerance {
+    if distance(&combination(&ordered, &tableau.weights()), target) <= tolerance {
         return Ok(Containment::Inside);
     }
     let normal = tableau.separating_normal();
@@ -78,13 +88,11 @@ struct Tableau {
     basis: Vec<usize>,
     points: usize,
     dimensions: usize,
-    reduced_cost_tolerance: f64,
-    pivot_tolerance: f64,
 }
 
 impl Tableau {
     /// Base inicial viável: λ₀ = 1 e, em cada dimensão, a artificial do sinal do resíduo.
-    fn new(points: &[&Vec<f64>], target: &[f64], limits: &Limits) -> Self {
+    fn new(points: &[&Vec<f64>], target: &[f64]) -> Self {
         let (n, d) = (points.len(), target.len());
         let rhs = n + 2 * d;
         let mut convexity = vec![0.0; rhs + 1];
@@ -111,30 +119,22 @@ impl Tableau {
                 *cost -= cell;
             }
         }
-        Self {
-            rows,
-            reduced,
-            basis,
-            points: n,
-            dimensions: d,
-            reduced_cost_tolerance: limits.reduced_cost_tolerance,
-            pivot_tolerance: limits.pivot_tolerance,
-        }
+        Self { rows, reduced, basis, points: n, dimensions: d }
     }
 
     /// Itera até o ótimo. Falso quando os pivôs se esgotam ou nenhuma linha limita a coluna, o que
     /// só o erro de arredondamento produz: o objetivo é limitado por zero e Bland não cicla.
-    fn solve(&mut self, maximum_pivots: usize) -> bool {
+    fn solve(&mut self, limits: &Limits) -> bool {
         let rhs = self.reduced.len() - 1;
-        for _ in 0..maximum_pivots {
+        for _ in 0..limits.maximum_pivots {
             let entering =
-                self.reduced[..rhs].iter().position(|&cost| cost < -self.reduced_cost_tolerance);
+                self.reduced[..rhs].iter().position(|&cost| cost < -limits.reduced_cost_tolerance);
             let Some(entering) = entering else { return true };
             let leaving = self
                 .rows
                 .iter()
                 .enumerate()
-                .filter(|(_, row)| row[entering] > self.pivot_tolerance)
+                .filter(|(_, row)| row[entering] > limits.pivot_tolerance)
                 .map(|(i, row)| (i, row[rhs] / row[entering]))
                 .min_by(|a, b| {
                     a.1.total_cmp(&b.1).then_with(|| self.basis[a.0].cmp(&self.basis[b.0]))

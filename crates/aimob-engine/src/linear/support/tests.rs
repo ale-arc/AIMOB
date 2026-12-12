@@ -1,30 +1,53 @@
-use super::Sealed;
-use super::geometry::{Limits, Membership, Method, Unavailable, dot, envelope};
-use super::simplex::{Containment, contains};
+use super::geometry::{Limits, Membership, Method, Unavailable, apply, dot, envelope, standardize};
+use super::simplex::{self, Containment};
+use super::{Contract, Sealed, contract, validate};
 
 #[test]
 fn contrato_e_politica_selados_conferem_com_o_manifesto() {
-    let sealed = Sealed::load().expect("documentos selados");
-    assert_eq!(sealed.contract_hash().len(), 64);
+    let sealed = Sealed::load(Some(&contract())).expect("documentos selados");
+    assert_eq!(sealed.contract_hash(), contract().sha256);
     assert_eq!(sealed.contract_reference()["contract_version"], "1.1.0");
     assert_eq!(sealed.leverage_multiplier(), 2.0);
     assert_eq!(sealed.leverage_comparison(), "greater_than");
     assert_eq!(sealed.maximum_neighbor_dimensions(), 5);
     assert_eq!(sealed.policy_reference()["extends"], "statistical-policy");
+    let historical = Sealed::load(None).expect("contrato 1.0.0");
+    assert_eq!(historical.contract_reference()["contract_version"], "1.0.0");
     for (dimensions, points) in [(1, 400), (2, 400), (3, 150)] {
-        let limits = sealed.limits(dimensions);
-        assert_eq!(limits.maximum_facet_dimensions, 3);
-        assert_eq!(limits.maximum_facet_points, points);
-        assert_eq!(limits.tolerance, 1e-9);
-        assert_eq!(limits.rank_tolerance, 1e-10);
-        assert_eq!(limits.reduced_cost_tolerance, 1e-12);
-        assert_eq!(limits.pivot_tolerance, 1e-11);
-        assert_eq!(limits.maximum_pivots, 50_000);
+        for limits in [sealed.limits(dimensions), historical.limits(dimensions)] {
+            assert_eq!(limits.maximum_facet_dimensions, 3);
+            assert_eq!(limits.maximum_facet_points, points);
+            assert_eq!(limits.tolerance, 1e-9);
+            assert_eq!(limits.rank_tolerance, 1e-10);
+        }
     }
+    assert!(historical.limits(4).linear_programming.is_none());
+    let programming = sealed.limits(4).linear_programming.expect("programação linear");
+    assert_eq!(programming.reduced_cost_tolerance, 1e-12);
+    assert_eq!(programming.pivot_tolerance, 1e-11);
+    assert_eq!(programming.maximum_pivots, 50_000);
+}
+
+#[test]
+fn contrato_declarado_com_hash_alheio_e_recusado() {
+    assert!(validate(None).is_ok());
+    assert!(validate(Some(&contract())).is_ok());
+    let forged = Contract { sha256: "a".repeat(64), ..contract() };
+    assert!(validate(Some(&forged)).unwrap_err().contains("suporte"));
+    assert!(Sealed::load(Some(&forged)).is_err());
 }
 
 fn sealed_limits(dimensions: usize) -> Limits {
-    Sealed::load().expect("documentos selados").limits(dimensions)
+    Sealed::load(Some(&contract())).expect("documentos selados").limits(dimensions)
+}
+
+fn contains(
+    points: &[Vec<f64>],
+    target: &[f64],
+    limits: &Limits,
+) -> Result<Containment, Unavailable> {
+    let programming = limits.linear_programming.as_ref().expect("programação linear");
+    simplex::contains(points, target, limits.tolerance, programming)
 }
 
 fn decide(points: &[Vec<f64>], target: &[f64]) -> Containment {
@@ -108,9 +131,11 @@ fn casos_dourados_em_quatro_e_cinco_dimensoes() {
     }
 }
 
+type Points = Vec<Vec<f64>>;
+
 /// Conjuntos e avaliandos dourados de 1 a 3 dimensões que as facetas já decidem nos testes de
 /// `geometry` e de `tests/multivariate_support.rs`.
-fn facet_golden_cases() -> Vec<(Vec<Vec<f64>>, Vec<Vec<f64>>)> {
+fn facet_golden_cases() -> Vec<(Points, Points)> {
     let triangle = vec![vec![0.0, 0.0], vec![2.0, 0.0], vec![0.0, 2.0], vec![0.5, 0.5]];
     let with = |extra: &[&[f64]], base: &[Vec<f64>]| -> Vec<Vec<f64>> {
         base.iter().cloned().chain(extra.iter().map(|p| p.to_vec())).collect()
@@ -211,6 +236,36 @@ fn combinacao_convexa_e_dentro_e_alem_de_um_vertice_extremo_e_fora_em_seis_dimen
     }
 }
 
+/// Contagens (dormitórios, vagas) repetem valores e deixam muitos pontos na mesma face: o simplex
+/// passa por pivôs degenerados, e toda resposta continua certificada.
+#[test]
+fn amostra_de_valores_inteiros_repetidos_tem_resposta_certificada() {
+    let mut sequence = Sequence(2026);
+    for d in [4, 5, 8] {
+        let lattice = |sequence: &mut Sequence| -> Vec<f64> {
+            sequence.point(d, 0.0, 4.0).iter().map(|x| x.floor()).collect()
+        };
+        let sample: Vec<_> = (0..300).map(|_| lattice(&mut sequence)).collect();
+        let columns: Vec<Vec<f64>> =
+            (0..d).map(|k| sample.iter().map(|p| p[k]).collect()).collect();
+        let limits = sealed_limits(d);
+        let scales = standardize(&columns, limits.tolerance).expect("padronização");
+        let points: Vec<_> =
+            sample.iter().map(|p| apply(p, &scales).expect("ponto padronizado")).collect();
+        let envelope = envelope(&points, &limits).expect("estrato admitido");
+        for point in points.iter().take(60) {
+            assert_eq!(decide(&envelope.distinct_points, point), Containment::Inside);
+        }
+        let mut seen = [0usize; 2];
+        for _ in 0..60 {
+            let target = apply(&lattice(&mut sequence), &scales).expect("avaliando padronizado");
+            let decision = decide(&envelope.distinct_points, &target);
+            seen[usize::from(decision == Containment::Outside)] += 1;
+        }
+        assert!(seen.iter().all(|&count| count > 0), "{d}D desequilibrado: {seen:?}");
+    }
+}
+
 #[test]
 fn ordem_dos_pontos_nao_muda_a_pertenca() {
     let mut sequence = Sequence(14);
@@ -252,7 +307,8 @@ fn estrato_degenerado_em_quatro_dimensoes_e_indisponivel() {
 
 #[test]
 fn pivos_esgotados_sao_indisponibilidade_nunca_fora() {
-    let limits = Limits { maximum_pivots: 1, ..sealed_limits(4) };
+    let mut limits = sealed_limits(4);
+    limits.linear_programming.as_mut().expect("programação linear").maximum_pivots = 1;
     for target in [vec![0.2; 4], vec![0.6; 4]] {
         assert_eq!(
             contains(&standard_simplex(4), &target, &limits),

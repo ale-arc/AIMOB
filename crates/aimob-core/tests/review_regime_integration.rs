@@ -310,7 +310,7 @@ fn an_accepted_act_opens_adoption_and_the_region_stays_complementary() {
     // frozen requirements in the calculation memory (10.1 k). Generation may still be refused
     // by other report requirements of this minimal case; the content is checked on the assembly.
     let assembly = assembly(&case, &sealed);
-    assert_eq!(assembly["assembly_version"], 9);
+    assert_eq!(assembly["assembly_version"], 10);
     let xml = assembly.to_string();
     for expected in [
         "Memória do estimando (contrato de retransformação 1.1.0",

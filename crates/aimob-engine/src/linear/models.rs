@@ -62,6 +62,9 @@ pub struct RegressionRequest {
     pub lognormal_interval_contract: Option<super::lognormal_interval::Contract>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub review_contract: Option<super::review_requirements::Contract>,
+    /// Ausente nas entradas seladas sob o contrato de suporte 1.0.0.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub support_contract: Option<super::support::Contract>,
 }
 
 fn default_identity() -> String {

@@ -4,6 +4,8 @@
 //! Tudo aqui opera em coordenadas já transformadas e padronizadas. Nenhuma função remove
 //! dimensão, aplica jitter ou regulariza: degeneração vira erro com motivo.
 
+use super::simplex;
+
 /// Parâmetros da padronização de uma dimensão no estrato.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Scale {
@@ -32,6 +34,8 @@ pub enum Unavailable {
         rank: usize,
         required: usize,
     },
+    /// Além dos limites das facetas, num contrato que só admite facetas (1.0.0).
+    BeyondFacets(WithoutFacets),
     /// A programação linear não chegou a uma resposta certificada nos pontos originais.
     NumericalLimit,
 }
@@ -41,12 +45,11 @@ pub enum Unavailable {
 pub struct Limits {
     pub tolerance: f64,
     pub rank_tolerance: f64,
-    pub reduced_cost_tolerance: f64,
-    pub pivot_tolerance: f64,
-    pub maximum_pivots: usize,
     pub maximum_facet_dimensions: usize,
     /// Pontos distintos que a enumeração de facetas aceita na dimensão do estrato.
     pub maximum_facet_points: usize,
+    /// Ausente no contrato 1.0.0, que só admite facetas.
+    pub linear_programming: Option<simplex::Limits>,
 }
 
 /// Média e desvio-padrão amostral (n − 1) por dimensão; exige desvio positivo e representável.
@@ -149,7 +152,7 @@ pub enum WithoutFacets {
 #[derive(Clone, Debug)]
 pub enum Method {
     Facets(Hull),
-    LinearProgramming(WithoutFacets),
+    LinearProgramming { limits: simplex::Limits, reason: WithoutFacets },
 }
 
 /// Envoltório de um estrato admitido: pontos distintos com posto afim pleno e o método aplicável.
@@ -264,28 +267,29 @@ fn combinations(n: usize, k: usize, mut visit: impl FnMut(&[usize])) {
 pub fn envelope(points: &[Vec<f64>], limits: &Limits) -> Result<Envelope, Unavailable> {
     let d = points.first().map_or(0, Vec::len);
     let distinct_points = distinct(points);
-    if distinct_points.len() < d + 1 {
-        return Err(Unavailable::InsufficientPoints {
-            required: d + 1,
-            available: distinct_points.len(),
-        });
+    let count = distinct_points.len();
+    let without_facets = if d > limits.maximum_facet_dimensions {
+        Some(WithoutFacets::Dimension { dimensions: d, limit: limits.maximum_facet_dimensions })
+    } else if count > limits.maximum_facet_points {
+        Some(WithoutFacets::Points { points: count, limit: limits.maximum_facet_points })
+    } else {
+        None
+    };
+    let programming = match (without_facets, &limits.linear_programming) {
+        (Some(reason), None) => return Err(Unavailable::BeyondFacets(reason)),
+        (Some(reason), Some(limits)) => Some((limits.clone(), reason)),
+        (None, _) => None,
+    };
+    if count < d + 1 {
+        return Err(Unavailable::InsufficientPoints { required: d + 1, available: count });
     }
     let rank = affine_rank(&distinct_points, limits.rank_tolerance);
     if rank < d {
         return Err(Unavailable::AffineRank { rank, required: d });
     }
-    let method = if d > limits.maximum_facet_dimensions {
-        Method::LinearProgramming(WithoutFacets::Dimension {
-            dimensions: d,
-            limit: limits.maximum_facet_dimensions,
-        })
-    } else if distinct_points.len() > limits.maximum_facet_points {
-        Method::LinearProgramming(WithoutFacets::Points {
-            points: distinct_points.len(),
-            limit: limits.maximum_facet_points,
-        })
-    } else {
-        Method::Facets(hull(&distinct_points, limits.tolerance, limits.rank_tolerance))
+    let method = match programming {
+        Some((limits, reason)) => Method::LinearProgramming { limits, reason },
+        None => Method::Facets(hull(&distinct_points, limits.tolerance, limits.rank_tolerance)),
     };
     Ok(Envelope { distinct_points, method })
 }
@@ -443,11 +447,13 @@ mod tests {
         Limits {
             tolerance: TOL,
             rank_tolerance: 1e-10,
-            reduced_cost_tolerance: 1e-12,
-            pivot_tolerance: 1e-11,
-            maximum_pivots: 1000,
             maximum_facet_dimensions: 3,
             maximum_facet_points,
+            linear_programming: Some(simplex::Limits {
+                reduced_cost_tolerance: 1e-12,
+                pivot_tolerance: 1e-11,
+                maximum_pivots: 1000,
+            }),
         }
     }
 
@@ -505,7 +511,13 @@ mod tests {
         // Muitos pontos não são indisponibilidade: só as facetas param.
         assert!(matches!(
             envelope(&triangle(), &limits(3)).expect("envoltório").method,
-            Method::LinearProgramming(WithoutFacets::Points { points: 5, limit: 3 })
+            Method::LinearProgramming { reason: WithoutFacets::Points { points: 5, limit: 3 }, .. }
+        ));
+        // Sem programação linear, como no contrato 1.0.0, o limite continua indisponibilidade.
+        let historical = Limits { linear_programming: None, ..limits(3) };
+        assert!(matches!(
+            envelope(&triangle(), &historical),
+            Err(Unavailable::BeyondFacets(WithoutFacets::Points { points: 5, limit: 3 }))
         ));
         assert!(matches!(
             standardize(&[vec![2.0, 2.0, 2.0]], TOL),

@@ -1,7 +1,7 @@
 //! Suporte multivariado do avaliando (#676): resultados públicos do motor contra oráculos
 //! independentes (fórmula fechada da alavancagem, desigualdades e distâncias geométricas).
 
-use aimob_engine::linear::{RegressionRequest, regression::fit_linear_regression};
+use aimob_engine::linear::{RegressionRequest, regression::fit_linear_regression, support};
 use serde_json::{Value, json};
 
 fn quantitative(key: &str) -> Value {
@@ -24,6 +24,7 @@ fn request(
         "rows": rows, "element_ids": ids, "dependent_variable": "y",
         "independent_variables": keys, "variable_definitions": definitions,
         "projections": projections,
+        "support_contract": support::contract(),
     }))
     .unwrap()
 }
@@ -305,26 +306,87 @@ fn mixed_rows(code_of: impl Fn(f64) -> f64) -> Vec<Value> {
 }
 
 fn mixed(code_of: impl Fn(f64) -> f64, codes: &[(f64, &str)], subjects: Vec<Value>) -> Vec<Value> {
+    supports(&mixed_request(code_of, codes, subjects))
+}
+
+fn mixed_request(
+    code_of: impl Fn(f64) -> f64,
+    codes: &[(f64, &str)],
+    subjects: Vec<Value>,
+) -> RegressionRequest {
     let defs = vec![quantitative("x"), quantitative("z"), dichotomous("d"), coded("c", codes)];
-    supports(&request(mixed_rows(code_of), &["x", "z", "d", "c"], defs, subjects))
+    request(mixed_rows(code_of), &["x", "z", "d", "c"], defs, subjects)
+}
+
+/// Entradas da fixture compartilhada que existem desde o contrato 1.0.0.
+fn fixture_requests() -> [RegressionRequest; 2] {
+    let codes = [(1.0, "Padrão baixo"), (2.0, "Padrão alto")];
+    [
+        mixed_request(
+            |c| c,
+            &codes,
+            vec![
+                json!({"x":80.0,"z":3.2,"d":1.0,"c":1.0}),
+                json!({"x":110.0,"z":3.1,"d":1.0,"c":2.0}),
+            ],
+        ),
+        request(
+            triangle_rows(),
+            &["a", "b"],
+            vec![quantitative("a"), quantitative("b")],
+            vec![json!({"a":1.5,"b":1.5})],
+        ),
+    ]
+}
+
+/// Entrada selada antes da 1.1.0: não declarava o contrato de suporte.
+fn historical(mut request: RegressionRequest) -> RegressionRequest {
+    request.support_contract = None;
+    request
+}
+
+/// Blocos gravados pelo motor sob `multivariate_support/1.0.0` (commit c7ab8a18). A fixture não se
+/// regenera: uma diferença aqui é mudança de semântica de resultado já selado.
+#[test]
+fn entrada_sob_o_contrato_1_0_0_reproduz_o_bloco_e_o_hash() {
+    let recorded: Value = serde_json::from_str(include_str!(
+        "../../../test/fixtures/multivariate-support-1.0.0-history.json"
+    ))
+    .unwrap();
+    let reproduced: Vec<Value> =
+        fixture_requests().into_iter().flat_map(|request| supports(&historical(request))).collect();
+    assert_eq!(recorded["supports"], json!(reproduced));
+    assert!(recorded["supports"][2]["support_hash"].as_str().is_some_and(|hash| hash.len() == 64));
+}
+
+#[test]
+fn contrato_1_0_0_continua_sem_envoltorio_alem_das_facetas() {
+    let rows = four_dimensional_rows(12);
+    let subject = centroid(&rows);
+    let support = supports(&historical(four_dimensional(rows, vec![subject])));
+    let hull = &support[0]["hull"];
+    assert_eq!(support[0]["contract"]["contract_version"], "1.0.0");
+    assert_eq!(hull["status"], "unavailable");
+    assert_eq!(hull["reason_code"], "dimension_out_of_contract");
+    assert_eq!(
+        hull["reason"],
+        "4 dimensões numéricas: envoltório fora do contrato inicial (até 3). Faixas, alavancagem e vizinhança permanecem."
+    );
+    assert!(hull.get("membership").is_none() && hull.get("method").is_none());
+}
+
+#[test]
+fn contrato_de_suporte_desconhecido_e_recusado() {
+    let [mut request, _] = fixture_requests();
+    request.support_contract.as_mut().unwrap().sha256 = "a".repeat(64);
+    assert!(fit_linear_regression(&request).unwrap_err().contains("Contrato de suporte"));
 }
 
 /// Fixture compartilhado com o contrato TypeScript: a forma publicada é conferida nos dois lados.
 /// Regerar com `AIMOB_WRITE_FIXTURES=1 cargo test -p aimob-engine --test integration multivariate_support`.
 #[test]
 fn fixture_do_contrato_corresponde_a_saida_do_motor() {
-    let codes = [(1.0, "Padrão baixo"), (2.0, "Padrão alto")];
-    let mut produced = mixed(
-        |c| c,
-        &codes,
-        vec![json!({"x":80.0,"z":3.2,"d":1.0,"c":1.0}), json!({"x":110.0,"z":3.1,"d":1.0,"c":2.0})],
-    );
-    produced.extend(supports(&request(
-        triangle_rows(),
-        &["a", "b"],
-        vec![quantitative("a"), quantitative("b")],
-        vec![json!({"a":1.5,"b":1.5})],
-    )));
+    let mut produced: Vec<Value> = fixture_requests().iter().flat_map(supports).collect();
     let rows = four_dimensional_rows(12);
     let subject = centroid(&rows);
     produced.extend(supports(&four_dimensional(rows, vec![subject])));

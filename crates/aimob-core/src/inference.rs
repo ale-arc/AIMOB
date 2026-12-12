@@ -7,6 +7,7 @@ use aimob_engine::linear::{
     RegressionRequest, diagnostics,
     inference_scope::{self, Configuration, SelectionDeclaration},
     least_squares, lognormal_interval, policy, regression, retransformation, review_requirements,
+    support,
 };
 use serde_json::Value;
 use std::collections::BTreeSet;
@@ -30,6 +31,7 @@ pub fn bind(
     payload["inference_contract"] = serde_json::to_value(inference_scope::contract())?;
     payload["diagnostics_contract"] = serde_json::to_value(diagnostics::contract())?;
     payload["policy_document"] = policy::reference_document();
+    payload["support_contract"] = serde_json::to_value(support::contract())?;
     bind_retransformation(document, payload)?;
     let configuration = document.inference_scope.as_ref();
     if let Some(serial) = configuration.and_then(|scope| scope.serial.as_ref()) {

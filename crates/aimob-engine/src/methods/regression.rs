@@ -31,6 +31,7 @@ pub(super) fn prepare(wire: &Value) -> Result<RegressionRequest, EngineError> {
         "review_contract",
         "selection_provenance",
         "serial_scope",
+        "support_contract",
     ] {
         if wire.get(key).is_some_and(Value::is_null) {
             return Err(EngineError::Domain("Declaração de inferência não pode ser nula.".into()));
