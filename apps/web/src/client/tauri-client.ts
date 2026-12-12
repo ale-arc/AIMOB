@@ -13,9 +13,11 @@ import type {
   IncomeCapitalizationValuation,
   IncomeDcfValuation,
   InvolutiveValuation,
+  IncomeScenarioReport,
   CostImportPreview,
   CostImportRequest,
   CostReproduction,
+  CostReedition,
   FactorAdoptionDomain,
   FactorAdoptionIntent,
   FactorDocument,
@@ -46,7 +48,7 @@ import {
   type AdoptionBasis,
   type ConclusionState,
   type AppraisalDeletionImpact,
-  type AppraisalRevision,
+  type AppraisalHistoryItem,
   type CreateFactorSourceInput,
   type DecisionInput,
   type DecisionRecord,
@@ -176,7 +178,7 @@ export class TauriClient implements AimobClient {
     return this.callVoid('delete_appraisal', { appraisalId });
   }
 
-  listAppraisalHistory(appraisalId: string): Promise<AppraisalRevision[]> {
+  listAppraisalHistory(appraisalId: string): Promise<AppraisalHistoryItem[]> {
     return this.call('list_appraisal_history', { appraisalId });
   }
 
@@ -199,8 +201,28 @@ export class TauriClient implements AimobClient {
     return this.call('involutive', { appraisalId, revision });
   }
 
+  incomeScenarios(appraisalId: string, revision: number): Promise<IncomeScenarioReport> {
+    return this.call('income_scenarios', { appraisalId, revision });
+  }
+
+  exportIncomeScenariosDocx(
+    appraisalId: string,
+    revision: number,
+    destinationPath?: string | null,
+  ): Promise<ExportReportResult> {
+    return this.call('export_income_scenarios_docx', {
+      appraisalId,
+      revision,
+      destinationPath: destinationPath ?? null,
+    });
+  }
+
   costReproduction(appraisalId: string, revision: number): Promise<CostReproduction> {
     return this.call('cost_reproduction', { appraisalId, revision });
+  }
+
+  costReedition(appraisalId: string, revision: number): Promise<CostReedition> {
+    return this.call('cost_reedition', { appraisalId, revision });
   }
 
   previewCostSourceImport(request: CostImportRequest): Promise<CostImportPreview> {

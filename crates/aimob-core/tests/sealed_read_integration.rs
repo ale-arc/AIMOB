@@ -11,7 +11,7 @@ use aimob_core::{
     domain::Document,
     factor_sources::{CreateSource, NewVersion},
     model_behavior::{CoherenceVerdict, CoherenceVerdictKind},
-    models::{Appraisal, AppraisalListItem, ExecutionMethod},
+    models::{Appraisal, AppraisalHistoryItem, AppraisalListItem, ExecutionMethod},
     report_requirements::ReportModality,
     sealed_read::seal,
 };
@@ -334,20 +334,16 @@ const APPRAISAL_ROWS: &[AppraisalRow] = &[
         refused_by: &[GET_APPRAISAL, APPRAISAL_CONCLUSION, UPDATE_APPRAISAL, RUN_METHOD],
         passes: &[LIST_APPRAISALS, HISTORY, DOSSIER_REVISION_2, EXECUTION_OF_REVISION_1],
     },
+    // O histórico não recusa: mostra a revisão como incidente (ver o teste do histórico).
     AppraisalRow {
         body: AppraisalBody::Revision(1),
-        refused_by: &[
-            HISTORY,
-            DOSSIER_REVISION_1,
-            EXECUTION_OF_REVISION_1,
-            EXECUTIONS_OF_REVISION_1,
-        ],
-        passes: &[GET_APPRAISAL, LIST_APPRAISALS, DOSSIER_REVISION_2],
+        refused_by: &[DOSSIER_REVISION_1, EXECUTION_OF_REVISION_1, EXECUTIONS_OF_REVISION_1],
+        passes: &[GET_APPRAISAL, LIST_APPRAISALS, HISTORY, DOSSIER_REVISION_2],
     },
     AppraisalRow {
         body: AppraisalBody::Revision(2),
-        refused_by: &[HISTORY, DOSSIER_REVISION_2],
-        passes: &[GET_APPRAISAL, DOSSIER_REVISION_1, EXECUTION_OF_REVISION_1],
+        refused_by: &[DOSSIER_REVISION_2],
+        passes: &[GET_APPRAISAL, HISTORY, DOSSIER_REVISION_1, EXECUTION_OF_REVISION_1],
     },
 ];
 
@@ -416,6 +412,52 @@ fn listing_shows_a_tampered_appraisal_as_an_incident_and_keeps_the_others() {
     // Abrir a divergente continua recusando.
     let opened = case.service.get_appraisal(case.appraisal.id);
     assert!(matches!(opened, Err(CoreError::Integrity(_))), "veio {opened:?}");
+}
+
+/// A divergência de uma revisão não derruba o histórico: as íntegras saem conferidas e a
+/// divergente sai como incidente de integridade, só com o número e o motivo (#74).
+#[test]
+fn history_shows_a_tampered_revision_as_an_incident_and_keeps_the_others() {
+    let case = revised_case();
+    tamper_appraisal(&case, AppraisalBody::Revision(1));
+
+    let history =
+        case.service.list_appraisal_history(case.appraisal.id).expect("o histórico sobrevive");
+    // A revisão divergente mantém o lugar na ordem do histórico (a mais recente primeiro).
+    assert_eq!(history.iter().map(AppraisalHistoryItem::revision).collect::<Vec<_>>(), [2, 1]);
+    let verified: Vec<i32> = history
+        .iter()
+        .filter_map(AppraisalHistoryItem::verified)
+        .map(|item| item.revision)
+        .collect();
+    assert_eq!(verified, [2]);
+    let AppraisalHistoryItem::IntegrityIncident { revision, reason } = &history[1] else {
+        panic!("a revisão adulterada vira incidente: {:?}", history[1])
+    };
+    assert_eq!(*revision, 1);
+    assert!(reason.contains("revisão 1") && reason.contains("selo"), "motivo: {reason}");
+
+    // Nada do conteúdo lido sai do núcleo: o incidente tem só revisão, tipo e motivo.
+    let wire = serde_json::to_value(&history[1]).expect("serializa");
+    let mut keys: Vec<&str> =
+        wire.as_object().expect("objeto").keys().map(String::as_str).collect();
+    keys.sort_unstable();
+    assert_eq!(keys, ["kind", "reason", "revision"]);
+    assert_eq!(wire["kind"], "integrityIncident");
+    let text = wire.to_string();
+    for read in ["Adulterado", "Apartamento", "sample", "documentHash", "justification"] {
+        assert!(!text.contains(read), "o incidente vaza {read}: {text}");
+    }
+    // A revisão conferida sai inteira, com o tipo ao lado dos campos da revisão.
+    let verified = serde_json::to_value(&history[0]).expect("serializa");
+    assert_eq!(verified["kind"], "verified");
+    assert_eq!(verified["revision"], 2);
+    assert_eq!(verified["document"]["title"], "Apartamento Asa Norte, revisto");
+
+    // Abrir o conteúdo da revisão divergente continua recusando; a avaliação corrente abre.
+    let opened = case.service.dossier_projection(case.appraisal.id, 1, case.subject_id);
+    assert!(matches!(opened, Err(CoreError::Integrity(_))), "veio {opened:?}");
+    case.service.get_appraisal(case.appraisal.id).expect("a avaliação corrente é íntegra");
 }
 
 #[test]

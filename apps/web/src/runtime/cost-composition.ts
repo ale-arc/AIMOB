@@ -180,7 +180,7 @@ export const costRefusalLabels: Record<CostRefusal, string> = {
   coverage_pending: 'há itens pendentes no mapa de cobertura',
   foundation_deduction_unreconciled: 'dedução de fundações diretas sem cobertura demonstrada',
   reproduction_unavailable: 'reprodução indisponível por parcela pendente',
-  reproduction_is_not_reedition: 'reprodução não é custo de reedição (depreciação na etapa C2)',
+  reproduction_is_not_reedition: 'reprodução não é custo de reedição (a depreciação a deduz)',
 };
 
 /** Campos da fonte que a planilha pode alimentar, com o rótulo da escolha de coluna. */

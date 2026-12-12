@@ -1,6 +1,7 @@
 use aimob_core::models::{ExecutionMethod, ExecutionStatus};
 use aimob_core::{
-    AppraisalListItem, BACKUP_FORMAT_VERSION, DecisionInput, FramingReviewInput, LocalProfileInput,
+    AppraisalHistoryItem, AppraisalListItem, AppraisalRevision, BACKUP_FORMAT_VERSION,
+    DecisionInput, FramingReviewInput, LocalProfileInput,
     backup::BackupEntryKind,
     domain::Document,
     dossier::{Inspection, InspectionStatus},
@@ -1220,6 +1221,43 @@ async fn full_offline_journey_through_backup_and_clean_directory_restore() {
         }))
         .expect("cost composition"),
     );
+    let foundation_items = [1, 2, 3].map(|item| {
+        json!({"item": item, "state": "declared", "proposedGrade": 2, "componentIds": ["casa"],
+            "statement": "Julgamento sobre o escopo completo."})
+    });
+    doc.cost_depreciation = Some(
+        serde_json::from_value(json!({
+            "treatments": [{
+                "id": "t-casa", "componentIds": ["casa"],
+                "memory": {
+                    "homogeneity": {"state": "not_applicable", "statement": "Componente único."},
+                    "cause": {"state": "declared", "statement": "Desgaste físico.",
+                        "evidenceIds": [evidence_id]},
+                    "inspection": {"state": "declared", "statement": "Vistoria da fachada."},
+                    "age": {"state": "declared", "value": "20", "unit": "years",
+                        "statement": "Habite-se de 2006."},
+                    "usefulLife": {"state": "not_applicable",
+                        "statement": "O coeficiente documentado não usa vida útil."},
+                    "condition": {"state": "declared", "statement": "Reparos simples."},
+                    "hypotheses": {"state": "declared", "statement": "Sem obsolescência."},
+                    "basis": {"state": "declared", "statement": "Memória técnica anexa."}
+                },
+                "approach": {"method": "documented_coefficient",
+                    "residual": {"amount": {"state": "declared", "value": "26800"},
+                        "basis": {"state": "declared", "statement": "Parcela preservada medida."}},
+                    "coefficient": {"kind": "loss_rate", "amount": {"state": "declared", "value": "0.2"},
+                        "source": {"state": "declared", "statement": "Tabela documentada."}}}
+            }],
+            "recompositions": [],
+            "foundation": {
+                "items": foundation_items,
+                "completeReport": {"state": "declared", "statement": "Laudo completo."},
+                "nonFramingReview": {"state": "not_applicable", "statement": "Enquadrado."}
+            }
+        }))
+        .expect("cost depreciation"),
+    );
+    doc.income_scenarios = Some(income_scenarios(&doc));
     wire.command(
         "update_appraisal",
         json!({
@@ -1295,6 +1333,35 @@ async fn full_offline_journey_through_backup_and_clean_directory_restore() {
     }
     assert!(ops::involutive(&state, &appraisal_id, 2).await.is_err());
     wire.command(
+        "income_scenarios",
+        json!({ "appraisalId": appraisal_id, "revision": 3 }),
+        "incomeScenarios",
+    );
+    let scenarios =
+        ops::income_scenarios(&state, &appraisal_id, 3).await.expect("income scenarios");
+    // À mão: adverso 3000 − 150 − 200,10 = 2649,90; × 12 = 31798,80; ÷ 0,08 = 397485.
+    assert_eq!(scenarios.analysis.scenarios[0].value.amount, capitalized.value.amount);
+    assert_eq!(scenarios.analysis.scenarios[1].value.amount, "397485");
+    assert_eq!(scenarios.document_hash, ready_case.document_hash);
+    assert_eq!(scenarios.state, "evidence_draft");
+    wire.record_probed("incomeScenarios", &scenarios);
+    assert!(ops::income_scenarios(&state, &appraisal_id, 2).await.is_err());
+    let scenarios_docx = source_dir.path().join("cenarios.docx");
+    wire.command(
+        "export_income_scenarios_docx",
+        json!({ "appraisalId": appraisal_id, "revision": 3, "destinationPath": scenarios_docx }),
+        "exportReportResult",
+    );
+    let exported_scenarios =
+        ops::export_income_scenarios_docx_to_path(&state, &appraisal_id, 3, &scenarios_docx)
+            .await
+            .expect("export income scenarios");
+    assert!(exported_scenarios.exported);
+    assert_eq!(
+        std::fs::read(&scenarios_docx).expect("written docx"),
+        ops::income_scenarios_docx(&state, &appraisal_id, 3).await.expect("docx bytes")
+    );
+    wire.command(
         "cost_reproduction",
         json!({ "appraisalId": appraisal_id, "revision": 3 }),
         "costReproduction",
@@ -1307,6 +1374,22 @@ async fn full_offline_journey_through_backup_and_clean_directory_restore() {
     assert!(!reproduction.adoption_eligible);
     wire.record_probed("costReproduction", &reproduction);
     assert!(ops::cost_reproduction(&state, &appraisal_id, 2).await.is_err());
+    wire.command(
+        "cost_reedition",
+        json!({ "appraisalId": appraisal_id, "revision": 3 }),
+        "costReedition",
+    );
+    let reedition = ops::cost_reedition(&state, &appraisal_id, 3).await.expect("cost reedition");
+    // À mão: D = 226800 − 26800 = 200000; P = 0,2 × D = 40000; CB = 186800.
+    assert_eq!(reedition.total.as_ref().expect("total").exact, "186800");
+    assert!(!reedition.adoption_eligible);
+    wire.record_probed("costReedition", &reedition);
+    let (repair_composition, repair_depreciation) = analytical_cost();
+    wire.add_variants(
+        "costReedition",
+        &repair_depreciation.reedit(&repair_composition).expect("analytical reedition"),
+    );
+    assert!(ops::cost_reedition(&state, &appraisal_id, 2).await.is_err());
     let import_request: aimob_core::cost_import::ImportRequest = serde_json::from_value(json!({
         "kind": "budget", "locale": "pt_br",
         "rows": [["Código", "Serviço", "Descrição", "Unid", "Custo"],
@@ -1515,13 +1598,35 @@ async fn full_offline_journey_through_backup_and_clean_directory_restore() {
     let history = ops::list_appraisal_history(&state, &appraisal_id).await.expect("history");
     wire.command("list_appraisal_history", json!({ "appraisalId": appraisal_id }), "history");
     wire.record_probed("history", &history);
-    wire.add_variants("history", &without_inspection(&history));
-    for revision in with_other_closings(&history) {
-        wire.add_variants("history", &vec![revision]);
+    let revisions: Vec<AppraisalRevision> =
+        history.iter().filter_map(AppraisalHistoryItem::verified).cloned().collect();
+    assert_eq!(revisions.len(), history.len(), "the journey never tampers with a revision");
+    let verified = |revisions: Vec<AppraisalRevision>| -> Vec<AppraisalHistoryItem> {
+        revisions
+            .into_iter()
+            .map(|revision| AppraisalHistoryItem::Verified(Box::new(revision)))
+            .collect()
+    };
+    wire.add_variants("history", &verified(without_inspection(&revisions)));
+    for revision in with_other_closings(&revisions) {
+        wire.add_variants("history", &verified(vec![revision]));
     }
-    for variant in with_budget_cost(&history) {
-        wire.add_variants("history", &vec![variant]);
+    for variant in with_budget_cost(&revisions) {
+        wire.add_variants("history", &verified(vec![variant]));
     }
+    for revision in with_other_scenario_families(&revisions) {
+        wire.add_variants("history", &verified(vec![revision]));
+    }
+    for variant in with_analytical_depreciation(&revisions) {
+        wire.add_variants("history", &verified(vec![variant]));
+    }
+    // The incident is the core's own item for a revision diverging from its seal, listed beside
+    // the verified ones (#74). Incident first: the probe reads the first element of a list.
+    let incident = AppraisalHistoryItem::IntegrityIncident {
+        revision: 1,
+        reason: "Integridade da revisão 1 divergente do selo.".into(),
+    };
+    wire.add_variants("history", &vec![incident, history[0].clone()]);
     // Lists reuse the single-record schemas; only the model-search run adds a shape of its own.
     let listed_runs = ops::list_executions(&state, &appraisal_id).await.expect("executions");
     wire.command("list_executions", json!({ "appraisalId": appraisal_id }), "executions");
@@ -1825,6 +1930,36 @@ fn involutive(evidence_id: Uuid) -> serde_json::Value {
     })
 }
 
+/// Cenários da capitalização da jornada: adverso e favorável, uma sensibilidade de taxa e a
+/// escolha do base, com responsável.
+fn income_scenarios(doc: &Document) -> aimob_core::income_scenarios::Scenarios {
+    let base = serde_json::to_value(doc.income_capitalization.as_ref().expect("capitalization"))
+        .expect("capitalization wire");
+    let with = |rent: &str, rate: &str| {
+        let mut premises = base.clone();
+        premises["income"]["grossMonthlyRent"] = json!(rent);
+        premises["capitalizationRate"]["value"] = json!(rate);
+        json!({"family": "capitalization", "capitalization": premises})
+    };
+    let source = json!({"state": "declared", "statement": "Loja locada, sem exploração autônoma.",
+        "ascertainedAt": "2026-11-20"});
+    serde_json::from_value(json!({
+        "family": "capitalization",
+        "economicNature": {"kind": "urban_property", "source": source},
+        "base": {"name": "Contrato vigente", "justification": "Aluguel contratado em curso."},
+        "adverse": {"name": "Renegociação", "justification": "Aluguel e taxa da retração.",
+            "premises": with("3000", "0.08")},
+        "favorable": {"name": "Taxa menor", "justification": "Taxas da recuperação regional.",
+            "premises": with("3200.10", "0.065")},
+        "sensitivities": [{"id": "taxa", "dimension": "rate",
+            "justification": "Faixa de taxas da pesquisa regional.",
+            "premises": with("3200.10", "0.08")}],
+        "choice": {"scenario": "base", "justification": "O contrato vigente sustenta a renda.",
+            "professionalName": "Ana Mendes", "professionalRegistration": "CREA-RS 000000"}
+    }))
+    .expect("income scenarios")
+}
+
 /// Os dois encerramentos do involutivo que a jornada não declara.
 fn other_involutive_closings() -> Vec<aimob_core::involutive::Residual> {
     let source = json!({"state": "pending", "statement": "Fonte a apurar."});
@@ -1842,7 +1977,10 @@ fn with_other_closings(
     history: &[aimob_core::AppraisalRevision],
 ) -> Vec<aimob_core::AppraisalRevision> {
     let latest = history.iter().find(|revision| revision.document.income_dcf.is_some());
-    let latest = latest.expect("revision with a DCF");
+    let mut latest = latest.expect("revision with a DCF").clone();
+    // Os cenários já foram sondados na amostra principal; cada amostra extra os repetiria.
+    latest.document.income_scenarios = None;
+    let latest = &latest;
     other_closings()
         .into_iter()
         .map(|dcf| {
@@ -1857,6 +1995,77 @@ fn with_other_closings(
             }
             revision
         }))
+        .collect()
+}
+
+/// Revisões com os cenários das famílias que a jornada não compara.
+fn with_other_scenario_families(
+    history: &[aimob_core::AppraisalRevision],
+) -> Vec<aimob_core::AppraisalRevision> {
+    let latest = history.iter().find(|revision| revision.document.income_scenarios.is_some());
+    let latest = latest.expect("revision with scenarios");
+    // Cada amostra é sondada inteira; o resto do documento já foi sondado nas outras, e repeti-lo
+    // em cada variante só incharia o arquivo de fio.
+    let mut minimal = latest.clone();
+    minimal.document = scenarios_only(&latest.document);
+    other_scenario_families(&latest.document)
+        .into_iter()
+        .map(|scenarios| {
+            let mut revision = minimal.clone();
+            revision.document.income_scenarios = Some(scenarios);
+            revision
+        })
+        .collect()
+}
+
+/// O documento sem amostra, avaliandos, evidências nem as declarações das famílias: só o que o
+/// tipo exige e os cenários.
+fn scenarios_only(doc: &Document) -> Document {
+    let mut wire = serde_json::to_value(doc).expect("document wire");
+    let fields = wire.as_object_mut().expect("document object");
+    let keep = [
+        "title",
+        "purpose",
+        "objective",
+        "baseDate",
+        "dependent",
+        "variables",
+        "independentVariables",
+        "factors",
+        "incomeScenarios",
+    ];
+    fields.retain(|key, _| keep.contains(&key.as_str()));
+    fields.insert("subjects".into(), json!([]));
+    fields.insert("sample".into(), json!([]));
+    serde_json::from_value(wire).expect("scenarios-only document")
+}
+
+/// Cenários das duas famílias que a jornada não compara, DCF e involutivo, com as premissas da
+/// própria família no caso, uma amostra por encerramento.
+fn other_scenario_families(doc: &Document) -> Vec<aimob_core::income_scenarios::Scenarios> {
+    let declared = doc.income_scenarios.as_ref().expect("scenarios");
+    let dcf_closings =
+        std::iter::once(doc.income_dcf.clone().expect("dcf")).chain(other_closings());
+    let dcf = dcf_closings
+        .map(|dcf| ("dcf", json!({"family": "dcf", "schedule": doc.income_schedule, "dcf": dcf})));
+    let declared_involutive = doc.involutive.clone().expect("involutive");
+    let involutive = std::iter::once(declared_involutive.residual.clone())
+        .chain(other_involutive_closings())
+        .map(|residual| {
+            let mut premises = declared_involutive.clone();
+            premises.residual = residual;
+            ("involutive", json!({"family": "involutive", "involutive": premises}))
+        });
+    dcf.chain(involutive)
+        .map(|(family, premises)| {
+            let mut wire = serde_json::to_value(declared).expect("scenarios wire");
+            wire["family"] = json!(family);
+            for key in ["adverse", "favorable"] {
+                wire[key]["premises"] = premises.clone();
+            }
+            wire["sensitivities"][0]["premises"] = premises.clone();
+            serde_json::from_value(wire).expect("other scenario family")
+        })
         .collect()
 }
 
@@ -1890,6 +2099,7 @@ fn with_budget_cost(
         .find(|revision| revision.document.cost_composition.is_some())
         .expect("revision with cost")
         .clone();
+    revision.document.income_scenarios = None;
     let composition = revision.document.cost_composition.as_mut().expect("cost");
     let mut cub = serde_json::to_value(&composition.components[0]).expect("cub component");
     cub["areas"][0]["coefficient"] =
@@ -1921,6 +2131,107 @@ fn with_budget_cost(
             variant
         })
         .collect()
+}
+
+/// A budget composition depreciated by the analytical path with a pending inclusion and a
+/// pending repair price: the shapes the CUB journey does not show (recomposition budget,
+/// analytical detail, pending data). Wire samples only; the engine validates them.
+fn analytical_cost()
+-> (aimob_core::cost_composition::Composition, aimob_core::cost_depreciation::Depreciation) {
+    let declared = json!({"state": "declared", "statement": "Levantamento."});
+    let line = |service: &str, quantity: &str| {
+        json!([{"id": "l1", "serviceKey": service, "quantity": quantity,
+            "quantityBasis": declared, "unit": "m2", "sourceId": "tabela", "rowId": service}])
+    };
+    let row = |service: &str, unit_cost: serde_json::Value| {
+        json!({"id": service, "serviceKey": service, "code": "1", "description": service,
+            "unit": "m2", "unitCost": unit_cost})
+    };
+    let composition = json!({
+        "currency": "BRL", "baseDate": "2026-11-21",
+        "sources": [{
+            "id": "tabela", "title": "Tabela sintética", "issuer": "Emissor sintético",
+            "publication": "DEMO 2026-10", "competence": "2026-10",
+            "dateStatement": "Competência mensal.", "region": {"state": "RS"},
+            "chargeRegime": declared, "conditionsOfUse": "Teste.",
+            "data": {"kind": "budget", "rows": [
+                row("muro", json!({"state": "declared", "value": "120"})),
+                row("reboco", json!({"state": "pending", "reason": "Preço ausente."}))
+            ]},
+            "coverage": []
+        }],
+        "components": [{"method": "budget", "id": "muro", "designation": "Muro",
+            "scopeKeys": ["muro"], "lines": line("muro", "100"),
+            "incidence": {"state": "not_applicable", "statement": "Preço com incidências."},
+            "coverage": []}]
+    });
+    let pending = json!({"state": "pending", "statement": "A conferir."});
+    let depreciation = json!({
+        "treatments": [{
+            "id": "t-muro", "componentIds": ["muro"],
+            "memory": {"homogeneity": {"state": "not_applicable", "statement": "Único."},
+                "cause": declared, "inspection": declared,
+                "age": {"state": "pending", "statement": "Idade a apurar."},
+                "usefulLife": {"state": "declared", "value": "40", "unit": "years",
+                    "statement": "Vida útil de referência."},
+                "condition": declared, "hypotheses": declared, "basis": declared},
+            "approach": {"method": "analytical", "recompositionIds": ["reparo"],
+                "inclusion": {"state": "pending", "statement": "Conciliação a fazer."},
+                "scopeMap": [{"recompositionId": "reparo", "reproductionScopeKeys": ["muro"],
+                    "basis": pending}]}
+        }],
+        "recompositions": [{"id": "reparo", "designation": "Reboco do muro",
+            "scopeKeys": ["reboco"], "lines": line("reboco", "50"),
+            "incidence": {"state": "declared", "rates": [{"role": "bdi", "base": "direct",
+                "term": {"state": "pending", "coverageKey": "bdi", "statement": "BDI a compor."}}]},
+            "coverage": [{"key": "bdi", "treatment": "pending", "statement": "BDI a conferir."}]}],
+        "foundation": {
+            "items": [
+                {"item": 1, "state": "not_met", "componentIds": ["muro"], "statement": "Sem orçamento detalhado."},
+                {"item": 2, "state": "not_applicable", "componentIds": ["muro"], "statement": "Sem BDI."},
+                {"item": 3, "state": "pending", "componentIds": [], "statement": "Aguardando reparo."}
+            ],
+            "completeReport": pending,
+            "nonFramingReview": pending
+        }
+    });
+    (
+        serde_json::from_value(composition).expect("budget composition"),
+        serde_json::from_value(depreciation).expect("analytical depreciation"),
+    )
+}
+
+/// The analytical depreciation (with each recomposition incidence) and a coefficient with
+/// pending residual and rate, as document fields. Wire samples only.
+fn with_analytical_depreciation(
+    history: &[aimob_core::AppraisalRevision],
+) -> Vec<aimob_core::AppraisalRevision> {
+    let mut revision = history
+        .iter()
+        .find(|revision| revision.document.cost_depreciation.is_some())
+        .expect("revision with depreciation")
+        .clone();
+    // Scenarios already have their own samples; dropping them keeps the fixtures small.
+    revision.document.income_scenarios = None;
+    let mut pending = revision.clone();
+    let (composition, depreciation) = analytical_cost();
+    revision.document.cost_composition = Some(composition);
+    revision.document.cost_depreciation = Some(depreciation);
+    let mut coefficient = serde_json::to_value(&pending.document.cost_depreciation).expect("dep");
+    let absent = json!({"state": "pending", "reason": "A apurar."});
+    coefficient["treatments"][0]["approach"]["residual"]["amount"] = absent.clone();
+    coefficient["treatments"][0]["approach"]["coefficient"]["amount"] = absent;
+    pending.document.cost_depreciation = serde_json::from_value(coefficient).expect("pending");
+    let mut variants = vec![revision.clone(), pending];
+    for state in ["not_applicable", "pending"] {
+        let mut other = revision.clone();
+        let mut value = serde_json::to_value(&other.document.cost_depreciation).expect("dep");
+        value["recompositions"][0]["incidence"] =
+            json!({"state": state, "statement": "Incidência da recomposição."});
+        other.document.cost_depreciation = serde_json::from_value(value).expect("incidence");
+        variants.push(other);
+    }
+    variants
 }
 
 const FAKE_PDF: &[u8] = b"%PDF-1.7\n1 0 obj << >> endobj\ntrailer\n%%EOF\n";

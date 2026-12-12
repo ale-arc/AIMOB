@@ -7,6 +7,7 @@ import {
   type SupportBlockKey,
   type SupportNote,
 } from '@aimob/contracts';
+import { formatNumeric } from './numeric-format';
 import { justificationProblem } from './sanitation';
 import { CartesianGrid, Line, ComposedChart, Scatter, Tooltip, XAxis, YAxis } from 'recharts';
 
@@ -18,7 +19,7 @@ import { CartesianGrid, Line, ComposedChart, Scatter, Tooltip, XAxis, YAxis } fr
 const number = (value: number | null | undefined, digits = 4) =>
   value == null || !Number.isFinite(value)
     ? 'Indisponível'
-    : value.toLocaleString('pt-BR', { maximumFractionDigits: digits });
+    : formatNumeric(value, digits);
 
 /** Dígitos significativos: margens pequenas não viram zero nem invertem a pertença lida. */
 const significant = (value: number | null | undefined, digits = 6) =>

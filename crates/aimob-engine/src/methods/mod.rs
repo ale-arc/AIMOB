@@ -345,6 +345,16 @@ impl RecognizedResult {
             )),
         }
     }
+    /// Normative profile reference the homogenization sealed into a recognized IC80 (#47), read
+    /// in place; `None` for any other result.
+    pub fn factor_mean_interval_profile(&self) -> Option<&Value> {
+        match &self.meaning {
+            Meaning::FactorMeanInterval(_) => {
+                Some(&self.wire["homogenizationEvidence"]["normativeComponents"]["profile"])
+            }
+            _ => None,
+        }
+    }
     pub fn search_result(&self) -> Option<&crate::linear::ModelSearchResult> {
         if let Meaning::Search(result) = &self.meaning { Some(result) } else { None }
     }

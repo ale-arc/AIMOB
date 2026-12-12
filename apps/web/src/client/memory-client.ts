@@ -11,9 +11,11 @@ import type {
   IncomeCapitalizationValuation,
   IncomeDcfValuation,
   InvolutiveValuation,
+  IncomeScenarioReport,
   CostImportPreview,
   CostImportRequest,
   CostReproduction,
+  CostReedition,
   FactorAdoptionDomain,
   FactorAdoptionIntent,
   FactorDocument,
@@ -40,6 +42,7 @@ import {
   type AimobClient,
   type AppInfo,
   type AppraisalDeletionImpact,
+  type AppraisalHistoryItem,
   type AppraisalRevision,
   type BackupManifest,
   type CreateFactorSourceInput,
@@ -79,6 +82,11 @@ export interface MemoryClientOptions {
    */
   integrityIncidents?: readonly string[];
   history?: Record<string, AppraisalRevision[]>;
+  /**
+   * Revisões semeadas, por avaliação, cujo documento gravado diverge do selo, como o núcleo as
+   * vê: o histórico as mostra como incidente de integridade, só com o número e o motivo.
+   */
+  revisionIntegrityIncidents?: Record<string, readonly number[]>;
   executions?: Record<string, RuntimeExecution[]>;
   framingReviews?: Record<string, FramingReview[]>;
   decisions?: Record<string, DecisionRecord[]>;
@@ -89,6 +97,9 @@ export interface MemoryClientOptions {
 const ZERO_SHA256 = '0'.repeat(64);
 /** Motivo que o núcleo dá à avaliação cujo documento diverge do selo. */
 const APPRAISAL_SEAL_DIVERGENT = 'Integridade da avaliação divergente do selo.';
+/** Motivo que o núcleo dá à revisão cujo documento diverge do selo. */
+const revisionSealDivergent = (revision: number) =>
+  `Integridade da revisão ${revision} divergente do selo.`;
 /** Versões que a bancada em memória declara no lugar das do binário. */
 const MEMORY_APP_INFO: AppInfo = {
   appVersion: '0.1.0',
@@ -114,6 +125,7 @@ export class MemoryAimobClient implements AimobClient {
   private profile: LocalProfile;
   private readonly appraisals = new Map<string, RuntimeAppraisal>();
   private readonly divergent: ReadonlySet<string>;
+  private readonly divergentRevisions = new Map<string, ReadonlySet<number>>();
   private readonly history = new Map<string, AppraisalRevision[]>();
   private readonly executions = new Map<string, RuntimeExecution[]>();
   private readonly framingReviews = new Map<string, FramingReview[]>();
@@ -169,6 +181,9 @@ export class MemoryAimobClient implements AimobClient {
       this.reports.set(id, clone(entries));
     }
     this.divergent = new Set(options.integrityIncidents ?? []);
+    for (const [id, revisions] of Object.entries(options.revisionIntegrityIncidents ?? {})) {
+      this.divergentRevisions.set(id, new Set(revisions));
+    }
     this.overrides = options.overrides ?? {};
   }
 
@@ -348,14 +363,24 @@ export class MemoryAimobClient implements AimobClient {
     this.reports.delete(appraisalId);
   }
 
-  async listAppraisalHistory(appraisalId: string): Promise<AppraisalRevision[]> {
+  async listAppraisalHistory(appraisalId: string): Promise<AppraisalHistoryItem[]> {
     if (this.overrides.listAppraisalHistory) {
       return this.overrides.listAppraisalHistory(appraisalId);
     }
     if (!this.appraisals.has(appraisalId)) {
       throw new AimobClientError('Avaliação não encontrada.', 'not_found');
     }
-    return clone(this.history.get(appraisalId) ?? []);
+    // The divergent revision keeps its place, carrying only its number and the reason.
+    const divergent = this.divergentRevisions.get(appraisalId);
+    return (this.history.get(appraisalId) ?? []).map(item =>
+      divergent?.has(item.revision)
+        ? {
+            kind: 'integrityIncident',
+            revision: item.revision,
+            reason: revisionSealDivergent(item.revision),
+          }
+        : { kind: 'verified', ...clone(item) },
+    );
   }
 
   async previewSampleImport(
@@ -764,12 +789,44 @@ export class MemoryAimobClient implements AimobClient {
     );
   }
 
+  async incomeScenarios(appraisalId: string, revision: number): Promise<IncomeScenarioReport> {
+    if (this.overrides.incomeScenarios) return this.overrides.incomeScenarios(appraisalId, revision);
+    throw new AimobClientError(
+      'Cenários de renda indisponíveis sem motor conectado no cliente em memória.',
+      'unavailable',
+    );
+  }
+
+  async exportIncomeScenariosDocx(
+    appraisalId: string,
+    revision: number,
+    destinationPath?: string | null,
+  ): Promise<ExportReportResult> {
+    if (this.overrides.exportIncomeScenariosDocx) {
+      return this.overrides.exportIncomeScenariosDocx(appraisalId, revision, destinationPath);
+    }
+    throw new AimobClientError(
+      'Laudo de cenários indisponível sem motor conectado no cliente em memória.',
+      'unavailable',
+    );
+  }
+
   async costReproduction(appraisalId: string, revision: number): Promise<CostReproduction> {
     if (this.overrides.costReproduction) {
       return this.overrides.costReproduction(appraisalId, revision);
     }
     throw new AimobClientError(
       'Reprodução do custo indisponível sem motor conectado no cliente em memória.',
+      'unavailable',
+    );
+  }
+
+  async costReedition(appraisalId: string, revision: number): Promise<CostReedition> {
+    if (this.overrides.costReedition) {
+      return this.overrides.costReedition(appraisalId, revision);
+    }
+    throw new AimobClientError(
+      'Custo de reedição indisponível sem motor conectado no cliente em memória.',
       'unavailable',
     );
   }

@@ -15,10 +15,14 @@ import {
   incomeDcfValuationSchema,
   involutiveValuationSchema,
   type InvolutiveValuation,
+  incomeScenarioReportSchema,
+  type IncomeScenarioReport,
   type IncomeCapitalizationValuation,
   type IncomeDcfValuation,
   costImportPreviewSchema,
   costReproductionSchema,
+  costReeditionSchema,
+  type CostReedition,
   type CostImportPreview,
   type CostImportRequest,
   type CostReproduction,
@@ -126,6 +130,23 @@ export const appraisalRevisionSchema = Schema.Struct({
 });
 
 export type AppraisalRevision = typeof appraisalRevisionSchema.Type;
+
+/**
+ * Item do histórico de revisões: a revisão conferida contra o selo, com o tipo ao lado dos campos
+ * dela, ou o incidente de integridade da que diverge dele. O incidente leva só o número da revisão
+ * e o motivo; o conteúdo lido nunca sai do núcleo (ADR 0049).
+ */
+export const appraisalHistoryItemSchema = Schema.Union([
+  Schema.Struct({ kind: Schema.Literal('verified'), ...appraisalRevisionSchema.fields }),
+  Schema.Struct({
+    kind: Schema.Literal('integrityIncident'),
+    revision: Schema.Int,
+    reason: Schema.String,
+  }),
+]);
+
+export type AppraisalHistoryItem = typeof appraisalHistoryItemSchema.Type;
+export type VerifiedAppraisalRevision = Extract<AppraisalHistoryItem, { kind: 'verified' }>;
 
 export const uploadEvidenceInputSchema = Schema.Struct({
   appraisalId: uuid,
@@ -517,7 +538,7 @@ export const clientSchemas = {
   cancelled: Schema.Boolean,
   appraisal: runtimeAppraisalSchema,
   appraisals: Schema.Array(runtimeAppraisalListItemSchema).pipe(Schema.mutable),
-  history: Schema.Array(appraisalRevisionSchema).pipe(Schema.mutable),
+  history: Schema.Array(appraisalHistoryItemSchema).pipe(Schema.mutable),
   sampleImportPreview: runtimeSampleImportPreviewSchema,
   workbook: runtimeWorkbookSchema,
   importMapping: Schema.NullOr(runtimeImportMappingProfileSchema),
@@ -539,7 +560,9 @@ export const clientSchemas = {
   incomeCapitalization: incomeCapitalizationValuationSchema,
   incomeDcf: incomeDcfValuationSchema,
   involutive: involutiveValuationSchema,
+  incomeScenarios: incomeScenarioReportSchema,
   costReproduction: costReproductionSchema,
+  costReedition: costReeditionSchema,
   costImportPreview: costImportPreviewSchema,
   factorDocument: factorDocumentSchema,
   factorDocuments: Schema.Array(factorDocumentSchema).pipe(Schema.mutable),
@@ -617,7 +640,7 @@ export interface AimobClient {
   /** Counts what `deleteAppraisal` would remove in cascade, without deleting anything. */
   appraisalDeletionImpact(appraisalId: string): Promise<AppraisalDeletionImpact>;
   deleteAppraisal(appraisalId: string): Promise<void>;
-  listAppraisalHistory(appraisalId: string): Promise<AppraisalRevision[]>;
+  listAppraisalHistory(appraisalId: string): Promise<AppraisalHistoryItem[]>;
   /** Cronograma de renda conferido de uma revisão selada (R1); nada é gravado. */
   incomeSchedule(appraisalId: string, revision: number): Promise<IncomeScheduleProjection>;
   /** Capitalização da renda estabilizada de uma revisão selada (R2); nada é gravado. */
@@ -629,8 +652,18 @@ export interface AimobClient {
   incomeDcf(appraisalId: string, revision: number): Promise<IncomeDcfValuation>;
   /** Valor do terreno pelo involutivo com aquisição linear de uma revisão selada (R4). */
   involutive(appraisalId: string, revision: number): Promise<InvolutiveValuation>;
+  /** Cenários, sensibilidades e escolha de uma revisão selada, com os selos do laudo (R5). */
+  incomeScenarios(appraisalId: string, revision: number): Promise<IncomeScenarioReport>;
+  /** Exporta o laudo de cenários (DOCX) de uma revisão selada; nada é gravado no caso. */
+  exportIncomeScenariosDocx(
+    appraisalId: string,
+    revision: number,
+    destinationPath?: string | null,
+  ): Promise<ExportReportResult>;
   /** Reprodução das benfeitorias composta de uma revisão selada (C1); nada é gravado. */
   costReproduction(appraisalId: string, revision: number): Promise<CostReproduction>;
+  /** Custo de reedição de uma revisão selada (C2): reprodução menos depreciação; nada é gravado. */
+  costReedition(appraisalId: string, revision: number): Promise<CostReedition>;
   /** Prévia das linhas que a planilha mapeada poria numa fonte de custo; o caso não muda. */
   previewCostSourceImport(request: CostImportRequest): Promise<CostImportPreview>;
 

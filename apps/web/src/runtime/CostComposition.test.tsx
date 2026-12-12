@@ -88,6 +88,19 @@ it('declara fontes e benfeitorias por orçamento e por CUB, sem terreno', () => 
   });
 });
 
+it('linha de serviço sem linha de preço escolhida diz o que falta em vez de "—"', () => {
+  const draft = editor();
+  fireEvent.click(screen.getByRole('button', { name: 'Declarar fontes e composição do custo' }));
+  draft.rerender();
+  fireEvent.click(screen.getByRole('button', { name: 'Acrescentar benfeitoria por orçamento' }));
+  draft.rerender();
+  fireEvent.click(screen.getByRole('button', { name: 'Acrescentar serviço' }));
+  draft.rerender();
+  const line = screen.getByRole('group', { name: /^Linha / });
+  expect(line).toHaveTextContent('Serviço e unidade pendentes: escolha a linha de preço.');
+  expect(line).not.toHaveTextContent('—');
+});
+
 it('confere a prévia da planilha antes de aplicar as linhas à fonte', async () => {
   const requests: CostImportRequest[] = [];
   const client = createMemoryClient({

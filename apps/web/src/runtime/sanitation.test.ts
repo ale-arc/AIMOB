@@ -4,6 +4,7 @@ import {
   applyDecisions,
   isStale,
   justificationProblem,
+  studentizedGuides,
   suggestedJustification,
 } from './sanitation';
 
@@ -69,5 +70,13 @@ describe('exclusão assistida', () => {
     expect(isStale('a', 'a')).toBe(false);
     expect(isStale('a', 'b')).toBe(true);
     expect(isStale('a', undefined)).toBe(true);
+  });
+
+  it('rotula a faixa do gráfico pelo limiar efetivo publicado, não por ±2 fixo', () => {
+    expect(studentizedGuides({ low: -2.5, high: 2.5 })).toEqual([
+      { kind: 'horizontal', y: 2.5, label: '+2,5' },
+      { kind: 'horizontal', y: -2.5, label: '−2,5' },
+    ]);
+    expect(studentizedGuides({ low: -2, high: 2 }).map(guide => guide.label)).toEqual(['+2', '−2']);
   });
 });

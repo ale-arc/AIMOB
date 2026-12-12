@@ -53,6 +53,21 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
         crate::involutive::valuation(&document)
     }
 
+    /// Compares the income scenarios declared in an exact sealed revision and assesses the
+    /// choice, with the seals the scenario report transcribes; nothing is stored.
+    pub fn income_scenarios(
+        &self,
+        id: Uuid,
+        revision: i32,
+    ) -> Result<crate::income_scenarios::ScenarioReport> {
+        crate::income_scenarios::report(&self.sealed_revision(id, revision)?)
+    }
+
+    /// Renders the deterministic scenario report DOCX of an exact sealed revision.
+    pub fn income_scenarios_docx(&self, id: Uuid, revision: i32) -> Result<Vec<u8>> {
+        crate::income_scenarios::docx(&self.sealed_revision(id, revision)?)
+    }
+
     /// Composes the improvement reproduction cost declared in an exact sealed revision; nothing
     /// is stored.
     pub fn cost_reproduction(
@@ -62,6 +77,17 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
     ) -> Result<crate::cost_composition::Reproduction> {
         let document = self.load_sealed_document(id, revision)?;
         crate::cost_composition::reproduction(&document)
+    }
+
+    /// Deducts the improvement depreciation declared in an exact sealed revision and composes the
+    /// reedition cost; nothing is stored.
+    pub fn cost_reedition(
+        &self,
+        id: Uuid,
+        revision: i32,
+    ) -> Result<crate::cost_depreciation::Reedition> {
+        let document = self.load_sealed_document(id, revision)?;
+        crate::cost_depreciation::reedition(&document)
     }
 
     /// Compiles, executes directly against `aimob-engine`, and seals a local calculation run.

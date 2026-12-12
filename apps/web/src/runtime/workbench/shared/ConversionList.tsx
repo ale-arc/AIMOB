@@ -1,5 +1,6 @@
 import type { RuntimeDocument, RuntimeExecution } from '@aimob/contracts';
-import { displayDigits, format } from './format';
+import { displayDigits } from './format';
+import { formatNumeric } from '../../numeric-format';
 
 /** Valor complementar (total ou unitário) derivado pela variável-base, com a memória. */
 export function ConversionList({
@@ -21,12 +22,12 @@ export function ConversionList({
             <strong>{conversion.designation}</strong>
             <span>
               {conversion.derivedCategory === 'total' ? 'Valor total' : 'Valor unitário'} derivado:{' '}
-              {format(conversion.derivedValue, digits)}
+              {formatNumeric(conversion.derivedValue, digits)}
             </span>
             <small>
-              {conversion.formula}: {format(conversion.modeledValue, digits)} {conversion.modeledUnit}{' '}
+              {conversion.formula}: {formatNumeric(conversion.modeledValue, digits)} {conversion.modeledUnit}{' '}
               {conversion.derivedCategory === 'total' ? '×' : '÷'}{' '}
-              {format(conversion.baseValue, displayDigits(base, 4))} {conversion.baseUnit}. O valor
+              {formatNumeric(conversion.baseValue, displayDigits(base, 4))} {conversion.baseUnit}. O valor
               adotado continua em {conversion.modeledUnit}.
             </small>
           </div>

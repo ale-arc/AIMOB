@@ -6,16 +6,25 @@ import { expect, it } from '#test';
  * The workbench never renders raw JSON: published fields go through labelled tables
  * (`PublishedFields` for the open parts). This scan keeps `runtime-json` and a rendered
  * `JSON.stringify` from coming back. `JSON.stringify` as a React key or in logic stays allowed.
+ * It also keeps one numeric formatter (`numeric-format.ts`) and no bare "—" for a missing value.
  */
 const root = import.meta.dir;
 
-function sources(dir: string): string[] {
+function sources(dir: string, extension: RegExp): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
     const path = join(dir, entry.name);
-    if (entry.isDirectory()) return entry.name === 'fixtures' ? [] : sources(path);
-    return /\.tsx$/.test(entry.name) && !/\.test\.tsx$/.test(entry.name) ? [path] : [];
+    if (entry.isDirectory()) return entry.name === 'fixtures' ? [] : sources(path, extension);
+    return extension.test(entry.name) && !/\.test\.tsx?$/.test(entry.name) ? [path] : [];
   });
 }
+
+const offenders = (extension: RegExp, patterns: RegExp[], allowed: string[] = []) =>
+  sources(root, extension)
+    .filter(path => !allowed.includes(relative(root, path)))
+    .flatMap(path => {
+      const source = readFileSync(path, 'utf8');
+      return patterns.filter(pattern => pattern.test(source)).map(pattern => `${relative(root, path)} · ${pattern}`);
+    });
 
 const RENDERED_JSON = [
   /runtime-json/,
@@ -24,14 +33,12 @@ const RENDERED_JSON = [
   /<pre\b/,
 ];
 
+/** A second number formatter (pt-BR with a fraction limit) or a dash standing for a missing value. */
+const NUMBER_FORMATTER = /toLocaleString\(\s*['"]pt-BR['"]\s*,\s*\{\s*maximumFractionDigits/;
+const BARE_DASH = /['"]—['"]/;
+
 it('a bancada não renderiza JSON cru', () => {
-  const offenders = sources(root).flatMap(path => {
-    const source = readFileSync(path, 'utf8');
-    return RENDERED_JSON.filter(pattern => pattern.test(source)).map(
-      pattern => `${relative(root, path)} · ${pattern}`,
-    );
-  });
-  expect(offenders).toEqual([]);
+  expect(offenders(/\.tsx$/, RENDERED_JSON)).toEqual([]);
 });
 
 it('a varredura enxerga o padrão que proíbe', () => {
@@ -39,4 +46,15 @@ it('a varredura enxerga o padrão que proíbe', () => {
   expect(caught('<pre className="runtime-json">{x}</pre>')).toBe(true);
   expect(caught('<td>\n  {JSON.stringify(value, null, 2)}\n</td>')).toBe(true);
   expect(caught('<li key={JSON.stringify(item.states)}>')).toBe(false);
+});
+
+it('a bancada tem um só formatador numérico e nenhum "—" no lugar do motivo', () => {
+  expect(offenders(/\.tsx?$/, [NUMBER_FORMATTER, BARE_DASH], ['numeric-format.ts'])).toEqual([]);
+});
+
+it('a varredura enxerga o formatador paralelo e o travessão sem motivo', () => {
+  expect(NUMBER_FORMATTER.test("value.toLocaleString('pt-BR', { maximumFractionDigits: 4 })")).toBe(true);
+  expect(NUMBER_FORMATTER.test("Number(x).toLocaleString('pt-BR', { minimumFractionDigits: 2 })")).toBe(false);
+  expect(BARE_DASH.test("{value || '—'}")).toBe(true);
+  expect(BARE_DASH.test('`${row.id} — ${row.description}`')).toBe(false);
 });

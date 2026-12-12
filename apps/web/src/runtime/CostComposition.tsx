@@ -243,7 +243,7 @@ function SourceFields({
   );
 }
 
-function BudgetFields({
+export function BudgetFields({
   component,
   sources,
   evidence,
@@ -294,7 +294,9 @@ function BudgetFields({
               </select>
             </label>
             <p>
-              Serviço {line.serviceKey || '—'}, unidade {line.unit || '—'} (da linha publicada).
+              {line.rowId
+                ? `Serviço ${line.serviceKey || 'não publicado pela linha de preço'}, unidade ${line.unit || 'não publicada pela linha de preço'} (da linha publicada).`
+                : 'Serviço e unidade pendentes: escolha a linha de preço.'}
             </p>
             <DecimalField label="Quantidade" value={line.quantity} onChange={quantity => set({ quantity })} />
             <DeclarationFields

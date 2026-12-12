@@ -5,10 +5,22 @@ import { signLabel } from '../../variable-catalog';
 import { ComplementaryDiagnostics } from '../../ComplementaryDiagnostics';
 import { ConversionList } from './ConversionList';
 import { DiagnosticOccurrences } from './DiagnosticOccurrences';
-import { displayDigits, format } from './format';
+import { displayDigits } from './format';
 import { diagnosticLabel, diagnosticStatus } from './labels';
 import { PublishedFields } from '../../PublishedFields';
-import { formatOrReason } from '../../numeric-format';
+import { formatNumeric, formatOrReason } from '../../numeric-format';
+
+const MODEL_P_UNPUBLISHED = 'valor-p global não publicado pelo motor';
+
+/** Why the engine left a regression field out (`numeric_availability`), when it said so. */
+const numericUnavailableReason = (result: RegressionMethodResult, field: string): string | null => {
+  const availability = (result.diagnostics as Record<string, unknown> | undefined)?.numeric_availability as
+    | { unavailable_reason?: unknown; fields?: unknown }
+    | undefined;
+  const fields = Array.isArray(availability?.fields) ? availability.fields : [];
+  const reason = availability?.unavailable_reason;
+  return fields.includes(field) && typeof reason === 'string' && reason.trim() ? reason : null;
+};
 
 /** Seções da memória estatística completa, cada uma em sua tabela rotulada. */
 const statisticalMemory = (result: RegressionMethodResult): [string, unknown][] => [
@@ -42,15 +54,24 @@ export function RegressionResult({
   return (
     <>
       <div className="runtime-metrics">
-        {[
-          ['R² ajustado', result.adjusted_r_squared],
-          ['R²', result.r_squared],
-          ['Observações', result.observation_count],
-          ['p global', result.model_p_value],
-        ].map(([label, value]) => (
-          <div key={String(label)}>
-            <span>{String(label)}</span>
-            <strong>{format(value)}</strong>
+        {(
+          [
+            ['R² ajustado', formatNumeric(result.adjusted_r_squared, 4)],
+            ['R²', formatNumeric(result.r_squared, 4)],
+            ['Observações', formatNumeric(result.observation_count, 4)],
+            [
+              'p global',
+              formatOrReason(
+                result.model_p_value,
+                numericUnavailableReason(result, 'model_p_value') ?? MODEL_P_UNPUBLISHED,
+                4,
+              ),
+            ],
+          ] as const
+        ).map(([label, text]) => (
+          <div key={label}>
+            <span>{label}</span>
+            <strong>{text}</strong>
           </div>
         ))}
       </div>
@@ -94,19 +115,19 @@ export function RegressionResult({
       {projections.map((projection, index) => (
         <div className="runtime-projection" key={index}>
           <strong>{String(projection.designation)}</strong>
-          <span>Estimativa: {format(projection.point_estimate, digits)}</span>
+          <span>Estimativa: {formatNumeric(projection.point_estimate, digits)}</span>
           {projection.confidence_interval ? (
             <span>
-              IC: {format(projection.confidence_interval.low, digits)} a{' '}
-              {format(projection.confidence_interval.high, digits)}
+              IC: {formatNumeric(projection.confidence_interval.low, digits)} a{' '}
+              {formatNumeric(projection.confidence_interval.high, digits)}
             </span>
           ) : (
             <span>IC indisponível: {projection.interval_unavailable_reason}</span>
           )}
           {projection.prediction_interval ? (
             <span>
-              IP: {format(projection.prediction_interval.low, digits)} a{' '}
-              {format(projection.prediction_interval.high, digits)}
+              IP: {formatNumeric(projection.prediction_interval.low, digits)} a{' '}
+              {formatNumeric(projection.prediction_interval.high, digits)}
             </span>
           ) : (
             <span>IP indisponível{projection.interval_unavailable_reason ? `: ${projection.interval_unavailable_reason}` : ''}</span>

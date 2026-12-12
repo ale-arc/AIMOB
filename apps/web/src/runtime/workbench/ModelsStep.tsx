@@ -3,12 +3,15 @@ import {
   factorMeanIntervalSelection,
   factorSanitationPreviewSelection,
 } from '@aimob/contracts';
+import { formatNumeric } from '../numeric-format';
 import type { ExecutionMethod } from '../api';
 import { CostCompositionEditor, CostReproductionRead } from '../CostComposition';
+import { CostDepreciationEditor, CostReeditionRead } from '../CostDepreciation';
 import { FactorPreparationEditor } from '../FactorPreparation';
 import { FactorSourceLibrary } from '../FactorSources';
 import { IncomeCapitalizationEditor, IncomeCapitalizationRead } from '../IncomeCapitalization';
 import { IncomeDcfEditor, IncomeDcfRead } from '../IncomeDcf';
+import { IncomeScenariosEditor, IncomeScenariosRead } from '../IncomeScenarios';
 import { IncomeScheduleEditor, IncomeScheduleRead } from '../IncomeSchedule';
 import { InvolutiveEditor, InvolutiveRead } from '../Involutive';
 import { InferenceScopeEditor } from '../InferenceScope';
@@ -103,7 +106,7 @@ export function ModelsStep({
           <p className="runtime-variables-lead">
             Modelo escolhido na busca {document.searchSelection.executionId} (candidato{' '}
             {document.searchSelection.candidateHash.slice(0, 12)}, {document.searchSelection.criterion.metric}{' '}
-            = {document.searchSelection.criterion.value.toLocaleString('pt-BR', { maximumFractionDigits: 4 })}).
+            = {formatNumeric(document.searchSelection.criterion.value, 4)}).
             Alterar o modelo retira o vínculo com a busca ao confirmar.
           </p>
         )}
@@ -290,6 +293,18 @@ export function ModelsStep({
         <InvolutiveRead client={client} appraisal={appraisal} dirty={dirty} />
       </section>
       <section className="runtime-card">
+        <h2>Cenários de renda</h2>
+        <IncomeScenariosEditor
+          key={`scenarios:${appraisal.id}:${appraisal.revision}`}
+          value={document.incomeScenarios}
+          document={document}
+          disabled={!canEdit}
+          onChange={incomeScenarios => change({ incomeScenarios })}
+          onRemove={() => change({}, 'incomeScenarios')}
+        />
+        <IncomeScenariosRead client={client} appraisal={appraisal} dirty={dirty} />
+      </section>
+      <section className="runtime-card">
         <h2>Custo</h2>
         <CostCompositionEditor
           key={`cost:${appraisal.id}:${appraisal.revision}`}
@@ -301,6 +316,15 @@ export function ModelsStep({
           onRemove={() => change({}, 'costComposition')}
         />
         <CostReproductionRead client={client} appraisal={appraisal} dirty={dirty} />
+        <CostDepreciationEditor
+          key={`depreciation:${appraisal.id}:${appraisal.revision}`}
+          value={document.costDepreciation}
+          document={document}
+          disabled={!canEdit}
+          onChange={costDepreciation => change({ costDepreciation })}
+          onRemove={() => change({}, 'costDepreciation')}
+        />
+        <CostReeditionRead client={client} appraisal={appraisal} dirty={dirty} />
       </section>
     </>
   );

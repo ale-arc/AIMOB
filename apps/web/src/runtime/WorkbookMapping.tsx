@@ -42,7 +42,7 @@ export function ColumnMappingEditor({document,table,draft,disabled,confirmed,onC
         <td><label>Destino da coluna {header}<select disabled={disabled} value={entry?.target??''} onChange={event=>update(header,{target:event.target.value})}>
           <option value="">Destino pendente</option>{options.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}
         </select></label></td>
-        <td>{entry&&isNumericTarget(document,entry.target)?<label>Unidade da coluna {header}<input disabled={disabled} value={entry.unit} placeholder={unit} onChange={event=>{onChange({...draft,columns:{...draft.columns,[header]:{...entry,unit:event.target.value}}});onConfirm(false);}} /></label>:'—'}
+        <td>{entry&&isNumericTarget(document,entry.target)?<label>Unidade da coluna {header}<input disabled={disabled} value={entry.unit} placeholder={unit} onChange={event=>{onChange({...draft,columns:{...draft.columns,[header]:{...entry,unit:event.target.value}}});onConfirm(false);}} /></label>:entry?.target?'Sem unidade: o destino não é numérico.':'Sem unidade: destino pendente.'}
           {entry&&isNumericTarget(document,entry.target)&&<small>Variável em {unit||'sem unidade'}; não há conversão automática.</small>}</td>
       </tr>;})}
     </tbody></table></div>

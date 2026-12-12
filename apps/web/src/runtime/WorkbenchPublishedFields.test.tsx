@@ -150,6 +150,62 @@ it('regressão: detalhes de diagnóstico e memória estatística em tabelas com 
   noRawJson(container);
 });
 
+it('regressão: p global ausente mostra o motivo publicado pelo motor, e os números saem pelo formatador único', () => {
+  const reason = 'Variância residual nula ou abaixo da resolução numérica.';
+  const result = {
+    coefficients: { intercept: 1.5 },
+    standard_errors: {},
+    p_values: {},
+    adjusted_r_squared: 1,
+    r_squared: 1,
+    observation_count: 5,
+    model_p_value: null,
+    projections: [{ designation: 'Lote 1', point_estimate: 0.000000001, interval_unavailable_reason: 'Sem resíduo.' }],
+    diagnostics: {
+      numeric_availability: { execution_status: 'completed', unavailable_reason: reason, fields: ['model_p_value'] },
+    },
+  } as unknown as RegressionMethodResult;
+  render(
+    <RegressionResult
+      result={result}
+      document={newDocument(true)}
+      conversions={undefined}
+      signChecks={undefined}
+      sanitation={null}
+    />,
+  );
+  const metric = screen.getByText('p global').nextElementSibling;
+  expect(metric).toHaveTextContent(`Indisponível: ${reason}`);
+  // A tiny estimate is not shown as zero: the single formatter switches to scientific notation.
+  expect(screen.getByText(/^Estimativa:/)).not.toHaveTextContent(/Estimativa: 0$/);
+});
+
+it('regressão: p global ausente sem motivo publicado diz que o motor não o publicou', () => {
+  const result = {
+    coefficients: { intercept: 1.5 },
+    standard_errors: {},
+    p_values: {},
+    adjusted_r_squared: 1,
+    r_squared: 1,
+    observation_count: 5,
+    model_p_value: null,
+    projections: [],
+    diagnostics: {},
+  } as unknown as RegressionMethodResult;
+  render(
+    <RegressionResult
+      result={result}
+      document={newDocument(true)}
+      conversions={undefined}
+      signChecks={undefined}
+      sanitation={null}
+    />,
+  );
+  expect(screen.getByText('p global').nextElementSibling).toHaveTextContent(
+    'Indisponível: valor-p global não publicado pelo motor',
+  );
+});
+
 it('histórico dos julgamentos sai em tabela por julgamento', () => {
   const review = {
     id: 'review-1',

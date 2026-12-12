@@ -1,0 +1,86 @@
+{
+  "id": "urban-income-scenarios",
+  "version": "1.0.0",
+  "classification": "limited_deterministic_scenario_comparison_candidate",
+  "families": {
+    "capitalization": "urban-income-capitalization@1.0.0",
+    "dcf": "urban-income-schedule@1.0.0_with_urban-income-dcf@1.0.0",
+    "involutive": "urban-involutive@1.0.0"
+  },
+  "economicNature": {
+    "kinds": ["urban_property", "hypothetical_urban_land", "autonomous_enterprise"],
+    "source": "declared_or_pending_with_statement_the_real_classification_prevails_over_the_registered_label",
+    "autonomousEnterprise": "requires_nbr_14653_part_4_out_of_this_contract_adoption_refused"
+  },
+  "scenarios": {
+    "roles": ["base", "adverse", "favorable"],
+    "base": "the_family_declaration_of_the_case_itself_never_copied",
+    "alternatives": "full_premises_of_the_same_family_same_monetary_basis_named_justified_and_different_from_the_base",
+    "probability": "none_no_probability_coverage_or_confidence_interval_is_attributed",
+    "average": "never_computed"
+  },
+  "sensitivities": {
+    "profile": "individual_declared_premise",
+    "limit": "0_to_100_identified",
+    "individuality": "the_premises_differ_from_the_base_only_in_paths_of_the_declared_dimension_source_statements_may_change_with_them",
+    "dimensions": {
+      "capitalization": {
+        "rate": ["/capitalization/capitalizationRate/value"],
+        "rent_or_price": ["/capitalization/income/grossMonthlyRent"],
+        "vacancy": ["/capitalization/income/vacancyRate"],
+        "default": ["/capitalization/income/defaultRate"],
+        "cost": ["/capitalization/income/expenses/*/amount"],
+        "recovery": ["/capitalization/income/recoveries/*/amount"]
+      },
+      "dcf": {
+        "rate": ["/schedule/discountRate/value"],
+        "cash_flows": ["/schedule/initialFlow", "/schedule/monthlyFlows/*"],
+        "residual": [
+          "/dcf/residual/grossSalePrice",
+          "/dcf/residual/exitExpenses/*/amount",
+          "/dcf/residual/monthlyNetIncome/*",
+          "/dcf/residual/exitCapitalizationRate/value"
+        ]
+      },
+      "involutive": {
+        "rate": ["/involutive/discountRate/value"],
+        "rent_or_price": ["/involutive/project/products/*/unitPrice"],
+        "cost": ["/involutive/project/budgets/*/amount", "/involutive/payments/*/amount"],
+        "absorption": ["/involutive/sales/*/quantity"],
+        "timing": [
+          "/involutive/horizonMonths",
+          "/involutive/sales/*/month",
+          "/involutive/payments/*/month",
+          "/involutive/acquisitionCharges/*/month"
+        ],
+        "residual": [
+          "/involutive/residual/exitExpenses/*/amount",
+          "/involutive/residual/monthlyNetIncome/*",
+          "/involutive/residual/exitCapitalizationRate/value"
+        ],
+        "acquisition": ["/involutive/acquisitionCharges/*/coefficient"]
+      }
+    },
+    "ranges": "declared_and_justified_by_the_appraiser_no_universal_percentage"
+  },
+  "comparison": {
+    "difference": "published_amount_minus_base_published_amount_exact_decimal",
+    "bound": "sum_of_both_absolute_error_bounds",
+    "display": "two_places_only_when_both_ends_of_the_bound_agree_on_one_cent"
+  },
+  "adoption": {
+    "choice": "one_of_base_adverse_favorable_with_justification_and_responsible_professional",
+    "sensitivities": "evidence_of_the_decision_never_adoptable",
+    "freeValue": "not_accepted",
+    "refusals": [
+      "contract_not_qualified",
+      "no_choice",
+      "no_sensitivity",
+      "part4_required",
+      "chosen_scenario_refused"
+    ],
+    "nonpositive": "kept_visible_as_diagnostic_never_turned_into_zero"
+  },
+  "precision": "inherited_from_each_family_contract",
+  "outOfScope": "probabilistic_simulation_rate_curves_irregular_dates_nonlinear_acquisition_autonomous_enterprise_analysis_free_adoption"
+}

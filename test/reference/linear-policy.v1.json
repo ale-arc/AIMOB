@@ -5,7 +5,7 @@
   "independentOracle": "test/reference/independent.v1.json",
   "independentOracleSha256": "7ac121980e9557e9f92ac452f874a164b3f5ca35454435d718568635909cc3f4",
   "diagnosticOracle": "test/reference/diagnostics.v1.json",
-  "diagnosticOracleSha256": "1761ed068194e49a718d13693c32c32140558cc91805b92685c2a31b08bba48d",
+  "diagnosticOracleSha256": "49e490f7952653c953a202c4f03f568356965c747d54375d7a8fb8d206569959",
   "serialOracle": "test/reference/serial.v1.json",
   "serialOracleSha256": "28eb9c89265d87e0e9c47bf8be9b4f498ba27d0dcb4eacdd6cb62fd8e995128e",
   "tolerances": {

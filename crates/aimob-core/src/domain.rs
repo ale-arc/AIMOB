@@ -184,10 +184,18 @@ pub struct Document {
     /// sem involutivo.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub involutive: Option<aimob_engine::financial::income::involutive::Involutive>,
+    /// Cenários adverso e favorável, sensibilidades e escolha sobre a família de renda declarada
+    /// (R5); ausente nos casos sem cenários.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub income_scenarios: Option<aimob_engine::financial::income::scenarios::Scenarios>,
     /// Fontes, áreas e composição do custo de reprodução das benfeitorias (C1); ausente nos
     /// casos sem custo.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cost_composition: Option<aimob_engine::financial::cost::Composition>,
+    /// Depreciação das benfeitorias e base de reedição sobre a composição do custo (C2); ausente
+    /// nos casos sem depreciação.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cost_depreciation: Option<aimob_engine::financial::cost::depreciation::Depreciation>,
 }
 
 fn identity() -> String {
@@ -271,7 +279,9 @@ impl Document {
         crate::income_capitalization::validate(self)?;
         crate::income_dcf::validate(self)?;
         crate::involutive::validate(self)?;
+        crate::income_scenarios::validate(self)?;
         crate::cost_composition::validate(self)?;
+        crate::cost_depreciation::validate(self)?;
         if self.variables.len() > 250 || self.subjects.len() > 100 || self.sample.len() > 20000 {
             return Err(CoreError::invalid(
                 "Documento excede os limites de variáveis, avaliandos ou amostra.",

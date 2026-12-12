@@ -1,4 +1,5 @@
 import type { RuntimeDocument } from '@aimob/contracts';
+import { formatNumeric } from './numeric-format';
 
 /** Mínimo de caracteres não brancos da justificativa profissional (`domain::justification`). */
 export const JUSTIFICATION_MIN = 10;
@@ -12,6 +13,15 @@ export interface ElementDecision {
   elementId: string;
   justification: string;
   origin?: SanitationOrigin | undefined;
+}
+
+/** Linhas da faixa do resíduo studentizado, rotuladas pelo limiar efetivo que o motor publica. */
+export function studentizedGuides(band: { readonly low: number; readonly high: number }) {
+  const label = (value: number) => formatNumeric(value, 4);
+  return [
+    { kind: 'horizontal', y: band.high, label: `+${label(band.high)}` },
+    { kind: 'horizontal', y: band.low, label: `−${label(Math.abs(band.low))}` },
+  ] as const;
 }
 
 export function nonWhitespaceLength(text: string): number {
@@ -31,7 +41,7 @@ export function justificationProblem(text: string): string | null {
 }
 
 const decimal = (value: number) =>
-  value.toLocaleString('pt-BR', { maximumFractionDigits: 4 });
+  formatNumeric(value, 4);
 
 /** Justificativa pré-preenchida com critério, estatística, limiar e execução; sempre editável. */
 export function suggestedJustification(input: {

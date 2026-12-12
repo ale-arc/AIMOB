@@ -461,7 +461,7 @@ export function FactorSourceLibrary({
                 </td>
                 <td>{last?.version}</td>
                 <td>{sourceStatus(record)}</td>
-                <td>{last?.application.reasons.join(" ") || "—"}</td>
+                <td>{last?.application.reasons.join(" ") || "Sem pendências"}</td>
                 <td>
                   {open && (
                     <>
