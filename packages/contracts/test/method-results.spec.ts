@@ -133,3 +133,23 @@ describe('Method result seam',()=>{
     expect(accepts({method:'lognormal_mean',assumptions:{constantVarianceJustification:variance,normalErrorJustification:normal}})).toBe(true);
   });
 });
+
+describe('contrato da mesa completa da busca',()=>{
+  const {result}=vectors.cases.find(case_=>case_.method==='model-search')!;
+  const sha256='a'.repeat(64);
+  const intercept={coefficient:3,sign_not_applicable_reason:'O intercepto não multiplica regressora.'};
+  const table=(version:string,engine_version:string,patch:Record<string,unknown>)=>()=>Schema.decodeUnknownSync(modelSearchMethodResultSchema)({
+    ...result,engine_version,table_contract:{version,sha256},
+    candidates:(result as {candidates:Record<string,unknown>[]}).candidates.map(candidate=>({...candidate,...patch})),
+  });
+  it('1.1.0 exige o intercepto com o motivo de não ter sinal',()=>{
+    expect(table('1.1.0','2.13.0',{intercept})).not.toThrow();
+    expect(table('1.1.0','2.13.0',{})).toThrow();
+    expect(table('1.1.0','2.13.0',{intercept:{...intercept,sign_not_applicable_reason:' '}})).toThrow();
+  });
+  it('1.0.0 segue legível, sem o intercepto e com o produtor dele',()=>{
+    expect(table('1.0.0','2.12.0',{})).not.toThrow();
+    expect(table('1.0.0','2.12.0',{intercept})).toThrow();
+    expect(table('1.0.0','2.13.0',{})).toThrow();
+  });
+});

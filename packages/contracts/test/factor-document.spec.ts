@@ -29,6 +29,17 @@ describe('memória de fatores (F5)',()=>{
     const probable={...clone(current.adoption),probabilityAssigned:true};
     expect(()=>adoption(probable)).toThrow();
   });
+  test('limite ausente no domínio de adoção exige o motivo do motor',()=>{
+    const absent=(reason:string|null)=>{
+      const domain=clone(current.adoption);
+      Object.assign(domain.evidence.candidateInterval,{state:'unavailable',lower:null,upper:null,reason});
+      return domain;
+    };
+    expect(adoption(absent('Preços constantes.')).evidence.candidateInterval.reason).toBe('Preços constantes.');
+    expect(()=>adoption(absent(null))).toThrow();
+    const half=clone(current.adoption);half.evaluationInterval.profileBand.lower=null as never;
+    expect(()=>adoption(half)).toThrow();
+  });
   test('recusa campo fora do contrato',()=>{
     const extra={...clone(current.document),conclusion:'adopted'};
     expect(()=>Schema.decodeUnknownSync(factorDocumentSchema)(extra)).toThrow();

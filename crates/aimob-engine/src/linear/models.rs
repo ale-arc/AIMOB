@@ -237,7 +237,10 @@ pub struct RankedModel {
     pub regressors_significant_at_10_percent: bool,
     pub coefficients: BTreeMap<String, f64>,
     pub candidate_hash: String,
-    /// Original-scale sign of each coefficient over the sample (table contract only).
+    /// Fitted intercept, without an original-scale sign (table contract 1.1.0 only).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub intercept: Option<super::search_table::Intercept>,
+    /// Original-scale sign of each regressor over the sample (table contract only).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub original_scale_signs: Option<BTreeMap<String, super::search_table::SignReading>>,
     /// Projection of each subject by the regression of this model (table contract only).

@@ -336,6 +336,37 @@ fn count_and_unavailable_homogenization_do_not_fabricate_intervals() {
     }
 }
 
+/// What the adoption domain transcribes: the two limits are missing together, with the reason.
+#[test]
+fn a_missing_limit_always_carries_the_reason_of_its_interval() {
+    let representable =
+        "Componente não representável ou fora do domínio; sem clipping/zero fabricado.";
+    let few = "Domínio operacional exige n3..20000; tamanho não qualifica a amostra.";
+    let constant =
+        "Preços constantes/s0; IC elegível não estabelecido, sem intervalo zero fabricado.";
+    let cases: [(&[f64], [Option<&str>; 3]); 4] = [
+        (&[99.0, 108.0, 126.0], [None, None, None]),
+        (&[99.0, 108.0], [Some(few), None, Some(few)]),
+        (&[100.0; 3], [Some(constant), None, Some(constant)]),
+        (
+            &[1.6e308, 1.7e308, 1.75e308],
+            [None, Some("Campo B não representável; não substitui o IC."), Some(representable)],
+        ),
+    ];
+    for (prices, reasons) in cases {
+        let mean = &executed(prices)["meanInterval"];
+        for (field, reason) in
+            ["candidateInterval", "profileBand", "intersection"].into_iter().zip(reasons)
+        {
+            let interval = &mean[field];
+            assert_eq!(interval["reason"], json!(reason), "{field} {prices:?}");
+            for limit in ["lower", "upper"] {
+                assert_eq!(interval[limit].is_null(), reason.is_some(), "{field} {prices:?}");
+            }
+        }
+    }
+}
+
 #[test]
 fn nonrepresentable_variance_or_band_retains_only_available_components() {
     let tiny = executed(&[1e-300, 2e-300, 3e-300]);
