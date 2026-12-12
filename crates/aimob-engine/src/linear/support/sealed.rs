@@ -3,7 +3,7 @@
 //! O multiplicador de triagem da alavancagem pertence à política; a tolerância geométrica e os
 //! limites de dimensão pertencem ao contrato. Nenhum dos dois reaproveita o perfil normativo.
 use super::{geometry::Limits, simplex};
-use crate::assurance::assurance_hash;
+use crate::assurance::{assurance_hash, registered_hash};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -13,7 +13,6 @@ const HISTORICAL_CONTRACT: &str =
     include_str!("../../../../../assurance/contracts/multivariate_support/1.0.0.json");
 const POLICY: &str =
     include_str!("../../../../../assurance/policies/support-screening-policy/1.0.0.json");
-const MANIFEST: &str = include_str!("../../../../../assurance/manifest.json");
 
 /// Contrato de suporte que a entrada declara.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
@@ -64,8 +63,7 @@ fn verify(text: &str, field: &str, entry: &str) -> Result<Value, String> {
     if document[field].as_str() != Some(hash.as_str()) {
         return Err(format!("Hash divergente em {entry}."));
     }
-    let manifest: Value = serde_json::from_str(MANIFEST).map_err(|e| e.to_string())?;
-    if manifest["entries"][entry]["documentHash"].as_str() != Some(hash.as_str()) {
+    if registered_hash(entry) != Some(hash.as_str()) {
         return Err(format!("{entry} não autorizado pelo manifesto."));
     }
     Ok(document)

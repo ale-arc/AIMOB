@@ -414,27 +414,84 @@ fn strict_o2_parity_prohibition() {
     assert!(err_msg.contains("CG-WORKER-FACTORS-COMPAT"));
 }
 
+/// Versões publicadas do contrato de fatores com o hash de cada uma, presas aqui à parte do
+/// manifesto, de onde o motor os lê: reescrever um contrato publicado e o selar de novo reprova.
+const PUBLISHED_CONTRACTS: [(&str, &str); 3] = [
+    ("1.0.0", "9781e70cf1934270a9f2023c72fa9b3630918dd54fa30cbf9b8c8f0966aea1ce"),
+    ("1.1.0", "e2779a143f9d6d1125e64998f35c911cf30eff54cb017304608172324c381e12"),
+    ("1.2.0", "e0bb87ff76a838380d674151f63bd95cb323b8f9214eb852751ee5c857c84eb0"),
+];
+
+fn envelope(version: &str, sha256: &str) -> serde_json::Value {
+    serde_json::json!({
+        "protocol_version": "1.0.0",
+        "method_id": "direct_comparative_factors",
+        "method_version": version,
+        "method_contract_snapshot": {
+            "content_ref": format!("contracts/direct_comparative_factors/{version}.json"),
+            "sha256": sha256
+        },
+        "method_payload": load_golden_1_1_0()["cases"][0]["request"].clone()
+    })
+}
+
+fn envelope_refusal(version: &str, sha256: &str) -> String {
+    Command::decode(Method::Factors, envelope(version, sha256))
+        .and_then(Command::execute)
+        .expect_err("contrato fora do registro")
+        .to_string()
+}
+
+#[test]
+fn the_manifest_registers_exactly_the_published_factor_contracts() {
+    let manifest: serde_json::Value =
+        serde_json::from_str(include_str!("../../../assurance/manifest.json")).unwrap();
+    let registered: Vec<_> = manifest["entries"]
+        .as_object()
+        .unwrap()
+        .iter()
+        .filter_map(|(key, entry)| {
+            let version = key.strip_prefix("method-contract:direct_comparative_factors@")?;
+            Some((version, entry["documentHash"].as_str().unwrap()))
+        })
+        .collect();
+    assert_eq!(registered, PUBLISHED_CONTRACTS);
+}
+
+#[test]
+fn an_envelope_with_a_tampered_factor_contract_is_refused() {
+    for (version, sha256) in PUBLISHED_CONTRACTS {
+        let tampered = "0".repeat(64);
+        assert_eq!(
+            envelope_refusal(version, &tampered),
+            format!(
+                "Erro de domínio ou cálculo: O contrato declarado no trabalho ({tampered}) não é o contrato registrado de direct_comparative_factors@{version} ({sha256})."
+            )
+        );
+    }
+    // O hash de uma versão registrada não serve para outra.
+    let [.., (_, previous), (version, _)] = PUBLISHED_CONTRACTS;
+    assert!(envelope_refusal(version, previous).contains("não é o contrato registrado"));
+}
+
+#[test]
+fn an_envelope_with_a_factor_contract_version_outside_the_manifest_is_refused() {
+    let [.., (_, sha256)] = PUBLISHED_CONTRACTS;
+    // A 1.4.0 existe no manifesto, mas é do método linear.
+    for version in ["9.9.9", "1.4.0", ""] {
+        assert_eq!(
+            envelope_refusal(version, sha256),
+            format!(
+                "Erro de domínio ou cálculo: Versão de contrato de assurance não reconhecida: {version}."
+            )
+        );
+    }
+}
+
 #[test]
 fn dispatch_factors_job_with_method_envelope() {
-    let golden = load_golden_1_1_0();
-    let req_payload = golden["cases"][0]["request"].clone();
-
-    for (version, sha256) in [
-        ("1.1.0", "e2779a143f9d6d1125e64998f35c911cf30eff54cb017304608172324c381e12"),
-        ("1.2.0", "e0bb87ff76a838380d674151f63bd95cb323b8f9214eb852751ee5c857c84eb0"),
-    ] {
-        let envelope = serde_json::json!({
-            "protocol_version": "1.0.0",
-            "method_id": "direct_comparative_factors",
-            "method_version": version,
-            "method_contract_snapshot": {
-                "content_ref": format!("contracts/direct_comparative_factors/{version}.json"),
-                "sha256": sha256
-            },
-            "method_payload": req_payload.clone()
-        });
-
-        let job = Command::decode(Method::Factors, envelope);
+    for (version, sha256) in PUBLISHED_CONTRACTS {
+        let job = Command::decode(Method::Factors, envelope(version, sha256));
 
         let outcome = job.and_then(Command::execute).expect("dispatch factors job");
         assert_eq!(outcome.hash().unwrap().len(), 64);
