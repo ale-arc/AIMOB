@@ -1,5 +1,5 @@
 use crate::state::{DesktopState, logs_dir_in};
-use tauri::Manager;
+use tauri::{Manager, webview::PageLoadEvent};
 
 pub mod commands;
 pub mod diagnostics;
@@ -36,11 +36,26 @@ pub fn build_app() -> tauri::Builder<tauri::Wry> {
                     "falha ao abrir os dados locais do aplicativo"
                 );
             })?;
-            state.sweep_orphans_in_background();
             app.manage(state);
             Ok(())
         })
+        // `setup` runs before the page loads, and the opening sweep waits for it (#110). Tauri
+        // creates the window before `setup`, but delivers this event from the event loop, on the
+        // same thread and after `setup` returns: the state is already managed here.
+        .on_page_load(|webview, payload| {
+            if let Some(state) = webview.try_state::<DesktopState>() {
+                on_window_page_load(&state, payload.event());
+            }
+        })
         .invoke_handler(invoke_handler())
+}
+
+/// Asks for the opening's orphan sweep once the window's page has finished loading, so the
+/// window shows before any disk work starts; reloads of the page do not repeat it (#72, #110).
+pub fn on_window_page_load(state: &DesktopState, event: PageLoadEvent) {
+    if matches!(event, PageLoadEvent::Finished) {
+        state.sweep_orphans_after_opening();
+    }
 }
 
 /// Every IPC command the client can call. Generic over the runtime so the wire contract test

@@ -27,6 +27,7 @@ use aimob_desktop::{
 use aimob_engine::{linear::framing::FoundationGrade, report::validate_docx_invariants};
 use serde_json::json;
 use std::{fs, path::Path, sync::Arc};
+use tauri::webview::PageLoadEvent;
 use tempfile::tempdir;
 use uuid::Uuid;
 
@@ -159,9 +160,36 @@ fn opening_leaves_the_orphan_sweep_to_the_background() {
     let state = DesktopState::open_in_dir(dir.path()).expect("reopen");
     assert!(orphan.exists(), "a abertura não espera a varredura");
 
-    state.sweep_orphans_in_background();
+    aimob_desktop::on_window_page_load(&state, PageLoadEvent::Finished);
     state.service().wait_for_orphan_sweep();
-    assert!(!orphan.exists(), "a varredura depois da abertura deveria remover o arquivo");
+    assert!(!orphan.exists(), "a varredura depois da janela pronta deveria remover o arquivo");
+}
+
+/// The opening sweep waits for the window to finish loading, and a reload does not repeat it (#110).
+#[test]
+fn opening_sweep_runs_once_the_window_has_loaded_and_not_on_reloads() {
+    let dir = tempdir().expect("tempdir");
+    let state = DesktopState::open_in_dir(dir.path()).expect("open");
+    let orphan_named = |name: &str| {
+        let path =
+            state.blobs_dir().join("sha256").join(format!("{}.png", sha256_hex(name.as_bytes())));
+        fs::write(&path, name).expect("orphan left by an interrupted deletion");
+        path
+    };
+    let first = orphan_named("antes-da-janela");
+
+    aimob_desktop::on_window_page_load(&state, PageLoadEvent::Started);
+    state.service().wait_for_orphan_sweep();
+    assert!(first.exists(), "a página ainda carrega: a varredura espera a janela pronta");
+
+    aimob_desktop::on_window_page_load(&state, PageLoadEvent::Finished);
+    state.service().wait_for_orphan_sweep();
+    assert!(!first.exists(), "a janela pronta pede a varredura de abertura");
+
+    let second = orphan_named("depois-do-recarregamento");
+    aimob_desktop::on_window_page_load(&state, PageLoadEvent::Finished);
+    state.service().wait_for_orphan_sweep();
+    assert!(second.exists(), "recarregar a página não repete a varredura de abertura");
 }
 
 #[test]
