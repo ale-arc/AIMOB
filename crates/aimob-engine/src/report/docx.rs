@@ -173,7 +173,7 @@ fn write_blocks(body: &mut String, blocks: &[Block]) -> Vec<MediaPart> {
                 escape_xml(label),
                 escape_xml(value)
             )),
-            Block::Emphasis(text) => body.push_str(&format!(
+            Block::Highlight(text) => body.push_str(&format!(
                 r#"<w:p><w:r><w:rPr><w:b/><w:sz w:val="26"/></w:rPr><w:t>{}</w:t></w:r></w:p>"#,
                 escape_xml(text)
             )),
@@ -181,7 +181,7 @@ fn write_blocks(body: &mut String, blocks: &[Block]) -> Vec<MediaPart> {
                 r#"<w:p><w:r><w:rPr><w:b/><w:sz w:val="24"/></w:rPr><w:t>{}</w:t></w:r></w:p>"#,
                 escape_xml(text)
             )),
-            Block::Strong(text) => body.push_str(&format!(
+            Block::BoldParagraph(text) => body.push_str(&format!(
                 r#"<w:p><w:r><w:rPr><w:b/></w:rPr><w:t>{}</w:t></w:r></w:p>"#,
                 escape_xml(text)
             )),

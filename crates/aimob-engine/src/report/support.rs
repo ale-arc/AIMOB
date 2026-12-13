@@ -104,7 +104,7 @@ fn notes(body: &mut Vec<Block>, notes: &Value) {
     let Some(notes) = notes.as_array().filter(|notes| !notes.is_empty()) else {
         return;
     };
-    body.push(Block::Strong("Anotações profissionais sobre o suporte".to_string()));
+    body.push(Block::BoldParagraph("Anotações profissionais sobre o suporte".to_string()));
     paragraph(
         body,
         "Leitura do responsável técnico, ancorada no selo do resultado e no hash do suporte; não altera amostra, modelo, valor adotado nem grau.",

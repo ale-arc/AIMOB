@@ -26,7 +26,8 @@ const BODY: f32 = 11.0;
 const TITLE: f32 = 16.0;
 const SUBTITLE: f32 = 12.0;
 const HEADING: f32 = 12.0;
-const EMPHASIS: f32 = 13.0;
+/// Corpo da linha destacada (valor do laudo legado).
+const HIGHLIGHT: f32 = 13.0;
 const TABLE_TEXT: f32 = 10.0;
 const FOOTER_TEXT: f32 = 9.0;
 const FOOTER_BASELINE: f32 = PAGE_HEIGHT - 40.0;
@@ -104,14 +105,14 @@ fn sanitize(text: &str) -> String {
 }
 
 /// Quebra trechos de pesos diferentes em linhas de até `max` pontos.
-fn wrap(runs: &[(&str, bool)], size: f32, max: f32, family: &Family) -> Vec<Line> {
+fn wrap(runs: &[(impl AsRef<str>, bool)], size: f32, max: f32, family: &Family) -> Vec<Line> {
     let mut lines = Vec::new();
     let mut line = Line::default();
     // Peso do espaço pendente entre a palavra anterior e a próxima.
     let mut space: Option<bool> = None;
     for (text, bold) in runs {
         let face = family.face(*bold);
-        for (segment_index, segment) in sanitize(text).split('\n').enumerate() {
+        for (segment_index, segment) in sanitize(text.as_ref()).split('\n').enumerate() {
             if segment_index > 0 {
                 lines.push(take(&mut line));
                 space = None;
@@ -190,6 +191,12 @@ impl Row {
         self.line_count() as f32 * line_height(TABLE_TEXT) + 2.0 * CELL_PADDING
     }
 
+    /// Todo o texto da linha já foi desenhado. A altura mínima de uma linha (`line_count`) é
+    /// para a borda de uma linha sem texto, e não para continuar o que já acabou.
+    fn is_exhausted(&self) -> bool {
+        self.cells.iter().all(Vec::is_empty)
+    }
+
     /// As `count` primeiras linhas de texto de cada célula, e o resto.
     fn split(mut self, count: usize) -> (Row, Row) {
         let rest =
@@ -216,9 +223,14 @@ impl<'f, 'a> Layouter<'f, 'a> {
         self.y = MARGIN;
     }
 
+    /// A página corrente já tem conteúdo, mesmo que só linhas em branco.
+    fn used(&self) -> bool {
+        self.y > MARGIN
+    }
+
     /// Começa outra página se `height` não cabe nesta e ela já tem conteúdo.
     fn ensure(&mut self, height: f32) {
-        if height > self.room() && !self.items.is_empty() {
+        if height > self.room() && self.used() {
             self.new_page();
         }
     }
@@ -237,14 +249,15 @@ impl<'f, 'a> Layouter<'f, 'a> {
         }
     }
 
-    fn text(&mut self, runs: &[(&str, bool)], size: f32, align: Align) {
-        for line in wrap(runs, size, CONTENT_WIDTH, self.family) {
+    /// Põe as linhas de um texto, uma a uma, passando de página quando a próxima não cabe.
+    fn place(&mut self, lines: &[Line], size: f32, align: Align) {
+        for line in lines {
             self.ensure(line_height(size));
             let x = match align {
                 Align::Left => MARGIN,
                 Align::Center => MARGIN + (CONTENT_WIDTH - line.width) / 2.0,
             };
-            self.draw_line(&line, x, self.y, size);
+            self.draw_line(line, x, self.y, size);
             self.y += line_height(size);
         }
         self.y += PARAGRAPH_GAP;
@@ -261,7 +274,7 @@ impl<'f, 'a> Layouter<'f, 'a> {
             }
             Some(Block::Figure(figure)) => figure_height(figure),
             // A primeira linha basta: o resto do texto pode seguir na página seguinte.
-            Some(block) => line_height(text_of(block).1),
+            Some(block) => Text::of(block).map(|text| line_height(text.size)).unwrap_or(0.0),
         }
     }
 
@@ -376,15 +389,21 @@ impl<'f, 'a> Layouter<'f, 'a> {
                     break;
                 }
                 let fits = ((self.room() - 2.0 * CELL_PADDING) / line_height(TABLE_TEXT)).floor();
-                if row.height() <= full_page || fits < 1.0 {
+                // Página que só tem o cabeçalho: trocar de página não abriria espaço.
+                let fresh = self.y <= MARGIN + header_height + 1e-3;
+                if !fresh && (row.height() <= full_page || fits < 1.0) {
                     // Cabe inteira numa página nova, ou aqui não cabe linha nenhuma.
                     self.new_page();
                     start_page(self, &header);
                     continue;
                 }
-                // Mais alta que uma página: o que cabe aqui, e o resto continua adiante.
-                let (head, rest) = row.split(fits as usize);
+                // Mais alta que uma página: o que cabe aqui (ao menos uma linha de texto, mesmo
+                // que o cabeçalho tome a página), e o resto continua adiante.
+                let (head, rest) = row.split((fits as usize).max(1));
                 self.draw_row(&head, &widths);
+                if rest.is_exhausted() {
+                    break;
+                }
                 row = rest;
             }
         }
@@ -403,7 +422,8 @@ impl<'f, 'a> Layouter<'f, 'a> {
         self.figures.push(&figure.png);
         self.y += FIGURE_SIDE + PARAGRAPH_GAP;
         if let Some(caption) = &figure.caption {
-            self.text(&[(caption, false)], BODY, Align::Center);
+            let lines = wrap(&[(caption, false)], BODY, CONTENT_WIDTH, self.family);
+            self.place(&lines, BODY, Align::Center);
         }
     }
 
@@ -429,22 +449,37 @@ fn figure_height(figure: &Figure) -> f32 {
     FIGURE_SIDE + PARAGRAPH_GAP + caption
 }
 
-/// Trechos, corpo e alinhamento dos blocos de texto.
-fn text_of(block: &Block) -> (Vec<(String, bool)>, f32, Align) {
-    let single = |text: &String, bold| vec![(text.clone(), bold)];
-    match block {
-        Block::Title(text) => (single(text, true), TITLE, Align::Center),
-        Block::Subtitle(text) => (single(text, false), SUBTITLE, Align::Center),
-        Block::Field { label, value, emphasis } => (
-            vec![(format!("{label}: "), true), (value.clone(), *emphasis)],
-            if *emphasis { EMPHASIS } else { BODY },
-            Align::Left,
-        ),
-        Block::Emphasis(text) => (single(text, true), EMPHASIS, Align::Left),
-        Block::Heading(text) => (single(text, true), HEADING, Align::Left),
-        Block::Strong(text) => (single(text, true), BODY, Align::Left),
-        Block::Paragraph(text) => (single(text, false), BODY, Align::Left),
-        Block::Table(_) | Block::Figure(_) => (Vec::new(), BODY, Align::Left),
+/// Bloco de texto: trechos com o seu peso (`true` é negrito), corpo e alinhamento.
+struct Text {
+    runs: Vec<(String, bool)>,
+    size: f32,
+    align: Align,
+}
+
+impl Text {
+    /// O bloco como texto; tabela e figura têm layout próprio e ficam de fora.
+    fn of(block: &Block) -> Option<Text> {
+        let single = |text: &String, bold, size, align| {
+            Some(Text { runs: vec![(text.clone(), bold)], size, align })
+        };
+        match block {
+            Block::Title(text) => single(text, true, TITLE, Align::Center),
+            Block::Subtitle(text) => single(text, false, SUBTITLE, Align::Center),
+            Block::Field { label, value, emphasis } => Some(Text {
+                runs: vec![(format!("{label}: "), true), (value.clone(), *emphasis)],
+                size: if *emphasis { HIGHLIGHT } else { BODY },
+                align: Align::Left,
+            }),
+            Block::Highlight(text) => single(text, true, HIGHLIGHT, Align::Left),
+            Block::Heading(text) => single(text, true, HEADING, Align::Left),
+            Block::BoldParagraph(text) => single(text, true, BODY, Align::Left),
+            Block::Paragraph(text) => single(text, false, BODY, Align::Left),
+            Block::Table(_) | Block::Figure(_) => None,
+        }
+    }
+
+    fn lines(&self, family: &Family) -> Vec<Line> {
+        wrap(&self.runs, self.size, CONTENT_WIDTH, family)
     }
 }
 
@@ -453,28 +488,23 @@ pub(crate) fn layout<'a>(blocks: &'a [Block], family: &Family) -> Layout<'a> {
     let mut layouter =
         Layouter { family, pages: Vec::new(), items: Vec::new(), y: MARGIN, figures: Vec::new() };
     for (index, block) in blocks.iter().enumerate() {
-        match block {
-            Block::Table(table) => layouter.table(table),
-            Block::Figure(figure) => layouter.figure(figure),
-            Block::Heading(_) => {
-                let (runs, size, align) = text_of(block);
-                let runs: Vec<(&str, bool)> =
-                    runs.iter().map(|(text, bold)| (text.as_str(), *bold)).collect();
-                let own = wrap(&runs, size, CONTENT_WIDTH, family).len() as f32 * line_height(size)
-                    + PARAGRAPH_GAP;
-                let lead = layouter.lead(blocks.get(index + 1));
-                layouter.ensure(own + lead);
-                layouter.text(&runs, size, align);
+        match (block, Text::of(block)) {
+            (Block::Table(table), _) => layouter.table(table),
+            (Block::Figure(figure), _) => layouter.figure(figure),
+            (_, Some(text)) => {
+                let lines = text.lines(family);
+                if matches!(block, Block::Heading(_)) {
+                    // O título de seção só fica onde também cabe o começo do bloco seguinte.
+                    let own = lines.len() as f32 * line_height(text.size) + PARAGRAPH_GAP;
+                    let lead = layouter.lead(blocks.get(index + 1));
+                    layouter.ensure(own + lead);
+                }
+                layouter.place(&lines, text.size, text.align);
             }
-            _ => {
-                let (runs, size, align) = text_of(block);
-                let runs: Vec<(&str, bool)> =
-                    runs.iter().map(|(text, bold)| (text.as_str(), *bold)).collect();
-                layouter.text(&runs, size, align);
-            }
+            (_, None) => {}
         }
     }
-    if !layouter.items.is_empty() || layouter.pages.is_empty() {
+    if layouter.used() || layouter.pages.is_empty() {
         layouter.new_page();
     }
     layouter.footer();

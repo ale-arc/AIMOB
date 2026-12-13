@@ -8,6 +8,7 @@
 mod fonts;
 mod layout;
 
+use crate::canonical::canonical_hash;
 use krilla::{
     Document, SerializeSettings,
     configure::{Archival, ConfigurationBuilder},
@@ -18,7 +19,6 @@ use krilla::{
     paint::Stroke,
     text::{Font, GlyphId, KrillaGlyph},
 };
-use sha2::{Digest, Sha256};
 
 use super::{content::compose, models::ReportAssembly};
 use crate::EngineError;
@@ -35,35 +35,88 @@ pub fn render_pdf(assembly: &ReportAssembly) -> Result<Vec<u8>, EngineError> {
     encode(&layout, &metadata(assembly)?, false)
 }
 
-/// Data da montagem (`prepared_at`, AAAA-MM-DD no começo) como data dos metadados.
+/// Data da montagem (`prepared_at`) como data dos metadados: `AAAA-MM-DD`, ou o instante RFC 3339
+/// inteiro (`AAAA-MM-DDTHH:MM:SS[.fração](Z|±HH:MM)`), com hora e fuso. A fração de segundo não
+/// cabe na data do PDF e sai.
 fn assembly_date(prepared_at: &str) -> Result<DateTime, EngineError> {
     let invalid = || {
         EngineError::Domain(format!(
             "Data da montagem inválida para os metadados do PDF: {prepared_at}"
         ))
     };
-    let date = prepared_at.get(..10).ok_or_else(invalid)?;
-    let mut parts = date.split('-');
-    let mut next = || parts.next().ok_or_else(invalid);
-    let year: u16 = next()?.parse().map_err(|_| invalid())?;
-    let month: u8 = next()?.parse().map_err(|_| invalid())?;
-    let day: u8 = next()?.parse().map_err(|_| invalid())?;
-    if !(1..=12).contains(&month) || !(1..=31).contains(&day) {
+    let number = |range: std::ops::Range<usize>| -> Result<u16, EngineError> {
+        let digits = prepared_at.get(range).ok_or_else(invalid)?;
+        if !digits.bytes().all(|byte| byte.is_ascii_digit()) {
+            return Err(invalid());
+        }
+        digits.parse().map_err(|_| invalid())
+    };
+    let separator = |at: usize, expected: u8| prepared_at.as_bytes().get(at) == Some(&expected);
+    if !separator(4, b'-') || !separator(7, b'-') {
         return Err(invalid());
     }
-    Ok(DateTime::new(year).month(month).day(day).hour(0).minute(0).second(0).utc_offset_hour(0))
+    let (year, month, day) = (number(0..4)?, number(5..7)?, number(8..10)?);
+    let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+    let days_in_month = match month {
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        4 | 6 | 9 | 11 => 30,
+        2 if leap => 29,
+        2 => 28,
+        _ => return Err(invalid()),
+    };
+    if !(1..=days_in_month).contains(&day) {
+        return Err(invalid());
+    }
+    let date = DateTime::new(year).month(month as u8).day(day as u8);
+    if prepared_at.len() == 10 {
+        return Ok(date);
+    }
+    if !separator(10, b'T') || !separator(13, b':') || !separator(16, b':') {
+        return Err(invalid());
+    }
+    let (hour, minute, second) = (number(11..13)?, number(14..16)?, number(17..19)?);
+    if hour > 23 || minute > 59 || second > 59 {
+        return Err(invalid());
+    }
+    let mut zone = &prepared_at[19..];
+    if let Some(fraction) = zone.strip_prefix('.') {
+        let digits = fraction.bytes().take_while(u8::is_ascii_digit).count();
+        if digits == 0 {
+            return Err(invalid());
+        }
+        zone = &fraction[digits..];
+    }
+    let (offset_hour, offset_minute): (i8, u8) = match zone.as_bytes() {
+        [b'Z'] => (0, 0),
+        [sign @ (b'+' | b'-'), h1, h2, b':', m1, m2]
+            if [h1, h2, m1, m2].iter().all(|byte| byte.is_ascii_digit()) =>
+        {
+            let hours = ((h1 - b'0') * 10 + (h2 - b'0')) as i8;
+            let minutes = (m1 - b'0') * 10 + (m2 - b'0');
+            if hours > 23 || minutes > 59 {
+                return Err(invalid());
+            }
+            (if *sign == b'-' { -hours } else { hours }, minutes)
+        }
+        _ => return Err(invalid()),
+    };
+    Ok(date
+        .hour(hour as u8)
+        .minute(minute as u8)
+        .second(second as u8)
+        .utc_offset_hour(offset_hour)
+        .utc_offset_minute(offset_minute))
 }
 
 fn metadata(assembly: &ReportAssembly) -> Result<Metadata, EngineError> {
-    let payload = serde_json::to_vec(&assembly.raw_payload)
-        .map_err(|error| EngineError::Json(error.to_string()))?;
-    let digest: String =
-        Sha256::digest(&payload).iter().map(|byte| format!("{byte:02x}")).collect();
+    // O mesmo hash canônico que o núcleo grava como `assembly_hash` do laudo.
+    let assembly_hash =
+        canonical_hash(&assembly.raw_payload).map_err(EngineError::Canonicalization)?;
     Ok(Metadata::new()
         .title(assembly.title.clone())
         .language("pt-BR".to_string())
         .creator(format!("AIMOB, layout do PDF {PDF_LAYOUT_VERSION}"))
-        .document_id(digest)
+        .document_id(assembly_hash)
         .creation_date(assembly_date(&assembly.prepared_at)?))
 }
 

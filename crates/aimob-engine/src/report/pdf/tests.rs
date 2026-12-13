@@ -203,9 +203,63 @@ fn imagem_com_interpolacao_e_recusada_na_geracao() {
 
 #[test]
 fn data_invalida_da_montagem_e_recusada() {
-    assert!(assembly_date("2026-12-11").is_ok());
-    assert!(assembly_date("2026-12-11T23:59:59-03:00").is_ok());
-    for invalid in ["", "11/12/2026", "2026-13-01", "2026-12-00"] {
+    for valid in [
+        "2026-12-11",
+        "2024-02-29",
+        "2026-12-11T23:59:59-03:00",
+        "2026-12-11T10:00:00Z",
+        "2026-12-11T10:00:00.123456+05:30",
+    ] {
+        assert!(assembly_date(valid).is_ok(), "{valid}");
+    }
+    for invalid in [
+        "",
+        "11/12/2026",
+        "2026-13-01",
+        "2026-12-00",
+        "2026-02-29",
+        "2026-04-31",
+        "2026-12-11T24:00:00Z",
+        "2026-12-11T10:00:00",
+        "2026-12-11T10:00:00+3:00",
+        "2026-12-11 qualquer",
+    ] {
         assert!(assembly_date(invalid).is_err(), "{invalid}");
     }
+}
+
+#[test]
+fn data_dos_metadados_leva_hora_e_fuso_da_montagem() {
+    let mut payload = assembly().raw_payload;
+    payload["prepared_at"] = serde_json::json!("2026-12-11T23:59:59-03:00");
+    let assembly = crate::report::parse_report_assembly(&payload).expect("montagem");
+    let pdf = String::from_utf8_lossy(&render_pdf(&assembly).expect("pdf")).into_owned();
+    assert!(pdf.contains("2026-12-11T23:59:59-03:00"), "data do XMP com hora e fuso");
+}
+
+#[test]
+fn cabecalho_que_toma_a_pagina_nao_trava_a_tabela() {
+    let header = vec!["Cabeçalho ".repeat(900), "B".into()];
+    let blocks = vec![Block::Table(Table {
+        header,
+        rows: vec![vec!["linha única".into(), "x".into()]],
+        first_column_bold: false,
+    })];
+    let layout = layout(&blocks, fonts::family());
+    let all: Vec<&str> = layout.pages.iter().flat_map(texts).map(|(text, _, _)| text).collect();
+    assert!(all.contains(&"linha única"), "a linha sai mesmo sem espaço abaixo do cabeçalho");
+    assert!(layout.pages.len() < 20);
+}
+
+#[test]
+fn linhas_em_branco_tambem_passam_de_pagina() {
+    let blocks = vec![Block::Paragraph("\n".repeat(200)), Block::Paragraph("depois".into())];
+    let layout = layout(&blocks, fonts::family());
+    assert!(layout.pages.len() >= 2);
+    for page in &layout.pages {
+        for (_, _, baseline) in texts(page) {
+            assert!(baseline <= 841.89, "nada abaixo da página");
+        }
+    }
+    assert!(page_of(&layout, "depois") >= 1);
 }

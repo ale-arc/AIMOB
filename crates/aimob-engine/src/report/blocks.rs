@@ -15,12 +15,12 @@ pub enum Block {
         value: String,
         emphasis: bool,
     },
-    /// Linha destacada inteira, sem rótulo separado.
-    Emphasis(String),
+    /// Linha inteira destacada (negrito e corpo maior), sem rótulo separado.
+    Highlight(String),
     /// Título de seção; fica na mesma página que o bloco seguinte.
     Heading(String),
     /// Parágrafo em negrito.
-    Strong(String),
+    BoldParagraph(String),
     Paragraph(String),
     Table(Table),
     Figure(Figure),
@@ -54,9 +54,9 @@ impl Block {
         match self {
             Block::Title(text)
             | Block::Subtitle(text)
-            | Block::Emphasis(text)
+            | Block::Highlight(text)
             | Block::Heading(text)
-            | Block::Strong(text)
+            | Block::BoldParagraph(text)
             | Block::Paragraph(text) => vec![text.clone()],
             Block::Field { label, value, .. } => vec![format!("{label}: {value}")],
             Block::Table(table) => {

@@ -18,7 +18,7 @@ fn legacy_body(blocks: &mut Vec<Block>, assembly: &ReportAssembly) {
         format!("{} (Amostras: {})", assembly.method, assembly.sample_count),
     );
     if let Some(value) = assembly.raw_payload.get("adopted_value").and_then(|v| v.as_str()) {
-        blocks.push(Block::Emphasis(format!(
+        blocks.push(Block::Highlight(format!(
             "Valor adotado ({}): {} {}",
             assembly.raw_payload["dependent_label"].as_str().unwrap_or("Resultado"),
             value,
