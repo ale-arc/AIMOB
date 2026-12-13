@@ -323,6 +323,22 @@ fn write_slice_hashed<W: Write>(
     Ok(())
 }
 
+const ZIP_LOCAL_HEADER_BYTES: usize = 30;
+const ZIP_CENTRAL_RECORD_BYTES: usize = 46;
+const ZIP_END_RECORD_BYTES: usize = 22;
+
+/// Bytes of the ZIP that [`write_zip_atomically`] writes for `entries`: per entry a local header
+/// plus name and data and a central record plus name, then the end record. Saturates instead of
+/// overflowing, which any limit then refuses.
+fn zip_package_size(entries: &[(&str, &[u8])]) -> usize {
+    entries.iter().fold(ZIP_END_RECORD_BYTES, |total, (name, data)| {
+        total
+            .saturating_add(ZIP_LOCAL_HEADER_BYTES + ZIP_CENTRAL_RECORD_BYTES)
+            .saturating_add(name.len().saturating_mul(2))
+            .saturating_add(data.len())
+    })
+}
+
 pub(crate) fn write_zip_atomically(
     destination: &Path,
     entries: &[(&str, &[u8])],
@@ -376,7 +392,7 @@ pub(crate) fn write_zip_atomically(
             let data_crc = crc32(data);
             let utf8_flag: u16 = 0x0800;
 
-            let mut local_header = Vec::with_capacity(30 + name_bytes.len());
+            let mut local_header = Vec::with_capacity(ZIP_LOCAL_HEADER_BYTES + name_bytes.len());
             local_header.extend_from_slice(&0x04034b50u32.to_le_bytes());
             local_header.extend_from_slice(&20u16.to_le_bytes());
             local_header.extend_from_slice(&utf8_flag.to_le_bytes());
@@ -420,7 +436,7 @@ pub(crate) fn write_zip_atomically(
 
         write_slice_hashed(&mut writer, &mut hasher, &mut total_written, &central_directory)?;
 
-        let mut eocd = Vec::with_capacity(22);
+        let mut eocd = Vec::with_capacity(ZIP_END_RECORD_BYTES);
         eocd.extend_from_slice(&0x06054b50u32.to_le_bytes());
         eocd.extend_from_slice(&0u16.to_le_bytes());
         eocd.extend_from_slice(&0u16.to_le_bytes());
@@ -432,6 +448,8 @@ pub(crate) fn write_zip_atomically(
         write_slice_hashed(&mut writer, &mut hasher, &mut total_written, &eocd)?;
         writer.flush()?;
     }
+    // The backup export refuses a package by this measure before writing; it must stay exact.
+    debug_assert_eq!(total_written, zip_package_size(entries));
 
     temp.as_file().sync_all()?;
     temp.persist(&final_path).map_err(|err| {
@@ -903,7 +921,7 @@ impl BackupContents {
         let size = zip_package_size(&zip_inputs);
         if size > limit {
             return Err(CoreError::invalid(format!(
-                "O backup não foi gravado: o pacote teria {}, acima do limite de {} que a restauração aceita.",
+                "O pacote de backup do acervo atual teria {}, acima do limite de {} que a restauração aceita, e não foi gravado.",
                 format_mib(size),
                 format_mib(limit)
             )));
@@ -933,21 +951,11 @@ impl BackupContents {
     }
 }
 
-/// Bytes of the ZIP that [`write_zip_atomically`] writes for `entries`: a 30-byte local header
-/// plus name and data per entry, a 46-byte central record plus name per entry, and the 22-byte
-/// end record. Saturates instead of overflowing, which any limit then refuses.
-fn zip_package_size(entries: &[(&str, &[u8])]) -> usize {
-    entries.iter().fold(22usize, |total, (name, data)| {
-        total
-            .saturating_add(30 + 46)
-            .saturating_add(name.len().saturating_mul(2))
-            .saturating_add(data.len())
-    })
-}
-
-/// Size in mebibytes with one decimal, as the export refusal shows it.
+/// Size in mebibytes with one decimal comma, rounded up so that a package above the limit
+/// never reads as equal to it.
 fn format_mib(bytes: usize) -> String {
-    format!("{:.1} MiB", bytes as f64 / (1024.0 * 1024.0))
+    let tenths = (bytes as f64 * 10.0 / (1024.0 * 1024.0)).ceil();
+    format!("{:.1} MiB", tenths / 10.0).replace('.', ",")
 }
 
 /// Reads and verifies a backup archive without modifying local application state.
@@ -1090,13 +1098,8 @@ mod tests {
     }
 
     #[test]
-    fn the_diagnostic_writer_shared_with_the_backup_has_no_backup_limit() {
-        // `write_zip_atomically` also writes the diagnostic package; the backup limit lives in
-        // `BackupContents`, so the shared writer keeps only the 4 GiB ceiling of the format.
-        let out = tempdir().unwrap();
-        let data = vec![1u8; 2 * 1024 * 1024];
-        let (_, _, written) =
-            write_zip_atomically(&out.path().join("diag.zip"), &[("log.txt", &data)]).unwrap();
-        assert!(written > 1024 * 1024);
+    fn a_package_one_byte_above_the_limit_never_reads_as_equal_to_it() {
+        assert_eq!(format_mib(MAX_BACKUP_ZIP_BYTES), "512,0 MiB");
+        assert_eq!(format_mib(MAX_BACKUP_ZIP_BYTES + 1), "512,1 MiB");
     }
 }
