@@ -1,6 +1,6 @@
 # ADR 0033: protocolo de equivalência e promoção do motor Rust
 
-- Status: Accepted
+- Status: Accepted; estratégia de migração incremental substituída pela [ADR 0040](0040-reconstrucao-rust-supabase.md)
 - Data: 2026-08-30
 - Escopo: método comparativo direto por inferência estatística, qualificação do motor Rust e transição da autoridade Python-Rust
 
