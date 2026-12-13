@@ -193,6 +193,13 @@ fn regressor_derivative(kind: &str, x: f64) -> f64 {
     }
 }
 
+/// Whether the section publishes the declared lognormal mean. Executions under
+/// `y-retransformation/1.0.0` keep the simple inverse they always published.
+fn publishes_lognormal_mean(request: &RegressionRequest) -> bool {
+    request.retransformation_method == "lognormal_mean"
+        && request.retransformation_contract.as_ref() == Some(&super::retransformation::contract())
+}
+
 fn unavailable(reason: &str) -> Value {
     json!({"value": null, "unavailable_reason": reason})
 }
@@ -217,6 +224,11 @@ pub(crate) fn elasticities_at(
         Some(smearing) => smearing
             .point(z)
             .and_then(|y| Ok((y, smearing.average(z, |z, y| dependent_derivative(scale, z, y))?))),
+        // exp(a·z + a²·s²/2) has derivative a·Y in z, exactly as the simple inverse.
+        None if publishes_lognormal_mean(request) => projector
+            .estimation
+            .project_y(request, z)
+            .map(|y| (y, dependent_derivative(scale, z, y))),
         None => invert_transform(&[z], scale).map(|y| (y[0], dependent_derivative(scale, z, y[0]))),
     };
     let (y, dy_dz) = match reading {
@@ -348,7 +360,16 @@ pub(crate) fn estimating_function(request: &RegressionRequest, estimation: &Esti
     let y = dependent_label(request);
     // Under the smearing Y is an average over the residuals, not the inverse of the equation.
     let smearing = request.retransformation_method == "smearing";
-    let inner = if smearing { format!("{expression} + eᵢ") } else { expression.clone() };
+    // Under the lognormal mean Y = exp(a·z + a²·s²/2), that is 10^(z + ln(10)·s²/2) in log10.
+    let inner = if smearing {
+        format!("{expression} + eᵢ")
+    } else if publishes_lognormal_mean(request) {
+        let variance = decimal(estimation.mse);
+        let factor = if request.dependent_transformation == "log10" { "ln(10)·" } else { "" };
+        format!("{expression} + {factor}{variance}/2")
+    } else {
+        expression.clone()
+    };
     let average = if smearing { "(1/n)·Σ " } else { "" };
     let (transformed_side, original_side) = match request.dependent_transformation.as_str() {
         "log" => (format!("ln({y})"), format!("exp({inner})")),
