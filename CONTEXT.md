@@ -132,6 +132,8 @@
 
 ## Custo e método evolutivo
 
+A composição do custo (C1, `urban-cost-composition@1.0.0`) apoia-se na [conferência da NBR 12721 para CUB, áreas equivalentes e orçamento](docs/research/2026-10-05-nbr12721-cub-budget.md): edição e erratas aplicadas, modelo orçamentário, coeficientes de equivalência e as controvérsias de cobertura que ficam para a qualificação.
+
 - **Custo de reprodução (R)** é o custo de reproduzir a benfeitoria nova, composto por orçamento ou por CUB. Terreno não entra nem sai dessa quantificação, e R não é o **custo de reedição (CB)**, que deduz a depreciação na etapa própria (C2). O evolutivo compõe VI=(VT+CB)×FC; o FC nunca é uma incidência do custo (`urban-cost-composition@1.0.0`).
 - **Fonte de custo** é a publicação original de preços (orçamento de referência ou CUB) declarada no caso, com emissor, competência, localidade, regime de encargos, condições de uso e cobertura da própria publicação. Ela é selada com a revisão; preço ausente fica pendente, nunca zero, e nenhuma fonte é qualificada por estar registrada.
 - **Orçamento e CUB** são caminhos distintos escolhidos por benfeitoria: a linha de orçamento só usa preço de fonte de orçamento, e o CUB só usa linha de publicação CUB. No CUB, R=(CUB×S+OE+OI+OFe−OFd)×(1+A)×(1+F)×(1+L), com A, F e L sucessivas e F como custo financeiro da construção.
