@@ -2,7 +2,7 @@
 import type { IncomeScenarioPremises } from '@aimob/contracts';
 import { subtractDecimals } from './decimal';
 import { dimensionLabels } from './income-scenarios';
-import { formatExact } from './income-schedule';
+import { formatExact, periodLabels } from './income-schedule';
 import { RetirementNotice } from './RetirementNotice';
 import { slotLabel, type Outdated } from './scenario-alignment';
 import {
@@ -20,9 +20,16 @@ function shown(value: unknown): string {
   return typeof value === 'string' ? value : 'Declarado';
 }
 
-function changeBetween({ before, after }: PremiseChange): string {
+/** Valor de um lado, com o período da taxa quando os dois lados o declaram diferente. */
+function shownRate(value: unknown, period: unknown): string {
+  const label = period === 'monthly' || period === 'annual' ? periodLabels[period] : undefined;
+  return label ? `${shown(value)} ${label.toLowerCase()}` : shown(value);
+}
+
+function changeBetween({ before, after, periods }: PremiseChange): string {
   const [from, to] = [decimalOf(before), decimalOf(after)];
   if (before === undefined || after === undefined) return 'Não se aplica: só um dos lados a declara';
+  if (periods) return 'Não se aplica: períodos diferentes';
   if (from === undefined || to === undefined) return 'Não se aplica: não é valor numérico';
   const difference = subtractDecimals(to, from);
   const increase = difference !== '0' && !difference.startsWith('-');
@@ -62,8 +69,8 @@ export function ScenarioDifferences({
                 <th scope="row">
                   {[premise?.label ?? change.path, change.item].filter(Boolean).join(' ')}
                 </th>
-                <td>{shown(change.before)}</td>
-                <td>{shown(change.after)}</td>
+                <td>{shownRate(change.before, change.periods?.before)}</td>
+                <td>{shownRate(change.after, change.periods?.after)}</td>
                 <td>{changeBetween(change)}</td>
               </tr>
             );

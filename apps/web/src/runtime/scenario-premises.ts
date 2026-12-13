@@ -76,6 +76,12 @@ const isEvidence = (key: string) => Object.hasOwn(groundedBy, key);
 const isTree = (value: unknown): value is Tree =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
+/** Taxas declaradas: valor e período são uma premissa só, que nunca muda de período. */
+const isRateKey = (key: string | undefined) =>
+  key === 'capitalizationRate' || key === 'discountRate' || key === 'exitCapitalizationRate';
+const ratePart = ({ value, period }: Tree): Tree => ({ value, period });
+const withoutRatePart = ({ value: _value, period: _period, ...rest }: Tree): Tree => rest;
+
 type Row = Tree & { id: string };
 const isRows = (value: unknown): value is readonly Row[] =>
   Array.isArray(value) && value.every(item => isTree(item) && typeof item.id === 'string');
@@ -223,7 +229,16 @@ export function rebase(before: unknown, now: unknown, own: unknown, key?: string
     if (own.kind !== before.kind) return own;
     if (now.kind !== before.kind) return now;
   }
-  return rebaseTree(before, now, own);
+  return isRateKey(key) ? rebaseRate(before, now, own) : rebaseTree(before, now, own);
+}
+
+/**
+ * Taxa: a herdada inteira segue o base inteira; a própria, em valor ou período, fica inteira,
+ * como se o base não a tivesse mudado. O resto da taxa e a fonte seguem a mescla comum.
+ */
+function rebaseRate(before: Tree, now: Tree, own: Tree): Tree {
+  const inherited = same(ratePart(own), ratePart(before));
+  return rebaseTree(inherited ? before : { ...before, ...ratePart(now) }, now, own);
 }
 
 /** Uma premissa que difere entre duas declarações; ausente de um lado quando só o outro a tem. */
@@ -235,7 +250,27 @@ export type PremiseChange = {
   before: unknown;
   after: unknown;
   evidence: boolean;
+  /** Período de cada lado, na taxa cujo período difere: sem ele, os valores não se comparam. */
+  periods?: { before: unknown; after: unknown };
 };
+
+/** Diferença de uma taxa: valor e período numa linha só, na premissa do valor. */
+function rateChanges(before: Tree, after: Tree, path: string, item?: string): PremiseChange[] {
+  const periods = { before: before.period, after: after.period };
+  const rate: PremiseChange[] = same(ratePart(before), ratePart(after))
+    ? []
+    : [
+        {
+          path: `${path}/value`,
+          item,
+          before: before.value,
+          after: after.value,
+          evidence: false,
+          ...(same(periods.before, periods.after) ? {} : { periods }),
+        },
+      ];
+  return [...rate, ...premiseChanges(withoutRatePart(before), withoutRatePart(after), path, item)];
+}
 
 /** Premissas em que `after` difere de `before`; fontes e justificativas saem marcadas. */
 export function premiseChanges(
@@ -263,6 +298,9 @@ export function premiseChanges(
     return keysOf(before, after).flatMap(key => {
       const next = `${path}/${key}`;
       const [left, right] = [before[key], after[key]];
+      if (isRateKey(key) && isTree(left) && isTree(right)) {
+        return rateChanges(left, right, next, item);
+      }
       if (!isEvidence(key)) return premiseChanges(left, right, next, item);
       return same(left, right)
         ? []
