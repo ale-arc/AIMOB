@@ -29,7 +29,7 @@ use super::dcf_numeric::{
 use super::schedule::{self, PeriodKind};
 use super::{
     CapitalizationRate, DiscountRate, MonetaryBasis, NamedSource, Result, SourceEvidence,
-    SourceState, invalid, text,
+    SourceState, invalid, pending_paths, text,
 };
 use crate::financial::amount::Amount;
 use crate::financial::decimal::{self, Contract};
@@ -686,12 +686,7 @@ impl Involutive {
             .collect::<Result<Vec<_>>>()?;
         let value = numeric::publish(&land, Kind::Money)?;
 
-        let mut pending: Vec<String> = self
-            .sources()
-            .into_iter()
-            .filter(|(_, source)| source.state == SourceState::Pending)
-            .map(|(path, _)| path)
-            .collect();
+        let mut pending = pending_paths(self.sources());
         pending.sort();
         let mut refusals = vec![Refusal::ContractNotQualified];
         if !pending.is_empty() {
