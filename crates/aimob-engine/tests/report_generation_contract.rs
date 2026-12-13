@@ -130,6 +130,42 @@ fn secoes_do_laudo_completo_embutem_grafico_png_deterministico() {
     assert!(!text.contains("Valor Total Avaliado"));
 }
 
+/// Sem espaços: a quebra de linha do PDF troca espaço por fim de linha, e a palavra mais larga
+/// que a coluna é partida sem hífen.
+fn compact(text: &str) -> String {
+    text.chars().filter(|character| !character.is_whitespace()).collect()
+}
+
+#[test]
+fn pdf_da_mesma_montagem_e_identico_byte_a_byte() {
+    let assembly = full_report_assembly();
+    let pdf = aimob_engine::render_pdf(&assembly).expect("pdf");
+    assert_eq!(pdf, aimob_engine::render_pdf(&assembly).expect("pdf"));
+    assert!(pdf.starts_with(b"%PDF-"));
+    assert!(String::from_utf8_lossy(&pdf).contains("<pdfaid:part>2</pdfaid:part>"));
+}
+
+#[test]
+fn pdf_do_laudo_completo_traz_todo_o_texto_da_montagem_na_ordem() {
+    let assembly = full_report_assembly();
+    let pages = super::pdf_text::extract_pages(&aimob_engine::render_pdf(&assembly).expect("pdf"));
+    let extracted = compact(&pages.concat());
+    let mut cursor = 0;
+    for block in aimob_engine::report::content::compose(&assembly) {
+        for text in block.texts() {
+            let wanted = compact(&text);
+            let found = extracted[cursor..]
+                .find(&wanted)
+                .unwrap_or_else(|| panic!("ausente ou fora de ordem no PDF: {text}"));
+            cursor += found + wanted.len();
+        }
+    }
+    let total = pages.len();
+    for (index, page) in pages.iter().enumerate() {
+        assert!(page.trim_end().ends_with(&format!("{} / {total}", index + 1)));
+    }
+}
+
 #[test]
 fn invariantes_recusam_midia_que_nao_e_png_integro() {
     let content_types = b"<Types><Default Extension=\"png\" ContentType=\"image/png\"/></Types>";

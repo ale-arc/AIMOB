@@ -1,11 +1,7 @@
 //! Memória do suporte multivariado do avaliando (#676). Formata números e estados publicados
 //! pelo motor na execução congelada; não recalcula distância, margem nem alavancagem.
-use super::docx::escape_xml;
+use super::blocks::{Block, paragraph};
 use serde_json::Value;
-
-fn paragraph(body: &mut String, text: &str) {
-    body.push_str(&format!("<w:p><w:r><w:t>{}</w:t></w:r></w:p>", escape_xml(text)));
-}
 
 /// Número em formato brasileiro, arredondado só para apresentação.
 fn number(value: &Value) -> String {
@@ -83,7 +79,7 @@ fn membership(code: &Value) -> &str {
 
 /// Seção "Suporte multivariado do avaliando", quando a execução publicou o bloco, seguida das
 /// anotações profissionais que a montagem transcreveu (montagem 6, #752).
-pub fn render(body: &mut String, payload: &Value) {
+pub fn render(body: &mut Vec<Block>, payload: &Value) {
     let support = &payload["support_memory"];
     if !support.is_object() {
         return;
@@ -104,11 +100,11 @@ fn block_label(code: &Value) -> &str {
 }
 
 /// Leitura do avaliador por bloco, com a execução em que foi registrada. Não altera o diagnóstico.
-fn notes(body: &mut String, notes: &Value) {
+fn notes(body: &mut Vec<Block>, notes: &Value) {
     let Some(notes) = notes.as_array().filter(|notes| !notes.is_empty()) else {
         return;
     };
-    body.push_str(r#"<w:p><w:r><w:rPr><w:b/></w:rPr><w:t>Anotações profissionais sobre o suporte</w:t></w:r></w:p>"#);
+    body.push(Block::BoldParagraph("Anotações profissionais sobre o suporte".to_string()));
     paragraph(
         body,
         "Leitura do responsável técnico, ancorada no selo do resultado e no hash do suporte; não altera amostra, modelo, valor adotado nem grau.",
@@ -126,8 +122,10 @@ fn notes(body: &mut String, notes: &Value) {
     }
 }
 
-fn memory(body: &mut String, support: &Value) {
-    body.push_str(r#"<w:p><w:r><w:rPr><w:b/><w:sz w:val="24"/></w:rPr><w:t>Suporte multivariado do avaliando (evidência complementar)</w:t></w:r></w:p>"#);
+fn memory(body: &mut Vec<Block>, support: &Value) {
+    body.push(Block::Heading(
+        "Suporte multivariado do avaliando (evidência complementar)".to_string(),
+    ));
     if support["status"] == "unavailable" {
         paragraph(
             body,
@@ -341,6 +339,10 @@ mod tests {
     use super::*;
     use serde_json::json;
 
+    fn joined(blocks: &[Block]) -> String {
+        blocks.iter().flat_map(Block::texts).collect::<Vec<_>>().join("\n")
+    }
+
     #[test]
     fn formata_numeros_em_portugues_e_preserva_indisponibilidade() {
         assert_eq!(number(&json!(1.25)), "1,25");
@@ -354,7 +356,7 @@ mod tests {
             coverage_status(&json!("semantics_unavailable")),
             "sem semântica declarada, cobertura de domínio não avaliável"
         );
-        let mut body = String::new();
+        let mut body = Vec::new();
         render(
             &mut body,
             &json!({"support_memory":{"scope":"Escopo","contract":{},"policy":{},"stratum":{"kind":"active_sample","element_count":0,"element_ids":[]},
@@ -364,17 +366,17 @@ mod tests {
                 "neighbors":{"status":"unavailable","reason":"Estrato vazio."},
                 "hull":{"status":"unavailable","reason":"Pontos insuficientes."}}}),
         );
-        assert!(body.contains("h0 = 1,5"));
-        assert!(body.contains("Acima da referência prática de alavancagem."));
-        assert!(body.contains("Envoltório convexo: indisponível — Pontos insuficientes."));
-        assert!(!body.to_lowercase().contains("risco alto"));
-        assert!(!body.contains("Anotações profissionais"));
+        assert!(joined(&body).contains("h0 = 1,5"));
+        assert!(joined(&body).contains("Acima da referência prática de alavancagem."));
+        assert!(joined(&body).contains("Envoltório convexo: indisponível — Pontos insuficientes."));
+        assert!(!joined(&body).to_lowercase().contains("risco alto"));
+        assert!(!joined(&body).contains("Anotações profissionais"));
     }
 
     #[test]
     fn pertenca_por_programacao_linear_leva_o_motivo_da_margem() {
         let text = |membership: &str| {
-            let mut body = String::new();
+            let mut body = Vec::new();
             render(
                 &mut body,
                 &json!({"support_memory": {"hull": {"status": "computed", "method": "linear_programming",
@@ -382,7 +384,7 @@ mod tests {
                     "margin_reason_code": "facet_dimension_limit", "margin_reason": "Margem só até 3 dimensões.",
                     "tolerance": 1e-9, "scope_note": "Todas as regressoras."}}}),
             );
-            body
+            joined(&body)
         };
         assert!(text("inside").contains(
             "Envoltório convexo em a, b, c, d, por programação linear: dentro, com a fronteira incluída; tolerância de fronteira 0,000000001. Margem conjunta indisponível: Margem só até 3 dimensões. Todas as regressoras."
@@ -392,20 +394,21 @@ mod tests {
 
     #[test]
     fn anotacoes_seguem_a_memoria_com_bloco_e_execucao() {
-        let mut body = String::new();
+        let mut body = Vec::new();
         render(
             &mut body,
             &json!({"support_memory": {"status": "unavailable", "reason": "Sem regressão."},
                 "support_notes": [{"block": "hull", "execution_id": "e-1", "note": "Coletar <mais> dados."}]}),
         );
-        let memory = body.find("Indisponível: Sem regressão.").expect("memória");
-        let notes = body.find("Anotações profissionais sobre o suporte").expect("anotações");
+        let memory = joined(&body).find("Indisponível: Sem regressão.").expect("memória");
+        let notes =
+            joined(&body).find("Anotações profissionais sobre o suporte").expect("anotações");
         assert!(memory < notes);
-        assert!(body.contains(
-            "Envoltório conjunto (anotação registrada sobre a execução e-1): Coletar &lt;mais&gt; dados."
+        assert!(joined(&body).contains(
+            "Envoltório conjunto (anotação registrada sobre a execução e-1): Coletar <mais> dados."
         ));
 
-        let mut orphan = String::new();
+        let mut orphan = Vec::new();
         render(&mut orphan, &json!({"support_notes": [{"block": "hull", "note": "Sem memória."}]}));
         assert!(orphan.is_empty(), "sem memória do suporte não há anotação");
     }

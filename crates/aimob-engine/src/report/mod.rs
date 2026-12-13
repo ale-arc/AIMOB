@@ -1,6 +1,8 @@
-//! Pure report assembly and deterministic DOCX composition.
+//! Pure report assembly and deterministic DOCX and PDF/A-2b composition.
 pub mod assembly;
+pub mod blocks;
 pub mod chart;
+pub mod content;
 pub mod cost_depreciation_document;
 pub mod cost_evolutive_document;
 pub mod docx;
@@ -8,6 +10,7 @@ pub mod factor_document;
 mod framing;
 pub mod income_scenarios_document;
 pub mod models;
+pub mod pdf;
 mod plain_docx;
 pub mod sealed_analysis;
 pub mod sections;
@@ -15,3 +18,4 @@ mod support;
 pub use assembly::{is_safe_identifier, parse_report_assembly};
 pub use docx::{create_deterministic_zip, render_docx, validate_docx_invariants};
 pub use models::{ReportAssembly, ReportKind, ReportProjectionItem};
+pub use pdf::{PDF_LAYOUT_VERSION, render_pdf};
