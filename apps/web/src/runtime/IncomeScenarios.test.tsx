@@ -253,6 +253,60 @@ it('mostra, ao editar, a diferença para o base nas dimensões variadas', () => 
   expect(table().getAllByRole('row')).toHaveLength(3);
 });
 
+it('readotar o base que trocou o período da taxa mantém a própria e mostra os períodos', async () => {
+  const monthly = (value: string) => ({ value, period: 'monthly' as const });
+  const document = confirmedCase();
+  const scenarios = document.incomeScenarios!;
+  const atRate = (premises: (typeof scenarios)['adverse']['premises'], value: string) =>
+    premises.family === 'capitalization'
+      ? {
+          ...premises,
+          capitalization: {
+            ...premises.capitalization,
+            capitalizationRate: {
+              ...premises.capitalization.capitalizationRate,
+              ...monthly(value),
+            },
+          },
+        }
+      : premises;
+  const base = document.incomeCapitalization!;
+  const { confirm } = bench({
+    ...document,
+    incomeCapitalization: {
+      ...base,
+      capitalizationRate: { ...base.capitalizationRate, ...monthly('0.0065') },
+    },
+    incomeScenarios: {
+      ...scenarios,
+      adverse: { ...scenarios.adverse, premises: atRate(scenarios.adverse.premises, '0.0080') },
+    },
+  });
+  const family = within(screen.getAllByRole('group', { name: 'Capitalização da renda' })[0]!);
+  fireEvent.change(family.getByRole('textbox', { name: 'Taxa efetiva (fração; 0.01 = 1%)' }), {
+    target: { value: '0.08' },
+  });
+  fireEvent.change(family.getByRole('combobox', { name: 'Período' }), {
+    target: { value: 'annual' },
+  });
+  setBaseRent('1200');
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Readotar as premissas do base (cenário adverso)' }),
+  );
+
+  const table = within(
+    screen.getByRole('table', { name: 'Diferença para o base: cenário adverso' }),
+  );
+  expect(table.getByRole('row', { name: /Taxa de capitalização/ })).toHaveTextContent(
+    'TaxaTaxa de capitalização0,08 anual0,0080 mensalNão se aplica: períodos diferentes',
+  );
+  const written = await confirm();
+  const adverse = written.incomeScenarios!.adverse.premises;
+  expect(adverse.family === 'capitalization' && adverse.capitalization.capitalizationRate).toEqual(
+    expect.objectContaining(monthly('0.0080')),
+  );
+});
+
 it('sem família declarada, não oferece cenários', () => {
   editor(newDocument(true));
   expect(screen.queryByRole('button', { name: 'Declarar cenários' })).toBeNull();
