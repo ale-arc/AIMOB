@@ -161,3 +161,116 @@ it('a diferença separa as fontes e não ignora a ordem das linhas', () => {
   ]);
   expect(premiseChanges([{ id: 'a' }, { id: 'b' }], [{ id: 'b' }, { id: 'a' }])).toHaveLength(1);
 });
+
+type Rate = { value: string; period: 'monthly' | 'annual' };
+/** Onde cada família guarda uma taxa: a declaração e o caminho até ela. */
+const rateCases: readonly (readonly [string, object, readonly string[]])[] = [
+  [
+    'taxa de capitalização',
+    { family: 'capitalization', capitalization: capitalization() },
+    ['capitalization', 'capitalizationRate'],
+  ],
+  [
+    'taxa de desconto do DCF',
+    {
+      family: 'dcf',
+      schedule: {
+        ...newIncomeSchedule('2026-11-21'),
+        discountRate: { ...capitalization().capitalizationRate },
+      },
+      dcf: newIncomeDcf('real'),
+    },
+    ['schedule', 'discountRate'],
+  ],
+  [
+    'taxa de saída do DCF',
+    {
+      family: 'dcf',
+      schedule: newIncomeSchedule('2026-11-21'),
+      dcf: { residual: newResidual('post_horizon_capitalization', 'real') },
+    },
+    ['dcf', 'residual', 'exitCapitalizationRate'],
+  ],
+  [
+    'taxa de desconto do involutivo',
+    { family: 'involutive', involutive: newInvolutive('2026-11-21') },
+    ['involutive', 'discountRate'],
+  ],
+  [
+    'taxa de saída do involutivo',
+    {
+      family: 'involutive',
+      involutive: {
+        ...newInvolutive('2026-11-21'),
+        residual: newInvolutiveResidual('post_horizon_capitalization', 'real'),
+      },
+    },
+    ['involutive', 'residual', 'exitCapitalizationRate'],
+  ],
+];
+
+type Tree = Record<string, unknown>;
+const rateAt = (tree: unknown, path: readonly string[]): Tree =>
+  path.reduce<Tree>((node, key) => node[key] as Tree, tree as Tree);
+function withRate(tree: object, path: readonly string[], rate: Rate): object {
+  const [key, ...rest] = path as [string, ...string[]];
+  const node = tree as Tree;
+  const next = rest.length
+    ? withRate(node[key] as object, rest, rate)
+    : { ...(node[key] as Tree), ...rate };
+  return { ...node, [key]: next };
+}
+const declaredRate = (tree: unknown, path: readonly string[]) => {
+  const { value, period } = rateAt(tree, path);
+  return { value, period };
+};
+
+it.each(rateCases)('a %s própria fica inteira, com o período dela', (_, declaration, path) => {
+  const at = (value: string, period: Rate['period']) =>
+    withRate(declaration, path, { value, period });
+  const before = at('0.0065', 'monthly');
+  const now = at('0.08', 'annual');
+  expect(declaredRate(rebasePremises(before, now, at('0.0080', 'monthly')), path)).toEqual({
+    value: '0.0080',
+    period: 'monthly',
+  });
+  // Só o período próprio, com o valor igual ao do base anterior, também é taxa própria.
+  expect(declaredRate(rebasePremises(before, now, at('0.0065', 'annual')), path)).toEqual({
+    value: '0.0065',
+    period: 'annual',
+  });
+  // A taxa herdada inteira segue o base inteira, mesmo com a fonte própria do cenário ao lado.
+  const source = { state: 'declared', statement: 'Fonte própria.' };
+  const inherited = withRate(before, path, { ...declaredRate(before, path), source } as Rate);
+  const readopted = rebasePremises(before, now, inherited);
+  expect(declaredRate(readopted, path)).toEqual({ value: '0.08', period: 'annual' });
+  expect(rateAt(readopted, path).source).toEqual(source);
+});
+
+it('a diferença da taxa é uma linha só, com o período de cada lado quando ele difere', () => {
+  const base = capitalization();
+  const own = {
+    ...base,
+    capitalizationRate: { ...base.capitalizationRate, value: '0.0080', period: 'monthly' as const },
+  };
+  expect(premiseChanges(base, own)).toEqual([
+    {
+      path: '/capitalizationRate/value',
+      item: undefined,
+      before: '0.08',
+      after: '0.0080',
+      evidence: false,
+      periods: { before: 'annual', after: 'monthly' },
+    },
+  ]);
+  const value = { ...base, capitalizationRate: { ...base.capitalizationRate, value: '0.10' } };
+  expect(premiseChanges(base, value)).toEqual([
+    {
+      path: '/capitalizationRate/value',
+      item: undefined,
+      before: '0.08',
+      after: '0.10',
+      evidence: false,
+    },
+  ]);
+});
