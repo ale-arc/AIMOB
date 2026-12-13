@@ -133,6 +133,13 @@ impl<'a> FoundationTables<'a> {
             pair_name: "Tabelas 3/4",
         }
     }
+    /// Clause of the additional requirements of the final Grade III, as messages cite it.
+    fn grade_iii_clause(&self) -> &'a str {
+        let clause = self.framing["grades"]["III"]["additionalRequirements"]["referenceId"]
+            .as_str()
+            .unwrap_or_default();
+        clause.strip_prefix("NBR2-").unwrap_or(clause)
+    }
 }
 
 /// Whether the sealed act judged a factor execution; regression acts carry no method.
@@ -301,14 +308,15 @@ fn validate_item_requirements(
     match judgment.item_id.as_str() {
         "1" => {
             let used: Vec<_> = document.independent_variables.iter().collect();
-            let at = |grade| validate_characterization_item(Some(grade), document, subject, &used);
+            let at_grade =
+                |grade| validate_characterization_item(Some(grade), document, subject, &used);
             match judgment.grade {
                 Some(FoundationGrade::One) => validate_paradigm_or_real_property(
                     subject,
-                    || at(FoundationGrade::Two),
+                    || at_grade(FoundationGrade::Two),
                     "das variáveis do modelo",
                 ),
-                Some(grade) => at(grade),
+                Some(grade) => at_grade(grade),
                 None => Ok(()),
             }
         }
@@ -401,19 +409,19 @@ pub(crate) fn validate_characterization_item(
 }
 
 /// Item 1 Grade I is the adoption of a paradigm situation (Tables 1 and 3). Without one declared,
-/// the real property has to sustain what Grade II asks of it, checked by `as_grade_two`; `used`
-/// names, in the refusal, the variables the method used.
+/// the real property has to sustain what Grade II asks of it, checked by `as_grade_two`;
+/// `used_phrase` names, in the refusal, the variables the method used.
 pub(crate) fn validate_paradigm_or_real_property(
     subject: &crate::domain::Subject,
     as_grade_two: impl FnOnce() -> Result<()>,
-    used: &str,
+    used_phrase: &str,
 ) -> Result<()> {
     if subject.dossier.as_ref().is_some_and(|dossier| dossier.paradigm.is_some()) {
         return Ok(());
     }
     as_grade_two().map_err(|_| {
         CoreError::invalid(format!(
-            "Item 1 Grau I é a adoção de situação paradigma. Sem ela declarada, o imóvel real precisa de dossiê com descrição física e {used}."
+            "Item 1 Grau I é a adoção de situação paradigma. Sem ela declarada, o imóvel real precisa de dossiê com descrição física e {used_phrase}."
         ))
     })
 }
@@ -430,12 +438,9 @@ pub(crate) fn require_sample_addresses(
     }) else {
         return Ok(());
     };
-    let clause = tables.framing["grades"]["III"]["additionalRequirements"]["referenceId"]
-        .as_str()
-        .unwrap_or_default();
     Err(CoreError::invalid(format!(
         "Grau III exige o endereço completo dos dados de mercado ({}): registre na amostra o do elemento {}.",
-        clause.strip_prefix("NBR2-").unwrap_or(clause),
+        tables.grade_iii_clause(),
         element.id
     )))
 }
@@ -586,10 +591,9 @@ pub(crate) fn validate_additional_requirements(
             .iter()
             .any(|r| r.as_str().is_none_or(|r| !additional.iter().any(|key| key.as_str() == r)))
         {
-            let clause = rule["referenceId"].as_str().unwrap_or_default();
             return Err(CoreError::invalid(format!(
                 "Grau III exige cumprir e referenciar {} integralmente.",
-                clause.strip_prefix("NBR2-").unwrap_or(clause)
+                tables.grade_iii_clause()
             )));
         }
     }
