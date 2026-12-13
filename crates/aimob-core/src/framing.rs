@@ -301,7 +301,16 @@ fn validate_item_requirements(
     match judgment.item_id.as_str() {
         "1" => {
             let used: Vec<_> = document.independent_variables.iter().collect();
-            validate_characterization_item(judgment.grade, document, subject, &used)
+            let at = |grade| validate_characterization_item(Some(grade), document, subject, &used);
+            match judgment.grade {
+                Some(FoundationGrade::One) => validate_paradigm_or_real_property(
+                    subject,
+                    || at(FoundationGrade::Two),
+                    "das variáveis do modelo",
+                ),
+                Some(grade) => at(grade),
+                None => Ok(()),
+            }
         }
         "3" => validate_market_data_item(judgment, document),
         _ => Ok(()),
@@ -389,6 +398,46 @@ pub(crate) fn validate_characterization_item(
         }
     }
     Ok(())
+}
+
+/// Item 1 Grade I is the adoption of a paradigm situation (Tables 1 and 3). Without one declared,
+/// the real property has to sustain what Grade II asks of it, checked by `as_grade_two`; `used`
+/// names, in the refusal, the variables the method used.
+pub(crate) fn validate_paradigm_or_real_property(
+    subject: &crate::domain::Subject,
+    as_grade_two: impl FnOnce() -> Result<()>,
+    used: &str,
+) -> Result<()> {
+    if subject.dossier.as_ref().is_some_and(|dossier| dossier.paradigm.is_some()) {
+        return Ok(());
+    }
+    as_grade_two().map_err(|_| {
+        CoreError::invalid(format!(
+            "Item 1 Grau I é a adoção de situação paradigma. Sem ela declarada, o imóvel real precisa de dossiê com descrição física e {used}."
+        ))
+    })
+}
+
+/// The final Grade III asks for the address of every market datum (9.2.1.1 in regression, 9.2.2.1
+/// in factors), whatever the grade of item 3; the source is already asked for at any grade of it.
+pub(crate) fn require_sample_addresses(
+    document: &Document,
+    tables: &FoundationTables<'_>,
+) -> Result<()> {
+    let Some(element) = document.sample.iter().find(|element| {
+        !element.excluded
+            && element.address.as_deref().is_none_or(|address| address.trim().is_empty())
+    }) else {
+        return Ok(());
+    };
+    let clause = tables.framing["grades"]["III"]["additionalRequirements"]["referenceId"]
+        .as_str()
+        .unwrap_or_default();
+    Err(CoreError::invalid(format!(
+        "Grau III exige o endereço completo dos dados de mercado ({}): registre na amostra o do elemento {}.",
+        clause.strip_prefix("NBR2-").unwrap_or(clause),
+        element.id
+    )))
 }
 
 /// Item 3 Grade III reads the identification recorded on each active element of the revision.
@@ -733,6 +782,9 @@ pub fn build_review_document(
         validate_estimand(input, document)?;
     }
     validate_additional_requirements(input, document, profile, &tables)?;
+    if input.final_grade == Some(FoundationGrade::Three) {
+        require_sample_addresses(document, &tables)?;
+    }
 
     derived["final_grade"] = if positive { json!(input.final_grade) } else { Value::Null };
     derived["is_final"] = json!(positive);
@@ -884,6 +936,33 @@ mod tests {
             assert!(message(check(grade, &paradigm)).contains("Situação paradigma declarada"));
         }
         check(FoundationGrade::One, &paradigm).expect("Grau I continua escolha do profissional");
+    }
+
+    /// Table 1 item 1 Grade I is the paradigm situation (#155): without one declared, the real
+    /// property has to be characterized as Grade II asks.
+    #[test]
+    fn grau_i_no_item_1_sem_paradigma_exige_o_imovel_real_caracterizado() {
+        let judged = |document: &Document| {
+            let judgment: ItemJudgment = serde_json::from_value(json!({"itemId": "1",
+                "grade": "I", "justification": "", "references": [], "evidenceIds": []}))
+            .expect("judgment");
+            validate_item_requirements(&judgment, document, &document.subjects[0])
+        };
+        let mut bare = document(json!({"characterization": {"address": "Rua A",
+            "registration": "", "documentaryDescription": "", "physicalDescription": " ",
+            "occupation": ""}}));
+        assert!(message(judged(&bare)).contains("situação paradigma"));
+        bare.subjects[0].dossier.as_mut().expect("dossier").characterization.physical_description =
+            "Três quartos.".into();
+        bare.subjects[0].values.clear();
+        assert!(message(judged(&bare)).contains("situação paradigma"));
+
+        judged(&document(json!({}))).expect("imóvel real caracterizado");
+        let paradigm = document(json!({"paradigm": {"kind": "virtual",
+            "justification": "Avaliação do imóvel na condição de concluído."},
+            "characterization": {"address": "", "registration": "", "documentaryDescription": "",
+                "physicalDescription": "", "occupation": ""}}));
+        judged(&paradigm).expect("paradigma declarado sustenta o Grau I");
     }
 
     #[test]

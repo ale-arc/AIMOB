@@ -72,7 +72,7 @@ pub fn build_review_document(
     framing::validate_precision(input, document, &precision["state"], &profile, tables.items)?;
     framing::validate_additional_requirements(input, document, &profile, &tables)?;
     if input.final_grade == Some(FoundationGrade::Three) {
-        require_sample_addresses(document)?;
+        framing::require_sample_addresses(document, &tables)?;
     }
 
     derived["final_grade"] = json!(input.final_grade);
@@ -129,22 +129,6 @@ fn missing_characteristic<'a>(
     })
 }
 
-/// Requirement 9.2.2.1 of the final Grade III: the address of every market datum. The source is
-/// already asked for at any grade of item 3.
-fn require_sample_addresses(document: &Document) -> Result<()> {
-    let without_address = document.sample.iter().find(|element| {
-        !element.excluded
-            && element.address.as_deref().is_none_or(|address| address.trim().is_empty())
-    });
-    match without_address {
-        Some(element) => Err(CoreError::invalid(format!(
-            "Grau III exige o endereço completo dos dados de mercado (9.2.2.1): registre na amostra o do elemento {}.",
-            element.id
-        ))),
-        None => Ok(()),
-    }
-}
-
 fn validate_characterization(
     grade: FoundationGrade,
     document: &Document,
@@ -176,20 +160,15 @@ fn validate_item(
         return Ok(());
     }
     match judgment.item_id.as_str() {
-        "1" => {
-            let paradigm = subject.dossier.as_ref().is_some_and(|d| d.paradigm.is_some());
-            if judgment.grade == Some(FoundationGrade::One) && !paradigm {
-                return validate_characterization(FoundationGrade::Two, document, subject, used)
-                    .map_err(|_| {
-                        CoreError::invalid(
-                            "Item 1 Grau I é a adoção de situação paradigma. Sem ela declarada, o imóvel real precisa de dossiê com descrição física e das características usadas como fator.",
-                        )
-                    });
-            }
-            judgment
-                .grade
-                .map_or(Ok(()), |grade| validate_characterization(grade, document, subject, used))
-        }
+        "1" => match judgment.grade {
+            Some(FoundationGrade::One) => framing::validate_paradigm_or_real_property(
+                subject,
+                || validate_characterization(FoundationGrade::Two, document, subject, used),
+                "das características usadas como fator",
+            ),
+            grade => grade
+                .map_or(Ok(()), |grade| validate_characterization(grade, document, subject, used)),
+        },
         "3" => {
             framing::validate_market_data_item(judgment, document)?;
             for element in document.sample.iter().filter(|element| !element.excluded) {

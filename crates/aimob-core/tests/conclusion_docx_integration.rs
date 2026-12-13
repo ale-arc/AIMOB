@@ -556,9 +556,44 @@ fn framing_review_records_with_local_profile_fallback_and_rejects_mismatches() {
     let mut missing_identification = valid_grade_iii_framing_input(&rerun, subject_id, evidence_id);
     missing_identification.source_review_id = Some(review.id);
     assert!(matches!(
-        service.record_framing_review(updated.id, missing_identification),
+        service.record_framing_review(updated.id, missing_identification.clone()),
         Err(CoreError::Invalid(message)) if message.contains("E-5")
     ));
+    // 9.2.1.1 asks for the address of every market datum at the final Grade III, even with item 3
+    // at Grade II, which Table 2 accepts (#155).
+    let item3 = missing_identification.item_judgments.iter_mut().find(|j| j.item_id == "3");
+    item3.expect("item 3").grade = Some(FoundationGrade::Two);
+    assert!(matches!(
+        service.record_framing_review(updated.id, missing_identification.clone()),
+        Err(CoreError::Invalid(message)) if message.contains("endereço") && message.contains("E-5")
+    ));
+    // An act sealed before that refusal stays listed and conferred on reading: the seal does not
+    // run the validation again.
+    let mut sealed_before = review.document.clone();
+    sealed_before["executionId"] = json!(rerun.id);
+    sealed_before["resultHash"] = json!(rerun.result_hash);
+    sealed_before["snapshotHash"] = json!(rerun.snapshot_hash);
+    sealed_before["itemJudgments"] =
+        serde_json::to_value(&missing_identification.item_judgments).expect("item judgments");
+    let sealed_before_id = Uuid::new_v4();
+    tamper(
+        "INSERT INTO framing_reviews (id, appraisal_id, execution_id, subject_id, document, document_hash, created_at)
+         SELECT ?1, appraisal_id, ?2, subject_id, ?3, ?4, created_at FROM framing_reviews WHERE id = ?5",
+        &[
+            sealed_before_id.to_string(),
+            rerun.id.to_string(),
+            sealed_before.to_string(),
+            aimob_core::sealed_read::seal(&sealed_before).expect("seal"),
+            review.id.to_string(),
+        ],
+    );
+    let listed = service.list_framing_reviews(updated.id).expect("list");
+    let reread = listed
+        .iter()
+        .filter_map(SealedListItem::verified)
+        .find(|act| act.id == sealed_before_id)
+        .expect("listed and conferred");
+    assert_eq!(reread.document["finalGrade"], "III");
 
     // 8. SQLite trigger forbids UPDATE on framing_reviews; DB tampering triggers Integrity error on read.
     {
