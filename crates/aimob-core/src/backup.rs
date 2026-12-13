@@ -891,18 +891,63 @@ pub(crate) fn read_contents(
 }
 
 impl BackupContents {
-    /// Writes the package, `manifest.json` included, into a ZIP file.
+    /// Writes the package, `manifest.json` included, into a ZIP file. A package larger than
+    /// the restore accepts is refused before anything reaches the destination.
     pub(crate) fn write_to(self, destination: &Path) -> Result<BackupExportSummary> {
-        let manifest_bytes = serde_json::to_vec_pretty(&self.manifest)?;
+        self.write_within(destination, MAX_BACKUP_ZIP_BYTES)
+    }
+
+    fn write_within(&self, destination: &Path, limit: usize) -> Result<BackupExportSummary> {
+        let manifest_bytes = self.manifest_bytes()?;
+        let zip_inputs = self.zip_inputs(&manifest_bytes);
+        let size = zip_package_size(&zip_inputs);
+        if size > limit {
+            return Err(CoreError::invalid(format!(
+                "O backup não foi gravado: o pacote teria {}, acima do limite de {} que a restauração aceita.",
+                format_mib(size),
+                format_mib(limit)
+            )));
+        }
+        let (path, sha256, size_bytes) = write_zip_atomically(destination, &zip_inputs)?;
+        Ok(BackupExportSummary { path, sha256, size_bytes, manifest: self.manifest.clone() })
+    }
+
+    #[cfg(test)]
+    fn package_size(&self) -> Result<usize> {
+        let manifest_bytes = self.manifest_bytes()?;
+        Ok(zip_package_size(&self.zip_inputs(&manifest_bytes)))
+    }
+
+    fn manifest_bytes(&self) -> Result<Vec<u8>> {
+        Ok(serde_json::to_vec_pretty(&self.manifest)?)
+    }
+
+    fn zip_inputs<'a>(&'a self, manifest_bytes: &'a [u8]) -> Vec<(&'a str, &'a [u8])> {
         let mut zip_inputs: Vec<(&str, &[u8])> = Vec::with_capacity(2 + self.blobs.len());
-        zip_inputs.push((MANIFEST_ENTRY_NAME, &manifest_bytes));
+        zip_inputs.push((MANIFEST_ENTRY_NAME, manifest_bytes));
         zip_inputs.push((DATABASE_ENTRY_NAME, &self.db_bytes));
         for (zip_path, bytes) in &self.blobs {
             zip_inputs.push((zip_path.as_str(), bytes.as_slice()));
         }
-        let (path, sha256, size_bytes) = write_zip_atomically(destination, &zip_inputs)?;
-        Ok(BackupExportSummary { path, sha256, size_bytes, manifest: self.manifest })
+        zip_inputs
     }
+}
+
+/// Bytes of the ZIP that [`write_zip_atomically`] writes for `entries`: a 30-byte local header
+/// plus name and data per entry, a 46-byte central record plus name per entry, and the 22-byte
+/// end record. Saturates instead of overflowing, which any limit then refuses.
+fn zip_package_size(entries: &[(&str, &[u8])]) -> usize {
+    entries.iter().fold(22usize, |total, (name, data)| {
+        total
+            .saturating_add(30 + 46)
+            .saturating_add(name.len().saturating_mul(2))
+            .saturating_add(data.len())
+    })
+}
+
+/// Size in mebibytes with one decimal, as the export refusal shows it.
+fn format_mib(bytes: usize) -> String {
+    format!("{:.1} MiB", bytes as f64 / (1024.0 * 1024.0))
 }
 
 /// Reads and verifies a backup archive without modifying local application state.
@@ -977,4 +1022,81 @@ pub(crate) fn restore_backup(
         safety_backup_path,
         manifest: validated.manifest,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn contents_with_blob(dir: &Path, blob_bytes: usize) -> BackupContents {
+        let store = SqliteStore::open(dir.join("aimob.db")).expect("open sqlite");
+        let blobs = LocalFsBlobStore::new(dir.join("blobs")).expect("open blobs");
+        let mut contents = read_contents(&store, &blobs).expect("read contents");
+        // An extra entry stands in for a large collection without populating a case; the
+        // manifest does not cite it, so only a package without one passes `inspect_backup`.
+        if blob_bytes > 0 {
+            contents.blobs.push(("blobs/extra.bin".to_string(), vec![7u8; blob_bytes]));
+        }
+        contents
+    }
+
+    fn file_names(dir: &Path) -> BTreeSet<String> {
+        fs::read_dir(dir)
+            .map(|entries| {
+                entries.flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect()
+            })
+            .unwrap_or_default()
+    }
+
+    #[test]
+    fn the_measured_size_is_the_size_the_writer_writes() {
+        let work = tempdir().unwrap();
+        let contents = contents_with_blob(work.path(), 1024);
+        let out = tempdir().unwrap();
+        let summary = contents.write_within(&out.path().join("a.zip"), usize::MAX).unwrap();
+        assert_eq!(contents.package_size().unwrap(), summary.size_bytes);
+        assert_eq!(fs::metadata(&summary.path).unwrap().len(), summary.size_bytes as u64);
+    }
+
+    #[test]
+    fn export_refuses_a_package_above_the_limit_and_leaves_no_file() {
+        let work = tempdir().unwrap();
+        let contents = contents_with_blob(work.path(), 1024 * 1024 + 1);
+        let size = contents.package_size().unwrap();
+        let limit = 1024 * 1024;
+        let out = tempdir().unwrap();
+
+        let error = contents.write_within(&out.path().join("backup.zip"), limit).unwrap_err();
+
+        let message = error.to_string();
+        assert!(message.contains("não foi gravado"), "{message}");
+        assert!(message.contains(&format_mib(size)), "{message}");
+        assert!(message.contains(&format_mib(limit)), "{message}");
+        assert!(file_names(out.path()).is_empty(), "nenhum arquivo, nem temporário");
+    }
+
+    #[test]
+    fn a_package_exactly_at_the_limit_is_written_and_one_byte_less_refuses_it() {
+        let work = tempdir().unwrap();
+        let contents = contents_with_blob(work.path(), 0);
+        let size = contents.package_size().unwrap();
+        let out = tempdir().unwrap();
+
+        assert!(contents.write_within(&out.path().join("under.zip"), size - 1).is_err());
+        let summary = contents.write_within(&out.path().join("at.zip"), size).unwrap();
+
+        assert_eq!(summary.size_bytes, size);
+        inspect_backup(&summary.path).expect("o pacote gravado é aceito pela leitura");
+    }
+
+    #[test]
+    fn the_diagnostic_writer_shared_with_the_backup_has_no_backup_limit() {
+        // `write_zip_atomically` also writes the diagnostic package; the backup limit lives in
+        // `BackupContents`, so the shared writer keeps only the 4 GiB ceiling of the format.
+        let out = tempdir().unwrap();
+        let data = vec![1u8; 2 * 1024 * 1024];
+        let (_, _, written) =
+            write_zip_atomically(&out.path().join("diag.zip"), &[("log.txt", &data)]).unwrap();
+        assert!(written > 1024 * 1024);
+    }
 }
