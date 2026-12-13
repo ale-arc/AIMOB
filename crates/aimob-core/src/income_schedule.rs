@@ -8,37 +8,27 @@ use crate::{CoreError, Result, case_binding::Front, domain::Document};
 /// Tipos do contrato, reexportados para os adapters de transporte.
 pub use aimob_engine::financial::income::schedule::{Projection, Schedule};
 
-use aimob_engine::financial::income::{MonetaryBasis, SourceEvidence};
+use aimob_engine::financial::citation::cited_by;
+use aimob_engine::financial::income::{MonetaryBasis, NamedSource};
 
 /// Confere o que o motor não vê nas premissas de renda: a data-base do caso e as evidências do
-/// próprio caso citadas pelas fontes. Comum a todas as famílias de renda.
+/// próprio caso citadas pelas fontes, cada uma nomeada pelo caminho que o motor lhe dá. Comum a
+/// todas as famílias de renda.
 pub(crate) fn bind_to_case<'a>(
     document: &Document,
     basis: &MonetaryBasis,
-    sources: impl IntoIterator<Item = &'a SourceEvidence>,
+    sources: impl IntoIterator<Item = NamedSource<'a>>,
 ) -> Result<()> {
     Front::Income.bind_to_case(
         document,
         &basis.base_date,
-        sources.into_iter().flat_map(|source| &source.evidence_ids),
+        sources.into_iter().flat_map(|(path, source)| cited_by(path, &source.evidence_ids)),
     )
-}
-
-/// Fontes citadas pelo cronograma: fluxos, taxa de desconto e sua fundamentação de exceção.
-pub(crate) fn sources(schedule: &Schedule) -> impl Iterator<Item = &SourceEvidence> {
-    std::iter::once(&schedule.flows_source)
-        .chain(schedule.discount_rate.iter().map(|rate| &rate.source))
-        .chain(
-            schedule
-                .discount_rate
-                .iter()
-                .filter_map(|rate| rate.nonpositive_justification.as_ref()),
-        )
 }
 
 /// Confere e projeta o cronograma declarado no documento.
 pub fn project(document: &Document, schedule: &Schedule) -> Result<Projection> {
-    bind_to_case(document, &schedule.monetary_basis, sources(schedule))?;
+    bind_to_case(document, &schedule.monetary_basis, schedule.sources())?;
     schedule.project().map_err(|error| CoreError::invalid(error.to_string()))
 }
 

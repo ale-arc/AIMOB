@@ -21,7 +21,7 @@ pub fn reedit(document: &Document, depreciation: &Depreciation) -> Result<Reedit
             "A depreciação deduz a reprodução do caso; declare a composição do custo.",
         )
     })?;
-    Front::Cost.check_evidence(document, depreciation.evidence_ids())?;
+    Front::Cost.check_evidence(document, depreciation.citations())?;
     depreciation.reedit(composition).map_err(|error| CoreError::invalid(error.to_string()))
 }
 

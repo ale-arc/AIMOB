@@ -5,6 +5,7 @@
 //! with C3 (`cost::evolutive`). Only the servitude compensation remains here.
 //! `amount`, `decimal` and `ratio` are shared by both fronts, which never import from each other.
 pub mod amount;
+pub mod citation;
 pub mod cost;
 pub mod decimal;
 pub mod income;

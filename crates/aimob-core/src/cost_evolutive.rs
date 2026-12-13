@@ -28,7 +28,7 @@ pub type EvolutiveReport = SealedAnalysis<Analysis>;
 
 /// Confere o evolutivo contra o caso e calcula os cenários.
 pub fn analyze(document: &Document, evolutive: &Evolutive) -> Result<Analysis> {
-    Front::Cost.check_evidence(document, evolutive.evidence_ids())?;
+    Front::Cost.check_evidence(document, evolutive.citations())?;
     let improvements = match (&document.cost_composition, &document.cost_depreciation) {
         (Some(composition), Some(depreciation)) => {
             Some(CaseImprovements { composition, depreciation })

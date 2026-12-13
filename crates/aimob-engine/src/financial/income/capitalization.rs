@@ -10,8 +10,8 @@
 //! recusa aplicável é listada. Catálogo de cenários, adoção e laudo pertencem à R5.
 use super::schedule::{self, Precision};
 use super::{
-    CapitalizationRate, MonetaryBasis, RatePeriod, Regime, Result, SourceEvidence, SourceState,
-    invalid, text,
+    CapitalizationRate, MonetaryBasis, NamedSource, RatePeriod, Regime, Result, SourceEvidence,
+    SourceState, invalid, pending_paths, text,
 };
 use crate::financial::amount::Amount;
 use crate::financial::decimal::{self, Contract};
@@ -288,22 +288,9 @@ fn identifier(id: &str) -> Result<()> {
 }
 
 impl Capitalization {
-    /// Todas as fontes citadas, para que o núcleo confira as evidências do caso.
-    pub fn sources(&self) -> impl Iterator<Item = &SourceEvidence> {
-        let income = &self.income;
-        [
-            &income.rent_source,
-            &income.vacancy_source,
-            &income.default_source,
-            &self.stabilization,
-            &self.capitalization_rate.0.source,
-        ]
-        .into_iter()
-        .chain(income.expenses.iter().map(|expense| &expense.source))
-        .chain(income.recoveries.iter().map(|recovery| &recovery.source))
-    }
-
-    fn pending(&self) -> Vec<String> {
+    /// Todas as fontes citadas, com o caminho que as nomeia, para que o núcleo confira as
+    /// evidências do caso.
+    pub fn sources(&self) -> Vec<NamedSource<'_>> {
         let income = &self.income;
         let named = [
             ("rent", &income.rent_source),
@@ -318,12 +305,7 @@ impl Capitalization {
             income.expenses.iter().map(|item| (format!("expense:{}", item.id), &item.source));
         let recoveries =
             income.recoveries.iter().map(|item| (format!("recovery:{}", item.id), &item.source));
-        named
-            .chain(expenses)
-            .chain(recoveries)
-            .filter(|(_, source)| source.state == SourceState::Pending)
-            .map(|(path, _)| path)
-            .collect()
+        named.chain(expenses).chain(recoveries).collect()
     }
 
     /// Recupera a recuperação de cada despesa, conferindo vínculo, unicidade e limite.
@@ -451,7 +433,7 @@ impl Capitalization {
         };
         let numerator = decimal::mul(net, Decimal::from(months))?;
         let value = capitalized(numerator, rate)?;
-        let pending = self.pending();
+        let pending = pending_paths(self.sources());
         let mut refusals = vec![Refusal::ContractNotQualified];
         if self.stabilization.state == SourceState::Pending {
             refusals.push(Refusal::StabilizationNotDemonstrated);

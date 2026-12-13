@@ -80,10 +80,10 @@ fn the_core_refuses_a_dcf_without_schedule_or_with_foreign_evidence() {
 
     let mut wire = document();
     wire["incomeDcf"] = sale();
-    wire["incomeDcf"]["residual"]["exitExpenses"][0]["source"]["evidenceIds"] =
-        json!([Uuid::new_v4()]);
-    let error = service.create_appraisal(parse(wire)).unwrap_err();
-    assert!(error.to_string().contains("evidência"), "{error}");
+    let foreign = Uuid::new_v4();
+    wire["incomeDcf"]["residual"]["exitExpenses"][0]["source"]["evidenceIds"] = json!([foreign]);
+    let error = service.create_appraisal(parse(wire)).unwrap_err().to_string();
+    assert!(error.contains(&format!("A fonte residual:exitExpense:corretagem das premissas de renda cita a evidência {foreign},")), "{error}");
 
     let mut wire = document();
     wire["incomeDcf"] = sale();

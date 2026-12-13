@@ -9,7 +9,7 @@
 use crate::{
     CoreError, Result,
     domain::Document,
-    income_schedule::{self, Schedule, bind_to_case},
+    income_schedule::{Schedule, bind_to_case},
 };
 /// Tipos do contrato, reexportados para os adapters de transporte.
 pub use aimob_engine::financial::income::dcf::{Dcf, Valuation};
@@ -22,7 +22,7 @@ fn bound_schedule<'a>(document: &'a Document, dcf: &Dcf) -> Result<&'a Schedule>
     bind_to_case(
         document,
         &schedule.monetary_basis,
-        income_schedule::sources(schedule).chain(dcf.sources()),
+        schedule.sources().into_iter().chain(dcf.sources()),
     )?;
     Ok(schedule)
 }

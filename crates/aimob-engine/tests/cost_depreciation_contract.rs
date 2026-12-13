@@ -524,15 +524,21 @@ fn table6_never_averages_partial_levels_nor_fills_pending_not_met_or_not_applica
 }
 
 #[test]
-fn evidence_ids_cover_every_declaration() {
+fn citations_cover_every_declaration_and_name_who_cites() {
     let mut value = wire();
     value["treatments"][0]["memory"]["cause"]["evidenceIds"] = json!(["ev-causa"]);
     value["foundation"]["items"][0]["evidenceIds"] = json!(["ev-item"]);
     value["recompositions"][0]["lines"][0]["quantityBasis"]["evidenceIds"] = json!(["ev-reparo"]);
     let depreciation = parse(value).unwrap();
-    let ids: Vec<_> = depreciation.evidence_ids().cloned().collect();
-    for id in ["ev-causa", "ev-item", "ev-reparo"] {
-        assert!(ids.iter().any(|known| known == id), "{id}");
+    let cited: Vec<_> =
+        depreciation.citations().map(|item| (item.by, item.evidence_id.to_string())).collect();
+    for expected in [
+        ("treatment:t-edificacao", "ev-causa"),
+        ("recomposition:reparo-muro", "ev-reparo"),
+        ("foundation", "ev-item"),
+    ] {
+        let expected = (expected.0.to_string(), expected.1.to_string());
+        assert!(cited.contains(&expected), "{expected:?} em {cited:?}");
     }
 }
 
