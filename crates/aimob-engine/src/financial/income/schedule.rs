@@ -6,7 +6,8 @@
 //! anual só soma meses para consulta: não é valor, não desconta e não converte taxas. Valores
 //! autoritativos são decimais exatos; a apresentação em duas casas é derivada e nunca os substitui.
 use super::{
-    DiscountRate, MonetaryBasis, RatePeriod, Regime, Result, SourceEvidence, SourceState, invalid,
+    DiscountRate, MonetaryBasis, NamedSource, RatePeriod, Regime, Result, SourceEvidence,
+    SourceState, invalid,
 };
 use crate::financial::amount::Amount;
 use crate::financial::decimal::{self, Contract};
@@ -172,6 +173,20 @@ fn checked_rate(value: Decimal, period: RatePeriod, regime: Regime) -> CheckedRa
 }
 
 impl Schedule {
+    /// Fontes citadas pelo cronograma: fluxos, taxa de desconto e sua fundamentação de exceção.
+    pub fn sources(&self) -> Vec<NamedSource<'_>> {
+        let mut named = vec![("flows".to_string(), &self.flows_source)];
+        if let Some(rate) = &self.discount_rate {
+            named.push(("discountRate".into(), &rate.source));
+            named.extend(
+                rate.nonpositive_justification
+                    .iter()
+                    .map(|justification| ("discountRateJustification".into(), justification)),
+            );
+        }
+        named
+    }
+
     /// Confere as premissas e projeta o cronograma; recusa em vez de arredondar ou imputar zero.
     pub fn project(&self) -> Result<Projection> {
         let basis = &self.monetary_basis;

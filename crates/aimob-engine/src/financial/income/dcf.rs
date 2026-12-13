@@ -18,8 +18,8 @@ use super::capitalization::{CapitalizedValue, DeclaredRate, capitalized};
 use super::dcf_numeric::{self as numeric, Discounter, Fraction, Interval, Kind, MonthlyGrowth};
 use super::schedule::{self, PeriodKind, Precision, Projection, Schedule};
 use super::{
-    CapitalizationRate, DiscountRate, MonetaryBasis, RatePeriod, Result, SourceEvidence,
-    SourceState, invalid, text,
+    CapitalizationRate, DiscountRate, MonetaryBasis, NamedSource, RatePeriod, Result,
+    SourceEvidence, SourceState, invalid, pending_paths, text,
 };
 use crate::financial::amount::Amount;
 use crate::financial::decimal::{self, Contract};
@@ -233,24 +233,10 @@ fn nonnegative(value: &str, role: &str) -> Result<Decimal> {
 }
 
 impl Residual {
-    /// Fontes citadas pelo residual, para que o núcleo confira as evidências do caso.
-    pub fn sources(&self) -> Vec<&SourceEvidence> {
+    /// Fontes citadas pelo residual, com o caminho que as nomeia, para que o núcleo confira as
+    /// evidências do caso.
+    pub fn sources(&self) -> Vec<NamedSource<'_>> {
         match self {
-            Self::Sale { sale_source, exit_expenses, .. } => std::iter::once(sale_source)
-                .chain(exit_expenses.iter().map(|expense| &expense.source))
-                .collect(),
-            Self::PostHorizonCapitalization {
-                income_source,
-                stabilization,
-                exit_capitalization_rate,
-                ..
-            } => vec![income_source, stabilization, &exit_capitalization_rate.0.source],
-            Self::NoneJustified { justification } => vec![justification],
-        }
-    }
-
-    fn pending(&self) -> Vec<String> {
-        let named: Vec<(String, &SourceEvidence)> = match self {
             Self::Sale { sale_source, exit_expenses, .. } => {
                 std::iter::once(("residual:sale".to_string(), sale_source))
                     .chain(exit_expenses.iter().map(|expense| {
@@ -271,17 +257,12 @@ impl Residual {
             Self::NoneJustified { justification } => {
                 vec![("residual:justification".into(), justification)]
             }
-        };
-        named
-            .into_iter()
-            .filter(|(_, source)| source.state == SourceState::Pending)
-            .map(|(path, _)| path)
-            .collect()
+        }
     }
 
     /// Confere o residual e devolve sua formação e seu valor exato antes do desconto.
     fn form(&self, basis: &MonetaryBasis, horizon: u32) -> Result<(ResidualFormation, Fraction)> {
-        for source in self.sources() {
+        for (_, source) in self.sources() {
             source.validate()?;
         }
         match self {
@@ -425,8 +406,8 @@ struct CheckedPremises<'a> {
 }
 
 impl Dcf {
-    /// Fontes citadas pelas premissas próprias do DCF.
-    pub fn sources(&self) -> Vec<&SourceEvidence> {
+    /// Fontes citadas pelas premissas próprias do DCF, com o caminho que as nomeia.
+    pub fn sources(&self) -> Vec<NamedSource<'_>> {
         self.residual.sources()
     }
 
@@ -515,7 +496,7 @@ impl Dcf {
         {
             pending.push("discountRateJustification".into());
         }
-        pending.extend(self.residual.pending());
+        pending.extend(pending_paths(self.residual.sources()));
         let mut refusals = vec![Refusal::ContractNotQualified];
         if !pending.is_empty() {
             refusals.push(Refusal::PendingPremises);

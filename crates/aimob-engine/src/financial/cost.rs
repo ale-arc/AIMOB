@@ -29,6 +29,7 @@ pub use cub::{
 };
 
 use super::amount::Amount;
+use super::citation::{Citation, cited_by};
 use super::decimal::{self, Contract};
 use crate::{EngineError, factors::source_contract};
 use rust_decimal::Decimal;
@@ -510,14 +511,21 @@ fn total<I: IntoIterator<Item = Option<Decimal>>>(values: I) -> Result<Option<De
 }
 
 impl Composition {
-    /// Todas as evidências citadas, para que o núcleo confira que são do próprio caso.
-    pub fn evidence_ids(&self) -> impl Iterator<Item = &String> {
+    /// Todas as evidências citadas e a fonte ou o componente que as cita, para que o núcleo
+    /// confira que são do próprio caso.
+    pub fn citations(&self) -> impl Iterator<Item = Citation<'_>> {
         let sources = self.sources.iter().flat_map(|source| {
-            source.evidence_ids.iter().chain(&source.charge_regime.evidence_ids)
+            cited_by(
+                format!("source:{}", source.id),
+                source.evidence_ids.iter().chain(&source.charge_regime.evidence_ids),
+            )
         });
-        let components = self.components.iter().flat_map(|component| match component {
-            Component::Budget(budget) => budget.evidence_ids(),
-            Component::Cub(cub) => cub.evidence_ids(),
+        let components = self.components.iter().flat_map(|component| {
+            let (id, ids) = match component {
+                Component::Budget(budget) => (&budget.id, budget.evidence_ids()),
+                Component::Cub(cub) => (&cub.id, cub.evidence_ids()),
+            };
+            cited_by(format!("component:{id}"), ids)
         });
         sources.chain(components)
     }

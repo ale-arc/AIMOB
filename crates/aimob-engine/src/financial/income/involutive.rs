@@ -28,8 +28,8 @@ use super::dcf_numeric::{
 };
 use super::schedule::{self, PeriodKind};
 use super::{
-    CapitalizationRate, DiscountRate, MonetaryBasis, Result, SourceEvidence, SourceState, invalid,
-    text,
+    CapitalizationRate, DiscountRate, MonetaryBasis, NamedSource, Result, SourceEvidence,
+    SourceState, invalid, text,
 };
 use crate::financial::amount::Amount;
 use crate::financial::decimal::{self, Contract};
@@ -342,7 +342,7 @@ struct CheckedPremises {
 }
 
 impl Residual {
-    fn named_sources(&self) -> Vec<(String, &SourceEvidence)> {
+    fn named_sources(&self) -> Vec<NamedSource<'_>> {
         match self {
             Self::RemainingStockSale { exit_expenses, source } => {
                 std::iter::once(("residual:sale".to_string(), source))
@@ -369,8 +369,9 @@ impl Residual {
 }
 
 impl Involutive {
-    /// Cada fonte citada, com o caminho que a nomeia nas pendências.
-    fn named_sources(&self) -> Vec<(String, &SourceEvidence)> {
+    /// Cada fonte citada, com o caminho que a nomeia nas pendências, para que o núcleo confira
+    /// as evidências do caso.
+    pub fn sources(&self) -> Vec<NamedSource<'_>> {
         let rate = &self.discount_rate;
         let mut named = vec![
             ("discountRate".to_string(), &rate.source),
@@ -391,11 +392,6 @@ impl Involutive {
                 .map(|c| (format!("acquisitionCharge:{}", c.id), &c.source)),
         );
         named
-    }
-
-    /// Fontes citadas pelas premissas, para que o núcleo confira as evidências do caso.
-    pub fn sources(&self) -> Vec<&SourceEvidence> {
-        self.named_sources().into_iter().map(|(_, source)| source).collect()
     }
 
     fn month(&self, month: u32, what: &str, id: &str) -> Result<()> {
@@ -470,7 +466,7 @@ impl Involutive {
         if horizon == 0 || horizon > schedule::MAX_HORIZON_MONTHS {
             return Err(invalid("O horizonte do involutivo deve ter de 1 a 1200 meses."));
         }
-        for (_, source) in self.named_sources() {
+        for (_, source) in self.sources() {
             source.validate()?;
         }
         let products = self.products()?;
@@ -691,7 +687,7 @@ impl Involutive {
         let value = numeric::publish(&land, Kind::Money)?;
 
         let mut pending: Vec<String> = self
-            .named_sources()
+            .sources()
             .into_iter()
             .filter(|(_, source)| source.state == SourceState::Pending)
             .map(|(path, _)| path)

@@ -23,7 +23,7 @@ use super::capitalization::Capitalization;
 use super::dcf::Dcf;
 use super::involutive::Involutive;
 use super::schedule::Schedule;
-use super::{Result, SourceEvidence, invalid, text};
+use super::{NamedSource, Result, SourceEvidence, invalid, text};
 use crate::EngineError;
 use crate::canonical::canonical_hash;
 use crate::financial::decimal::{self, Contract};
@@ -75,18 +75,13 @@ impl Premises {
         }
     }
 
-    /// Fontes citadas pelas premissas, para que o núcleo confira as evidências do caso.
-    pub fn sources(&self) -> Vec<&SourceEvidence> {
+    /// Fontes citadas pelas premissas, com o caminho que as nomeia, para que o núcleo confira
+    /// as evidências do caso.
+    pub fn sources(&self) -> Vec<NamedSource<'_>> {
         match self {
-            Self::Capitalization { capitalization } => capitalization.sources().collect(),
+            Self::Capitalization { capitalization } => capitalization.sources(),
             Self::Dcf { schedule, dcf } => {
-                let mut sources = vec![&schedule.flows_source];
-                if let Some(rate) = &schedule.discount_rate {
-                    sources.push(&rate.source);
-                    sources.extend(&rate.nonpositive_justification);
-                }
-                sources.extend(dcf.sources());
-                sources
+                schedule.sources().into_iter().chain(dcf.sources()).collect()
             }
             Self::Involutive { involutive } => involutive.sources(),
         }

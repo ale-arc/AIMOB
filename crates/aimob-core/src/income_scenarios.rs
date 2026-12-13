@@ -56,7 +56,9 @@ fn bound_base(document: &Document, scenarios: &Scenarios) -> Result<Premises> {
     bind_to_case(
         document,
         base.monetary_basis(),
-        base.sources().into_iter().chain([&scenarios.economic_nature.source]),
+        base.sources()
+            .into_iter()
+            .chain([("economicNature".to_string(), &scenarios.economic_nature.source)]),
     )?;
     for (label, premises) in scenarios.labeled_premises() {
         bind_to_case(document, base.monetary_basis(), premises.sources())

@@ -550,8 +550,9 @@ fn the_declaration_refuses_free_scalars_and_broken_references() {
     let evolutive: Evolutive = serde_json::from_value(base).unwrap();
     let error = evolutive.analyze(BASE_DATE, None).unwrap_err().to_string();
     assert!(error.contains("benfeitorias do caso"), "{error}");
-    let cited: Vec<_> = evolutive.evidence_ids().collect();
-    assert_eq!(cited, ["e1"]);
+    let cited: Vec<_> =
+        evolutive.citations().map(|item| (item.by, item.evidence_id.to_string())).collect();
+    assert_eq!(cited, [("land:externo".to_string(), "e1".to_string())]);
 }
 
 fn envelope(analysis: Value) -> Value {

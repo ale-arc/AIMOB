@@ -27,6 +27,7 @@ use super::{
     nonnegative, text, total, unique_evidence,
 };
 use crate::financial::amount::Amount;
+use crate::financial::citation::{Citation, cited_by};
 use crate::financial::decimal::{self, Contract};
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
@@ -369,8 +370,9 @@ struct Ledger<'a> {
 }
 
 impl Depreciation {
-    /// Todas as evidências citadas, para que o núcleo confira que são do próprio caso.
-    pub fn evidence_ids(&self) -> impl Iterator<Item = &String> {
+    /// Todas as evidências citadas e o tratamento, a recomposição ou a fundamentação que as
+    /// cita, para que o núcleo confira que são do próprio caso.
+    pub fn citations(&self) -> impl Iterator<Item = Citation<'_>> {
         let treatments = self.treatments.iter().flat_map(|treatment| {
             let approach: Box<dyn Iterator<Item = &String>> = match &treatment.approach {
                 Approach::DocumentedCoefficient { residual, coefficient } => Box::new(
@@ -383,10 +385,15 @@ impl Depreciation {
                         .chain(scope_map.iter().flat_map(|mapping| &mapping.basis.evidence_ids)),
                 ),
             };
-            treatment.memory.evidence_ids().chain(approach)
+            cited_by(
+                format!("treatment:{}", treatment.id),
+                treatment.memory.evidence_ids().chain(approach),
+            )
         });
-        let repairs = self.recompositions.iter().flat_map(Budget::evidence_ids);
-        treatments.chain(repairs).chain(self.foundation.evidence_ids())
+        let repairs = self.recompositions.iter().flat_map(|budget| {
+            cited_by(format!("recomposition:{}", budget.id), budget.evidence_ids())
+        });
+        treatments.chain(repairs).chain(cited_by("foundation", self.foundation.evidence_ids()))
     }
 
     /// Deduz a depreciação da reprodução da composição; recusa em vez de imputar zero ou truncar.

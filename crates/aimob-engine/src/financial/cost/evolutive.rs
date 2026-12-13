@@ -21,6 +21,7 @@ use super::depreciation::{CandidateGrade, Depreciation, Reedition, Refusal as Re
 use super::{Composition, Currency, Declaration, Price, Result, invalid, text};
 use crate::canonical::canonical_hash;
 use crate::financial::amount::Amount;
+use crate::financial::citation::{Citation, cited_by, within};
 use crate::financial::decimal::{self, Contract};
 use framing::{FoundationReview, FramingState};
 use rust_decimal::Decimal;
@@ -367,20 +368,29 @@ fn reedit(improvements: CaseImprovements<'_>, premises: &mut Premises) -> Result
 }
 
 impl Evolutive {
-    /// Todas as evidências citadas, para que o núcleo confira que são do próprio caso.
-    pub fn evidence_ids(&self) -> impl Iterator<Item = &String> {
-        let target =
-            self.target.declarations().into_iter().flat_map(|(_, item)| &item.evidence_ids);
-        let lands = self.lands.iter().flat_map(Land::evidence_ids);
+    /// Todas as evidências citadas e a declaração que as cita, para que o núcleo confira que
+    /// são do próprio caso. O que o cenário declara leva o id dele à frente.
+    pub fn citations(&self) -> impl Iterator<Item = Citation<'_>> {
+        let target = self
+            .target
+            .declarations()
+            .into_iter()
+            .flat_map(|(name, item)| cited_by(format!("target:{name}"), &item.evidence_ids));
+        let lands = self
+            .lands
+            .iter()
+            .flat_map(|land| cited_by(format!("land:{}", land.id), land.evidence_ids()));
         let scenarios = self.scenarios.iter().flat_map(|scenario| {
-            let own: Box<dyn Iterator<Item = &String>> = match &scenario.improvements {
+            let own: Box<dyn Iterator<Item = Citation<'_>>> = match &scenario.improvements {
                 Improvements::Case => Box::new(std::iter::empty()),
                 Improvements::Own { composition, depreciation } => {
-                    Box::new(composition.evidence_ids().chain(depreciation.evidence_ids()))
+                    Box::new(composition.citations().chain(depreciation.citations()))
                 }
             };
-            own.chain(scenario.commercial_factor.evidence_ids())
-                .chain(scenario.foundation.evidence_ids())
+            let declared = own
+                .chain(cited_by("commercialFactor", scenario.commercial_factor.evidence_ids()))
+                .chain(cited_by("foundation", scenario.foundation.evidence_ids()));
+            within(format!("scenario:{}", scenario.id), declared)
         });
         target.chain(lands).chain(scenarios)
     }

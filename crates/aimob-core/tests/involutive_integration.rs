@@ -91,9 +91,15 @@ fn the_core_refuses_another_base_date_or_foreign_evidence() {
 
     let mut wire = document();
     wire["involutive"] = involutive();
-    wire["involutive"]["acquisitionCharges"][0]["source"]["evidenceIds"] = json!([Uuid::new_v4()]);
-    let error = service.create_appraisal(parse(wire)).unwrap_err();
-    assert!(error.to_string().contains("evidência"), "{error}");
+    let foreign = Uuid::new_v4();
+    wire["involutive"]["acquisitionCharges"][0]["source"]["evidenceIds"] = json!([foreign]);
+    let error = service.create_appraisal(parse(wire)).unwrap_err().to_string();
+    assert!(
+        error.contains(&format!(
+            "A fonte acquisitionCharge:itbi das premissas de renda cita a evidência {foreign},"
+        )),
+        "{error}"
+    );
 
     let mut wire = document();
     wire["involutive"] = involutive();

@@ -302,9 +302,11 @@ fn a_tampered_land_decision_is_never_offered_and_stays_an_incident_of_its_case()
 fn the_core_refuses_foreign_evidence_and_missing_improvements() {
     let (_dir, service) = new_service();
     let mut foreign = land(external("300000"));
-    foreign["origin"]["report"]["evidenceIds"] = json!([Uuid::new_v4()]);
-    let error = service.create_appraisal(parse(house(foreign, "1"))).unwrap_err();
-    assert!(error.to_string().contains("evidência"), "{error}");
+    let evidence = Uuid::new_v4();
+    foreign["origin"]["report"]["evidenceIds"] = json!([evidence]);
+    let error = service.create_appraisal(parse(house(foreign, "1"))).unwrap_err().to_string();
+    let expected = format!("A declaração land:terreno do custo cita a evidência {evidence},");
+    assert!(error.contains(&expected), "{error}");
 
     let mut wire = house(land(external("300000")), "1");
     wire.as_object_mut().unwrap().remove("costDepreciation");

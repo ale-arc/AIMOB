@@ -126,10 +126,15 @@ fn the_core_refuses_a_depreciation_without_composition_or_with_foreign_evidence(
 
     let mut wire = document();
     wire["costDepreciation"] = depreciation("0.20");
-    wire["costDepreciation"]["treatments"][0]["memory"]["cause"]["evidenceIds"] =
-        json!([Uuid::new_v4()]);
-    let error = service.create_appraisal(parse(wire)).unwrap_err();
-    assert!(error.to_string().contains("evidência"), "{error}");
+    let foreign = Uuid::new_v4();
+    wire["costDepreciation"]["treatments"][0]["memory"]["cause"]["evidenceIds"] = json!([foreign]);
+    let error = service.create_appraisal(parse(wire)).unwrap_err().to_string();
+    assert!(
+        error.contains(&format!(
+            "A declaração treatment:t-casa do custo cita a evidência {foreign},"
+        )),
+        "{error}"
+    );
 
     let mut wire = document();
     wire["costDepreciation"] = depreciation("1.2");

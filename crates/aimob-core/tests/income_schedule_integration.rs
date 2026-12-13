@@ -85,9 +85,16 @@ fn the_core_refuses_a_foreign_base_date_or_evidence() {
 
     let mut wire = document();
     wire["incomeSchedule"] = schedule("2026-12-10");
-    wire["incomeSchedule"]["flowsSource"]["evidenceIds"] = json!([Uuid::new_v4()]);
-    let error = service.create_appraisal(parse(wire)).unwrap_err();
-    assert!(error.to_string().contains("evidência"), "{error}");
+    let (foreign, later) = (Uuid::new_v4(), Uuid::new_v4());
+    wire["incomeSchedule"]["discountRate"]["source"]["evidenceIds"] = json!([later]);
+    wire["incomeSchedule"]["flowsSource"]["evidenceIds"] = json!([foreign, Uuid::new_v4()]);
+    let error = service.create_appraisal(parse(wire)).unwrap_err().to_string();
+    assert!(
+        error
+            .contains(&format!("A fonte flows das premissas de renda cita a evidência {foreign},")),
+        "{error}"
+    );
+    assert!(!error.contains(&later.to_string()), "só a primeira ausente: {error}");
 
     let mut wire = document();
     wire["incomeSchedule"] = schedule("2026-12-10");

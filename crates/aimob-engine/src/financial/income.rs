@@ -83,6 +83,20 @@ pub struct SourceEvidence {
     pub evidence_ids: Vec<String>,
 }
 
+/// Fonte citada e o caminho que a nomeia no contrato: o id da premissa quando ela tem um
+/// (`expense:iptu`) ou o nome do campo (`flows`). O mesmo caminho nomeia as pendências e, no
+/// núcleo, a fonte que cita evidência de outro caso.
+pub type NamedSource<'a> = (String, &'a SourceEvidence);
+
+/// Caminhos das fontes pendentes, na ordem em que foram nomeadas.
+fn pending_paths(named: Vec<NamedSource<'_>>) -> Vec<String> {
+    named
+        .into_iter()
+        .filter(|(_, source)| source.state == SourceState::Pending)
+        .map(|(path, _)| path)
+        .collect()
+}
+
 impl SourceEvidence {
     pub fn validate(&self) -> Result<()> {
         text(&self.statement, "A fonte da premissa exige declaração de até 4000 caracteres.")?;

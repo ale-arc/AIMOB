@@ -13,7 +13,7 @@ pub use aimob_engine::financial::cost::{Composition, Reproduction};
 
 /// Confere e compõe a reprodução declarada no documento.
 pub fn reproduce(document: &Document, composition: &Composition) -> Result<Reproduction> {
-    Front::Cost.bind_to_case(document, &composition.base_date, composition.evidence_ids())?;
+    Front::Cost.bind_to_case(document, &composition.base_date, composition.citations())?;
     composition.reproduce().map_err(|error| CoreError::invalid(error.to_string()))
 }
 
