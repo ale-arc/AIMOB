@@ -722,14 +722,10 @@
     ".seal.modality": ["full","simplified"]
   },
   "reportPdf": {
-    ".converter": ["libreoffice","word"]
-  },
-  "reportPdfConverters": {
-    ".converters[].kind": ["libreoffice","word"],
-    ".unavailableReason": ["null"]
+    ".renderer": ["aimob-engine","libreoffice","word"]
   },
   "reportPdfs": {
-    "[].converter": ["libreoffice","word"]
+    "[].renderer": ["aimob-engine","libreoffice","word"]
   },
   "reportReadiness": {
     ".modality": ["full","simplified"],

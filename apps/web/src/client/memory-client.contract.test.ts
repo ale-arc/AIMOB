@@ -49,7 +49,6 @@ const responseSchema: Record<keyof AimobClient, keyof typeof clientSchemas | nul
   generateReportDocx: 'report',
   exportReportDocx: 'exportReportResult',
   openReportDocx: 'openedFile',
-  reportPdfConverters: 'reportPdfConverters',
   generateReportPdf: 'reportPdf',
   listReportPdfs: 'reportPdfs',
   openReportPdf: 'openedFile',
@@ -244,7 +243,6 @@ describe('memory client no contrato do núcleo', () => {
     await client.listReports(created.id);
     await client.exportReportDocx(report.id);
     await client.openReportDocx(report.id);
-    await client.reportPdfConverters();
     const pdf = await client.generateReportPdf(report.id);
     await client.listReportPdfs(report.id);
     await client.openReportPdf(pdf.id);

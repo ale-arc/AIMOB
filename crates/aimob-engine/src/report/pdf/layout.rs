@@ -43,6 +43,14 @@ pub(crate) const RULE: f32 = 0.5;
 /// Lado do gráfico: o mesmo do DOCX (`chart::SIDE_EMU`), em pontos.
 const FIGURE_SIDE: f32 = chart::SIDE_EMU as f32 / 12_700.0;
 
+/// Teto de páginas de um laudo. Nenhum laudo real chega perto; passar dele é defeito do layout
+/// (um laço que só abre páginas), e o layout para com erro em vez de crescer até tomar a memória.
+pub(crate) const MAX_PAGES: usize = 2_000;
+
+/// O layout passou de [`MAX_PAGES`] páginas.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct PageLimit;
+
 /// Algo desenhado numa página.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) enum Item {
@@ -218,9 +226,13 @@ impl<'f, 'a> Layouter<'f, 'a> {
         BOTTOM - self.y
     }
 
-    fn new_page(&mut self) {
+    fn new_page(&mut self) -> Result<(), PageLimit> {
+        if self.pages.len() >= MAX_PAGES {
+            return Err(PageLimit);
+        }
         self.pages.push(Page { items: take(&mut self.items) });
         self.y = MARGIN;
+        Ok(())
     }
 
     /// A página corrente já tem conteúdo, mesmo que só linhas em branco.
@@ -229,10 +241,11 @@ impl<'f, 'a> Layouter<'f, 'a> {
     }
 
     /// Começa outra página se `height` não cabe nesta e ela já tem conteúdo.
-    fn ensure(&mut self, height: f32) {
+    fn ensure(&mut self, height: f32) -> Result<(), PageLimit> {
         if height > self.room() && self.used() {
-            self.new_page();
+            self.new_page()?;
         }
+        Ok(())
     }
 
     fn draw_line(&mut self, line: &Line, x: f32, top: f32, size: f32) {
@@ -250,9 +263,9 @@ impl<'f, 'a> Layouter<'f, 'a> {
     }
 
     /// Põe as linhas de um texto, uma a uma, passando de página quando a próxima não cabe.
-    fn place(&mut self, lines: &[Line], size: f32, align: Align) {
+    fn place(&mut self, lines: &[Line], size: f32, align: Align) -> Result<(), PageLimit> {
         for line in lines {
-            self.ensure(line_height(size));
+            self.ensure(line_height(size))?;
             let x = match align {
                 Align::Left => MARGIN,
                 Align::Center => MARGIN + (CONTENT_WIDTH - line.width) / 2.0,
@@ -261,6 +274,7 @@ impl<'f, 'a> Layouter<'f, 'a> {
             self.y += line_height(size);
         }
         self.y += PARAGRAPH_GAP;
+        Ok(())
     }
 
     /// O que o começo do bloco ocupa: é o que o título de seção leva consigo para a página.
@@ -367,13 +381,16 @@ impl<'f, 'a> Layouter<'f, 'a> {
         self.y += height;
     }
 
-    fn table(&mut self, table: &Table) {
+    /// Termina sempre: cada volta do laço desenha a linha, desenha ao menos uma linha de texto
+    /// dela, ou abre uma página nova, que só tem o cabeçalho e por isso recebe texto na volta
+    /// seguinte.
+    fn table(&mut self, table: &Table) -> Result<(), PageLimit> {
         let (widths, header, rows) = self.table_rows(table);
         if widths.is_empty() {
-            return;
+            return Ok(());
         }
         let header_height = header.as_ref().map(Row::height).unwrap_or(0.0);
-        self.ensure(header_height + rows.first().map(Row::height).unwrap_or(0.0));
+        self.ensure(header_height + rows.first().map(Row::height).unwrap_or(0.0))?;
         let start_page = |layouter: &mut Self, header: &Option<Row>| {
             if let Some(header) = header {
                 layouter.draw_row(header, &widths);
@@ -393,7 +410,7 @@ impl<'f, 'a> Layouter<'f, 'a> {
                 let fresh = self.y <= MARGIN + header_height + 1e-3;
                 if !fresh && (row.height() <= full_page || fits < 1.0) {
                     // Cabe inteira numa página nova, ou aqui não cabe linha nenhuma.
-                    self.new_page();
+                    self.new_page()?;
                     start_page(self, &header);
                     continue;
                 }
@@ -408,11 +425,12 @@ impl<'f, 'a> Layouter<'f, 'a> {
             }
         }
         self.y += PARAGRAPH_GAP;
+        Ok(())
     }
 
-    fn figure(&mut self, figure: &'a Figure) {
+    fn figure(&mut self, figure: &'a Figure) -> Result<(), PageLimit> {
         // A imagem não fica separada da primeira linha da sua legenda.
-        self.ensure(figure_height(figure));
+        self.ensure(figure_height(figure))?;
         self.items.push(Item::Image {
             x: MARGIN + (CONTENT_WIDTH - FIGURE_SIDE) / 2.0,
             y: self.y,
@@ -423,8 +441,9 @@ impl<'f, 'a> Layouter<'f, 'a> {
         self.y += FIGURE_SIDE + PARAGRAPH_GAP;
         if let Some(caption) = &figure.caption {
             let lines = wrap(&[(caption, false)], BODY, CONTENT_WIDTH, self.family);
-            self.place(&lines, BODY, Align::Center);
+            self.place(&lines, BODY, Align::Center)?;
         }
+        Ok(())
     }
 
     fn footer(&mut self) {
@@ -484,29 +503,29 @@ impl Text {
 }
 
 /// Distribui os blocos em páginas A4 com margens de 72 pt.
-pub(crate) fn layout<'a>(blocks: &'a [Block], family: &Family) -> Layout<'a> {
+pub(crate) fn layout<'a>(blocks: &'a [Block], family: &Family) -> Result<Layout<'a>, PageLimit> {
     let mut layouter =
         Layouter { family, pages: Vec::new(), items: Vec::new(), y: MARGIN, figures: Vec::new() };
     for (index, block) in blocks.iter().enumerate() {
         match (block, Text::of(block)) {
-            (Block::Table(table), _) => layouter.table(table),
-            (Block::Figure(figure), _) => layouter.figure(figure),
+            (Block::Table(table), _) => layouter.table(table)?,
+            (Block::Figure(figure), _) => layouter.figure(figure)?,
             (_, Some(text)) => {
                 let lines = text.lines(family);
                 if matches!(block, Block::Heading(_)) {
                     // O título de seção só fica onde também cabe o começo do bloco seguinte.
                     let own = lines.len() as f32 * line_height(text.size) + PARAGRAPH_GAP;
                     let lead = layouter.lead(blocks.get(index + 1));
-                    layouter.ensure(own + lead);
+                    layouter.ensure(own + lead)?;
                 }
-                layouter.place(&lines, text.size, text.align);
+                layouter.place(&lines, text.size, text.align)?;
             }
             (_, None) => {}
         }
     }
     if layouter.used() || layouter.pages.is_empty() {
-        layouter.new_page();
+        layouter.new_page()?;
     }
     layouter.footer();
-    Layout { pages: layouter.pages, figures: layouter.figures }
+    Ok(Layout { pages: layouter.pages, figures: layouter.figures })
 }

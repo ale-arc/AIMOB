@@ -14,7 +14,7 @@ use crate::{
 };
 use aimob_engine::{
     canonical::canonical_hash,
-    report::{parse_report_assembly, render_docx, validate_docx_invariants},
+    report::{parse_report_assembly, render_docx, render_pdf, validate_docx_invariants},
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -454,42 +454,47 @@ pub struct ReportSeal {
     pub modality: Option<ReportModality>,
 }
 
-/// Modalidade em que a montagem `build` reproduz o selo esperado, se alguma reproduz.
+/// A montagem de `build` se o hash canônico dela é o selo esperado.
+fn sealed_match(assembly: Result<Value>, expected_hash: &str) -> Option<Value> {
+    assembly.ok().filter(|assembly| sealed(assembly).is_ok_and(|hash| hash == expected_hash))
+}
+
+/// Modalidade e montagem em que `build` reproduz o selo esperado, se alguma reproduz.
 fn modal_match(
     profiles: &report_requirements::EffectiveProfiles,
     expected_hash: &str,
     build: impl Fn(ReportModality, &[report_requirements::Derived]) -> Result<Value>,
-) -> Option<ReportModality> {
-    [ReportModality::Full, ReportModality::Simplified].into_iter().find(|&modality| {
-        report_requirements::derive(profiles, modality)
-            .and_then(|list| build(modality, &list))
-            .and_then(|assembly| sealed(&assembly))
-            .is_ok_and(|hash| hash == expected_hash)
+) -> Option<(ReportModality, Value)> {
+    [ReportModality::Full, ReportModality::Simplified].into_iter().find_map(|modality| {
+        let assembly =
+            report_requirements::derive(profiles, modality).and_then(|list| build(modality, &list));
+        sealed_match(assembly, expected_hash).map(|assembly| (modality, assembly))
     })
 }
 
 /// Confere o selo de um laudo pela montagem atual, com a versão do AIMOB gravada na geração
 /// (`app_version`, ausente nos laudos anteriores à 7); depois pelas 6, 5 e 4, em cada modalidade,
 /// e pelas montagens 3, 2 e 1 com que os laudos anteriores foram selados. Nada é regravado, e a
-/// versão do binário que verifica não entra em nenhuma reconstrução.
+/// versão do binário que verifica não entra em nenhuma reconstrução. Devolve o selo e a montagem
+/// reconstruída que o reproduz, da qual o PDF do laudo é renderizado.
 pub fn assembly_matches(
     verified: &VerifiedDecision,
     report_id: Uuid,
     prepared_at: &str,
     app_version: Option<&str>,
     expected_hash: &str,
-) -> Result<Option<ReportSeal>> {
+) -> Result<Option<(ReportSeal, Value)>> {
     if let Ok(profiles) = report_requirements::effective_profiles(&verified.frozen) {
-        let modal_seal = |version, modality| {
-            Some(ReportSeal { assembly_version: version, modality: Some(modality) })
+        let modal_seal = |version, (modality, assembly)| {
+            (ReportSeal { assembly_version: version, modality: Some(modality) }, assembly)
         };
         if let Some(app_version) = app_version {
             for (version, build) in VERSIONED_ASSEMBLIES {
                 let matched = modal_match(&profiles, expected_hash, |modality, list| {
                     build(verified, report_id, prepared_at, modality, &profiles, list, app_version)
                 });
-                if let Some(modality) = matched {
-                    return Ok(modal_seal(version, modality));
+                if let Some(matched) = matched {
+                    return Ok(Some(modal_seal(version, matched)));
                 }
             }
         }
@@ -497,19 +502,17 @@ pub fn assembly_matches(
             let frozen = modal_match(&profiles, expected_hash, |modality, list| {
                 build(verified, report_id, prepared_at, modality, &profiles, list)
             });
-            if let Some(modality) = frozen {
-                return Ok(modal_seal(version, modality));
+            if let Some(frozen) = frozen {
+                return Ok(Some(modal_seal(version, frozen)));
             }
         }
     }
     type Builder = fn(&VerifiedDecision, Uuid, &str) -> Result<Value>;
     let previous: [(u32, Builder); 3] = [(3, assembly_v3), (2, assembly_v2), (1, legacy_assembly)];
     for (version, build) in previous {
-        if build(verified, report_id, prepared_at)
-            .and_then(|assembly| sealed(&assembly))
-            .is_ok_and(|hash| hash == expected_hash)
+        if let Some(assembly) = sealed_match(build(verified, report_id, prepared_at), expected_hash)
         {
-            return Ok(Some(ReportSeal { assembly_version: version, modality: None }));
+            return Ok(Some((ReportSeal { assembly_version: version, modality: None }, assembly)));
         }
     }
     Ok(None)
@@ -650,6 +653,11 @@ pub fn render_and_validate_docx(assembly_payload: &Value) -> Result<Vec<u8>> {
     let bytes = render_docx(&assembly);
     validate_docx_invariants(&bytes).map_err(CoreError::integrity)?;
     Ok(bytes)
+}
+
+/// Renders the PDF/A-2b of a canonical assembly JSON payload, deterministic like the DOCX.
+pub fn render_report_pdf(assembly_payload: &Value) -> Result<Vec<u8>> {
+    Ok(render_pdf(&parse_report_assembly(assembly_payload)?)?)
 }
 
 #[cfg(test)]

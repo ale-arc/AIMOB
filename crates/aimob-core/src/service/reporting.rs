@@ -62,8 +62,12 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
         Ok(stored)
     }
 
-    /// Confere o selo e devolve o laudo com a versão da montagem e a modalidade que conferiram.
-    fn verify_report_integrity(&self, mut report: Report) -> Result<Report> {
+    /// Reconstrói a montagem que reproduz o selo do laudo, com a versão e a modalidade que
+    /// conferiram. Recusa o laudo cuja decisão, execução ou montagem diverge do registro.
+    fn sealed_report_assembly(
+        &self,
+        report: &Report,
+    ) -> Result<(reports::ReportSeal, serde_json::Value)> {
         let verified = sealed_basis(
             "A decisão do laudo não confere com o registro.",
             self.load_verified_decision(report.appraisal_id, report.decision_id),
@@ -73,7 +77,7 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
                 "Laudo não corresponde à execução congelada da decisão.",
             ));
         }
-        let seal = reports::assembly_matches(
+        reports::assembly_matches(
             &verified,
             report.id,
             &report.created_at,
@@ -82,14 +86,24 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
         )?
         .ok_or_else(|| {
             CoreError::integrity("Integridade da montagem do laudo divergente do selo registrado.")
-        })?;
+        })
+    }
+
+    /// Confere o selo e devolve o laudo, com a versão da montagem e a modalidade que conferiram, e
+    /// a montagem reconstruída.
+    fn verified_report(&self, mut report: Report) -> Result<(Report, serde_json::Value)> {
+        let (seal, assembly) = self.sealed_report_assembly(&report)?;
         if report.status == "ready" && report.artifact.is_none() {
             return Err(CoreError::integrity(
                 "Laudo pronto sem artefato DOCX legível no registro.",
             ));
         }
         report.seal = Some(seal);
-        Ok(report)
+        Ok((report, assembly))
+    }
+
+    fn verify_report_integrity(&self, report: Report) -> Result<Report> {
+        self.verified_report(report).map(|(report, _)| report)
     }
 
     /// Lists generated reports for an appraisal, newest first. A report `get_report` would refuse,
@@ -110,7 +124,16 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
 
     /// Reads the generated DOCX bytes for a report after verifying assembly seal, SHA-256, and OPC invariants.
     pub fn read_report_docx(&self, report_id: Uuid) -> Result<(Report, Vec<u8>)> {
-        let report = self.get_report(report_id)?;
+        self.read_report_docx_and_assembly(report_id).map(|(report, docx, _)| (report, docx))
+    }
+
+    /// [`Self::read_report_docx`] com a montagem reconstruída na conferência do selo, da qual o
+    /// PDF do laudo é renderizado sem conferir o selo de novo.
+    pub(crate) fn read_report_docx_and_assembly(
+        &self,
+        report_id: Uuid,
+    ) -> Result<(Report, Vec<u8>, serde_json::Value)> {
+        let (report, assembly) = self.verified_report(self.store.get_report(report_id)?)?;
         if report.status != "ready" {
             return Err(CoreError::invalid("O laudo selecionado não está pronto para leitura."));
         }
@@ -123,6 +146,6 @@ impl<S: AppraisalStore, B: BlobStore> AppraisalService<S, B> {
         }
         let bytes = self.blobs.get(artifact)?;
         aimob_engine::report::validate_docx_invariants(&bytes).map_err(CoreError::integrity)?;
-        Ok((report, bytes))
+        Ok((report, bytes, assembly))
     }
 }

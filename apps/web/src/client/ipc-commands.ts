@@ -17,7 +17,6 @@ import {
   executionMethodSchema,
   framingReviewInputSchema,
   localProfileInputSchema,
-  pdfConverterKindSchema,
   reportKindSchema,
   periodicBackupPreferencesSchema,
   updatePreferencesSchema,
@@ -252,11 +251,7 @@ export const ipcCommands = {
     'exportReportResult',
   ),
   open_report_docx: command(byReport, 'openedFile'),
-  report_pdf_converters: command(none, 'reportPdfConverters'),
-  generate_report_pdf: command(
-    Schema.Struct({ reportId: uuid, converter: Schema.NullOr(pdfConverterKindSchema) }),
-    'reportPdf',
-  ),
+  generate_report_pdf: command(byReport, 'reportPdf'),
   list_report_pdfs: command(byReport, 'reportPdfs'),
   open_report_pdf: command(Schema.Struct({ reportPdfId: uuid }), 'openedFile'),
 

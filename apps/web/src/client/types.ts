@@ -415,29 +415,23 @@ export const exportReportResultSchema = Schema.Struct({
 
 export type ExportReportResult = typeof exportReportResultSchema.Type;
 
-/** Conversor de PDF já instalado no computador (o AIMOB não embute nenhum). */
-export const pdfConverterKindSchema = Schema.Literals(['word', 'libreoffice']);
+/**
+ * Quem produziu o PDF do laudo: o motor do AIMOB (ADR 0050) ou, nos PDFs gerados antes dela, o
+ * Microsoft Word ou o LibreOffice que estavam instalados.
+ */
+export const pdfRendererSchema = Schema.Literals(['aimob-engine', 'word', 'libreoffice']);
 
-export type PdfConverterKind = typeof pdfConverterKindSchema.Type;
+export type PdfRenderer = typeof pdfRendererSchema.Type;
 
-export const reportPdfConvertersSchema = Schema.Struct({
-  converters: Schema.Array(
-    Schema.Struct({ kind: pdfConverterKindSchema, label: Schema.String, version: Schema.String }),
-  ),
-  /** Presente exatamente quando não há conversor: o laudo fica só em DOCX. */
-  unavailableReason: Schema.NullOr(Schema.String),
-});
-
-export type ReportPdfConverters = typeof reportPdfConvertersSchema.Type;
-
-/** PDF derivado do DOCX selado do laudo, vinculado pelo hash do DOCX. */
+/** PDF/A-2b do laudo, renderizado da montagem selada e vinculado pelo hash do DOCX. */
 export const reportPdfSchema = Schema.Struct({
   id: uuid,
   reportId: uuid,
   docxSha256: Schema.String,
   artifact: reportArtifactSchema,
-  converter: pdfConverterKindSchema,
-  converterVersion: Schema.String,
+  renderer: pdfRendererSchema,
+  /** Versão do layout do motor, ou do programa que converteu os PDFs antigos. */
+  rendererVersion: Schema.String,
   createdAt: Schema.String,
 });
 
@@ -660,7 +654,6 @@ export const clientSchemas = {
   reports: Schema.Array(sealedListItemSchema(reportRecordSchema)).pipe(Schema.mutable),
   reportReadiness: reportReadinessSchema,
   exportReportResult: exportReportResultSchema,
-  reportPdfConverters: reportPdfConvertersSchema,
   reportPdf: reportPdfSchema,
   reportPdfs: Schema.Array(reportPdfSchema).pipe(Schema.mutable),
   exportBackupResult: exportBackupResultSchema,
@@ -898,10 +891,8 @@ export interface AimobClient {
     destinationPath?: string | null,
   ): Promise<ExportReportResult>;
   openReportDocx(reportId: string): Promise<OpenedFile>;
-  /** Conversores de PDF instalados, ou o motivo de não haver nenhum; só lê. */
-  reportPdfConverters(): Promise<ReportPdfConverters>;
-  /** Gera o PDF a partir do DOCX verificado; não cria versão nova do laudo. */
-  generateReportPdf(reportId: string, converter?: PdfConverterKind | null): Promise<ReportPdf>;
+  /** Gera o PDF/A-2b do laudo verificado; não cria versão nova do laudo. */
+  generateReportPdf(reportId: string): Promise<ReportPdf>;
   listReportPdfs(reportId: string): Promise<ReportPdf[]>;
   openReportPdf(reportPdfId: string): Promise<OpenedFile>;
 

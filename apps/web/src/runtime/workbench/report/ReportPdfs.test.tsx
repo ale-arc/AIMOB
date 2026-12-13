@@ -1,7 +1,12 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { expect, it, vi } from '#test';
-import { createMemoryClient, type AimobClient, type ReportRecord } from '../../../client';
+import {
+  createMemoryClient,
+  type AimobClient,
+  type ReportPdf,
+  type ReportRecord,
+} from '../../../client';
 import { ReportPdfs } from './ReportPdfs';
 
 const appraisalId = 'c66b1bb0-e69c-40c1-974f-af4c116ae59d';
@@ -30,33 +35,39 @@ function renderPdfs(client: AimobClient) {
   );
 }
 
-it('gera o PDF pelo conversor instalado, lista-o com o conversor e o abre', async () => {
+it('gera o PDF/A-2b pelo motor, lista-o e o abre', async () => {
   const client = createMemoryClient({ reports: { [appraisalId]: [report] } });
   const openSpy = vi.spyOn(client, 'openReportPdf');
   renderPdfs(client);
 
-  const generate = await screen.findByRole('button', { name: 'Gerar PDF' });
-  await waitFor(() => expect(generate.hasAttribute('disabled')).toBe(false));
-  fireEvent.click(generate);
+  fireEvent.click(await screen.findByRole('button', { name: 'Gerar PDF' }));
 
-  await screen.findByText('PDF derivado (Microsoft Word 16)');
+  await screen.findByText('PDF do laudo, PDF/A-2b (layout 1)');
   fireEvent.click(screen.getByRole('button', { name: 'Abrir PDF' }));
   await waitFor(() => expect(openSpy).toHaveBeenCalledTimes(1));
 });
 
-it('sem conversor, explica o motivo e mantém só o DOCX', async () => {
-  const reason = 'Nenhum conversor de PDF foi encontrado neste computador.';
-  const generateSpy = vi.fn();
+it('mostra o programa que converteu os PDFs gerados antes do motor', async () => {
+  const converted: ReportPdf = {
+    id: '0d6f7f7e-2f1e-4f4a-9a52-5f3c1d2e9b10',
+    reportId: report.id,
+    docxSha256: report.artifact!.sha256,
+    artifact: {
+      path: `sha256/${'b'.repeat(64)}.pdf`,
+      sha256: 'b'.repeat(64),
+      mediaType: 'application/pdf',
+      sizeBytes: 1024,
+    },
+    renderer: 'libreoffice',
+    rendererVersion: '24.2.7.2',
+    createdAt: '2026-11-21T10:20:00Z',
+  };
   const client = createMemoryClient({
     reports: { [appraisalId]: [report] },
-    overrides: {
-      reportPdfConverters: async () => ({ converters: [], unavailableReason: reason }),
-      generateReportPdf: generateSpy,
-    },
+    overrides: { listReportPdfs: async () => [converted] },
   });
   renderPdfs(client);
 
-  await screen.findByText(reason);
-  expect(screen.getByRole('button', { name: 'Gerar PDF' }).hasAttribute('disabled')).toBe(true);
-  expect(generateSpy).not.toHaveBeenCalled();
+  await screen.findByText('PDF do laudo, convertido pelo LibreOffice 24.2.7.2');
+  expect(screen.getByRole('button', { name: 'Gerar PDF' }).hasAttribute('disabled')).toBe(false);
 });

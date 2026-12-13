@@ -65,10 +65,8 @@ import {
   type LocalProfile,
   type LocalProfileInput,
   type OpenedFile,
-  type PdfConverterKind,
   type ReportKind,
   type ReportPdf,
-  type ReportPdfConverters,
   type ReportReadiness,
   type ReportRecord,
   type RestoreBackupResult,
@@ -597,15 +595,8 @@ export class TauriClient implements AimobClient {
     return this.call('open_report_docx', { reportId });
   }
 
-  reportPdfConverters(): Promise<ReportPdfConverters> {
-    return this.call('report_pdf_converters');
-  }
-
-  generateReportPdf(reportId: string, converter?: PdfConverterKind | null): Promise<ReportPdf> {
-    return this.call('generate_report_pdf', {
-      reportId,
-      converter: converter ?? null,
-    });
+  generateReportPdf(reportId: string): Promise<ReportPdf> {
+    return this.call('generate_report_pdf', { reportId });
   }
 
   listReportPdfs(reportId: string): Promise<ReportPdf[]> {
