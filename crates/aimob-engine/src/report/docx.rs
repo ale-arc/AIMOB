@@ -1,9 +1,9 @@
 //! Deterministic DOCX generation and OOXML/OPC validation for AIMOB.
 
 use super::{
-    chart::PNG_SIGNATURE,
-    models::{ReportAssembly, ReportKind},
-    sections::MediaPart,
+    blocks::{Block, Table},
+    chart::{self, PNG_SIGNATURE},
+    models::ReportAssembly,
 };
 
 pub fn escape_xml(input: &str) -> String {
@@ -105,73 +105,104 @@ pub fn create_deterministic_zip(entries: &[(&str, &[u8])]) -> Vec<u8> {
     buffer
 }
 
-/// Corpo das montagens anteriores ao laudo completo por seções (sem `full_report`).
-fn legacy_body(body: &mut String, assembly: &ReportAssembly) {
-    body.push_str(&format!(
-        r#"<w:p><w:r><w:rPr><w:b/></w:rPr><w:t>Método Avaliatório: </w:t></w:r><w:r><w:t>{} (Amostras: {})</w:t></w:r></w:p>"#,
-        escape_xml(&assembly.method),
-        assembly.sample_count
-    ));
-    if let Some(value) = assembly.raw_payload.get("adopted_value").and_then(|v| v.as_str()) {
-        body.push_str(&format!(r#"<w:p><w:r><w:rPr><w:b/><w:sz w:val="26"/></w:rPr><w:t>Valor adotado ({}): {} {}</w:t></w:r></w:p>"#,
-            escape_xml(assembly.raw_payload["dependent_label"].as_str().unwrap_or("Resultado")),escape_xml(value),escape_xml(assembly.raw_payload["adopted_unit"].as_str().unwrap_or(""))));
-    } else {
-        body.push_str(&format!(
-        r#"<w:p><w:r><w:rPr><w:b/></w:rPr><w:t>Valor Unitário: </w:t></w:r><w:r><w:t>{} {}</w:t></w:r></w:p>"#,
-        escape_xml(&assembly.currency),
-        escape_xml(&assembly.unit_value)
-    ));
-        body.push_str(&format!(
-        r#"<w:p><w:r><w:rPr><w:b/><w:sz w:val="26"/></w:rPr><w:t>Valor Total Avaliado: </w:t></w:r><w:r><w:rPr><w:b/><w:sz w:val="26"/></w:rPr><w:t>{} {}</w:t></w:r></w:p>"#,
-        escape_xml(&assembly.currency),
-        escape_xml(&assembly.total_value)
-    ));
-    }
-    body.push_str(&format!(
-        r#"<w:p><w:r><w:rPr><w:b/></w:rPr><w:t>Responsável Profissional: </w:t></w:r><w:r><w:t>{} ({})</w:t></w:r></w:p>"#,
-        escape_xml(&assembly.responsible_professional),
-        escape_xml(&assembly.professional_registration)
-    ));
-    body.push_str(&format!(
-        r#"<w:p><w:r><w:rPr><w:b/></w:rPr><w:t>Data-Base: </w:t></w:r><w:r><w:t>{}</w:t></w:r></w:p>"#,
-        escape_xml(&assembly.base_date)
-    ));
+/// Imagem embutida no pacote: caminho da parte, identificador de relação e bytes.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct MediaPart {
+    part_name: String,
+    relationship_id: String,
+    bytes: Vec<u8>,
+}
 
-    if !assembly.statistics.is_empty() {
-        body.push_str(r#"<w:p><w:r><w:rPr><w:b/><w:sz w:val="24"/></w:rPr><w:t>Indicadores Estatísticos</w:t></w:r></w:p>"#);
-        body.push_str(r#"<w:tbl><w:tblPr><w:tblBorders><w:top w:val="single" w:sz="4"/><w:left w:val="single" w:sz="4"/><w:bottom w:val="single" w:sz="4"/><w:right w:val="single" w:sz="4"/><w:insideH w:val="single" w:sz="4"/><w:insideV w:val="single" w:sz="4"/></w:tblBorders></w:tblPr>"#);
-        for (metric, val) in &assembly.statistics {
-            body.push_str(&format!(
-                r#"<w:tr><w:tc><w:p><w:r><w:rPr><w:b/></w:rPr><w:t>{}</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>{}</w:t></w:r></w:p></w:tc></w:tr>"#,
-                escape_xml(match metric.as_str() {
-                    "r_squared" => "R²",
-                    "adjusted_r_squared" => "R² ajustado",
-                    "f_statistic" => "Estatística F",
-                    other => other,
-                }),
-                escape_xml(&val.replace('.', ","))
-            ));
+const TABLE_PROPERTIES: &str = r#"<w:tblPr><w:tblBorders><w:top w:val="single" w:sz="4"/><w:left w:val="single" w:sz="4"/><w:bottom w:val="single" w:sz="4"/><w:right w:val="single" w:sz="4"/><w:insideH w:val="single" w:sz="4"/><w:insideV w:val="single" w:sz="4"/></w:tblBorders></w:tblPr>"#;
+
+fn cell(text: &str, bold: bool) -> String {
+    let properties = if bold { "<w:rPr><w:b/></w:rPr>" } else { "" };
+    format!("<w:tc><w:p><w:r>{properties}<w:t>{}</w:t></w:r></w:p></w:tc>", escape_xml(text))
+}
+
+fn table(body: &mut String, table: &Table) {
+    body.push_str("<w:tbl>");
+    body.push_str(TABLE_PROPERTIES);
+    if !table.header.is_empty() {
+        body.push_str("<w:tr>");
+        table.header.iter().for_each(|text| body.push_str(&cell(text, true)));
+        body.push_str("</w:tr>");
+    }
+    for row in &table.rows {
+        body.push_str("<w:tr>");
+        for (column, text) in row.iter().enumerate() {
+            body.push_str(&cell(text, table.first_column_bold && column == 0));
         }
-        body.push_str(r#"</w:tbl>"#);
+        body.push_str("</w:tr>");
     }
+    body.push_str("</w:tbl>");
+}
 
-    if !assembly.projections.is_empty() {
-        body.push_str(r#"<w:p><w:r><w:rPr><w:b/><w:sz w:val="24"/></w:rPr><w:t>Projeções de Valor</w:t></w:r></w:p>"#);
-        body.push_str(r#"<w:tbl><w:tblPr><w:tblBorders><w:top w:val="single" w:sz="4"/><w:left w:val="single" w:sz="4"/><w:bottom w:val="single" w:sz="4"/><w:right w:val="single" w:sz="4"/><w:insideH w:val="single" w:sz="4"/><w:insideV w:val="single" w:sz="4"/></w:tblBorders></w:tblPr>"#);
-        body.push_str(r#"<w:tr><w:tc><w:p><w:r><w:rPr><w:b/></w:rPr><w:t>Designação</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:rPr><w:b/></w:rPr><w:t>Estimativa</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:rPr><w:b/></w:rPr><w:t>Intervalo</w:t></w:r></w:p></w:tc></w:tr>"#);
-        for p in &assembly.projections {
-            body.push_str(&format!(
-                r#"<w:tr><w:tc><w:p><w:r><w:t>{}</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>{}</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>{} a {}</w:t></w:r></w:p></w:tc></w:tr>"#,
-                escape_xml(&p.designation),
-                escape_xml(&p.estimate),
-                escape_xml(&p.confidence_low),
-                escape_xml(&p.confidence_high)
-            ));
+fn drawing(relationship_id: &str, index: usize, description: &str) -> String {
+    let extent = chart::SIDE_EMU;
+    let description = escape_xml(description);
+    format!(
+        r#"<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="{extent}" cy="{extent}"/><wp:docPr id="{index}" name="Gráfico {index}" descr="{description}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="{index}" name="grafico{index}.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="{relationship_id}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="{extent}" cy="{extent}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>"#
+    )
+}
+
+fn paragraph(body: &mut String, text: &str) {
+    body.push_str(&format!("<w:p><w:r><w:t>{}</w:t></w:r></w:p>", escape_xml(text)));
+}
+
+/// Escreve os blocos do laudo em OOXML e devolve as imagens a embutir no pacote.
+fn write_blocks(body: &mut String, blocks: &[Block]) -> Vec<MediaPart> {
+    let mut media = Vec::new();
+    for block in blocks {
+        match block {
+            Block::Title(text) => body.push_str(&format!(
+                r#"<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:rPr><w:b/><w:sz w:val="32"/></w:rPr><w:t>{}</w:t></w:r></w:p>"#,
+                escape_xml(text)
+            )),
+            Block::Subtitle(text) => body.push_str(&format!(
+                r#"<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:rPr><w:i/><w:sz w:val="24"/></w:rPr><w:t>{}</w:t></w:r></w:p>"#,
+                escape_xml(text)
+            )),
+            Block::Field { label, value, emphasis: false } => body.push_str(&format!(
+                r#"<w:p><w:r><w:rPr><w:b/></w:rPr><w:t>{}: </w:t></w:r><w:r><w:t>{}</w:t></w:r></w:p>"#,
+                escape_xml(label),
+                escape_xml(value)
+            )),
+            Block::Field { label, value, emphasis: true } => body.push_str(&format!(
+                r#"<w:p><w:r><w:rPr><w:b/><w:sz w:val="26"/></w:rPr><w:t>{}: </w:t></w:r><w:r><w:rPr><w:b/><w:sz w:val="26"/></w:rPr><w:t>{}</w:t></w:r></w:p>"#,
+                escape_xml(label),
+                escape_xml(value)
+            )),
+            Block::Emphasis(text) => body.push_str(&format!(
+                r#"<w:p><w:r><w:rPr><w:b/><w:sz w:val="26"/></w:rPr><w:t>{}</w:t></w:r></w:p>"#,
+                escape_xml(text)
+            )),
+            Block::Heading(text) => body.push_str(&format!(
+                r#"<w:p><w:r><w:rPr><w:b/><w:sz w:val="24"/></w:rPr><w:t>{}</w:t></w:r></w:p>"#,
+                escape_xml(text)
+            )),
+            Block::Strong(text) => body.push_str(&format!(
+                r#"<w:p><w:r><w:rPr><w:b/></w:rPr><w:t>{}</w:t></w:r></w:p>"#,
+                escape_xml(text)
+            )),
+            Block::Paragraph(text) => paragraph(body, text),
+            Block::Table(content) => table(body, content),
+            Block::Figure(figure) => {
+                let index = media.len() + 1;
+                let part = MediaPart {
+                    part_name: format!("word/media/grafico{index}.png"),
+                    relationship_id: format!("rIdGrafico{index}"),
+                    bytes: figure.png.clone(),
+                };
+                body.push_str(&drawing(&part.relationship_id, index, &figure.description));
+                media.push(part);
+                if let Some(caption) = &figure.caption {
+                    paragraph(body, caption);
+                }
+            }
         }
-        body.push_str(r#"</w:tbl>"#);
     }
-
-    super::framing::render(body, &assembly.raw_payload);
+    media
 }
 
 pub fn render_docx(assembly: &ReportAssembly) -> Vec<u8> {
@@ -206,82 +237,7 @@ pub fn render_docx(assembly: &ReportAssembly) -> Vec<u8> {
 </w:styles>"#;
 
     let mut body = String::new();
-
-    // Montagens anteriores à escolha da modalidade não declaram `report_kind`: título de antes.
-    let declared = assembly.raw_payload.get("report_kind").is_some();
-    let kind_label = match assembly.report_kind {
-        ReportKind::Full if declared => "LAUDO DE AVALIAÇÃO COMPLETO",
-        ReportKind::Full => "RELATÓRIO DE AVALIAÇÃO",
-        ReportKind::Simplified => "LAUDO DE AVALIAÇÃO SIMPLIFICADO",
-        ReportKind::Projection => "RELATÓRIO DE PROJEÇÃO DE VALOR",
-    };
-
-    body.push_str(&format!(
-        r#"<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:rPr><w:b/><w:sz w:val="32"/></w:rPr><w:t>{}</w:t></w:r></w:p>"#,
-        escape_xml(&assembly.title)
-    ));
-    body.push_str(&format!(
-        r#"<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:rPr><w:i/><w:sz w:val="24"/></w:rPr><w:t>{}</w:t></w:r></w:p>"#,
-        kind_label
-    ));
-
-    body.push_str(&format!(
-        r#"<w:p><w:r><w:rPr><w:b/></w:rPr><w:t>Código da Avaliação: </w:t></w:r><w:r><w:t>{} (Revisão {})</w:t></w:r></w:p>"#,
-        escape_xml(&assembly.appraisal_code),
-        assembly.revision
-    ));
-    body.push_str(&format!(
-        r#"<w:p><w:r><w:rPr><w:b/></w:rPr><w:t>Solicitante: </w:t></w:r><w:r><w:t>{}</w:t></w:r></w:p>"#,
-        escape_xml(&assembly.requester)
-    ));
-    body.push_str(&format!(
-        r#"<w:p><w:r><w:rPr><w:b/></w:rPr><w:t>Finalidade: </w:t></w:r><w:r><w:t>{}</w:t></w:r></w:p>"#,
-        escape_xml(&assembly.purpose)
-    ));
-    body.push_str(&format!(
-        r#"<w:p><w:r><w:rPr><w:b/></w:rPr><w:t>Objetivo: </w:t></w:r><w:r><w:t>{}</w:t></w:r></w:p>"#,
-        escape_xml(&assembly.objective)
-    ));
-    body.push_str(&format!(
-        r#"<w:p><w:r><w:rPr><w:b/></w:rPr><w:t>Descrição do Imóvel: </w:t></w:r><w:r><w:t>{}</w:t></w:r></w:p>"#,
-        escape_xml(&assembly.property_description)
-    ));
-    body.push_str(&format!(
-        r#"<w:p><w:r><w:rPr><w:b/></w:rPr><w:t>Diagnóstico de Mercado: </w:t></w:r><w:r><w:t>{}</w:t></w:r></w:p>"#,
-        escape_xml(&assembly.market_diagnosis)
-    ));
-    let sections = assembly.raw_payload.get("full_report").map(|report| &report["sections"]);
-    let media = match sections.filter(|sections| sections.is_array()) {
-        Some(sections) => super::sections::render(&mut body, sections, |body, block| match block {
-            super::sections::Embedded::Framing => {
-                super::framing::render(body, &assembly.raw_payload)
-            }
-            super::sections::Embedded::Support => {
-                super::support::render(body, &assembly.raw_payload)
-            }
-        }),
-        None => {
-            legacy_body(&mut body, assembly);
-            Vec::new()
-        }
-    };
-    for (key, label) in [
-        ("limitations", "Limitações"),
-        ("verification_url", "Verificação pública"),
-        ("decision_hash", "SHA-256 da decisão"),
-        ("result_hash", "SHA-256 do resultado"),
-        // Rodapé técnico de versões (montagem 7, #778); ausente nas montagens anteriores.
-        ("app_version", "Versão do AIMOB que gerou o laudo"),
-        ("engine_version", "Versão do motor da execução que sustenta a decisão"),
-    ] {
-        if let Some(value) = assembly.raw_payload.get(key).and_then(|value| value.as_str()) {
-            body.push_str(&format!(
-                r#"<w:p><w:r><w:t>{}: {}</w:t></w:r></w:p>"#,
-                escape_xml(label),
-                escape_xml(value)
-            ));
-        }
-    }
+    let media = write_blocks(&mut body, &super::content::compose(assembly));
     let document_xml = format!(
         r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"{}>

@@ -38,6 +38,7 @@ mod model_search_observer_contract;
 mod model_search_table_contract;
 mod multivariate_support;
 mod numeric_saturation_contract;
+mod pdf_text;
 mod policy_seal;
 mod professional_review_contract;
 mod profile_rules;

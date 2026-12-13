@@ -15,9 +15,14 @@ serde_json.workspace = true
 sha2.workspace = true
 rust_decimal = "1"
 libm = "=0.2.16"
+krilla = { version = "=0.8.2", default-features = false, features = ["raster-images"] }
+skrifa = "=0.42.1"
 num-bigint = "0.4.6"
 num-integer = "0.1"
 num-traits = "0.2"
+
+[dev-dependencies]
+flate2 = "1"
 
 [[test]]
 name = "integration"

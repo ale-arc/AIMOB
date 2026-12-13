@@ -1,11 +1,8 @@
 //! Formats recorded evidence only; never derives a professional grade in the renderer.
-use super::docx::escape_xml;
+use super::blocks::{Block, paragraph};
 use crate::linear::review_requirements::BREUSCH_GODFREY_EVIDENCE;
 use serde_json::Value;
 
-fn paragraph(body: &mut String, text: &str) {
-    body.push_str(&format!("<w:p><w:r><w:t>{}</w:t></w:r></w:p>", escape_xml(text)));
-}
 fn text(value: &Value) -> &str {
     value.as_str().unwrap_or("indisponível")
 }
@@ -46,7 +43,7 @@ fn label(value: &Value) -> &str {
         }
     }
 }
-fn statement(body: &mut String, value: &Value) {
+fn statement(body: &mut Vec<Block>, value: &Value) {
     if let Some(value) = value.get("justification").and_then(Value::as_str) {
         paragraph(body, value);
     }
@@ -95,7 +92,7 @@ fn qualified_breusch_godfrey(evidence: &Value) -> Option<String> {
         )
     })
 }
-pub fn render(body: &mut String, payload: &Value) {
+pub fn render(body: &mut Vec<Block>, payload: &Value) {
     paragraph(body, "Enquadramento, precisão e julgamento profissional");
     let review = &payload["framing_review"];
     let document = &review["document"];
@@ -245,7 +242,7 @@ pub fn render(body: &mut String, payload: &Value) {
 }
 /// Extrapolation, diagnostics and the robust comparison a regression review answers; the factor
 /// treatment has none of them.
-fn inference_evidence(body: &mut String, document: &Value) {
+fn inference_evidence(body: &mut Vec<Block>, document: &Value) {
     paragraph(
         body,
         &format!(
