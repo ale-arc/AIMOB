@@ -193,11 +193,14 @@ fn regressor_derivative(kind: &str, x: f64) -> f64 {
     }
 }
 
-/// Whether the section publishes the declared lognormal mean. Executions under
-/// `y-retransformation/1.0.0` keep the simple inverse they always published.
+/// Whether the section publishes the declared lognormal mean: from `y-retransformation/1.1.0`
+/// on. Executions under 1.0.0 keep the simple inverse they always published.
 fn publishes_lognormal_mean(request: &RegressionRequest) -> bool {
     request.retransformation_method == "lognormal_mean"
-        && request.retransformation_contract.as_ref() == Some(&super::retransformation::contract())
+        && request
+            .retransformation_contract
+            .as_ref()
+            .is_some_and(|reference| *reference != super::retransformation::historical_contract())
 }
 
 fn unavailable(reason: &str) -> Value {
