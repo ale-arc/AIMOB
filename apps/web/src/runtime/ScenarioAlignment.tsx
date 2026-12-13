@@ -21,7 +21,7 @@ function shown(value: unknown): string {
 }
 
 /** Valor de um lado, com o período da taxa quando os dois lados o declaram diferente. */
-function shownWith(value: unknown, period: unknown): string {
+function shownRate(value: unknown, period: unknown): string {
   const label = period === 'monthly' || period === 'annual' ? periodLabels[period] : undefined;
   return label ? `${shown(value)} ${label.toLowerCase()}` : shown(value);
 }
@@ -69,8 +69,8 @@ export function ScenarioDifferences({
                 <th scope="row">
                   {[premise?.label ?? change.path, change.item].filter(Boolean).join(' ')}
                 </th>
-                <td>{shownWith(change.before, change.periods?.before)}</td>
-                <td>{shownWith(change.after, change.periods?.after)}</td>
+                <td>{shownRate(change.before, change.periods?.before)}</td>
+                <td>{shownRate(change.after, change.periods?.after)}</td>
                 <td>{changeBetween(change)}</td>
               </tr>
             );

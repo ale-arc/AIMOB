@@ -220,7 +220,7 @@ function withRate(tree: object, path: readonly string[], rate: Rate): object {
     : { ...(node[key] as Tree), ...rate };
   return { ...node, [key]: next };
 }
-const ratePart = (tree: unknown, path: readonly string[]) => {
+const declaredRate = (tree: unknown, path: readonly string[]) => {
   const { value, period } = rateAt(tree, path);
   return { value, period };
 };
@@ -230,20 +230,21 @@ it.each(rateCases)('a %s própria fica inteira, com o período dela', (_, declar
     withRate(declaration, path, { value, period });
   const before = at('0.0065', 'monthly');
   const now = at('0.08', 'annual');
-  expect(ratePart(rebasePremises(before, now, at('0.0080', 'monthly')), path)).toEqual({
+  expect(declaredRate(rebasePremises(before, now, at('0.0080', 'monthly')), path)).toEqual({
     value: '0.0080',
     period: 'monthly',
   });
   // Só o período próprio, com o valor igual ao do base anterior, também é taxa própria.
-  expect(ratePart(rebasePremises(before, now, at('0.0065', 'annual')), path)).toEqual({
+  expect(declaredRate(rebasePremises(before, now, at('0.0065', 'annual')), path)).toEqual({
     value: '0.0065',
     period: 'annual',
   });
-  // A taxa herdada inteira segue o base inteira.
-  expect(ratePart(rebasePremises(before, now, before), path)).toEqual({
-    value: '0.08',
-    period: 'annual',
-  });
+  // A taxa herdada inteira segue o base inteira, mesmo com a fonte própria do cenário ao lado.
+  const source = { state: 'declared', statement: 'Fonte própria.' };
+  const inherited = withRate(before, path, { ...declaredRate(before, path), source } as Rate);
+  const readopted = rebasePremises(before, now, inherited);
+  expect(declaredRate(readopted, path)).toEqual({ value: '0.08', period: 'annual' });
+  expect(rateAt(readopted, path).source).toEqual(source);
 });
 
 it('a diferença da taxa é uma linha só, com o período de cada lado quando ele difere', () => {
