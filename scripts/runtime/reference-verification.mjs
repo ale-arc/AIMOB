@@ -29,15 +29,3 @@ export function verifyRelations(relations, records, tolerances = {}) {
 export function exactCheck(path, actual, expected) {
     return { path, actual: actual ?? null, expected: expected ?? null, passed: actual !== undefined && expected !== undefined && isDeepStrictEqual(actual, expected) };
 }
-// Differential transport evidence, separate from independent scientific oracles.
-// Windows/Linux libm differences need not produce the same result hash.
-export function compareTransport(local, worker, tolerance, path = 'result') {
-    if (local !== null && typeof local === 'object') {
-        if (worker === null || typeof worker !== 'object' || Array.isArray(local) !== Array.isArray(worker))
-            return [{ path, passed: false, reason: 'Estruturas diferentes.' }];
-        const keys = Object.keys(local).sort(), workerKeys = Object.keys(worker).sort();
-        return [{ path: `${path}.keys`, local: keys, worker: workerKeys, passed: isDeepStrictEqual(keys, workerKeys) }, ...keys.flatMap(key => compareTransport(local[key], worker[key], tolerance, `${path}.${key}`))];
-    }
-    const exact = typeof local !== 'number' || /(?:count|candidates|freedom|Freedom|position|rank|budget)$/.test(path);
-    return [{ path, local, worker, tolerance: exact ? null : tolerance, passed: exact ? isDeepStrictEqual(local, worker) : Number.isFinite(local) && Number.isFinite(worker) && Math.abs(local - worker) <= tolerance }];
-}
