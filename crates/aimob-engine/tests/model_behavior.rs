@@ -5,6 +5,7 @@ use aimob_engine::RegressionRequest;
 use aimob_engine::linear::behavior::{CURVE_POINTS, response_curve};
 use aimob_engine::linear::models::NamedProjection;
 use aimob_engine::linear::regression::fit_linear_regression;
+use aimob_engine::linear::{least_squares, retransformation as rt};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
@@ -383,4 +384,98 @@ fn pontos_fora_do_dominio_da_transformacao_ficam_fora_com_o_motivo() {
 fn curva_recusa_variavel_que_nao_e_regressora() {
     let request = terreno_referencia();
     assert!(response_curve(&request, &named(&request), "valor_total").is_err());
+}
+
+/// Amostra sintética com dispersão multiplicativa, sob o contrato e o estimador informados.
+fn retransformed(kind: &str, reference: rt::Contract, method: &str) -> RegressionRequest {
+    let mut request = synthetic();
+    for (index, row) in request.rows.iter_mut().enumerate() {
+        *row.get_mut("valor_total").unwrap() *= [1.3, 0.75, 1.15, 0.85][index % 4];
+    }
+    request.dependent_transformation = kind.into();
+    request.numerical_contract = Some(least_squares::numerical_contract());
+    request.retransformation_contract = Some(reference);
+    request.retransformation_method = method.into();
+    if method == "lognormal_mean" {
+        request.retransformation_assumptions = Some(
+            serde_json::from_value(json!({
+                "normalErrorJustification": "Normalidade condicional assumida no exemplo sintético do teste.",
+                "constantVarianceJustification": "Variância constante assumida no exemplo sintético do teste.",
+            }))
+            .unwrap(),
+        );
+    }
+    request
+}
+
+/// Variância residual s² = SSE/(n − p) publicada pela regressão.
+fn residual_variance(result: &Value) -> f64 {
+    result["fit_statistics"]["residual_standard_error"].as_f64().unwrap().powi(2)
+}
+
+/// s² lido da equação na escala de Y: o número que precede `/2)`.
+fn variance_written(text: &str) -> f64 {
+    let head = text.rsplit_once("/2)").unwrap_or_else(|| panic!("sem s²/2: {text}")).0;
+    let mut digits: Vec<char> =
+        head.chars().rev().take_while(|c| c.is_ascii_digit() || *c == ',').collect();
+    digits.reverse();
+    digits.into_iter().collect::<String>().replace(',', ".").parse().unwrap()
+}
+
+#[test]
+fn media_lognormal_escreve_o_termo_da_variancia_na_equacao_da_escala_de_y() {
+    for (kind, opening) in [("log", "Valor total = exp("), ("log10", "Valor total = 10^(")] {
+        let request = retransformed(kind, rt::contract(), "lognormal_mean");
+        let result = wire(&request);
+        let function = &result["model_behavior"]["estimating_function"];
+        let text = function["dependent_scale"].as_str().unwrap();
+        assert!(text.starts_with(opening), "{kind}: {text}");
+        let s2 = residual_variance(&result);
+        close(variance_written(text), s2, s2 * 1e-6, kind);
+        // Quem refaz a conta pela equação chega à estimativa publicada, e não a exp(μ̂).
+        let a = if kind == "log10" { std::f64::consts::LN_10 } else { 1.0 };
+        let factor = (a * a * s2 / 2.0).exp();
+        assert!(factor > 1.01, "{kind}: fator lognormal {factor}");
+        let simple = replay(&request, function["transformed_scale"].as_str().unwrap(), kind);
+        let estimate = result["projections"][0]["point_estimate"].as_f64().unwrap();
+        close(simple * factor, estimate, estimate.abs() * 1e-5, kind);
+    }
+}
+
+#[test]
+fn media_lognormal_publica_no_comportamento_a_mesma_estimativa_da_projecao() {
+    for kind in ["log", "log10"] {
+        let result = wire(&retransformed(kind, rt::contract(), "lognormal_mean"));
+        let estimate = result["projections"][0]["point_estimate"].as_f64().unwrap();
+        let point = &result["model_behavior"]["elasticity"]["points"][0];
+        close(point["estimate"].as_f64().unwrap(), estimate, estimate.abs() * 1e-12, kind);
+    }
+}
+
+#[test]
+fn media_lognormal_nao_muda_as_elasticidades_da_inversa_simples() {
+    let reading = |result: &Value, var: &str| {
+        result["model_behavior"]["elasticity"]["points"][0]["elasticities"][var]["value"]
+            .as_f64()
+            .unwrap()
+    };
+    for kind in ["log", "log10"] {
+        let mean = wire(&retransformed(kind, rt::contract(), "lognormal_mean"));
+        let inverse = wire(&retransformed(kind, rt::contract(), "inverse_function"));
+        for var in ["area", "frente"] {
+            let expected = reading(&inverse, var);
+            close(reading(&mean, var), expected, expected.abs() * 1e-9, &format!("{kind}/{var}"));
+        }
+    }
+}
+
+#[test]
+fn media_lognormal_sob_o_contrato_1_0_0_mantem_a_secao_anterior() {
+    let result = wire(&retransformed("log", rt::historical_contract(), "lognormal_mean"));
+    let text = result["model_behavior"]["estimating_function"]["dependent_scale"].as_str().unwrap();
+    assert!(!text.contains("/2"), "{text}");
+    let estimate = result["projections"][0]["point_estimate"].as_f64().unwrap();
+    let published =
+        result["model_behavior"]["elasticity"]["points"][0]["estimate"].as_f64().unwrap();
+    assert!(published < estimate / 1.01, "1.0.0 publica exp(μ̂): {published} × {estimate}");
 }
