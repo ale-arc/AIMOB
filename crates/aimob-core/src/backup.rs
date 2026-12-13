@@ -323,6 +323,22 @@ fn write_slice_hashed<W: Write>(
     Ok(())
 }
 
+const ZIP_LOCAL_HEADER_BYTES: usize = 30;
+const ZIP_CENTRAL_RECORD_BYTES: usize = 46;
+const ZIP_END_RECORD_BYTES: usize = 22;
+
+/// Bytes of the ZIP that [`write_zip_atomically`] writes for `entries`: per entry a local header
+/// plus name and data and a central record plus name, then the end record. Saturates instead of
+/// overflowing, which any limit then refuses.
+fn zip_package_size(entries: &[(&str, &[u8])]) -> usize {
+    entries.iter().fold(ZIP_END_RECORD_BYTES, |total, (name, data)| {
+        total
+            .saturating_add(ZIP_LOCAL_HEADER_BYTES + ZIP_CENTRAL_RECORD_BYTES)
+            .saturating_add(name.len().saturating_mul(2))
+            .saturating_add(data.len())
+    })
+}
+
 pub(crate) fn write_zip_atomically(
     destination: &Path,
     entries: &[(&str, &[u8])],
@@ -376,7 +392,7 @@ pub(crate) fn write_zip_atomically(
             let data_crc = crc32(data);
             let utf8_flag: u16 = 0x0800;
 
-            let mut local_header = Vec::with_capacity(30 + name_bytes.len());
+            let mut local_header = Vec::with_capacity(ZIP_LOCAL_HEADER_BYTES + name_bytes.len());
             local_header.extend_from_slice(&0x04034b50u32.to_le_bytes());
             local_header.extend_from_slice(&20u16.to_le_bytes());
             local_header.extend_from_slice(&utf8_flag.to_le_bytes());
@@ -420,7 +436,7 @@ pub(crate) fn write_zip_atomically(
 
         write_slice_hashed(&mut writer, &mut hasher, &mut total_written, &central_directory)?;
 
-        let mut eocd = Vec::with_capacity(22);
+        let mut eocd = Vec::with_capacity(ZIP_END_RECORD_BYTES);
         eocd.extend_from_slice(&0x06054b50u32.to_le_bytes());
         eocd.extend_from_slice(&0u16.to_le_bytes());
         eocd.extend_from_slice(&0u16.to_le_bytes());
@@ -432,6 +448,8 @@ pub(crate) fn write_zip_atomically(
         write_slice_hashed(&mut writer, &mut hasher, &mut total_written, &eocd)?;
         writer.flush()?;
     }
+    // The backup export refuses a package by this measure before writing; it must stay exact.
+    debug_assert_eq!(total_written, zip_package_size(entries));
 
     temp.as_file().sync_all()?;
     temp.persist(&final_path).map_err(|err| {
@@ -891,18 +909,53 @@ pub(crate) fn read_contents(
 }
 
 impl BackupContents {
-    /// Writes the package, `manifest.json` included, into a ZIP file.
+    /// Writes the package, `manifest.json` included, into a ZIP file. A package larger than
+    /// the restore accepts is refused before anything reaches the destination.
     pub(crate) fn write_to(self, destination: &Path) -> Result<BackupExportSummary> {
-        let manifest_bytes = serde_json::to_vec_pretty(&self.manifest)?;
+        self.write_within(destination, MAX_BACKUP_ZIP_BYTES)
+    }
+
+    fn write_within(&self, destination: &Path, limit: usize) -> Result<BackupExportSummary> {
+        let manifest_bytes = self.manifest_bytes()?;
+        let zip_inputs = self.zip_inputs(&manifest_bytes);
+        let size = zip_package_size(&zip_inputs);
+        if size > limit {
+            return Err(CoreError::invalid(format!(
+                "O pacote de backup do acervo atual teria {}, acima do limite de {} que a restauração aceita, e não foi gravado.",
+                format_mib(size),
+                format_mib(limit)
+            )));
+        }
+        let (path, sha256, size_bytes) = write_zip_atomically(destination, &zip_inputs)?;
+        Ok(BackupExportSummary { path, sha256, size_bytes, manifest: self.manifest.clone() })
+    }
+
+    #[cfg(test)]
+    fn package_size(&self) -> Result<usize> {
+        let manifest_bytes = self.manifest_bytes()?;
+        Ok(zip_package_size(&self.zip_inputs(&manifest_bytes)))
+    }
+
+    fn manifest_bytes(&self) -> Result<Vec<u8>> {
+        Ok(serde_json::to_vec_pretty(&self.manifest)?)
+    }
+
+    fn zip_inputs<'a>(&'a self, manifest_bytes: &'a [u8]) -> Vec<(&'a str, &'a [u8])> {
         let mut zip_inputs: Vec<(&str, &[u8])> = Vec::with_capacity(2 + self.blobs.len());
-        zip_inputs.push((MANIFEST_ENTRY_NAME, &manifest_bytes));
+        zip_inputs.push((MANIFEST_ENTRY_NAME, manifest_bytes));
         zip_inputs.push((DATABASE_ENTRY_NAME, &self.db_bytes));
         for (zip_path, bytes) in &self.blobs {
             zip_inputs.push((zip_path.as_str(), bytes.as_slice()));
         }
-        let (path, sha256, size_bytes) = write_zip_atomically(destination, &zip_inputs)?;
-        Ok(BackupExportSummary { path, sha256, size_bytes, manifest: self.manifest })
+        zip_inputs
     }
+}
+
+/// Size in mebibytes with one decimal comma, rounded up so that a package above the limit
+/// never reads as equal to it.
+fn format_mib(bytes: usize) -> String {
+    let tenths = (bytes as f64 * 10.0 / (1024.0 * 1024.0)).ceil();
+    format!("{:.1} MiB", tenths / 10.0).replace('.', ",")
 }
 
 /// Reads and verifies a backup archive without modifying local application state.
@@ -977,4 +1030,76 @@ pub(crate) fn restore_backup(
         safety_backup_path,
         manifest: validated.manifest,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn contents_with_blob(dir: &Path, blob_bytes: usize) -> BackupContents {
+        let store = SqliteStore::open(dir.join("aimob.db")).expect("open sqlite");
+        let blobs = LocalFsBlobStore::new(dir.join("blobs")).expect("open blobs");
+        let mut contents = read_contents(&store, &blobs).expect("read contents");
+        // An extra entry stands in for a large collection without populating a case; the
+        // manifest does not cite it, so only a package without one passes `inspect_backup`.
+        if blob_bytes > 0 {
+            contents.blobs.push(("blobs/extra.bin".to_string(), vec![7u8; blob_bytes]));
+        }
+        contents
+    }
+
+    fn file_names(dir: &Path) -> BTreeSet<String> {
+        fs::read_dir(dir)
+            .map(|entries| {
+                entries.flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect()
+            })
+            .unwrap_or_default()
+    }
+
+    #[test]
+    fn the_measured_size_is_the_size_the_writer_writes() {
+        let work = tempdir().unwrap();
+        let contents = contents_with_blob(work.path(), 1024);
+        let out = tempdir().unwrap();
+        let summary = contents.write_within(&out.path().join("a.zip"), usize::MAX).unwrap();
+        assert_eq!(contents.package_size().unwrap(), summary.size_bytes);
+        assert_eq!(fs::metadata(&summary.path).unwrap().len(), summary.size_bytes as u64);
+    }
+
+    #[test]
+    fn export_refuses_a_package_above_the_limit_and_leaves_no_file() {
+        let work = tempdir().unwrap();
+        let contents = contents_with_blob(work.path(), 1024 * 1024 + 1);
+        let size = contents.package_size().unwrap();
+        let limit = 1024 * 1024;
+        let out = tempdir().unwrap();
+
+        let error = contents.write_within(&out.path().join("backup.zip"), limit).unwrap_err();
+
+        let message = error.to_string();
+        assert!(message.contains("não foi gravado"), "{message}");
+        assert!(message.contains(&format_mib(size)), "{message}");
+        assert!(message.contains(&format_mib(limit)), "{message}");
+        assert!(file_names(out.path()).is_empty(), "nenhum arquivo, nem temporário");
+    }
+
+    #[test]
+    fn a_package_exactly_at_the_limit_is_written_and_one_byte_less_refuses_it() {
+        let work = tempdir().unwrap();
+        let contents = contents_with_blob(work.path(), 0);
+        let size = contents.package_size().unwrap();
+        let out = tempdir().unwrap();
+
+        assert!(contents.write_within(&out.path().join("under.zip"), size - 1).is_err());
+        let summary = contents.write_within(&out.path().join("at.zip"), size).unwrap();
+
+        assert_eq!(summary.size_bytes, size);
+        inspect_backup(&summary.path).expect("o pacote gravado é aceito pela leitura");
+    }
+
+    #[test]
+    fn a_package_one_byte_above_the_limit_never_reads_as_equal_to_it() {
+        assert_eq!(format_mib(MAX_BACKUP_ZIP_BYTES), "512,0 MiB");
+        assert_eq!(format_mib(MAX_BACKUP_ZIP_BYTES + 1), "512,1 MiB");
+    }
 }
