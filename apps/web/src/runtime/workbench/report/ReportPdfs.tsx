@@ -1,13 +1,20 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import type { AimobClient, ReportRecord } from '../../api';
+import type { AimobClient, ReportPdf, ReportRecord } from '../../api';
 import type { Act } from '../shared/step-props';
 
-const converterLabel = { word: 'Microsoft Word', libreoffice: 'LibreOffice' } as const;
+/** Como cada PDF se apresenta: os antigos dizem o programa que os converteu. */
+function pdfLabel(pdf: ReportPdf): string {
+  switch (pdf.renderer) {
+    case 'aimob-engine':
+      return `PDF do laudo, PDF/A-2b (layout ${pdf.rendererVersion})`;
+    case 'word':
+      return `PDF do laudo, convertido pelo Microsoft Word ${pdf.rendererVersion}`;
+    case 'libreoffice':
+      return `PDF do laudo, convertido pelo LibreOffice ${pdf.rendererVersion}`;
+  }
+}
 
-/**
- * PDF derivado do DOCX de um laudo, pelo conversor já instalado no computador. Sem conversor, a
- * interface explica o motivo e o laudo continua em DOCX.
- */
+/** PDF/A-2b do laudo, renderizado pelo AIMOB a partir da montagem selada (ADR 0050). */
 export function ReportPdfs({
   client,
   report,
@@ -18,22 +25,15 @@ export function ReportPdfs({
   act: Act;
 }) {
   const queryClient = useQueryClient();
-  const converters = useQuery({
-    queryKey: ['report-pdf-converters'],
-    queryFn: () => client.reportPdfConverters(),
-    staleTime: Infinity,
-  });
   const pdfs = useQuery({
     queryKey: ['report-pdfs', report.id],
     queryFn: () => client.listReportPdfs(report.id),
   });
-  const available = (converters.data?.converters.length ?? 0) > 0;
 
   return (
     <div className="runtime-report-pdfs">
       <div className="runtime-actions">
         <button
-          disabled={!available}
           onClick={() =>
             act(async () => {
               await client.generateReportPdf(report.id);
@@ -44,12 +44,9 @@ export function ReportPdfs({
           Gerar PDF
         </button>
       </div>
-      {converters.data?.unavailableReason && <p>{converters.data.unavailableReason}</p>}
       {pdfs.data?.map(pdf => (
         <div key={pdf.id} className="runtime-actions">
-          <span>
-            PDF derivado ({converterLabel[pdf.converter]} {pdf.converterVersion})
-          </span>
+          <span>{pdfLabel(pdf)}</span>
           <button
             onClick={() =>
               act(async () => {

@@ -7,9 +7,7 @@ use aimob_core::{
     domain::Document,
     dossier::{Inspection, InspectionStatus},
     framing::{AdditionalRequirement, DiagnosticReview, ItemJudgment, Statement},
-    report_pdf::{
-        ConverterDetector, ConverterInfo, ConverterKind, NO_CONVERTER_REASON, PdfConverter,
-    },
+    report_pdf::{PdfRenderer, ReportPdf},
     report_requirements::ReportModality::Full,
     sample_import::{
         Choice, Decision as ImportDecision, ImportInput, Mapping, Mode, StateEncoding,
@@ -916,9 +914,7 @@ fn divergent_item<T>(id: Uuid, reason: &str) -> SealedListItem<T> {
 #[tokio::test]
 async fn full_offline_journey_through_backup_and_clean_directory_restore() {
     let source_dir = tempdir().expect("source tempdir");
-    let state = DesktopState::open_in_dir(source_dir.path().join("app-data"))
-        .expect("open state")
-        .with_converter_detector(Arc::new(FakeDetector(true)));
+    let state = DesktopState::open_in_dir(source_dir.path().join("app-data")).expect("open state");
     let clean_dir = tempdir().expect("clean restore tempdir");
     let mut wire = WireFixtures::new(&[source_dir.path(), clean_dir.path()]);
 
@@ -1700,28 +1696,35 @@ async fn full_offline_journey_through_backup_and_clean_directory_restore() {
     validate_docx_invariants(&original_docx.bytes).expect("original docx invariants");
     assert_eq!(sha256_hex(&original_docx.bytes), original_docx.sha256);
 
-    // 9a. PDF derived from the verified DOCX by an installed converter (a double here)
-    let converters = ops::report_pdf_converters(&state).await.expect("pdf converters");
-    assert_eq!(converters.converters.len(), 1);
-    assert!(converters.unavailable_reason.is_none());
-    wire.command("report_pdf_converters", json!({}), "reportPdfConverters");
-    wire.record_probed("reportPdfConverters", &converters);
-    let pdf = ops::generate_report_pdf(&state, &report_id, None).await.expect("generate pdf");
+    // 9a. PDF/A-2b rendered by the engine from the report's sealed assembly (ADR 0050)
+    let pdf = ops::generate_report_pdf(&state, &report_id).await.expect("generate pdf");
     assert_eq!(pdf.docx_sha256, original_docx.sha256);
-    assert_eq!(pdf.artifact.sha256, sha256_hex(FAKE_PDF));
-    wire.command(
-        "generate_report_pdf",
-        json!({ "reportId": report_id, "converter": null }),
-        "reportPdf",
-    );
+    assert_eq!(pdf.renderer, PdfRenderer::AimobEngine);
+    wire.command("generate_report_pdf", json!({ "reportId": report_id }), "reportPdf");
     wire.record_probed("reportPdf", &pdf);
     let pdfs = ops::list_report_pdfs(&state, &report_id).await.expect("list pdfs");
     assert_eq!(pdfs, vec![pdf.clone()]);
     wire.command("list_report_pdfs", json!({ "reportId": report_id }), "reportPdfs");
     wire.record_probed("reportPdfs", &pdfs);
+    // PDFs convertidos antes da ADR 0050 continuam no fio com o programa que os gerou.
+    let converted: Vec<ReportPdf> =
+        [(PdfRenderer::Word, "16.0"), (PdfRenderer::LibreOffice, "24.2")]
+            .into_iter()
+            .map(|(renderer, version)| ReportPdf {
+                renderer,
+                renderer_version: version.into(),
+                ..pdf.clone()
+            })
+            .collect();
+    for old in &converted {
+        wire.add_variants("reportPdf", old);
+    }
+    wire.add_variants("reportPdfs", &converted);
     let opened_pdf =
         ops::prepare_open_report_pdf(&state, &pdf.id.to_string()).await.expect("open pdf");
-    assert_eq!(fs::read(&opened_pdf.path).expect("staged pdf"), FAKE_PDF);
+    let pdf_bytes = fs::read(&opened_pdf.path).expect("staged pdf");
+    assert_eq!(sha256_hex(&pdf_bytes), pdf.artifact.sha256);
+    assert!(pdf_bytes.starts_with(b"%PDF-1.7"));
     assert_eq!(opened_pdf.media_type, "application/pdf");
     assert!(opened_pdf.file_name.ends_with(".pdf"), "{}", opened_pdf.file_name);
     wire.command("open_report_pdf", json!({ "reportPdfId": pdf.id }), "openedFile");
@@ -1903,7 +1906,7 @@ async fn full_offline_journey_through_backup_and_clean_directory_restore() {
     let restored_pdf = ops::prepare_open_report_pdf(&clean_state, &pdf.id.to_string())
         .await
         .expect("open restored pdf");
-    assert_eq!(fs::read(&restored_pdf.path).expect("restored pdf"), FAKE_PDF);
+    assert_eq!(fs::read(&restored_pdf.path).expect("restored pdf"), pdf_bytes);
 
     // 13. Removals answer with no body (`null` on the wire)
     wire.command("delete_import_mapping", json!({ "signature": "id|area" }), "unit");
@@ -2264,46 +2267,15 @@ fn with_analytical_depreciation(
     variants
 }
 
-const FAKE_PDF: &[u8] = b"%PDF-1.7\n1 0 obj << >> endobj\ntrailer\n%%EOF\n";
-
-/// Converter double: the journey never depends on Word or LibreOffice being installed.
-struct FakePdfConverter;
-
-impl PdfConverter for FakePdfConverter {
-    fn info(&self) -> ConverterInfo {
-        ConverterInfo::new(ConverterKind::LibreOffice, "24.2.7.2")
-    }
-
-    fn convert(&self, docx: &[u8]) -> aimob_core::Result<Vec<u8>> {
-        validate_docx_invariants(docx).expect("converter receives the verified DOCX");
-        Ok(FAKE_PDF.to_vec())
-    }
-}
-
-struct FakeDetector(bool);
-
-impl ConverterDetector for FakeDetector {
-    fn detect(&self) -> Vec<Box<dyn PdfConverter>> {
-        if self.0 { vec![Box::new(FakePdfConverter)] } else { Vec::new() }
-    }
-}
-
 #[tokio::test]
-async fn without_converter_the_pdf_is_explained_and_refused() {
+async fn pdf_of_an_unknown_report_is_refused() {
     let dir = tempdir().expect("tempdir");
-    let state = DesktopState::open_in_dir(dir.path())
-        .expect("open state")
-        .with_converter_detector(Arc::new(FakeDetector(false)));
+    let state = DesktopState::open_in_dir(dir.path()).expect("open state");
 
-    let availability = ops::report_pdf_converters(&state).await.expect("availability");
-    assert!(availability.converters.is_empty());
-    assert_eq!(availability.unavailable_reason.as_deref(), Some(NO_CONVERTER_REASON));
-
-    let err = ops::generate_report_pdf(&state, &Uuid::new_v4().to_string(), None)
+    let err = ops::generate_report_pdf(&state, &Uuid::new_v4().to_string())
         .await
-        .expect_err("no converter");
-    assert_eq!(err.code, ErrorCode::Invalid);
-    assert_eq!(err.message, NO_CONVERTER_REASON);
+        .expect_err("unknown report");
+    assert_eq!(err.code, ErrorCode::NotFound);
 }
 
 /// F5 (#707): the factor memory commands reach the core and refuse what the core refuses.

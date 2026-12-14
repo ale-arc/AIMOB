@@ -14,7 +14,7 @@ use crate::{
         Appraisal, Artifact, Decision, ExecutionMethod, ExecutionStatus, FramingReview,
         NewExecutionRecord, Report,
     },
-    report_pdf::{ConverterKind, ReportPdf},
+    report_pdf::{PdfRenderer, ReportPdf},
     sealed_read::{RawAppraisal, seal_document},
 };
 use aimob_engine::{
@@ -242,8 +242,8 @@ pub(super) fn report_pdf<S: AppraisalStore>(store: &S, report: Uuid, created: u3
         report_id: report,
         docx_sha256: digest("docx"),
         artifact: artifact("pdf", &format!("pdf-{created}")),
-        converter: ConverterKind::Word,
-        converter_version: "conformance".into(),
+        renderer: PdfRenderer::AimobEngine,
+        renderer_version: "conformance".into(),
         created_at: at(created),
     };
     store.insert_report_pdf(&pdf).expect("gravar PDF");

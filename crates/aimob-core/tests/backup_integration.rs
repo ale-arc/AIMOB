@@ -11,7 +11,8 @@ use aimob_core::{
     },
     models::Artifact,
     periodic_backup::PeriodicBackups,
-    report_pdf::{ConverterInfo, ConverterKind, PdfConverter},
+    ports::{AppraisalStore, BlobStore},
+    report_pdf::{PdfRenderer, ReportPdf},
     report_requirements::ReportModality,
     sha256_hex,
     sqlite::{SCHEMA_VERSION, read_schema_version},
@@ -21,7 +22,7 @@ use aimob_engine::{
     report::{docx::create_deterministic_zip, validate_docx_invariants},
 };
 use serde_json::json;
-use std::{collections::BTreeMap, fs, num::NonZeroUsize, path::Path, sync::Mutex, time::Duration};
+use std::{collections::BTreeMap, fs, num::NonZeroUsize, path::Path, time::Duration};
 use tempfile::tempdir;
 use uuid::Uuid;
 
@@ -609,6 +610,50 @@ fn rewrite_backup(
 }
 
 #[test]
+fn v7_backup_with_a_converted_pdf_is_restored_and_read_on_the_current_schema() {
+    let source_dir = tempdir().expect("source tempdir");
+    let source = open_file_service(source_dir.path());
+    let (.., report_id) = populate_complete_case(&source);
+    let pdf = source.generate_report_pdf(report_id).expect("pdf");
+    let pdf_bytes = source.read_report_pdf(pdf.id).expect("pdf bytes").1;
+    let exported = source.export_backup(&source_dir.path().join("atual.zip")).expect("export");
+
+    // O pacote volta a ser o de um AIMOB v7, cuja linha registra o PDF convertido pelo Word.
+    let v7_path = source_dir.path().join("v7.zip");
+    fs::write(
+        &v7_path,
+        rewrite_backup(
+            &fs::read(&exported.path).expect("zip"),
+            |conn| {
+                conn.execute_batch(
+                    "DROP TRIGGER protect_report_pdfs_update;
+                     ALTER TABLE report_pdfs RENAME COLUMN renderer TO converter;
+                     ALTER TABLE report_pdfs RENAME COLUMN renderer_version TO converter_version;
+                     UPDATE report_pdfs SET converter = 'word', converter_version = '16.0.17928';
+                     DELETE FROM schema_migrations WHERE version > 7;",
+                )
+                .expect("downgrade packaged db to v7");
+            },
+            |manifest| manifest.schema_version = Some(7),
+        ),
+    )
+    .expect("write v7 backup");
+
+    let target_dir = tempdir().expect("target tempdir");
+    let target = open_file_service(target_dir.path());
+    target.restore_backup(&v7_path, Some(&target_dir.path().join("backups"))).expect("restore");
+
+    let (restored, bytes) = target.read_report_pdf(pdf.id).expect("converted pdf readable");
+    assert_eq!(
+        (restored.renderer, restored.renderer_version.as_str()),
+        (PdfRenderer::Word, "16.0.17928")
+    );
+    assert_eq!(bytes, pdf_bytes);
+    let conn = target.store().connection().expect("conn");
+    assert_eq!(read_schema_version(&conn).expect("schema version"), Some(SCHEMA_VERSION));
+}
+
+#[test]
 fn restore_checks_the_packaged_schema_version_before_touching_local_data() {
     let src_dir = tempdir().expect("src tempdir");
     let src_service = open_file_service(src_dir.path());
@@ -684,10 +729,13 @@ fn restore_checks_the_packaged_schema_version_before_touching_local_data() {
         rewrite_backup(
             &valid_zip_bytes,
             |conn| {
-                // Desfaz o que não é idempotente: a v7 acrescenta uma coluna a `reports`.
+                // Desfaz o que não é idempotente: a v7 acrescenta uma coluna a `reports`, e a v8
+                // renomeia as colunas do renderizador de `report_pdfs`.
                 conn.execute_batch(
                     "DROP TABLE import_mapping_profiles;
                      ALTER TABLE reports DROP COLUMN app_version;
+                     ALTER TABLE report_pdfs RENAME COLUMN renderer TO converter;
+                     ALTER TABLE report_pdfs RENAME COLUMN renderer_version TO converter_version;
                      DELETE FROM schema_migrations WHERE version > 1;",
                 )
                 .expect("downgrade packaged db to v1");
@@ -707,59 +755,56 @@ fn restore_checks_the_packaged_schema_version_before_touching_local_data() {
     assert_eq!(read_schema_version(&conn).expect("schema version"), Some(SCHEMA_VERSION));
 }
 
-// --- PDF derived from the report DOCX (#746) -------------------------------------------------
+// --- PDF of the report, rendered by the engine (#746, ADR 0050) --------------------------------
 
-const PDF_BYTES: &[u8] = b"%PDF-1.7\n1 0 obj << >> endobj\ntrailer\n%%EOF\n";
+/// A PDF converted by Microsoft Word before ADR 0050, as such rows were recorded.
+const CONVERTED_PDF: &[u8] = b"%PDF-1.7\n1 0 obj << >> endobj\ntrailer\n%%EOF\n";
 
-/// Converter double: records the DOCX it receives and answers with a fixed result.
-struct FakeConverter {
-    received: Mutex<Vec<Vec<u8>>>,
-    fail: bool,
-}
-
-impl FakeConverter {
-    fn new(fail: bool) -> Self {
-        Self { received: Mutex::new(Vec::new()), fail }
-    }
-}
-
-impl PdfConverter for FakeConverter {
-    fn info(&self) -> ConverterInfo {
-        ConverterInfo::new(ConverterKind::LibreOffice, "24.2.7.2")
-    }
-
-    fn convert(&self, docx: &[u8]) -> aimob_core::Result<Vec<u8>> {
-        self.received.lock().expect("received").push(docx.to_vec());
-        if self.fail {
-            return Err(CoreError::storage("O LibreOffice falhou ao converter o laudo."));
-        }
-        Ok(PDF_BYTES.to_vec())
-    }
+fn record_converted_pdf<S: AppraisalStore, B: BlobStore>(
+    service: &AppraisalService<S, B>,
+    report_id: Uuid,
+) -> ReportPdf {
+    let docx = service.get_report(report_id).expect("report").artifact.expect("docx");
+    let artifact = service.blobs().put("pdf", "application/pdf", CONVERTED_PDF).expect("blob");
+    let pdf = ReportPdf {
+        id: Uuid::new_v4(),
+        report_id,
+        docx_sha256: docx.sha256,
+        artifact,
+        renderer: PdfRenderer::Word,
+        renderer_version: "16.0.17928".into(),
+        created_at: "2026-11-30T10:00:00Z".into(),
+    };
+    service.store().insert_report_pdf(&pdf).expect("converted pdf row");
+    pdf
 }
 
 #[test]
-fn report_pdf_is_derived_from_the_verified_docx_and_linked_by_hash() {
+fn report_pdf_is_rendered_by_the_engine_and_linked_to_the_docx_by_hash() {
     let dir = tempdir().expect("tempdir");
     let service = open_file_service(dir.path());
     let (appraisal_id, .., report_id) = populate_complete_case(&service);
     let report_before = service.get_report(report_id).expect("report");
     let (_, docx) = service.read_report_docx(report_id).expect("docx");
-    let converter = FakeConverter::new(false);
 
-    let pdf = service.generate_report_pdf(report_id, &converter).expect("pdf");
+    let pdf = service.generate_report_pdf(report_id).expect("pdf");
 
-    assert_eq!(*converter.received.lock().expect("received"), vec![docx.clone()]);
     let docx_artifact = report_before.artifact.clone().expect("docx artifact");
     assert_eq!(pdf.report_id, report_id);
     assert_eq!(pdf.docx_sha256, docx_artifact.sha256);
-    assert_eq!(pdf.artifact.sha256, sha256_hex(PDF_BYTES));
     assert_eq!(pdf.artifact.path, format!("sha256/{}.pdf", pdf.artifact.sha256));
     assert_eq!(
-        (pdf.converter, pdf.converter_version.as_str()),
-        (ConverterKind::LibreOffice, "24.2.7.2")
+        (pdf.renderer, pdf.renderer_version.as_str()),
+        (PdfRenderer::AimobEngine, aimob_engine::PDF_LAYOUT_VERSION)
     );
-    let stored = dir.path().join("blobs").join(&pdf.artifact.path);
-    assert_eq!(fs::read(stored).expect("pdf blob"), PDF_BYTES);
+    let stored = fs::read(dir.path().join("blobs").join(&pdf.artifact.path)).expect("pdf blob");
+    assert!(stored.starts_with(b"%PDF-1.7"));
+    assert!(String::from_utf8_lossy(&stored).contains("<pdfaid:part>2</pdfaid:part>"));
+
+    // Rendered from the sealed assembly: the same report always gives the same bytes.
+    let again = service.generate_report_pdf(report_id).expect("second pdf");
+    assert_ne!(again.id, pdf.id);
+    assert_eq!(again.artifact, pdf.artifact);
 
     // Derived, not a new report: the DOCX, its seal and the report list are untouched.
     let report_after = service.get_report(report_id).expect("report after");
@@ -768,37 +813,24 @@ fn report_pdf_is_derived_from_the_verified_docx_and_linked_by_hash() {
     assert_eq!(service.read_report_docx(report_id).expect("docx after").1, docx);
     assert_eq!(service.list_reports(appraisal_id).expect("reports").len(), 1);
 
-    assert_eq!(service.list_report_pdfs(report_id).expect("pdfs"), vec![pdf.clone()]);
+    let listed = service.list_report_pdfs(report_id).expect("pdfs");
+    assert_eq!(listed.len(), 2);
+    assert!(listed.contains(&pdf));
     let (read, bytes) = service.read_report_pdf(pdf.id).expect("read pdf");
-    assert_eq!((read, bytes.as_slice()), (pdf, PDF_BYTES));
+    assert_eq!((read, bytes), (pdf, stored));
 }
 
 #[test]
-fn report_pdf_refuses_a_corrupted_docx_without_calling_the_converter() {
+fn report_pdf_refuses_a_corrupted_docx_and_records_nothing() {
     let dir = tempdir().expect("tempdir");
     let service = open_file_service(dir.path());
     let (.., report_id) = populate_complete_case(&service);
     let artifact = service.get_report(report_id).expect("report").artifact.expect("artifact");
     fs::write(dir.path().join("blobs").join(&artifact.path), b"PK corrompido").expect("tamper");
-    let converter = FakeConverter::new(false);
 
-    let err = service.generate_report_pdf(report_id, &converter).expect_err("refused");
+    let err = service.generate_report_pdf(report_id).expect_err("refused");
 
     assert!(matches!(err, CoreError::Integrity(_)), "{err:?}");
-    assert!(converter.received.lock().expect("received").is_empty());
-    assert!(service.list_report_pdfs(report_id).expect("pdfs").is_empty());
-}
-
-#[test]
-fn report_pdf_conversion_failure_records_nothing() {
-    let dir = tempdir().expect("tempdir");
-    let service = open_file_service(dir.path());
-    let (.., report_id) = populate_complete_case(&service);
-
-    let err =
-        service.generate_report_pdf(report_id, &FakeConverter::new(true)).expect_err("failed");
-
-    assert!(matches!(&err, CoreError::Storage(msg) if msg.contains("LibreOffice")), "{err:?}");
     assert!(service.list_report_pdfs(report_id).expect("pdfs").is_empty());
 }
 
@@ -807,7 +839,7 @@ fn report_pdf_tampered_blob_is_refused_on_read() {
     let dir = tempdir().expect("tempdir");
     let service = open_file_service(dir.path());
     let (.., report_id) = populate_complete_case(&service);
-    let pdf = service.generate_report_pdf(report_id, &FakeConverter::new(false)).expect("pdf");
+    let pdf = service.generate_report_pdf(report_id).expect("pdf");
     fs::write(dir.path().join("blobs").join(&pdf.artifact.path), b"%PDF-1.7 outro\n%%EOF")
         .expect("tamper");
 
@@ -815,14 +847,13 @@ fn report_pdf_tampered_blob_is_refused_on_read() {
 }
 
 #[test]
-fn deletion_impact_counts_derived_report_pdfs_and_deletion_removes_them() {
+fn deletion_impact_counts_report_pdfs_and_deletion_removes_them() {
     let dir = tempdir().expect("tempdir");
     let service = open_file_service(dir.path());
     let (appraisal_id, .., report_id) = populate_complete_case(&service);
     let other = service.create_appraisal(sample_document(Uuid::new_v4())).expect("other appraisal");
-    let converter = FakeConverter::new(false);
-    let first = service.generate_report_pdf(report_id, &converter).expect("first pdf");
-    let second = service.generate_report_pdf(report_id, &converter).expect("second pdf");
+    let first = service.generate_report_pdf(report_id).expect("first pdf");
+    let second = record_converted_pdf(&service, report_id);
 
     let impact = service.appraisal_deletion_impact(appraisal_id).expect("impact");
     assert_eq!(impact.report_pdfs, 2);
@@ -849,7 +880,7 @@ fn deleting_an_appraisal_removes_its_files_but_keeps_content_another_case_cites(
     let dir = tempdir().expect("tempdir");
     let service = open_file_service(dir.path());
     let (appraisal_id, .., report_id) = populate_complete_case(&service);
-    let pdf = service.generate_report_pdf(report_id, &FakeConverter::new(false)).expect("pdf");
+    let pdf = service.generate_report_pdf(report_id).expect("pdf");
     let docx = service.get_report(report_id).expect("report").artifact.expect("docx");
     let subject = Uuid::new_v4();
     let other = service.create_appraisal(sample_document(subject)).expect("other appraisal");
@@ -873,7 +904,7 @@ fn deleting_an_appraisal_removes_its_files_but_keeps_content_another_case_cites(
     service.delete_appraisal(appraisal_id).expect("delete");
     service.wait_for_orphan_sweep();
 
-    assert!(!blob_file(dir.path(), &pdf.artifact).exists(), "PDF derivado continua em disco");
+    assert!(!blob_file(dir.path(), &pdf.artifact).exists(), "PDF do laudo continua em disco");
     assert!(!blob_file(dir.path(), &docx).exists(), "DOCX do laudo continua em disco");
     assert!(blob_file(dir.path(), &shared.artifact).exists(), "o outro caso perdeu a evidência");
 
@@ -904,17 +935,20 @@ fn sweep_removes_orphans_a_crash_left_and_never_temporaries_or_referenced_files(
 }
 
 #[test]
-fn backup_carries_derived_report_pdfs_through_restore() {
+fn backup_carries_engine_and_converted_report_pdfs_through_restore() {
     let source_dir = tempdir().expect("source tempdir");
     let source = open_file_service(source_dir.path());
     let (.., report_id) = populate_complete_case(&source);
-    let pdf = source.generate_report_pdf(report_id, &FakeConverter::new(false)).expect("pdf");
+    let rendered = source.generate_report_pdf(report_id).expect("pdf");
+    let converted = record_converted_pdf(&source, report_id);
+    let rendered_bytes = source.read_report_pdf(rendered.id).expect("rendered").1;
 
     let exported = source.export_backup(&source_dir.path().join("com-pdf.zip")).expect("export");
-    assert_eq!(exported.manifest.counts.blobs, 3);
-    assert!(
-        exported.manifest.files.iter().any(|f| f.path == format!("blobs/{}", pdf.artifact.path))
-    );
+    assert_eq!(exported.manifest.counts.blobs, 4);
+    for pdf in [&rendered, &converted] {
+        let entry = format!("blobs/{}", pdf.artifact.path);
+        assert!(exported.manifest.files.iter().any(|f| f.path == entry), "{entry}");
+    }
 
     let target_dir = tempdir().expect("target tempdir");
     let target = open_file_service(target_dir.path());
@@ -922,8 +956,10 @@ fn backup_carries_derived_report_pdfs_through_restore() {
         .restore_backup(&exported.path, Some(&target_dir.path().join("backups")))
         .expect("restore");
 
-    let (restored, bytes) = target.read_report_pdf(pdf.id).expect("restored pdf");
-    assert_eq!((restored, bytes.as_slice()), (pdf, PDF_BYTES));
+    let (restored, bytes) = target.read_report_pdf(rendered.id).expect("restored pdf");
+    assert_eq!((restored, bytes), (rendered, rendered_bytes));
+    let (restored, bytes) = target.read_report_pdf(converted.id).expect("restored converted pdf");
+    assert_eq!((restored, bytes.as_slice()), (converted, CONVERTED_PDF));
 }
 
 #[test]

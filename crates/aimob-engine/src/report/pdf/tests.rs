@@ -1,4 +1,4 @@
-use super::layout::{Item, Layout, Page, layout};
+use super::layout::{Item, Layout, MAX_PAGES, Page, PageLimit, layout};
 use super::*;
 use crate::report::blocks::{Block, Figure, Table};
 use crate::report::chart;
@@ -40,7 +40,7 @@ fn long_table(rows: usize) -> Table {
 #[test]
 fn tabela_longa_quebra_entre_paginas_e_repete_o_cabecalho() {
     let blocks = vec![Block::Table(long_table(200))];
-    let layout = layout(&blocks, fonts::family());
+    let layout = layout(&blocks, fonts::family()).expect("layout");
     assert!(layout.pages.len() >= 3, "200 linhas não cabem em duas páginas");
     for (index, page) in layout.pages.iter().enumerate() {
         let texts = texts(page);
@@ -66,7 +66,7 @@ fn linha_de_tabela_mais_alta_que_a_pagina_continua_na_seguinte() {
         rows: vec![tall],
         first_column_bold: false,
     })];
-    let layout = layout(&blocks, fonts::family());
+    let layout = layout(&blocks, fonts::family()).expect("layout");
     assert!(layout.pages.len() >= 2);
     for page in &layout.pages {
         assert!(texts(page).iter().any(|(text, bold, _)| *text == "Rótulo" && *bold));
@@ -98,7 +98,7 @@ fn titulo_de_secao_nunca_fica_sozinho_no_pe_da_pagina() {
             let mut blocks = paragraphs(filler);
             blocks.push(Block::Heading("Seção de teste".into()));
             blocks.push(follower.clone());
-            let layout = layout(&blocks, fonts::family());
+            let layout = layout(&blocks, fonts::family()).expect("layout");
             let heading = page_of(&layout, "Seção de teste");
             assert_eq!(heading, page_of(&layout, first), "{filler} parágrafos antes de {first}");
             moved |= heading > page_of(&layout, &format!("número {} ", filler - 1));
@@ -111,7 +111,7 @@ fn titulo_de_secao_nunca_fica_sozinho_no_pe_da_pagina() {
 fn palavra_mais_larga_que_a_coluna_e_quebrada() {
     let word = "Ab".repeat(200);
     let blocks = vec![Block::Paragraph(word.clone())];
-    let layout = layout(&blocks, fonts::family());
+    let layout = layout(&blocks, fonts::family()).expect("layout");
     let family = fonts::family();
     let pieces: Vec<&str> = texts(&layout.pages[0])
         .into_iter()
@@ -128,7 +128,7 @@ fn palavra_mais_larga_que_a_coluna_e_quebrada() {
 #[test]
 fn rodape_mostra_pagina_sobre_total() {
     let blocks = paragraphs(200);
-    let layout = layout(&blocks, fonts::family());
+    let layout = layout(&blocks, fonts::family()).expect("layout");
     let total = layout.pages.len();
     assert!(total >= 3);
     for (index, page) in layout.pages.iter().enumerate() {
@@ -141,7 +141,7 @@ fn rodape_mostra_pagina_sobre_total() {
 fn quebra_de_linha_respeita_a_coluna_e_nao_perde_texto() {
     let text = "Laudo de avaliação com várias palavras ".repeat(40);
     let blocks = [Block::Paragraph(text.clone())];
-    let layout = layout(&blocks, fonts::family());
+    let layout = layout(&blocks, fonts::family()).expect("layout");
     let lines: Vec<&str> = texts(&layout.pages[0]).into_iter().map(|(text, _, _)| text).collect();
     assert!(lines.len() > 5);
     let joined = lines[..lines.len() - 1].join(" ");
@@ -194,7 +194,7 @@ fn outra_montagem_da_outro_identificador_de_documento() {
 #[test]
 fn imagem_com_interpolacao_e_recusada_na_geracao() {
     let blocks = compose(&assembly());
-    let layout = layout(&blocks, fonts::family());
+    let layout = layout(&blocks, fonts::family()).expect("layout");
     let metadata = metadata(&assembly()).unwrap();
     assert!(encode(&layout, &metadata, false).is_ok());
     let refused = encode(&layout, &metadata, true).expect_err("interpolação viola o PDF/A-2b");
@@ -245,16 +245,24 @@ fn cabecalho_que_toma_a_pagina_nao_trava_a_tabela() {
         rows: vec![vec!["linha única".into(), "x".into()]],
         first_column_bold: false,
     })];
-    let layout = layout(&blocks, fonts::family());
+    let layout = layout(&blocks, fonts::family()).expect("layout");
     let all: Vec<&str> = layout.pages.iter().flat_map(texts).map(|(text, _, _)| text).collect();
     assert!(all.contains(&"linha única"), "a linha sai mesmo sem espaço abaixo do cabeçalho");
     assert!(layout.pages.len() < 20);
 }
 
 #[test]
+fn layout_para_com_erro_no_teto_de_paginas() {
+    // Um laço que só abrisse páginas cresceria até tomar a memória; o teto o interrompe.
+    let lines_per_page = 60;
+    let blocks = vec![Block::Paragraph("x\n".repeat(MAX_PAGES * lines_per_page))];
+    assert_eq!(layout(&blocks, fonts::family()).err(), Some(PageLimit));
+}
+
+#[test]
 fn linhas_em_branco_tambem_passam_de_pagina() {
     let blocks = vec![Block::Paragraph("\n".repeat(200)), Block::Paragraph("depois".into())];
-    let layout = layout(&blocks, fonts::family());
+    let layout = layout(&blocks, fonts::family()).expect("layout");
     assert!(layout.pages.len() >= 2);
     for page in &layout.pages {
         for (_, _, baseline) in texts(page) {

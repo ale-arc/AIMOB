@@ -132,7 +132,6 @@ pub fn invoke_handler<R: tauri::Runtime>()
         commands::reports::generate_report_docx,
         commands::reports::export_report_docx,
         commands::reports::open_report_docx,
-        commands::report_pdfs::report_pdf_converters,
         commands::report_pdfs::generate_report_pdf,
         commands::report_pdfs::list_report_pdfs,
         commands::report_pdfs::open_report_pdf,

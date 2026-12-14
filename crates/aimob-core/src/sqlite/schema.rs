@@ -287,3 +287,37 @@ pub(super) const MIGRATION_V7: &str = r#"
 ALTER TABLE reports ADD COLUMN app_version TEXT
     CHECK (app_version IS NULL OR length(app_version) > 0);
 "#;
+
+/// PDF do laudo renderizado pelo motor (ADR 0050): `converter` vira `renderer`, que aceita
+/// `aimob-engine` além dos conversores dos PDFs já gravados, e `converter_version` vira
+/// `renderer_version`. O SQLite não altera CHECK: a tabela é refeita com todas as linhas, na
+/// transação da migração, e o índice e o gatilho de imutabilidade voltam como eram.
+pub(super) const MIGRATION_V8: &str = r#"
+CREATE TABLE report_pdfs_v8 (
+    id TEXT PRIMARY KEY,
+    report_id TEXT NOT NULL REFERENCES reports(id) ON DELETE CASCADE,
+    docx_sha256 TEXT NOT NULL CHECK (length(docx_sha256) = 64),
+    pdf_sha256 TEXT NOT NULL CHECK (length(pdf_sha256) = 64),
+    pdf_size_bytes INTEGER NOT NULL CHECK (pdf_size_bytes > 0),
+    renderer TEXT NOT NULL CHECK (renderer IN ('aimob-engine', 'word', 'libreoffice')),
+    renderer_version TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+
+INSERT INTO report_pdfs_v8 (id, report_id, docx_sha256, pdf_sha256, pdf_size_bytes, renderer,
+                            renderer_version, created_at)
+    SELECT id, report_id, docx_sha256, pdf_sha256, pdf_size_bytes, converter, converter_version,
+           created_at
+    FROM report_pdfs;
+
+DROP TABLE report_pdfs;
+ALTER TABLE report_pdfs_v8 RENAME TO report_pdfs;
+
+CREATE INDEX IF NOT EXISTS idx_report_pdfs_report ON report_pdfs (report_id, created_at);
+
+CREATE TRIGGER IF NOT EXISTS protect_report_pdfs_update
+BEFORE UPDATE ON report_pdfs
+BEGIN
+    SELECT RAISE(ABORT, 'report pdfs are immutable');
+END;
+"#;

@@ -11,7 +11,7 @@ import { IntegrityIncidentNotes } from '../shared/IntegrityIncidentNote';
 import type { Act } from '../shared/step-props';
 import { ReportPdfs } from './ReportPdfs';
 
-/** Versões geradas do laudo, com abertura, exportação do documento e PDF derivado. */
+/** Versões geradas do laudo, com abertura, exportação do documento e PDF/A-2b. */
 export function ReportVersions({
   client,
   reports,

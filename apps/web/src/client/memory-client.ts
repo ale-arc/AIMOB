@@ -63,10 +63,8 @@ import {
   type LocalProfile,
   type LocalProfileInput,
   type OpenedFile,
-  type PdfConverterKind,
   type ReportKind,
   type ReportPdf,
-  type ReportPdfConverters,
   type ReportReadiness,
   type ReportRecord,
   type RestoreBackupResult,
@@ -1287,22 +1285,9 @@ export class MemoryAimobClient implements AimobClient {
     };
   }
 
-  async reportPdfConverters(): Promise<ReportPdfConverters> {
-    if (this.overrides.reportPdfConverters) {
-      return this.overrides.reportPdfConverters();
-    }
-    return {
-      converters: [{ kind: 'word', label: 'Microsoft Word', version: '16' }],
-      unavailableReason: null,
-    };
-  }
-
-  async generateReportPdf(
-    reportId: string,
-    converter?: PdfConverterKind | null,
-  ): Promise<ReportPdf> {
+  async generateReportPdf(reportId: string): Promise<ReportPdf> {
     if (this.overrides.generateReportPdf) {
-      return this.overrides.generateReportPdf(reportId, converter);
+      return this.overrides.generateReportPdf(reportId);
     }
     const report = this.findReport(reportId);
     if (!report?.artifact) {
@@ -1319,8 +1304,8 @@ export class MemoryAimobClient implements AimobClient {
         mediaType: 'application/pdf',
         sizeBytes: 2048,
       },
-      converter: converter ?? 'word',
-      converterVersion: '16',
+      renderer: 'aimob-engine',
+      rendererVersion: '1',
       createdAt: nowIso(),
     };
     this.reportPdfs.set(reportId, [pdf, ...(this.reportPdfs.get(reportId) ?? [])]);

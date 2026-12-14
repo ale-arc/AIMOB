@@ -31,7 +31,12 @@ pub const PDF_LAYOUT_VERSION: &str = "1";
 /// Renderiza o laudo em PDF/A-2b.
 pub fn render_pdf(assembly: &ReportAssembly) -> Result<Vec<u8>, EngineError> {
     let blocks = compose(assembly);
-    let layout = layout::layout(&blocks, fonts::family());
+    let layout = layout::layout(&blocks, fonts::family()).map_err(|_| {
+        EngineError::Domain(format!(
+            "O PDF do laudo passaria de {} páginas; a geração foi interrompida.",
+            layout::MAX_PAGES
+        ))
+    })?;
     encode(&layout, &metadata(assembly)?, false)
 }
 

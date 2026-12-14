@@ -593,7 +593,6 @@
     },
     "generate_report_pdf": {
       "args": {
-        "converter": null,
         "reportId": "513d1f56-0000-4000-8000-000000000001"
       },
       "response": "reportPdf"
@@ -1009,10 +1008,6 @@
         }
       },
       "response": "framingReview"
-    },
-    "report_pdf_converters": {
-      "args": {},
-      "response": "reportPdfConverters"
     },
     "report_readiness": {
       "args": {
@@ -2432,7 +2427,7 @@
     "appInfo": {
       "appVersion": "0.1.0",
       "engineVersion": "aimob-engine:0.1.0",
-      "schemaVersion": 7
+      "schemaVersion": 8
     },
     "appraisal": {
       "createdAt": "2026-01-01T00:00:00+00:00",
@@ -11879,7 +11874,7 @@
           }
         ],
         "formatVersion": 1,
-        "schemaVersion": 7
+        "schemaVersion": 8
       },
       "path": "<tmp>/jornada-completa-backup.zip",
       "sha256": "25b09edd00000000000000000000000000000000000000000000000000000005",
@@ -11905,8 +11900,8 @@
         "formatVersion": 1,
         "logFiles": [],
         "os": "<os>",
-        "schemaVersion": 7,
-        "supportedSchemaVersion": 7
+        "schemaVersion": 8,
+        "supportedSchemaVersion": 8
       },
       "path": "<tmp>/jornada-completa-diagnostico.zip",
       "sizeBytes": 1
@@ -21759,7 +21754,7 @@
           }
         ],
         "formatVersion": 1,
-        "schemaVersion": 7
+        "schemaVersion": 8
       },
       "selected": true,
       "sourcePath": "<tmp>/jornada-completa-backup.zip"
@@ -22217,22 +22212,12 @@
         "sha256": "6802e24400000000000000000000000000000000000000000000000000000001",
         "sizeBytes": 1
       },
-      "converter": "libreoffice",
-      "converterVersion": "24.2.7.2",
       "createdAt": "2026-01-01T00:00:00+00:00",
       "docxSha256": "6802e24400000000000000000000000000000000000000000000000000000002",
       "id": "6802e244-0000-4000-8000-000000000001",
+      "renderer": "aimob-engine",
+      "rendererVersion": "1",
       "reportId": "6802e244-0000-4000-8000-000000000002"
-    },
-    "reportPdfConverters": {
-      "converters": [
-        {
-          "kind": "libreoffice",
-          "label": "LibreOffice",
-          "version": "24.2.7.2"
-        }
-      ],
-      "unavailableReason": null
     },
     "reportPdfs": [
       {
@@ -22242,11 +22227,11 @@
           "sha256": "cf43835e00000000000000000000000000000000000000000000000000000001",
           "sizeBytes": 1
         },
-        "converter": "libreoffice",
-        "converterVersion": "24.2.7.2",
         "createdAt": "2026-01-01T00:00:00+00:00",
         "docxSha256": "cf43835e00000000000000000000000000000000000000000000000000000002",
         "id": "cf43835e-0000-4000-8000-000000000001",
+        "renderer": "aimob-engine",
+        "rendererVersion": "1",
         "reportId": "cf43835e-0000-4000-8000-000000000002"
       }
     ],
@@ -22940,7 +22925,7 @@
           }
         ],
         "formatVersion": 1,
-        "schemaVersion": 7
+        "schemaVersion": 8
       },
       "restored": true,
       "safetyBackupPath": "<tmp>/clean-app-data/backups/aimob-pre-restore-<stamp>.zip",
@@ -45184,7 +45169,7 @@
           "logFiles": [],
           "os": "<os>",
           "schemaVersion": null,
-          "supportedSchemaVersion": 7
+          "supportedSchemaVersion": 8
         },
         "path": null,
         "sizeBytes": 1
@@ -79117,24 +79102,26 @@
           "sha256": "6802e24400000000000000000000000000000000000000000000000000000001",
           "sizeBytes": 1
         },
-        "converter": "word",
-        "converterVersion": "24.2.7.2",
         "createdAt": "2026-01-01T00:00:00+00:00",
         "docxSha256": "6802e24400000000000000000000000000000000000000000000000000000002",
         "id": "6802e244-0000-4000-8000-000000000001",
+        "renderer": "word",
+        "rendererVersion": "1",
         "reportId": "6802e244-0000-4000-8000-000000000002"
-      }
-    ],
-    "reportPdfConverters": [
+      },
       {
-        "converters": [
-          {
-            "kind": "word",
-            "label": "LibreOffice",
-            "version": "24.2.7.2"
-          }
-        ],
-        "unavailableReason": null
+        "artifact": {
+          "mediaType": "application/pdf",
+          "path": "sha256/6802e24400000000000000000000000000000000000000000000000000000001.pdf",
+          "sha256": "6802e24400000000000000000000000000000000000000000000000000000001",
+          "sizeBytes": 1
+        },
+        "createdAt": "2026-01-01T00:00:00+00:00",
+        "docxSha256": "6802e24400000000000000000000000000000000000000000000000000000002",
+        "id": "6802e244-0000-4000-8000-000000000001",
+        "renderer": "libreoffice",
+        "rendererVersion": "1",
+        "reportId": "6802e244-0000-4000-8000-000000000002"
       }
     ],
     "reportPdfs": [
@@ -79146,11 +79133,27 @@
             "sha256": "cf43835e00000000000000000000000000000000000000000000000000000001",
             "sizeBytes": 1
           },
-          "converter": "word",
-          "converterVersion": "24.2.7.2",
           "createdAt": "2026-01-01T00:00:00+00:00",
           "docxSha256": "cf43835e00000000000000000000000000000000000000000000000000000002",
           "id": "cf43835e-0000-4000-8000-000000000001",
+          "renderer": "word",
+          "rendererVersion": "1",
+          "reportId": "cf43835e-0000-4000-8000-000000000002"
+        }
+      ],
+      [
+        {
+          "artifact": {
+            "mediaType": "application/pdf",
+            "path": "sha256/cf43835e00000000000000000000000000000000000000000000000000000001.pdf",
+            "sha256": "cf43835e00000000000000000000000000000000000000000000000000000001",
+            "sizeBytes": 1
+          },
+          "createdAt": "2026-01-01T00:00:00+00:00",
+          "docxSha256": "cf43835e00000000000000000000000000000000000000000000000000000002",
+          "id": "cf43835e-0000-4000-8000-000000000001",
+          "renderer": "libreoffice",
+          "rendererVersion": "1",
           "reportId": "cf43835e-0000-4000-8000-000000000002"
         }
       ]

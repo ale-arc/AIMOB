@@ -4,10 +4,7 @@ use crate::{
     periodic_backup::OpeningBackup,
     searches::RunningSearches,
 };
-use aimob_core::{
-    AppraisalService, LocalFsBlobStore, SqliteStore,
-    report_pdf::{ConverterDetector, SystemConverters},
-};
+use aimob_core::{AppraisalService, LocalFsBlobStore, SqliteStore};
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -37,7 +34,6 @@ pub type DesktopService = AppraisalService<SqliteStore, LocalFsBlobStore>;
 pub struct DesktopState {
     service: Arc<DesktopService>,
     data_dir: PathBuf,
-    converters: Arc<dyn ConverterDetector>,
     searches: Arc<RunningSearches>,
     /// Whether this opening already asked for its orphan sweep.
     opening_swept: Arc<AtomicBool>,
@@ -45,8 +41,7 @@ pub struct DesktopState {
 }
 
 impl DesktopState {
-    /// Opens or initializes `aimob.db` (WAL) and `blobs/` under `data_dir`; PDF converters are
-    /// looked for on the machine when a PDF command asks.
+    /// Opens or initializes `aimob.db` (WAL) and `blobs/` under `data_dir`.
     pub fn open_in_dir(data_dir: impl AsRef<Path>) -> DesktopResult<Self> {
         let data_dir = data_dir.as_ref().to_path_buf();
         require_non_blank_path(&data_dir, "Diretório de dados do aplicativo inválido.")?;
@@ -61,7 +56,6 @@ impl DesktopState {
         Ok(Self {
             service: Arc::new(AppraisalService::new(store, blobs)),
             data_dir,
-            converters: Arc::new(SystemConverters),
             searches: Arc::default(),
             opening_swept: Arc::default(),
             opening_backup: Arc::default(),
@@ -76,17 +70,6 @@ impl DesktopState {
         if !self.opening_swept.swap(true, Ordering::SeqCst) {
             self.service.request_orphan_sweep();
         }
-    }
-
-    /// Replaces how PDF converters are found (a double in tests).
-    pub fn with_converter_detector(mut self, detector: Arc<dyn ConverterDetector>) -> Self {
-        self.converters = detector;
-        self
-    }
-
-    /// Returns the PDF converter detector.
-    pub fn converter_detector(&self) -> Arc<dyn ConverterDetector> {
-        Arc::clone(&self.converters)
     }
 
     /// Model searches running now, one per appraisal, with their cancellation signals.

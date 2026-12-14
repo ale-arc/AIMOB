@@ -100,7 +100,7 @@ describe('RuntimeApp offline', () => {
     expect(dialog).toHaveTextContent('1 enquadramento');
     expect(dialog).toHaveTextContent('1 decisão');
     expect(dialog).toHaveTextContent('2 laudos');
-    expect(dialog).toHaveTextContent('3 PDFs derivados');
+    expect(dialog).toHaveTextContent('3 PDFs do laudo');
     expect(dialog).toHaveTextContent('também são apagados do computador');
     expect(dialog).toHaveTextContent('não pode ser desfeita');
     expect(deleteAppraisal).not.toHaveBeenCalled();

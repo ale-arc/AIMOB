@@ -109,8 +109,6 @@ describe('TauriClient', () => {
             sha256,
             sizeBytes: 2048,
           };
-        case 'report_pdf_converters':
-          return { converters: [], unavailableReason: 'Nenhum conversor de PDF foi encontrado.' };
         case 'generate_report_pdf':
         case 'list_report_pdfs': {
           const pdf = {
@@ -123,8 +121,8 @@ describe('TauriClient', () => {
               mediaType: 'application/pdf',
               sizeBytes: 1024,
             },
-            converter: 'libreoffice',
-            converterVersion: '24.2.7.2',
+            renderer: 'aimob-engine',
+            rendererVersion: '1',
             createdAt: '2026-11-21T10:20:00Z',
           };
           return command === 'generate_report_pdf' ? pdf : [pdf];
@@ -308,16 +306,10 @@ describe('TauriClient', () => {
     expect(opened.fileName).toBe('aimob-laudo-8b80ef69.docx');
     expect(invoker).toHaveBeenCalledWith('open_report_docx', { reportId });
 
-    const converters = await client.reportPdfConverters();
-    expect(converters.unavailableReason).toContain('Nenhum conversor');
-    const pdf = await client.generateReportPdf(reportId, 'libreoffice');
+    const pdf = await client.generateReportPdf(reportId);
     expect(pdf.docxSha256).toBe(sha256);
-    expect(invoker).toHaveBeenCalledWith('generate_report_pdf', {
-      reportId,
-      converter: 'libreoffice',
-    });
-    await client.generateReportPdf(reportId);
-    expect(invoker).toHaveBeenCalledWith('generate_report_pdf', { reportId, converter: null });
+    expect(pdf.renderer).toBe('aimob-engine');
+    expect(invoker).toHaveBeenCalledWith('generate_report_pdf', { reportId });
     expect(await client.listReportPdfs(reportId)).toHaveLength(1);
     expect(invoker).toHaveBeenCalledWith('list_report_pdfs', { reportId });
     const openedPdf = await client.openReportPdf(reportPdfId);

@@ -1,15 +1,15 @@
-//! Queries for PDFs derived from report DOCX files (#746).
+//! Queries for report PDFs (#746, ADR 0050).
 
 use super::rows::parse_uuid_col;
 use crate::{
     CoreError, Result,
-    report_pdf::{ConverterKind, ReportPdf},
+    report_pdf::{PdfRenderer, ReportPdf},
 };
 use rusqlite::{Connection, OptionalExtension, params};
 use uuid::Uuid;
 
-const COLUMNS: &str = "id, report_id, docx_sha256, pdf_sha256, pdf_size_bytes, converter, \
-                       converter_version, created_at";
+const COLUMNS: &str = "id, report_id, docx_sha256, pdf_sha256, pdf_size_bytes, renderer, \
+                       renderer_version, created_at";
 
 pub(super) fn insert_report_pdf(conn: &Connection, pdf: &ReportPdf) -> Result<()> {
     let size = i64::try_from(pdf.artifact.size_bytes)
@@ -22,8 +22,8 @@ pub(super) fn insert_report_pdf(conn: &Connection, pdf: &ReportPdf) -> Result<()
             pdf.docx_sha256,
             pdf.artifact.sha256,
             size,
-            pdf.converter.as_str(),
-            pdf.converter_version,
+            pdf.renderer.as_str(),
+            pdf.renderer_version,
             pdf.created_at,
         ],
     )?;
@@ -53,7 +53,7 @@ fn row_to_report_pdf(row: &rusqlite::Row<'_>) -> rusqlite::Result<ReportPdf> {
     let id: String = row.get(0)?;
     let report_id: String = row.get(1)?;
     let size: i64 = row.get(4)?;
-    let converter: String = row.get(5)?;
+    let renderer: String = row.get(5)?;
     let invalid = |idx: usize, err: CoreError| {
         rusqlite::Error::FromSqlConversionFailure(idx, rusqlite::types::Type::Text, Box::new(err))
     };
@@ -66,8 +66,15 @@ fn row_to_report_pdf(row: &rusqlite::Row<'_>) -> rusqlite::Result<ReportPdf> {
             usize::try_from(size)
                 .map_err(|_| invalid(4, CoreError::integrity("Tamanho do PDF inválido.")))?,
         ),
-        converter: ConverterKind::parse(&converter).map_err(|err| invalid(5, err))?,
-        converter_version: row.get(6)?,
+        renderer: PdfRenderer::parse(&renderer).map_err(|_| {
+            invalid(
+                5,
+                CoreError::integrity(format!(
+                    "O PDF do laudo {id} tem renderizador desconhecido no registro: \"{renderer}\"."
+                )),
+            )
+        })?,
+        renderer_version: row.get(6)?,
         created_at: row.get(7)?,
     })
 }

@@ -12,7 +12,7 @@ export function describeDeletionImpact(impact: AppraisalDeletionImpact): string 
     countLabel(impact.framingReviews, 'enquadramento', 'enquadramentos'),
     countLabel(impact.decisions, 'decisão', 'decisões'),
     countLabel(impact.reports, 'laudo', 'laudos'),
-    countLabel(impact.reportPdfs, 'PDF derivado', 'PDFs derivados'),
+    countLabel(impact.reportPdfs, 'PDF do laudo', 'PDFs do laudo'),
   ].join(', ');
 }
 
